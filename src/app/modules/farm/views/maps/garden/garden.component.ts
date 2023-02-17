@@ -8,7 +8,13 @@ import { createArray } from '@core/functions/array.func';
 })
 export class GardenComponent implements OnInit {
   public landArr = createArray(1, 60, 1);
+  public isWateringAction = false;
   constructor() {}
 
   ngOnInit(): void {}
+
+  public onHandleWatering(event: any): void {
+    if (!event) return;
+    this.isWateringAction = event;
+  }
 }

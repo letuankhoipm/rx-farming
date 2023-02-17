@@ -1,11 +1,37 @@
 <div id="rxf--cropland">
   <div
-    *ngFor="let land of landArr"
-    [id]="'rxf-cropland-item--' + land"
+    *ngFor="let plant of listPlant"
+    [id]="'rxf-cropland-item--' + plant.id"
+    [class.rfx--status--watered]="plant.status === 'WATERED'"
     class="rxf--land-item"
+    (click)="onClick(plant)"
   >
-    <img class="rfx-tree" src="assets/tree/rice.png" alt="" />
-    <!-- <img class="rfx-tree" src="assets/tree/banana.jpg" alt="" /> -->
-    <!-- <img class="rfx-tree" src="assets/tree/corn.png" alt="" /> -->
+    <img
+      class="rfx-tree"
+      [class.rfx--watering]="isWatering"
+      [class.rfx-tree--chit]="plant.isChit"
+      [src]="plant.url"
+      alt=""
+    />
   </div>
+
+  <!-- <div class="rxf--land-item">
+    <img class="rfx-tree" src="assets/tree/lily.png" alt="" />
+  </div>
+
+  <div class="rxf--land-item rfx--status--watered">
+    <img class="rfx-tree" src="assets/tree/corn.png" alt="" />
+  </div>
+
+  <div class="rxf--land-item" [class.rfx--watering]="isWatering">
+    <img class="rfx-tree" src="assets/tree/rice.png" alt="" />
+  </div>
+
+  <div class="rxf--land-item">
+    <img class="rfx-tree" src="assets/tree/bamboo.png" alt="" />
+  </div>
+
+  <div class="rxf--land-item">
+    <img class="rfx-tree rfx-tree--chit" src="assets/tree/plant.png" alt="" />
+  </div> -->
 </div>
