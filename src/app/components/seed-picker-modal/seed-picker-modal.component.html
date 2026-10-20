@@ -20,18 +20,18 @@
           } @else {
             <div class="rxf--seed-picker-grid" role="list">
               @for (seed of seeds; track seed.cropId) {
-                <button
-                  type="button"
-                  role="listitem"
-                  class="rxf--seed-picker-item btn"
-                  [class.active]="seed.cropId === selectedCropId"
-                  [attr.aria-pressed]="seed.cropId === selectedCropId"
-                  (click)="select(seed)"
-                >
-                  <span class="rxf--seed-picker-count badge bg-secondary rounded-pill">x{{ seed.count }}</span>
-                  <app-seed-icon class="rxf--seed-picker-icon" [icon]="seed.icon"></app-seed-icon>
-                  <span class="rxf--seed-picker-label">{{ seed.label }}</span>
-                </button>
+                <li class="list-group-item p-0">
+                  <button
+                    type="button"
+                    class="rxf--seed-picker-item list-group-item-action btn d-flex justify-content-between align-items-center w-100 px-3 py-2"
+                    [class.active]="seed.cropId === selectedCropId"
+                    [attr.aria-pressed]="seed.cropId === selectedCropId"
+                    (click)="select(seed)"
+                  >
+                    <span><i class="fas fa-apple-whole me-2"></i>{{ seed.label }}</span>
+                    <span class="badge bg-secondary rounded-pill">x{{ seed.count }}</span>
+                  </button>
+                </li>
               }
             </div>
           }
