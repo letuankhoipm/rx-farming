@@ -48,8 +48,8 @@ describe('SeedPickerModalComponent', () => {
 
     expect(getComputedStyle(grid).display).toBe('grid');
     expect(cards.length).toBe(2);
-    expect(cards[0].querySelector('app-seed-icon svg')?.getAttribute('data-form')).toBe('sprout');
-    expect(cards[1].querySelector('app-seed-icon svg')?.getAttribute('data-form')).toBe('tree');
+    expect(cards[0].querySelector('app-seed-icon img')?.getAttribute('src')).toBe('/assets/icons/apple.png');
+    expect(cards[1].querySelector('app-seed-icon img')?.getAttribute('src')).toBe('/assets/icons/apple.png');
     expect(cards[0].querySelector('.rxf--seed-picker-label')?.textContent).toContain('Carrot');
     expect(cards[0].querySelector('.rxf--seed-picker-count')?.textContent).toContain('x3');
   });
