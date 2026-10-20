@@ -1,0 +1,114 @@
+import { CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
+import { Graphics, Texture } from 'pixi.js';
+import { RenderConfig } from '../config/render.config';
+import { fruitKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { treeGeometry } from '../util/tree-geometry.func';
+import { TreeTextureFactory } from './tree-texture-factory';
+
+interface Drawn {
+  width: number;
+  height: number;
+  instructions: number;
+}
+
+/** Runs the factory with a stub that paints into a detached `Graphics` (no GPU needed) and records what was drawn. */
+function generate(visual: TreeVisualDefinition): Map<string, Drawn> {
+  const result = new Map<string, Drawn>();
+  const draw = (width: number, height: number, paint: (g: Graphics) => void): Texture => {
+    const g = new Graphics();
+    paint(g);
+    pending = { width, height, instructions: g.context.instructions.length };
+    g.destroy();
+    return Texture.EMPTY;
+  };
+  let pending: Drawn = { width: 0, height: 0, instructions: 0 };
+  new TreeTextureFactory(draw, RenderConfig).createTree(visual, (key) => result.set(key, pending));
+  return result;
+}
+
+describe('TreeTextureFactory (species traits)', () => {
+  const registry = new CropRegistry([...DEFAULT_CROPS]);
+  const visualOf = (id: string) => registry.get(id)!.visual!;
+  const tile = RenderConfig.tileSize;
+
+  it('draws every texture key a species needs, for any trunk/canopy/fruit style', () => {
+    ['apple_tree', 'banana_tree'].forEach((id) => {
+      const visual = visualOf(id);
+      const keys = [...generate(visual).keys()];
+
+      TREE_TEXTURE_STATES.forEach((state) => expect(keys).toContain(treeTrunkKey(visual.keyPrefix, state)));
+      (['sapling', 'young', 'mature'] as const).forEach((state) => expect(keys).toContain(treeCanopyKey(visual.keyPrefix, state)));
+      ['unripe', 'ripening', 'ripe', 'fallen'].forEach((level) => expect(keys).toContain(fruitKey(visual.fruit!.fruitId, level as never)));
+    });
+  });
+
+  it('sizes the banana parts from its geometry', () => {
+    const visual = visualOf('banana_tree');
+    const drawn = generate(visual);
+    const geometry = treeGeometry(visual, 'mature', tile);
+
+    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(geometry.trunk));
+    expect(drawn.get(treeCanopyKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(geometry.canopy));
+  });
+
+  it('makes the banana stem tall and slim and its crown wider than the stem', () => {
+    const visual = visualOf('banana_tree');
+    const trunk = treeGeometry(visual, 'mature', tile).trunk;
+    const canopy = treeGeometry(visual, 'mature', tile).canopy;
+
+    expect(trunk.height).toBeGreaterThan(trunk.width * 3);
+    expect(canopy.width).toBeGreaterThan(trunk.width * 4);
+  });
+
+  it('draws more fronds as the banana plant grows', () => {
+    const visual = visualOf('banana_tree');
+    const drawn = generate(visual);
+    const strokes = (state: string) => drawn.get(treeCanopyKey(visual.keyPrefix, state as never))!.instructions;
+
+    expect(strokes('sapling')).toBeLessThan(strokes('young'));
+    expect(strokes('young')).toBeLessThan(strokes('mature'));
+  });
+
+  it('caps the frond count with the data', () => {
+    const visual = visualOf('banana_tree');
+    const few = generate({ ...visual, canopy: { ...visual.canopy, fronds: { count: 2, droop: 0.5 } } });
+    const many = generate(visual);
+    const key = treeCanopyKey(visual.keyPrefix, 'mature');
+
+    expect(few.get(key)!.instructions).toBeLessThan(many.get(key)!.instructions);
+  });
+
+  it('draws banana fruit as a crescent wider than tall and apples as a round fruit', () => {
+    const banana = visualOf('banana_tree');
+    const apple = visualOf('apple_tree');
+    const crescent = generate(banana).get(fruitKey('banana', 'ripe'))!;
+    const round = generate(apple).get(fruitKey('apple', 'ripe'))!;
+
+    expect(crescent.width).toBeGreaterThan(crescent.height);
+    expect(round.width).toBe(round.height);
+  });
+
+  it('draws the tomato plant as a thin vine under a low bush that fills out as it grows', () => {
+    const visual = visualOf('tomato_plant');
+    const drawn = generate(visual);
+    const trunk = treeGeometry(visual, 'mature', tile).trunk;
+    const canopy = treeGeometry(visual, 'mature', tile).canopy;
+    const leaves = (state: string) => drawn.get(treeCanopyKey(visual.keyPrefix, state as never))!.instructions;
+
+    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(trunk));
+    expect(drawn.get(treeCanopyKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(canopy));
+    expect(trunk.height).toBeGreaterThan(trunk.width * 2);
+    expect(leaves('sapling')).toBeLessThan(leaves('young'));
+    expect(leaves('young')).toBeLessThan(leaves('mature'));
+    expect(drawn.has(treeTrunkKey(visual.keyPrefix, 'withered'))).toBeTrue();
+    expect(drawn.has(fruitKey('tomato', 'fallen'))).toBeTrue();
+  });
+
+  it('keeps the apple tree on the woody trunk and blob canopy', () => {
+    const apple = visualOf('apple_tree');
+
+    expect(apple.trunk.style).toBe('woody');
+    expect(apple.canopy.shape).toBe('round');
+    expect(apple.fruit!.shape).toBe('round');
+  });
+});

@@ -1,10 +1,12 @@
 import { CropRegistry, Inventory } from '@farming/index';
+import { SeedIcon, seedIcon } from './seed-icon.func';
 
 export interface SeedOption {
   cropId: string;
   seedItemId: string;
   label: string;
   count: number;
+  icon: SeedIcon;
 }
 
 // TODO(spec): display names are i18n keys (e.g. `crop.apple_tree`) and no localizer exists yet.
@@ -22,6 +24,7 @@ export function buildSeedOptions(registry: CropRegistry, inventory: Inventory): 
       seedItemId: crop.seedItemId,
       label: seedLabel(crop.displayName),
       count: inventory.count(crop.seedItemId),
+      icon: seedIcon(crop),
     }))
     .filter((option) => option.count > 0);
 }

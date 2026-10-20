@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'banana_tree']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'banana_tree', 'tomato_plant']);
   });
 
   it('looks crops up by id and by seed item', () => {
@@ -161,6 +161,32 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.seasonal!['monsoon'] = {})).join()).toContain('unknown season');
       expect(visualProblems((c) => (c.visual!.fruit!.maxVisible = 0)).join()).toContain('maxVisible');
       expect(visualProblems((c) => (c.visual!.fruit!.fruitId = '')).join()).toContain('fruitId');
+    });
+
+    it('rejects unknown trunk styles, fruit shapes and bad frond settings', () => {
+      expect(visualProblems((c) => (c.visual!.trunk.style = 'metal')).join()).toContain('trunk.style');
+      expect(visualProblems((c) => (c.visual!.fruit!.shape = 'cube')).join()).toContain('fruit.shape');
+      expect(visualProblems((c) => (c.visual!.canopy.fronds = { count: 0 })).join()).toContain('fronds.count');
+      expect(visualProblems((c) => (c.visual!.canopy.fronds = { droop: 2 })).join()).toContain('fronds.droop');
+    });
+
+    it('accepts the vine trunk and bush canopy traits', () => {
+      expect(
+        visualProblems((c) => {
+          c.visual!.trunk.style = 'vine';
+          c.visual!.canopy.shape = 'bush';
+        }),
+      ).toEqual([]);
+    });
+
+    it('accepts the stem, fronds and crescent traits', () => {
+      expect(
+        visualProblems((c) => {
+          c.visual!.trunk.style = 'stem';
+          c.visual!.canopy.shape = 'fronds';
+          c.visual!.fruit!.shape = 'crescent';
+        }),
+      ).toEqual([]);
     });
   });
 });

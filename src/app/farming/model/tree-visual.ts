@@ -14,6 +14,23 @@ export const TREE_STAGE_STATES: readonly TreeStageState[] = ['sapling', 'young',
 export const TREE_TEXTURE_STATES: readonly TreeTextureState[] = ['sapling', 'young', 'mature', 'withered'];
 export const RIPENESS_LEVELS: readonly Ripeness[] = ['unripe', 'ripening', 'ripe'];
 
+/** `woody`: bark-textured trunk with a root flare; `stem`: smooth, ringed pseudo-stem (banana, papaya); `vine`: thin climbing stalk twisting round a stake (tomato). */
+export type TreeTrunkStyle = 'woody' | 'stem' | 'vine';
+/** `round`/`oval`: blobby leaf mass; `fronds`: long arching leaves from the stem top (banana, palms); `bush`: low dome of many small leaves (tomato, berries). */
+export type TreeCanopyShape = 'round' | 'oval' | 'fronds' | 'bush';
+/** `round`: apple-like; `crescent`: curved finger fruit such as a banana. */
+export type FruitShape = 'round' | 'crescent';
+
+export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'vine'];
+export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'fronds', 'bush'];
+export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent'];
+
+/** Frond fan used by the `fronds` canopy; `droop` 0 = stiff and upright, 1 = hanging limp. */
+export interface FrondSettings {
+  count: number;
+  droop: number;
+}
+
 /** Width × height in tile fractions (1 = one tile edge); pixels are derived from `RenderConfig.tileSize`. */
 export interface TreeSize {
   width: number;
@@ -39,19 +56,22 @@ export interface TreeVisualDefinition {
   /** Stage index → look, length === `stages.length`, last = `mature`. */
   stageStates: TreeStageState[];
   /** Mature trunk size; other states scale by their box ratio. */
-  trunk: TreeSize & { color: number };
+  trunk: TreeSize & { color: number; style: TreeTrunkStyle };
   canopy: {
     /** Overall bounding box of the tree per texture state. */
     sizeByState: Record<TreeTextureState, TreeSize>;
     baseColor: number;
     /** Per-tree tints applied to the canopy sprite (seeded by tile). */
     variantColors: number[];
-    shape: 'round' | 'oval';
+    shape: TreeCanopyShape;
+    /** Only used by `shape: 'fronds'`. */
+    fronds: FrondSettings;
     /** Extra canopy offset relative to the trunk top, in tile units. */
     offset: { x: number; y: number };
   };
   fruit?: {
     fruitId: string;
+    shape: FruitShape;
     maxVisible: number;
     /** Empty → the renderer's default slot set. */
     slots: FruitSlot[];
@@ -67,16 +87,18 @@ export interface RawTreeVisualDefinition {
   kind: string;
   keyPrefix?: string;
   stageStates: string[];
-  trunk: { width: number; height: number; color: RawColor };
+  trunk: { width: number; height: number; color: RawColor; style?: string };
   canopy: {
     sizeByState: Record<string, TreeSize>;
     baseColor: RawColor;
     variantColors?: RawColor[];
     shape?: string;
+    fronds?: { count?: number; droop?: number };
     offset?: { x: number; y: number };
   };
   fruit?: {
     fruitId: string;
+    shape?: string;
     maxVisible?: number;
     slots?: FruitSlot[];
     ripeness: Record<string, RawColor>;

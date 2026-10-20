@@ -4,7 +4,7 @@ import { createDemoFarm } from './demo-farm';
 describe('createDemoFarm', () => {
   it('starts with a fully grown example orange tree', () => {
     const { grid, registry, calendar } = createDemoFarm();
-    const plot = grid.get(11, 7)!;
+    const plot = grid.get(10, 4)!;
     const orange = registry.get('orange_tree')!;
 
     expect(plot.state).toBe('planted');
@@ -12,6 +12,24 @@ describe('createDemoFarm', () => {
     expect(plot.crop?.stageIndex).toBe(orange.stages.length - 1);
     expect(plot.crop?.withered).toBeFalse();
     expect(calendar.currentDay).toBe(1);
+  });
+
+  it('starts with a fully grown example banana tree', () => {
+    const { grid, registry } = createDemoFarm();
+    const plot = grid.get(13, 4)!;
+
+    expect(plot.crop?.cropId).toBe('banana_tree');
+    expect(plot.crop?.stageIndex).toBe(registry.get('banana_tree')!.stages.length - 1);
+    expect(plot.crop?.withered).toBeFalse();
+  });
+
+  it('starts with a fully grown example tomato plant', () => {
+    const { grid, registry } = createDemoFarm();
+    const plot = grid.get(16, 4)!;
+
+    expect(plot.crop?.cropId).toBe('tomato_plant');
+    expect(plot.crop?.stageIndex).toBe(registry.get('tomato_plant')!.stages.length - 1);
+    expect(plot.crop?.withered).toBeFalse();
   });
 
   it('keeps the orange sapling stock for the seeding modal after planting the example', () => {

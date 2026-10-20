@@ -110,7 +110,7 @@
   {
     "id": "banana_tree",
     "displayName": "crop.banana_tree",
-    "prototype": "fruit_tree",
+    "prototype": "banana_plant",
     "seedItemId": "banana_sapling",
     "harvestItemId": "banana",
     "visual": {
@@ -118,6 +118,20 @@
       "fruit": {
         "fruitId": "banana",
         "ripeness": { "unripe": "#8bc34a", "ripening": "#cddc39", "ripe": "#ffe135" }
+      }
+    }
+  },
+  {
+    "id": "tomato_plant",
+    "displayName": "crop.tomato_plant",
+    "prototype": "tomato_plant",
+    "seedItemId": "tomato_seedling",
+    "harvestItemId": "tomato",
+    "visual": {
+      "keyPrefix": "tree_tomato",
+      "fruit": {
+        "fruitId": "tomato",
+        "ripeness": { "unripe": "#6fbf4a", "ripening": "#f0a030", "ripe": "#e53935" }
       }
     }
   }

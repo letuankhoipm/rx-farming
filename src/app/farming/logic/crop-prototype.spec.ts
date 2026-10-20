@@ -72,6 +72,57 @@ describe('crop prototypes', () => {
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_banana_sapling', 'tree_banana_young', 'tree_banana_mature']);
   });
 
+  it('overrides the banana tree to a stem, fronds and crescent fruit that grows year-round', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('banana_tree')!;
+    const { trunk, canopy, fruit, seasonal } = crop.visual!;
+
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(trunk.style).toBe('stem');
+    expect(trunk.height).toBeGreaterThan(1);
+    expect(canopy.shape).toBe('fronds');
+    expect(canopy.fronds).toEqual({ count: 7, droop: 0.7 });
+    expect(canopy.baseColor).toBe(0x3f9e46);
+    expect(canopy.variantColors).toEqual([0xffffff, 0xf0ffd0]);
+    expect(fruit!.shape).toBe('crescent');
+    expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    expect(seasonal!.spring).toEqual({ blossom: false });
+    expect(seasonal!.autumn).toEqual({ tint: 0xffffff });
+    expect(seasonal!.winter).toEqual({ bare: false });
+  });
+
+  it('defaults trunk.style to woody, canopy fronds and fruit.shape to round', () => {
+    const visual = new CropRegistry([...DEFAULT_CROPS]).get('apple_tree')!.visual!;
+
+    expect(visual.trunk.style).toBe('woody');
+    expect(visual.canopy.fronds).toEqual({ count: 7, droop: 0.5 });
+    expect(visual.fruit!.shape).toBe('round');
+  });
+
+  it('ships the tomato plant as a vine-and-bush form alongside the field tomato', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const crop = registry.get('tomato_plant')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('tomato_seedling');
+    expect(crop.harvestItemId).toBe('tomato');
+    expect(registry.get('tomato')!.visual).toBeUndefined();
+    expect(crop.seasons).toEqual(['spring', 'summer']);
+    expect(crop.stages.map((s) => [s.name, s.daysRequired, s.spriteKey])).toEqual([
+      ['sapling', 2, 'tree_tomato_sapling'],
+      ['young', 3, 'tree_tomato_young'],
+      ['mature', 0, 'tree_tomato_mature'],
+    ]);
+    expect(crop.yield).toEqual({ min: 2, max: 5 });
+    expect(crop.regrow).toEqual({ daysToRegrow: 3 });
+    expect(trunk.style).toBe('vine');
+    expect(canopy.shape).toBe('bush');
+    expect(canopy.sizeByState.mature.height).toBeLessThan(1.5);
+    expect(fruit!.fruitId).toBe('tomato');
+    expect(fruit!.shape).toBe('round');
+    expect(fruit!.ripeness.ripe).toBe(0xe53935);
+    expect(fruit!.slots.length).toBeGreaterThanOrEqual(fruit!.maxVisible);
+  });
+
   it('builds a new fruit tree from a handful of fields', () => {
     const registry = new CropRegistry([orange]);
     const crop = registry.get('orange_tree')!;

@@ -18,36 +18,41 @@ const DEMO_ENERGY = 1_000_000;
 const DEMO_LEVEL = 99;
 const DEMO_SEED = 1;
 const DEMO_STARTER_SEEDS = 5;
-const EXAMPLE_TREE_CROP_ID = 'orange_tree';
-const EXAMPLE_TREE_TILE = { x: 11, y: 7 };
+const EXAMPLE_TREES: readonly { cropId: string; x: number; y: number }[] = [
+  { cropId: 'orange_tree', x: 10, y: 4 },
+  { cropId: 'banana_tree', x: 13, y: 4 },
+  { cropId: 'tomato_plant', x: 16, y: 4 },
+];
 const MAX_GROWTH_DAYS = 60;
 
 /**
- * Plants a fully grown example tree. Growth runs on a throwaway calendar and bus so the demo's own day counter and
+ * Plants fully grown example trees. Growth runs on a throwaway calendar and bus so the demo's own day counter and
  * event stream are untouched.
  */
-function plantExampleTree(farm: {
+function plantExampleTrees(farm: {
   grid: PlotGrid;
   registry: CropRegistry;
   inventory: InMemoryInventory;
   planting: PlantingService;
 }): void {
   const { grid, registry, inventory, planting } = farm;
-  const crop = registry.get(EXAMPLE_TREE_CROP_ID);
-  if (!crop) return;
-  const { x, y } = EXAMPLE_TREE_TILE;
-
-  inventory.add(crop.seedItemId, 1);
-  if (!planting.till(x, y).ok || !planting.plant(x, y, crop.seedItemId).ok) {
-    inventory.remove(crop.seedItemId, 1);
-    return;
-  }
-
   const growth = new GrowthService({ grid, registry, calendar: new InMemoryCalendar(), bus: new SimpleEventBus() });
-  const matureStage = crop.stages.length - 1;
-  for (let day = 0; day < MAX_GROWTH_DAYS && grid.get(x, y)?.crop?.stageIndex !== matureStage; day++) {
-    planting.water(x, y);
-    growth.endDay();
+
+  for (const { cropId, x, y } of EXAMPLE_TREES) {
+    const crop = registry.get(cropId);
+    if (!crop) continue;
+
+    inventory.add(crop.seedItemId, 1);
+    if (!planting.till(x, y).ok || !planting.plant(x, y, crop.seedItemId).ok) {
+      inventory.remove(crop.seedItemId, 1);
+      continue;
+    }
+
+    const matureStage = crop.stages.length - 1;
+    for (let day = 0; day < MAX_GROWTH_DAYS && grid.get(x, y)?.crop?.stageIndex !== matureStage; day++) {
+      planting.water(x, y);
+      growth.endDay();
+    }
   }
 }
 const DEMO_TREE_ORIGIN = { x: 10, y: 8 };
@@ -72,7 +77,7 @@ export function createDemoFarm() {
     config: PlantingConfig,
   });
   const growth = new GrowthService({ grid, registry, calendar, bus });
-  plantExampleTree({ grid, registry, inventory, planting });
+  plantExampleTrees({ grid, registry, inventory, planting });
   plantDemoTrees(grid, registry, inventory, planting);
   return { grid, registry, inventory, calendar, bus, planting, growth };
 }

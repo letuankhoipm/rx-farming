@@ -66,6 +66,10 @@ export interface CropInstance {
   harvestsDone: number;
   /** Replaces the current stage's `daysRequired` (set when a regrowing crop resets, RXF-001 Q3). */
   requiredDaysOverride?: number;
+  /** Unix timestamp (ms) when the crop was planted, for real-time growth. */
+  plantedAtRealTime?: number;
+  /** Cumulative real-time growth progress in [0, 1) within the current stage (0 = just entered, 1 = ready to advance). */
+  stageProgress?: number;
 }
 
 export interface Plot {

@@ -1,20 +1,30 @@
 import {
+  FRUIT_SHAPES,
+  FruitShape,
+  FrondSettings,
   FruitSlot,
   RawTreeVisualDefinition,
   RIPENESS_LEVELS,
   Ripeness,
   SeasonVisual,
+  TREE_CANOPY_SHAPES,
   TREE_STAGE_STATES,
   TREE_TEXTURE_STATES,
+  TREE_TRUNK_STYLES,
+  TreeCanopyShape,
   TreeSize,
   TreeStageState,
   TreeTextureState,
+  TreeTrunkStyle,
   TreeVisualDefinition,
 } from '../model/tree-visual';
 import { SEASONS, Season } from '../model/types';
 
 /** Fruit drawn per tree when the data gives no `maxVisible`. */
 const DEFAULT_MAX_VISIBLE = 6;
+const DEFAULT_FROND_COUNT = 7;
+const DEFAULT_FROND_DROOP = 0.5;
+const MAX_FRONDS = 16;
 const MAX_RGB = 0xffffff;
 const HEX_COLOR = /^#?([0-9a-f]{6})$/i;
 
@@ -72,19 +82,28 @@ export function normalizeTreeVisual(
       sizeByState[state] = { width: size.width, height: size.height };
     }
   }
-  const shape = raw.canopy?.shape ?? 'round';
-  if (shape !== 'round' && shape !== 'oval') fail('canopy.shape must be "round" or "oval"');
+  const shape = (raw.canopy?.shape ?? 'round') as TreeCanopyShape;
+  if (!TREE_CANOPY_SHAPES.includes(shape)) fail(`canopy.shape must be one of ${TREE_CANOPY_SHAPES.join(', ')}`);
+  const trunkStyle = (raw.trunk?.style ?? 'woody') as TreeTrunkStyle;
+  if (!TREE_TRUNK_STYLES.includes(trunkStyle)) fail(`trunk.style must be one of ${TREE_TRUNK_STYLES.join(', ')}`);
+  const fronds = normalizeFronds(raw.canopy?.fronds, fail);
 
   const result: TreeVisualDefinition = {
     kind: 'tree',
     keyPrefix: raw.keyPrefix || `tree_${cropId}`,
     stageStates: stageStates as TreeStageState[],
-    trunk: { width: raw.trunk?.width ?? 0, height: raw.trunk?.height ?? 0, color: color(raw.trunk?.color, 'trunk.color') },
+    trunk: {
+      width: raw.trunk?.width ?? 0,
+      height: raw.trunk?.height ?? 0,
+      color: color(raw.trunk?.color, 'trunk.color'),
+      style: TREE_TRUNK_STYLES.includes(trunkStyle) ? trunkStyle : 'woody',
+    },
     canopy: {
       sizeByState,
       baseColor: color(raw.canopy?.baseColor, 'canopy.baseColor'),
       variantColors: (raw.canopy?.variantColors ?? []).map((c, i) => color(c, `canopy.variantColors[${i}]`)),
-      shape: shape === 'oval' ? 'oval' : 'round',
+      shape: TREE_CANOPY_SHAPES.includes(shape) ? shape : 'round',
+      fronds,
       offset: raw.canopy?.offset ?? { x: 0, y: 0 },
     },
   };
@@ -94,12 +113,22 @@ export function normalizeTreeVisual(
   return result;
 }
 
+function normalizeFronds(raw: { count?: number; droop?: number } | undefined, fail: (message: string) => void): FrondSettings {
+  const count = raw?.count ?? DEFAULT_FROND_COUNT;
+  const droop = raw?.droop ?? DEFAULT_FROND_DROOP;
+  if (!Number.isInteger(count) || count < 1 || count > MAX_FRONDS) fail(`canopy.fronds.count must be an integer between 1 and ${MAX_FRONDS}`);
+  if (typeof droop !== 'number' || !Number.isFinite(droop) || droop < 0 || droop > 1) fail('canopy.fronds.droop must be between 0 and 1');
+  return { count, droop };
+}
+
 function normalizeFruit(
   raw: NonNullable<RawTreeVisualDefinition['fruit']>,
   color: (value: unknown, label: string) => number,
   fail: (message: string) => void,
 ): NonNullable<TreeVisualDefinition['fruit']> {
   if (!raw.fruitId) fail('fruit.fruitId is required');
+  const shape = (raw.shape ?? 'round') as FruitShape;
+  if (!FRUIT_SHAPES.includes(shape)) fail(`fruit.shape must be one of ${FRUIT_SHAPES.join(', ')}`);
   const maxVisible = raw.maxVisible ?? DEFAULT_MAX_VISIBLE;
   if (!Number.isInteger(maxVisible) || maxVisible < 1) fail('fruit.maxVisible must be an integer >= 1');
 
@@ -109,7 +138,7 @@ function normalizeFruit(
 
   const ripeness = {} as Record<Ripeness, number>;
   for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level], `fruit.ripeness.${level}`);
-  return { fruitId: raw.fruitId, maxVisible, slots, ripeness };
+  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, slots, ripeness };
 }
 
 function normalizeSeasonal(

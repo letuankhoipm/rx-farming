@@ -1,17 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { SeedIconModule } from '@components/seed-icon/seed-icon.module';
+import { SeedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption } from '@core/functions/seed-option.func';
 import { SeedPickerModalComponent } from './seed-picker-modal.component';
 
 describe('SeedPickerModalComponent', () => {
   let component: SeedPickerModalComponent;
   let fixture: ComponentFixture<SeedPickerModalComponent>;
+  const icon = (form: SeedIcon['form']): SeedIcon => ({ form, trunk: '#7a4a21', leaf: '#4f9d3a', leafLight: '#8fc07f', leafDark: '#397029', fruit: '#d63a2f', fruitShape: 'round' });
   const seeds: SeedOption[] = [
-    { cropId: 'carrot', seedItemId: 'carrot_seed', label: 'Carrot', count: 3 },
-    { cropId: 'potato', seedItemId: 'potato_seed', label: 'Potato', count: 1 },
+    { cropId: 'carrot', seedItemId: 'carrot_seed', label: 'Carrot', count: 3, icon: icon('sprout') },
+    { cropId: 'potato', seedItemId: 'potato_seed', label: 'Potato', count: 1, icon: icon('tree') },
   ];
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ declarations: [SeedPickerModalComponent] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [SeedPickerModalComponent], imports: [SeedIconModule] }).compileComponents();
     fixture = TestBed.createComponent(SeedPickerModalComponent);
     component = fixture.componentInstance;
   });
@@ -33,6 +36,35 @@ describe('SeedPickerModalComponent', () => {
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('Carrot');
     expect(rows[0].textContent).toContain('x3');
+  });
+
+  it('shows an icon, the name and the count for each seed in a grid', () => {
+    component.open = true;
+    component.seeds = seeds;
+    fixture.detectChanges();
+
+    const grid = el().querySelector('.rxf--seed-picker-grid') as HTMLElement;
+    const cards = grid.querySelectorAll('.rxf--seed-picker-item');
+
+    expect(getComputedStyle(grid).display).toBe('grid');
+    expect(cards.length).toBe(2);
+    expect(cards[0].querySelector('app-seed-icon svg')?.getAttribute('data-form')).toBe('sprout');
+    expect(cards[1].querySelector('app-seed-icon svg')?.getAttribute('data-form')).toBe('tree');
+    expect(cards[0].querySelector('.rxf--seed-picker-label')?.textContent).toContain('Carrot');
+    expect(cards[0].querySelector('.rxf--seed-picker-count')?.textContent).toContain('x3');
+  });
+
+  it('highlights the selected seed', () => {
+    component.open = true;
+    component.seeds = seeds;
+    component.selectedCropId = 'potato';
+    fixture.detectChanges();
+
+    const cards = el().querySelectorAll('.rxf--seed-picker-item');
+
+    expect(cards[0].classList.contains('active')).toBeFalse();
+    expect(cards[1].classList.contains('active')).toBeTrue();
+    expect(cards[1].getAttribute('aria-pressed')).toBe('true');
   });
 
   it('shows an empty message when the warehouse has no seeds', () => {

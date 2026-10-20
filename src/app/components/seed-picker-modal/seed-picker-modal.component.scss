@@ -2,7 +2,47 @@
   z-index: 1060;
 }
 
+.rxf--seed-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.75rem;
+}
+
 .rxf--seed-picker-item {
-  border: 0;
-  text-align: left;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0.5rem 0.5rem;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 0.5rem;
+  background: var(--bs-body-bg);
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--bs-primary);
+    background: var(--bs-tertiary-bg);
+  }
+
+  &.active {
+    border-color: var(--bs-primary);
+    background: var(--bs-primary-bg-subtle);
+  }
+}
+
+.rxf--seed-picker-icon {
+  width: 72px;
+  height: 72px;
+}
+
+.rxf--seed-picker-label {
+  font-weight: 600;
+  text-align: center;
+}
+
+.rxf--seed-picker-count {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
 }

@@ -1,0 +1,62 @@
+import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
+import { cssColor, seedIcon } from './seed-icon.func';
+
+describe('seed-icon.func', () => {
+  const registry = new CropRegistry([...DEFAULT_CROPS]);
+  const iconOf = (id: string) => seedIcon(registry.get(id)!);
+
+  it('formats numeric colours as css hex', () => {
+    expect(cssColor(0xff8c00)).toBe('#ff8c00');
+    expect(cssColor(0x0000ff)).toBe('#0000ff');
+  });
+
+  it('gives round-canopy fruit trees the tree form with their fruit colour', () => {
+    const icon = iconOf('apple_tree');
+
+    expect(icon.form).toBe('tree');
+    expect(icon.trunk).toBe('#7a4a21');
+    expect(icon.leaf).toBe('#4f9d3a');
+    expect(icon.fruit).toBe('#d63a2f');
+    expect(icon.fruitShape).toBe('round');
+  });
+
+  it('gives the banana the fronds form with crescent fruit', () => {
+    const icon = iconOf('banana_tree');
+
+    expect(icon.form).toBe('fronds');
+    expect(icon.fruitShape).toBe('crescent');
+    expect(icon.fruit).toBe('#ffe135');
+  });
+
+  it('gives the tomato plant the bush form', () => {
+    const icon = iconOf('tomato_plant');
+
+    expect(icon.form).toBe('bush');
+    expect(icon.fruit).toBe('#e53935');
+  });
+
+  it('gives plain field crops a sprout icon with a stable colour per crop', () => {
+    const carrot = iconOf('carrot');
+
+    expect(carrot.form).toBe('sprout');
+    expect(carrot).toEqual(iconOf('carrot'));
+    expect(carrot.leaf).not.toBe(iconOf('potato').leaf);
+  });
+
+  it('derives light and dark leaf shades from the base colour', () => {
+    const icon = iconOf('orange_tree');
+
+    expect(icon.leafLight).not.toBe(icon.leaf);
+    expect(icon.leafDark).not.toBe(icon.leaf);
+    expect(icon.fruit).toBe('#ff8c00');
+  });
+
+  it('has no fruit colour for a tree without fruit', () => {
+    const plain = new CropRegistry([
+      { id: 'plain', displayName: 'crop.plain', prototype: 'tree', seedItemId: 'plain_sapling', harvestItemId: 'wood', yield: { min: 1, max: 1 }, xpOnHarvest: 1 },
+    ]).get('plain')!;
+
+    expect(seedIcon(plain).fruit).toBeNull();
+    expect(seedIcon(plain).form).toBe('tree');
+  });
+});
