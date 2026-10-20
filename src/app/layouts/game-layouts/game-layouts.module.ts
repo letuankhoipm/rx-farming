@@ -6,11 +6,18 @@ import { ToolbarModule } from '@components/toolbar/toolbar.module';
 
 const routes: Routes = [
   {
-    path: 'grass-land',
-    loadChildren: () =>
-      import('@modules/farm/views/maps/garden/garden.module').then(
-        (mod) => mod.GardenModule
-      ),
+    path: '',
+    component: GameLayoutsComponent,
+    children: [
+      {
+        path: 'grass-land',
+        loadChildren: () =>
+          import('@modules/farm/views/maps/garden/garden.module').then(
+            (mod) => mod.GardenModule
+          ),
+      },
+      { path: '', redirectTo: 'grass-land', pathMatch: 'full' },
+    ],
   },
 ];
 

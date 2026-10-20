@@ -1,3 +1,10 @@
 .fx-garden {
+  position: relative;
   background-color: lighten($color: #176e1d, $amount: 5%);
+}
+
+.rxf--next-day {
+  position: absolute;
+  top: 12px;
+  right: 12px;
 }

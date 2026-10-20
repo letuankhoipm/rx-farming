@@ -1,0 +1,122 @@
+// Neubrutalism theme ported from BoldKit (https://github.com/ANIBIT14/boldkit, MIT).
+// Tokens come from src/styles/globals.css; React/Tailwind components are not used.
+
+:root {
+  --bk-background: 60 9% 98%;
+  --bk-foreground: 240 10% 10%;
+  --bk-card: 0 0% 100%;
+  --bk-primary: 0 84% 71%;
+  --bk-secondary: 174 62% 56%;
+  --bk-accent: 49 100% 71%;
+  --bk-muted: 60 5% 90%;
+  --bk-destructive: 0 84% 47%;
+  --bk-success: 152 69% 69%;
+  --bk-warning: 49 100% 60%;
+  --bk-info: 212 100% 73%;
+  --bk-border: 240 10% 10%;
+  --bk-shadow-color: 240 10% 10%;
+
+  --bk-shadow-offset: 4px;
+  --bk-border-width: 3px;
+  --bk-translate-press: 2px;
+  --bk-dur-snap: 150ms;
+  --bk-ease-snap: cubic-bezier(0.22, 1, 0.3, 1.12);
+
+  --bk-font: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+// Map the BoldKit palette onto Bootstrap's CSS variables.
+:root {
+  --bs-body-bg: hsl(var(--bk-background));
+  --bs-body-color: hsl(var(--bk-foreground));
+  --bs-body-font-family: var(--bk-font);
+  --bs-border-color: hsl(var(--bk-border));
+  --bs-border-width: var(--bk-border-width);
+  --bs-border-radius: 0;
+  --bs-border-radius-sm: 0;
+  --bs-border-radius-lg: 0;
+  --bs-primary: hsl(var(--bk-primary));
+  --bs-secondary: hsl(var(--bk-secondary));
+  --bs-success: hsl(var(--bk-success));
+  --bs-warning: hsl(var(--bk-warning));
+  --bs-info: hsl(var(--bk-info));
+  --bs-danger: hsl(var(--bk-destructive));
+}
+
+// Shadow utilities (BoldKit: shadow-brutal*).
+.bk-shadow { box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color)); }
+.bk-shadow-sm { box-shadow: 2px 2px 0 hsl(var(--bk-shadow-color)); }
+.bk-shadow-lg { box-shadow: 8px 8px 0 hsl(var(--bk-shadow-color)); }
+
+// Buttons: thick border, hard shadow, press-in on active.
+.btn {
+  --bs-btn-border-width: var(--bk-border-width);
+  --bs-btn-border-radius: 0;
+  --bs-btn-color: hsl(var(--bk-foreground));
+  --bs-btn-hover-color: hsl(var(--bk-foreground));
+  --bs-btn-active-color: hsl(var(--bk-foreground));
+  --bs-btn-border-color: hsl(var(--bk-border));
+  --bs-btn-hover-border-color: hsl(var(--bk-border));
+  --bs-btn-active-border-color: hsl(var(--bk-border));
+  --bs-btn-focus-shadow-rgb: 0, 0, 0;
+  font-weight: 700;
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translate(calc(var(--bk-translate-press) * -1), calc(var(--bk-translate-press) * -1));
+    box-shadow: 6px 6px 0 hsl(var(--bk-shadow-color));
+  }
+
+  &:active,
+  &.active {
+    transform: translate(var(--bk-shadow-offset), var(--bk-shadow-offset));
+    box-shadow: 0 0 0 hsl(var(--bk-shadow-color));
+  }
+}
+
+.btn-primary {
+  --bs-btn-bg: hsl(var(--bk-primary));
+  --bs-btn-hover-bg: hsl(var(--bk-primary));
+  --bs-btn-active-bg: hsl(var(--bk-primary));
+}
+
+.btn-secondary {
+  --bs-btn-bg: hsl(var(--bk-secondary));
+  --bs-btn-hover-bg: hsl(var(--bk-secondary));
+  --bs-btn-active-bg: hsl(var(--bk-secondary));
+}
+
+// Surfaces and form controls.
+.card,
+.form-control,
+.form-select,
+.alert,
+.modal-content {
+  border: var(--bk-border-width) solid hsl(var(--bk-border));
+  border-radius: 0;
+}
+
+.card,
+.modal-content {
+  background: hsl(var(--bk-card));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
+}
+
+.form-control,
+.form-select {
+  &:focus {
+    border-color: hsl(var(--bk-border));
+    box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+
+    &:hover { transform: none; }
+  }
+}

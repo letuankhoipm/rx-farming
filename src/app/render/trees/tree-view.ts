@@ -1,0 +1,225 @@
+import { Season, SeasonVisual, TreeVisualDefinition, TreeVisualState } from '@farming/index';
+import { Container, Sprite } from 'pixi.js';
+import { RenderContext } from '../layers/render-context';
+import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.func';
+import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
+import { hashUnit } from '../util/seeded-random.func';
+import { textureStateOf } from '../util/tree-state.func';
+import { blossomKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY } from '../util/tree-texture-key.func';
+import { ObjectPool } from '../util/object-pool';
+import { FruitSprite } from './fruit-sprite';
+
+const NO_TINT = 0xffffff;
+const SHADOW_WIDTH_FRACTION = 0.8;
+const BLOSSOM_SPREAD = 0.7;
+const BLOSSOM_SALT = 200;
+const SWAY_SALT = 100;
+const FULL_TURN = Math.PI * 2;
+const NO_LOOK: SeasonVisual = {};
+
+const warnedSlotShortage = new Set<string>();
+
+export type FruitExit = 'pick' | 'fall';
+
+/**
+ * One tree: shadow, trunk and a crown (canopy, blossom, fruits) that sways as a unit around the canopy base.
+ * Anchored bottom-centre at its own origin. `setState` always produces the final look; animations are layered on
+ * top by `TreeRenderer`.
+ */
+export class TreeView extends Container {
+  public readonly shadow = new Sprite();
+  public readonly trunk = new Sprite();
+  /** Rotates around the canopy base for the idle sway. */
+  public readonly crown = new Container();
+  public readonly canopy = new Sprite();
+  public readonly blossom = new Container();
+  public readonly fruits = new Container();
+  public state: TreeVisualState = 'young';
+
+  private _visual: TreeVisualDefinition | null = null;
+  private _x = 0;
+  private _y = 0;
+  private _variantTint = NO_TINT;
+  private _geometry: TreeGeometry | null = null;
+  private _active: FruitSprite[] = [];
+  private readonly _leaving = new Set<FruitSprite>();
+  private readonly _blossoms: Sprite[] = [];
+  private readonly _lookup: KeyLookup;
+
+  constructor(
+    private readonly _ctx: RenderContext,
+    private readonly _fruitPool: ObjectPool<FruitSprite>,
+  ) {
+    super();
+    this.eventMode = 'none';
+    this.shadow.anchor.set(0.5);
+    this.trunk.anchor.set(0.5, 1);
+    this.canopy.anchor.set(0.5, 1);
+    this.fruits.sortableChildren = true;
+    this.crown.addChild(this.canopy, this.blossom, this.fruits);
+    this.addChild(this.shadow, this.trunk, this.crown);
+    this._lookup = { hasAtlas: (key) => _ctx.textures.hasAtlas(key), has: (key) => _ctx.textures.has(key) };
+  }
+
+  /** Visible fruit sprites (not counting ones animating out). */
+  public get fruitCount(): number {
+    return this._active.length;
+  }
+
+  public get fruitSprites(): readonly FruitSprite[] {
+    return this._active;
+  }
+
+  /** Fruit sprites still animating out; they return to the pool when done. */
+  public get leavingFruitCount(): number {
+    return this._leaving.size;
+  }
+
+  public get geometry(): TreeGeometry | null {
+    return this._geometry;
+  }
+
+  /** Ties the view to a species and tile; the per-tree variation (tint, slots) is seeded from the tile. */
+  public bind(visual: TreeVisualDefinition, x: number, y: number): void {
+    this._visual = visual;
+    this._x = x;
+    this._y = y;
+    this._variantTint = variantTint(visual.canopy.variantColors, this._ctx.config.worldSeed, x, y);
+  }
+
+  /** Applies a state's final look: textures, tint, apples (`fruitCount` defaults to `fruit.maxVisible`). */
+  public setState(state: TreeVisualState, season?: Season, fruitCount?: number): void {
+    const visual = this._visual;
+    if (!visual) return;
+    const { textures, config } = this._ctx;
+    const textureState = textureStateOf(state);
+    const geometry = treeGeometry(visual, textureState, config.tileSize);
+    const look = this._look(visual, state, season);
+    const parts = resolveTreeParts(visual.keyPrefix, textureState, look === NO_LOOK ? undefined : season, this._lookup);
+
+    this.state = state;
+    this._geometry = geometry;
+    this.trunk.texture = textures.get(parts.trunk);
+    this.trunk.tint = NO_TINT;
+    this.canopy.visible = parts.canopy !== null && !look.bare;
+    if (parts.canopy) this.canopy.texture = textures.get(parts.canopy);
+    this.canopy.tint = look.tint ?? this._variantTint;
+    this.crown.position.set(geometry.canopyBase.x, geometry.canopyBase.y);
+    this.crown.rotation = 0;
+    this._placeShadow(geometry);
+    this._layoutBlossoms(geometry, look.blossom === true);
+
+    const wanted = state === 'fruiting' && visual.fruit && !look.blossom && !look.bare ? (fruitCount ?? visual.fruit.maxVisible) : 0;
+    this._layoutFruits(visual, geometry, wanted);
+  }
+
+  /** Staggered scale-in of every visible apple. */
+  public popInFruits(staggerMs: number): void {
+    this._active.forEach((fruit, i) => {
+      fruit.scale.set(0);
+      void fruit.playPopIn(i * staggerMs);
+    });
+  }
+
+  /** Detaches the current apples and animates them out (picked or dropped); they return to the pool when done. */
+  public detachFruits(exit: FruitExit, staggerMs: number): void {
+    const groundY = -this.crown.y;
+    this._active.splice(0).forEach((fruit, i) => {
+      this._leaving.add(fruit);
+      const done = () => {
+        this._leaving.delete(fruit);
+        this._fruitPool.release(fruit);
+      };
+      if (exit === 'fall') void fruit.playFall(groundY, i * staggerMs, done);
+      else void fruit.playPick(i * staggerMs, done);
+    });
+  }
+
+  /** Sway of the whole crown (canopy + apples); `angle` in radians. */
+  public setSway(angle: number): void {
+    this.crown.rotation = angle;
+  }
+
+  /** Completes every running apple animation so the next event starts from a clean state. */
+  public settle(): void {
+    [...this._active, ...this._leaving].forEach((fruit) => fruit.settle());
+  }
+
+  /** Back to a neutral state for the pool; all apples return to their pool. */
+  public reset(): void {
+    this.settle();
+    this._active.splice(0).forEach((fruit) => this._fruitPool.release(fruit));
+    this._leaving.forEach((fruit) => this._fruitPool.release(fruit));
+    this._leaving.clear();
+    this.blossom.visible = false;
+    this.crown.rotation = 0;
+    this.alpha = 1;
+    this.scale.set(1);
+    this.visible = true;
+    this._visual = null;
+    this._geometry = null;
+    this.removeFromParent();
+  }
+
+  private _look(visual: TreeVisualDefinition, state: TreeVisualState, season: Season | undefined): SeasonVisual {
+    if (!this._ctx.config.tree.enableSeasonalVisuals || !season) return NO_LOOK;
+    if (state !== 'mature' && state !== 'fruiting') return NO_LOOK;
+    return visual.seasonal?.[season] ?? NO_LOOK;
+  }
+
+  private _placeShadow(geometry: TreeGeometry): void {
+    const { textures, config } = this._ctx;
+    this.shadow.texture = textures.get(TREE_SHADOW_KEY);
+    this.shadow.alpha = config.tree.shadowAlpha;
+    this.shadow.scale.set((geometry.box.width * SHADOW_WIDTH_FRACTION) / config.tileSize);
+  }
+
+  private _layoutBlossoms(geometry: TreeGeometry, show: boolean): void {
+    this.blossom.visible = show;
+    if (!show) return;
+    const { config, textures } = this._ctx;
+    const centre = canopyCentre(geometry);
+    for (let i = 0; i < config.tree.blossomCount; i++) {
+      let sprite = this._blossoms[i];
+      if (!sprite) {
+        sprite = new Sprite();
+        sprite.anchor.set(0.5);
+        this._blossoms.push(sprite);
+        this.blossom.addChild(sprite);
+      }
+      sprite.texture = textures.get(blossomKey(i % config.tree.blossomVariants));
+      sprite.position.set(
+        centre.x + (hashUnit(config.worldSeed, this._x, this._y, BLOSSOM_SALT + i * 2) - 0.5) * geometry.canopy.width * BLOSSOM_SPREAD,
+        centre.y + (hashUnit(config.worldSeed, this._x, this._y, BLOSSOM_SALT + i * 2 + 1) - 0.5) * geometry.canopy.height * BLOSSOM_SPREAD,
+      );
+    }
+  }
+
+  private _layoutFruits(visual: TreeVisualDefinition, geometry: TreeGeometry, wanted: number): void {
+    const fruit = visual.fruit;
+    const { config } = this._ctx;
+    const slots = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
+    const chosen = fruit ? selectFruitSlots(slots.length, Math.min(wanted, fruit.maxVisible), config.worldSeed, this._x, this._y) : [];
+    if (fruit && fruit.maxVisible > slots.length && !warnedSlotShortage.has(visual.keyPrefix)) {
+      warnedSlotShortage.add(visual.keyPrefix);
+      console.warn(`[render] "${visual.keyPrefix}" wants ${fruit.maxVisible} visible fruit but has ${slots.length} slots; using ${slots.length}`);
+    }
+
+    while (this._active.length > chosen.length) this._fruitPool.release(this._active.pop()!);
+    const centre = canopyCentre(geometry);
+    chosen.forEach((slotIndex, i) => {
+      let sprite = this._active[i];
+      if (!sprite) {
+        sprite = this._fruitPool.acquire();
+        this._active.push(sprite);
+        this.fruits.addChild(sprite);
+      }
+      const slot = slots[slotIndex];
+      const jitter = slotJitter(config.worldSeed, this._x, this._y, slotIndex, config.tree.slotJitter);
+      sprite.configure(fruit!.fruitId, 'ripe');
+      sprite.position.set(centre.x + (slot.x + jitter.x) * config.tileSize, centre.y + (slot.y + jitter.y) * config.tileSize);
+      sprite.zIndex = sprite.y;
+      sprite.swayPhase = hashUnit(config.worldSeed, this._x, this._y, SWAY_SALT + slotIndex) * FULL_TURN;
+    });
+  }
+}

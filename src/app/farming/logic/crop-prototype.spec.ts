@@ -1,0 +1,173 @@
+import { CropDataEntry } from '../model/types';
+import { DEFAULT_CROPS } from '../index';
+import { DEFAULT_CROP_DATA } from '../testing/farming-test-kit';
+import { CropPrototypes, DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from './crop-prototype';
+import { CropDefinitionError, CropRegistry } from './crop-registry';
+
+describe('crop prototypes', () => {
+  const orange: CropDataEntry = {
+    id: 'orange_tree',
+    displayName: 'crop.orange_tree',
+    prototype: 'fruit_tree',
+    seedItemId: 'orange_sapling',
+    harvestItemId: 'orange',
+    visual: {
+      keyPrefix: 'tree_orange',
+      fruit: { fruitId: 'orange', ripeness: { unripe: '#9acd32', ripening: '#ffb347', ripe: '#ff8c00' } },
+    },
+  };
+
+  const problemsOf = (entries: CropDataEntry[], prototypes?: CropPrototypes): string[] => {
+    try {
+      new CropRegistry(entries, undefined, prototypes);
+    } catch (e) {
+      return (e as CropDefinitionError).problems;
+    }
+    return [];
+  };
+
+  it('resolves the apple tree to the full tree definition it had before prototypes existed', () => {
+    const apple = DEFAULT_CROP_DATA.find((c) => c.id === 'apple_tree')!;
+
+    expect(apple.seasons).toEqual(['spring', 'summer', 'autumn']);
+    expect(apple.stages).toEqual([
+      { name: 'sapling', daysRequired: 3, spriteKey: 'tree_apple_sapling' },
+      { name: 'young', daysRequired: 5, spriteKey: 'tree_apple_young' },
+      { name: 'mature', daysRequired: 0, spriteKey: 'tree_apple_mature' },
+    ]);
+    expect(apple.yield).toEqual({ min: 3, max: 6 });
+    expect(apple.xpOnHarvest).toBe(20);
+    expect(apple.requiredFarmingLevel).toBe(4);
+    expect(apple.regrow).toEqual({ daysToRegrow: 4 });
+    expect(apple.maxWitherDays).toBe(5);
+    expect(apple.visual!.keyPrefix).toBe('tree_apple');
+    expect(apple.visual!.trunk).toEqual({ width: 0.3, height: 0.8, color: '#7a4a21' });
+    expect(apple.visual!.canopy.sizeByState['mature']).toEqual({ width: 1.5, height: 2 });
+    expect(apple.visual!.fruit!.fruitId).toBe('apple');
+    expect(apple.visual!.fruit!.maxVisible).toBe(6);
+    expect(apple.visual!.fruit!.slots!.length).toBe(8);
+    expect(apple.visual!.seasonal!['winter']).toEqual({ bare: true });
+    expect('prototype' in apple).toBeFalse();
+  });
+
+  it('ships the orange tree from the fruit_tree prototype', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('orange_tree')!;
+
+    expect(crop.seedItemId).toBe('orange_sapling');
+    expect(crop.harvestItemId).toBe('orange');
+    expect(crop.visual!.keyPrefix).toBe('tree_orange');
+    expect(crop.visual!.fruit!.fruitId).toBe('orange');
+    expect(crop.visual!.fruit!.ripeness.ripe).toBe(0xff8c00);
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_orange_sapling', 'tree_orange_young', 'tree_orange_mature']);
+  });
+
+  it('ships the banana tree from the fruit_tree prototype', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('banana_tree')!;
+
+    expect(crop.seedItemId).toBe('banana_sapling');
+    expect(crop.harvestItemId).toBe('banana');
+    expect(crop.visual!.keyPrefix).toBe('tree_banana');
+    expect(crop.visual!.fruit!.fruitId).toBe('banana');
+    expect(crop.visual!.fruit!.ripeness.ripe).toBe(0xffe135);
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_banana_sapling', 'tree_banana_young', 'tree_banana_mature']);
+  });
+
+  it('builds a new fruit tree from a handful of fields', () => {
+    const registry = new CropRegistry([orange]);
+    const crop = registry.get('orange_tree')!;
+
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_orange_sapling', 'tree_orange_young', 'tree_orange_mature']);
+    expect(crop.regrow).toEqual({ daysToRegrow: 4 });
+    expect(crop.visual!.fruit!.fruitId).toBe('orange');
+    expect(crop.visual!.fruit!.ripeness.ripe).toBe(0xff8c00);
+    expect(crop.visual!.fruit!.slots.length).toBe(8);
+    expect(crop.visual!.canopy.baseColor).toBe(0x4f9d3a);
+  });
+
+  it('lets an entry override scalars and nested fields while keeping the rest of the prototype', () => {
+    const crop = new CropRegistry([
+      {
+        ...orange,
+        yield: { min: 1, max: 2 },
+        visual: { ...orange.visual, canopy: { baseColor: '#ffa500' }, fruit: { ...orange.visual!.fruit, maxVisible: 4 } },
+      },
+    ]).get('orange_tree')!;
+
+    expect(crop.yield).toEqual({ min: 1, max: 2 });
+    expect(crop.visual!.canopy.baseColor).toBe(0xffa500);
+    expect(crop.visual!.canopy.sizeByState.mature).toEqual({ width: 1.5, height: 2 });
+    expect(crop.visual!.fruit!.maxVisible).toBe(4);
+  });
+
+  it('replaces arrays instead of merging them', () => {
+    const crop = new CropRegistry([
+      { ...orange, seasons: ['summer'], stages: [{ name: 'a', daysRequired: 1 }, { name: 'b', daysRequired: 0 }], visual: { ...orange.visual, stageStates: ['sapling', 'mature'] } },
+    ]).get('orange_tree')!;
+
+    expect(crop.seasons).toEqual(['summer']);
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_orange_a', 'tree_orange_b']);
+  });
+
+  it('keeps an explicit stage spriteKey and defaults the prefix to tree_<id>', () => {
+    const crop = new CropRegistry([
+      { ...orange, stages: [{ name: 'a', daysRequired: 1, spriteKey: 'custom' }, { name: 'b', daysRequired: 0 }], visual: { ...orange.visual, keyPrefix: undefined, stageStates: ['sapling', 'mature'] } },
+    ]).get('orange_tree')!;
+
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['custom', 'tree_orange_tree_b']);
+  });
+
+  it('supports a non-fruit tree through the base "tree" prototype', () => {
+    const pine: CropDataEntry = {
+      id: 'pine',
+      displayName: 'crop.pine',
+      prototype: 'tree',
+      seedItemId: 'pine_sapling',
+      harvestItemId: 'wood',
+      yield: { min: 1, max: 1 },
+      xpOnHarvest: 1,
+    };
+    const crop = new CropRegistry([pine]).get('pine')!;
+
+    expect(crop.visual!.fruit).toBeUndefined();
+    expect(crop.stages.length).toBe(3);
+  });
+
+  it('leaves entries without a prototype untouched', () => {
+    const carrot = DEFAULT_CROP_DATA.find((c) => c.id === 'carrot')!;
+    const resolved = resolveCropPrototype(carrot, DEFAULT_CROP_PROTOTYPES, fail);
+
+    expect(resolved).toEqual(carrot);
+    expect(resolved).not.toBe(carrot);
+  });
+
+  it('does not mutate the prototype data when resolving', () => {
+    const before = JSON.stringify(DEFAULT_CROP_PROTOTYPES);
+    new CropRegistry([{ ...orange, id: 'a', seedItemId: 'a_seed' }, { ...orange, id: 'b', seedItemId: 'b_seed' }]);
+
+    expect(JSON.stringify(DEFAULT_CROP_PROTOTYPES)).toBe(before);
+  });
+
+  it('reports an unknown prototype', () => {
+    expect(problemsOf([{ ...orange, prototype: 'nope' }]).join()).toContain('unknown prototype "nope"');
+  });
+
+  it('reports a prototype cycle instead of looping', () => {
+    const cyclic: CropPrototypes = { a: { prototype: 'b' }, b: { prototype: 'a' } };
+
+    expect(problemsOf([{ ...orange, prototype: 'a' }], cyclic).join()).toContain('prototype cycle: a -> b -> a');
+  });
+
+  it('accepts custom prototypes passed to the registry', () => {
+    const custom: CropPrototypes = { quick: { seasons: ['spring'], stages: [{ name: 'seed', daysRequired: 1 }, { name: 'mature', daysRequired: 0 }], yield: { min: 1, max: 1 }, xpOnHarvest: 1 } };
+    const crop = new CropRegistry([{ id: 'x', seedItemId: 'x_seed', harvestItemId: 'x', prototype: 'quick' }], undefined, custom).get('x')!;
+
+    expect(crop.seasons).toEqual(['spring']);
+    expect(crop.stages.length).toBe(2);
+  });
+
+  it('still validates the resolved definition', () => {
+    const { harvestItemId: _omitted, ...missing } = orange;
+
+    expect(problemsOf([missing]).join()).toContain('harvestItemId is required');
+  });
+});

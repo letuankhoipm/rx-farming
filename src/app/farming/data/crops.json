@@ -1,0 +1,124 @@
+[
+  {
+    "id": "carrot",
+    "displayName": "crop.carrot",
+    "seedItemId": "carrot_seed",
+    "harvestItemId": "carrot",
+    "seasons": ["spring"],
+    "stages": [
+      { "name": "seed", "daysRequired": 1, "spriteKey": "carrot_seed" },
+      { "name": "sprout", "daysRequired": 1, "spriteKey": "carrot_sprout" },
+      { "name": "growing", "daysRequired": 2, "spriteKey": "carrot_growing" },
+      { "name": "mature", "daysRequired": 0, "spriteKey": "carrot_mature" }
+    ],
+    "yield": { "min": 1, "max": 2 },
+    "xpOnHarvest": 5,
+    "requiredFarmingLevel": 1
+  },
+  {
+    "id": "potato",
+    "displayName": "crop.potato",
+    "seedItemId": "potato_seed",
+    "harvestItemId": "potato",
+    "seasons": ["spring", "autumn"],
+    "stages": [
+      { "name": "seed", "daysRequired": 1, "spriteKey": "potato_seed" },
+      { "name": "sprout", "daysRequired": 2, "spriteKey": "potato_sprout" },
+      { "name": "growing", "daysRequired": 2, "spriteKey": "potato_growing" },
+      { "name": "mature", "daysRequired": 0, "spriteKey": "potato_mature" }
+    ],
+    "yield": { "min": 1, "max": 3 },
+    "xpOnHarvest": 6,
+    "requiredFarmingLevel": 1
+  },
+  {
+    "id": "tomato",
+    "displayName": "crop.tomato",
+    "seedItemId": "tomato_seed",
+    "harvestItemId": "tomato",
+    "seasons": ["summer"],
+    "stages": [
+      { "name": "seed", "daysRequired": 1, "spriteKey": "tomato_seed" },
+      { "name": "sprout", "daysRequired": 2, "spriteKey": "tomato_sprout" },
+      { "name": "growing", "daysRequired": 3, "spriteKey": "tomato_growing" },
+      { "name": "mature", "daysRequired": 0, "spriteKey": "tomato_mature" }
+    ],
+    "yield": { "min": 2, "max": 4 },
+    "xpOnHarvest": 9,
+    "requiredFarmingLevel": 2
+  },
+  {
+    "id": "pumpkin",
+    "displayName": "crop.pumpkin",
+    "seedItemId": "pumpkin_seed",
+    "harvestItemId": "pumpkin",
+    "seasons": ["autumn"],
+    "stages": [
+      { "name": "seed", "daysRequired": 2, "spriteKey": "pumpkin_seed" },
+      { "name": "sprout", "daysRequired": 3, "spriteKey": "pumpkin_sprout" },
+      { "name": "growing", "daysRequired": 3, "spriteKey": "pumpkin_growing" },
+      { "name": "mature", "daysRequired": 0, "spriteKey": "pumpkin_mature" }
+    ],
+    "yield": { "min": 1, "max": 1 },
+    "xpOnHarvest": 15,
+    "requiredFarmingLevel": 3
+  },
+  {
+    "id": "cabbage",
+    "displayName": "crop.cabbage",
+    "seedItemId": "cabbage_seed",
+    "harvestItemId": "cabbage",
+    "seasons": ["spring", "autumn"],
+    "stages": [
+      { "name": "seed", "daysRequired": 1, "spriteKey": "cabbage_seed" },
+      { "name": "sprout", "daysRequired": 2, "spriteKey": "cabbage_sprout" },
+      { "name": "growing", "daysRequired": 3, "spriteKey": "cabbage_growing" },
+      { "name": "mature", "daysRequired": 0, "spriteKey": "cabbage_mature" }
+    ],
+    "yield": { "min": 1, "max": 2 },
+    "xpOnHarvest": 8,
+    "requiredFarmingLevel": 2
+  },
+  {
+    "id": "apple_tree",
+    "displayName": "crop.apple_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "apple_sapling",
+    "harvestItemId": "apple",
+    "visual": {
+      "keyPrefix": "tree_apple",
+      "fruit": {
+        "fruitId": "apple",
+        "ripeness": { "unripe": "#7ec850", "ripening": "#e0a030", "ripe": "#d63a2f" }
+      }
+    }
+  },
+  {
+    "id": "orange_tree",
+    "displayName": "crop.orange_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "orange_sapling",
+    "harvestItemId": "orange",
+    "visual": {
+      "keyPrefix": "tree_orange",
+      "fruit": {
+        "fruitId": "orange",
+        "ripeness": { "unripe": "#9acd32", "ripening": "#ffb347", "ripe": "#ff8c00" }
+      }
+    }
+  },
+  {
+    "id": "banana_tree",
+    "displayName": "crop.banana_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "banana_sapling",
+    "harvestItemId": "banana",
+    "visual": {
+      "keyPrefix": "tree_banana",
+      "fruit": {
+        "fruitId": "banana",
+        "ripeness": { "unripe": "#8bc34a", "ripening": "#cddc39", "ripe": "#ffe135" }
+      }
+    }
+  }
+]

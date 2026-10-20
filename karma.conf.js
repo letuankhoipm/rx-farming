@@ -4,13 +4,13 @@
 module.exports = function (config) {
   config.set({
     basePath: '',
-    frameworks: ['jasmine', '@angular-devkit/build-angular'],
+    frameworks: ['jasmine'],
     plugins: [
       require('karma-jasmine'),
       require('karma-chrome-launcher'),
       require('karma-jasmine-html-reporter'),
       require('karma-coverage'),
-      require('@angular-devkit/build-angular/plugins/karma')
+      
     ],
     client: {
       jasmine: {
@@ -30,7 +30,17 @@ module.exports = function (config) {
       reporters: [
         { type: 'html' },
         { type: 'text-summary' }
-      ]
+      ],
+      // RXF-001: planting logic must keep >= 90% line coverage (per file).
+      check: {
+        each: {
+          overrides: {
+            'src/app/farming/**/*.ts': { lines: 90 },
+            // RXF-003: pure render helpers (coords, autotile, seeded random, key resolution, ...).
+            'src/app/render/util/**/*.ts': { lines: 90 }
+          }
+        }
+      }
     },
     reporters: ['progress', 'kjhtml'],
     port: 9876,

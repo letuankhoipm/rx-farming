@@ -1,0 +1,181 @@
+import { ViewMode } from '../util/projection.func';
+
+export interface RenderConfigValues {
+  /** `isometric` skews the ground plane for a 2.5D look (RXF-003 follow-up); `flat` is top-down. */
+  viewMode: ViewMode;
+  /** Vertical squash of the isometric ground plane; 0.5 is the classic 2:1 diamond. */
+  isoSquash: number;
+  /** Logical px per tile at zoom 1. */
+  tileSize: number;
+  gridWidth: number;
+  gridHeight: number;
+  minZoom: number;
+  maxZoom: number;
+  defaultZoom: number;
+  /** Nearest-neighbour scaling + roundPixels. */
+  pixelArt: boolean;
+  /** Seed for grass/decor variation. TODO(spec): persist with the save (RXF-003 Q3). */
+  worldSeed: number;
+  grassVariants: number;
+  tuftVariants: number;
+  flowerVariants: number;
+  /** Fraction of tiles that get a tuft / a flower. */
+  tuftChance: number;
+  flowerChance: number;
+  gridBorder: boolean;
+  cropSpriteAnchor: { x: number; y: number };
+  hoverColor: number;
+  hoverAlpha: number;
+  witheredTint: number;
+  showDryWarning: boolean;
+  animationsEnabled: boolean;
+  /** Pointer travel (px) below which a press counts as a click, not a drag. */
+  dragThresholdPx: number;
+  /** Wheel zoom multiplier per notch. */
+  zoomStep: number;
+  maxEffectSprites: number;
+  harvestSparkleMin: number;
+  harvestSparkleMax: number;
+  /** Mature idle bob amplitude (fraction of scale) and period. */
+  matureBobAmplitude: number;
+  matureBobMs: number;
+  /** Minimum farm area (fraction of the viewport) that must stay visible when panning. */
+  cameraVisibleFraction: number;
+  maxResolution: number;
+  animation: {
+    plantPopMs: number;
+    stagePulseMs: number;
+    stagePulseScale: number;
+    harvestPopMs: number;
+    harvestRisePx: number;
+    witherFadeMs: number;
+    waterFadeMs: number;
+    clearFadeMs: number;
+    tillMs: number;
+    tillStartScale: number;
+    dayEndFadeMs: number;
+  };
+  wetOverlayAlpha: number;
+  tree: TreeRenderConfig;
+}
+
+export interface TreeRenderConfig {
+  treeStagePulseMs: number;
+  /** Peak scale of the stage-change pulse. */
+  stagePulseScale: number;
+  appleStaggerMs: number;
+  applePopMs: number;
+  /** Pop-in overshoot (scale 0 → this → 1). */
+  applePopOvershoot: number;
+  applePickMs: number;
+  applePickLiftPx: number;
+  appleFallMs: number;
+  idleSwayDegrees: number;
+  idleSwayPeriodMs: number;
+  maxIdleAnimatedTrees: number;
+  enableAppleFall: boolean;
+  enableSeasonalVisuals: boolean;
+  /** Alpha of the flat ground shadow. */
+  shadowAlpha: number;
+  /** Per-apple slot jitter in tile units. */
+  slotJitter: number;
+  /** Apple texture size per ripeness, in tile fractions. */
+  appleSizeByRipeness: { unripe: number; ripening: number; ripe: number };
+  /** Used when a tree's `fruit.slots` is empty (§7.2); offsets from the canopy centre in tile units. */
+  defaultFruitSlots: { x: number; y: number }[];
+  /** Blossom decals shown on a spring canopy and the number of texture variants. */
+  blossomCount: number;
+  blossomVariants: number;
+  seasonTintMs: number;
+  /** Alpha the tree starts from when a stage change swaps its look (fades up to 1). */
+  stageFadeFrom: number;
+}
+
+export const RenderConfig: RenderConfigValues = {
+  viewMode: 'isometric',
+  isoSquash: 0.5,
+  tileSize: 32,
+  gridWidth: 24,
+  gridHeight: 16,
+  minZoom: 0.5,
+  maxZoom: 3,
+  defaultZoom: 1,
+  pixelArt: true,
+  worldSeed: 1337,
+  grassVariants: 4,
+  tuftVariants: 3,
+  flowerVariants: 3,
+  tuftChance: 0.08,
+  flowerChance: 0.02,
+  gridBorder: false,
+  cropSpriteAnchor: { x: 0.5, y: 1 },
+  hoverColor: 0xffffff,
+  hoverAlpha: 0.25,
+  witheredTint: 0x8a7a5a,
+  showDryWarning: false,
+  animationsEnabled: true,
+  dragThresholdPx: 5,
+  zoomStep: 1.1,
+  maxEffectSprites: 64,
+  harvestSparkleMin: 3,
+  harvestSparkleMax: 5,
+  matureBobAmplitude: 0.02,
+  matureBobMs: 1200,
+  cameraVisibleFraction: 0.25,
+  maxResolution: 2,
+  wetOverlayAlpha: 1,
+  animation: {
+    plantPopMs: 180,
+    stagePulseMs: 220,
+    stagePulseScale: 1.12,
+    harvestPopMs: 260,
+    harvestRisePx: 8,
+    witherFadeMs: 400,
+    waterFadeMs: 150,
+    clearFadeMs: 150,
+    tillMs: 120,
+    tillStartScale: 0.9,
+    dayEndFadeMs: 200,
+  },
+  tree: {
+    treeStagePulseMs: 220,
+    stagePulseScale: 1.08,
+    appleStaggerMs: 60,
+    applePopMs: 160,
+    applePopOvershoot: 1.2,
+    applePickMs: 180,
+    applePickLiftPx: 6,
+    appleFallMs: 350,
+    idleSwayDegrees: 1,
+    idleSwayPeriodMs: 3000,
+    maxIdleAnimatedTrees: 40,
+    enableAppleFall: false,
+    enableSeasonalVisuals: false,
+    shadowAlpha: 0.25,
+    slotJitter: 0.04,
+    appleSizeByRipeness: { unripe: 0.1875, ripening: 0.21875, ripe: 0.25 },
+    defaultFruitSlots: [
+      { x: -0.35, y: -0.05 },
+      { x: 0.1, y: -0.3 },
+      { x: 0.3, y: 0.05 },
+      { x: -0.1, y: 0.2 },
+      { x: 0.4, y: -0.2 },
+      { x: -0.3, y: -0.35 },
+      { x: 0, y: 0 },
+      { x: 0.2, y: 0.3 },
+    ],
+    blossomCount: 6,
+    blossomVariants: 2,
+    seasonTintMs: 600,
+    stageFadeFrom: 0.4,
+  },
+};
+
+export function createRenderConfig(overrides: Partial<RenderConfigValues> = {}): RenderConfigValues {
+  return {
+    ...RenderConfig,
+    ...overrides,
+    animation: { ...RenderConfig.animation, ...overrides.animation },
+    tree: { ...RenderConfig.tree, ...overrides.tree },
+  };
+}

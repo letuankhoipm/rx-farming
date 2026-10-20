@@ -1,0 +1,18 @@
+import { CropDataEntry } from './model/types';
+import cropsData from './data/crops.json';
+
+export * from './config/planting.config';
+export * from './events/planting-events';
+export * from './logic/crop-prototype';
+export * from './logic/crop-registry';
+export * from './logic/growth.service';
+export * from './logic/planting.service';
+export * from './model/plot-grid';
+export * from './model/tree-visual';
+export * from './model/types';
+export * from './persistence/planting-save';
+export * from './ports/in-memory';
+export * from './ports/ports';
+
+/** Default crops from `data/crops.json` (prototype-based entries are resolved by `CropRegistry`); adding a crop only needs a data change. */
+export const DEFAULT_CROPS: readonly CropDataEntry[] = cropsData;

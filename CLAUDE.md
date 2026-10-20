@@ -1,0 +1,67 @@
+# RxFarming
+
+Farm game built as an Angular app (`@angular/*` ^22, NgModule-based, zone.js, SCSS, Bootstrap 5). No backend, no ESLint/Prettier configured, not a git repo yet.
+
+## Commands
+
+```bash
+npm start                                   # ng serve → http://localhost:4200
+npm run build                               # ng build → dist/
+npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # unit tests (Karma + Jasmine)
+```
+
+- Run the headless test command after any change under `src/app/farming/`; it must stay green.
+- `coverage/` and `dist/` are generated output; never commit or hand-edit them.
+
+## Project layout
+
+```
+business/features/<TICKET>/requirement.md   # source-of-truth feature specs (read before implementing a ticket)
+business/mechanism/                         # game mechanism notes
+planning/<TICKET>/                          # /vl:plan output: analysis, requirements, research, technical-design, tasks
+prompts/                                    # reusable task prompts
+src/app/
+  components/      shared UI (toolbar)
+  core/            reusable components + functions (@core/*)
+  layouts/         auth-layouts, game-layouts
+  modules/         feature modules (auth, farm/maps/...)
+  farming/         framework-agnostic planting domain (see below)
+```
+
+## Conventions
+
+- **Language/style:** TypeScript strict (`noImplicitReturns`, `noPropertyAccessFromIndexSignature`, `noImplicitOverride`). 2-space indent, single quotes in `.ts`, UTF-8, final newline, no trailing whitespace (`.editorconfig`).
+- **Angular:** NgModule per component/feature (`*.module.ts`), components declared with `standalone: false`, `ChangeDetectionStrategy.Eager`, separate `.html` / `.scss` / `.spec.ts` files, selector prefix `app-`. New templates use the built-in control flow (`@for`, `@if`) with `track`.
+- **Naming:** files `kebab-case.<kind>.ts` (`planting.service.ts`, `array.func.ts`); private members prefixed `_`; CSS classes use the existing `rxf--` / `rfx--` prefixes.
+- **Imports:** use the path aliases in `tsconfig.json` (`@core/*`, `@farming/*`, `@modules/*`, `@components/*`, `@layouts/*`, ...) instead of deep relative paths across features.
+- **Assets:** images live in `src/assets/{backgrounds,characters,icons,maps,tree}`.
+- **Comments:** only for non-obvious intent; mark unresolved spec questions as `// TODO(spec): <question>`.
+
+## Farming domain (`src/app/farming/`, ticket RXF-001)
+
+Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
+
+1. **Data-driven:** crop values live in `data/crops.json` and `config/planting.config.ts`. Never hardcode crop ids, costs or day counts in logic; adding a crop must need zero code changes. Trees reuse `data/crop-prototypes.json` (`tree`, `fruit_tree`): a new tree is a `crops.json` entry with `"prototype": "fruit_tree"` plus only what differs (ids, `visual.keyPrefix`, `visual.fruit.fruitId` and `ripeness`); objects deep-merge, arrays replace, and stage `spriteKey`s default to `<keyPrefix>_<stageName>`.
+2. **Ports + injection:** logic depends on `Inventory`, `PlayerStats`, `Calendar`, `Rng`, `EventBus` interfaces (`ports/ports.ts`) via constructor injection; in-memory implementations live in `ports/in-memory.ts`.
+3. **Single store:** `PlotGrid` owns plot state; views read, services mutate.
+4. **Results, not exceptions:** player actions return `ActionResult`; validate everything first, mutate only after all checks pass (a failed action changes nothing).
+5. **Events:** logic emits `PlantingEvent`s on the bus and never imports UI/audio/quests.
+6. **Time:** growth advances only through `GrowthService.endDay()`, which calls `Calendar.advanceDay()` once. Plots are processed row-major (y, then x).
+7. **Serializable:** all state is plain JSON; saves go through `persistence/planting-save.ts` (versioned, repaired on load, never crash on bad data).
+8. **Decisions already made (RXF-001):** watering is unlimited (no can/charges); a withered crop can be watered with no effect; regrow uses `daysToRegrow` via `requiredDaysOverride`; grid size and tillable flags are `PlotGrid` constructor params.
+9. **Out of scope until a new ticket:** fertilizer, pests, weather, UI screens/rendering, crafting. Extension hooks (`GrowthModifier`, `YieldModifier`) exist; do not implement features through them yet.
+
+## Testing
+
+- Jasmine specs sit next to the source as `*.spec.ts`; shared fixture is `farming/testing/farming-test-kit.ts`.
+- Use the injected `SeededRng` and `InMemoryCalendar`; no real time or unseeded randomness in tests.
+- Every spec edge case in `business/features/<TICKET>/requirement.md` needs its own named `it`.
+- `src/app/farming/**` must keep ≥ 90% line coverage (configured in `karma.conf.js`).
+- Existing component specs print NG0303/NG0304 console noise; that is known and not a failure.
+
+## Workflow
+
+- Feature work follows `/vl:plan` → `/vl:clarify` → `/vl:implement` → `/vl:test` → `/vl:review` → `/vl:verify`, with artifacts in `planning/<TICKET>/`. `tasks.md` is the execution list; tick tasks as they finish.
+- Tracker is `none`: the brief is `business/features/<TICKET>/requirement.md`, not Jira.
+- Read the existing code and match its conventions before adding files; keep changes surgical and don't refactor unrelated components (`CroplandComponent`/`GardenComponent` still hold hardcoded demo state).
+- This is a Windows machine; use PowerShell syntax for shell commands.

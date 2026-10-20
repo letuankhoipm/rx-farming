@@ -1,21 +1,22 @@
 <div id="rxf--cropland">
-  <div
-    *ngFor="let plant of listPlant"
-    [id]="'rxf-cropland-item--' + plant.id"
-    [class.rfx--status--watered]="plant.status === 'WATERED'"
-    class="rxf--land-item"
-    (click)="onClick(plant)"
-  >
-    <img
-      class="rfx-tree"
-      [class.rfx--watering]="isWatering"
-      [class.rfx-tree--chit]="plant.isChit"
-      [src]="plant.url"
-      alt=""
-    />
-  </div>
+  @for (plant of listPlant; track plant) {
+    <div
+      [id]="'rxf-cropland-item--' + plant.id"
+      [class.rfx--status--watered]="plant.status === 'WATERED'"
+      class="rxf--land-item"
+      (click)="onClick(plant)"
+      >
+      <img
+        class="rfx-tree"
+        [class.rfx--watering]="isWatering"
+        [class.rfx-tree--chit]="plant.isChit"
+        [src]="plant.url"
+        alt=""
+        />
+      </div>
+    }
 
-  <!-- <div class="rxf--land-item">
+    <!-- <div class="rxf--land-item">
     <img class="rfx-tree" src="assets/tree/lily.png" alt="" />
   </div>
 

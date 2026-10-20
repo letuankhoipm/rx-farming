@@ -1,27 +1,97 @@
 # RxFarming
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 13.2.3.
+A farm game built with Angular 22 (NgModules, SCSS, Bootstrap 5). The core planting loop — **till → plant → water → harvest** — is implemented as a framework-agnostic domain module in `src/app/farming/` (ticket RXF-001). The UI is still a prototype and is not wired to that module yet.
 
-## Development server
+## Requirements
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+- Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0`
+- npm `^6.11.0`, `^7.5.6`, or `>=8.0.0`
+- Google Chrome (only needed to run the tests)
 
-## Code scaffolding
+## Start the game
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```sh
+npm ci          # first time only: installs from the lockfile
+npm start       # same as: ng serve
+```
 
-## Build
+Open <http://localhost:4200/>. The page reloads when you change a source file. Stop the server with `Ctrl+C`.
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+### What you will see
 
-## Running unit tests
+| URL | Screen |
+|-----|--------|
+| `/` | Redirects to `/game`, then `/game/grass-land` |
+| `/game/grass-land` | The garden map: a field of crops with a toolbar. Choose the watering action in the toolbar, then click a crop to water it. |
+| `/auth` | Placeholder login/register pages |
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+The garden currently runs on demo data kept inside its components. The planting rules (seasons, growth, withering, harvesting, saving) live in `src/app/farming/` and are covered by unit tests, but nothing in the UI calls them yet.
 
-## Running end-to-end tests
+## Scripts
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+| Command | What it does |
+|---------|--------------|
+| `npm start` | Dev server at `http://localhost:4200/` |
+| `npm run build` | Production build into `dist/rx-farming/browser` |
+| `npm run watch` | Development build that rebuilds on change |
+| `npm test` | Unit tests in Chrome, watching for changes |
+| `npm test -- --watch=false --browsers=ChromeHeadless` | One-off headless run |
+| `npm test -- --watch=false --browsers=ChromeHeadless --code-coverage` | Headless run with a coverage report in `coverage/rx-farming/index.html` |
 
-## Further help
+## Project layout
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+```
+business/features/<TICKET>/   feature specs (requirement.md) — the source of truth
+planning/<TICKET>/            analysis, requirements, design and task list per ticket
+prompts/                      reusable task prompts
+src/app/
+  components/                 shared UI (toolbar)
+  core/                       reusable components and helpers (@core/*)
+  layouts/                    auth and game layouts
+  modules/                    feature modules (auth, farm maps)
+  farming/                    planting domain: model, logic, events, persistence, data
+```
+
+## The planting module
+
+`src/app/farming/` is plain TypeScript with no Angular, DOM or clock dependencies, so it can be tested and reused anywhere.
+
+- **Actions** (`PlantingService`): `till`, `plant`, `water`, `harvest`, `clearCrop`. Each returns `{ ok: true, value }` or `{ ok: false, reason }`.
+- **Time** (`GrowthService.endDay()`): advances the calendar one day, grows watered crops, withers neglected or out-of-season ones and resets watering.
+- **Data:** crops are defined in `src/app/farming/data/crops.json` (carrot, potato, tomato, pumpkin, cabbage). Add a crop by adding an entry; no code change is needed. Costs and season length are in `config/planting.config.ts`.
+- **Events:** subscribe to the `EventBus` (`TileTilled`, `CropPlanted`, `PlotWatered`, `CropStageAdvanced`, `CropWithered`, `CropHarvested`, `CropCleared`, `DayEnded`).
+- **Saving:** `serialize(grid)` and `load(data, grid, registry)` in `persistence/planting-save.ts`.
+
+Minimal example:
+
+```ts
+import {
+  CropRegistry, DEFAULT_CROPS, GrowthService, InMemoryCalendar, InMemoryInventory,
+  InMemoryPlayerStats, PlantingService, PlotGrid, SeededRng, SimpleEventBus,
+} from '@farming/index';
+
+const grid = new PlotGrid(8, 8);
+const registry = new CropRegistry(DEFAULT_CROPS);
+const inventory = new InMemoryInventory();
+const stats = new InMemoryPlayerStats(100, 1);
+const calendar = new InMemoryCalendar();
+const bus = new SimpleEventBus();
+
+const planting = new PlantingService({ grid, registry, inventory, stats, calendar, rng: new SeededRng(1), bus });
+const growth = new GrowthService({ grid, registry, calendar, bus });
+
+inventory.add('carrot_seed', 1);
+planting.till(0, 0);
+planting.plant(0, 0, 'carrot_seed');
+planting.water(0, 0);
+growth.endDay();
+```
+
+## Troubleshooting
+
+- **`ng` not found:** run `npm ci` first, and use the `npm` scripts or `npx ng ...`.
+- **Port 4200 is busy:** `npx ng serve --port 4300`.
+- **Tests cannot find Chrome:** install Google Chrome, or pick another browser with `--browsers=<name>`.
+- **Console shows `NG0303`/`NG0304` during tests:** known noise from the existing component specs; it does not fail the run.
+
+More on the Angular CLI: [Angular CLI documentation](https://angular.dev/tools/cli).

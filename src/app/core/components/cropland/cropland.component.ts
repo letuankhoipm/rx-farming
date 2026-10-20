@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { createArray } from '@core/functions/array.func';
 
 interface CroplandItem {
@@ -12,9 +12,11 @@ interface CroplandItem {
 }
 
 @Component({
-  selector: 'app-cropland',
-  templateUrl: './cropland.component.html',
-  styleUrls: ['./cropland.component.scss'],
+    selector: 'app-cropland',
+    templateUrl: './cropland.component.html',
+    styleUrls: ['./cropland.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CroplandComponent implements OnInit {
   @Input() isWatering: boolean = false;

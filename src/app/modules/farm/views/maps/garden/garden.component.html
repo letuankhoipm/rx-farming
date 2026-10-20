@@ -1,11 +1,20 @@
 <div class="fx-garden vh-100">
-  <div class="container h-100">
-    <div class="row d-flex h-100 align-items-center">
-      <div class="col-12">
-        <app-cropland [isWatering]="isWateringAction"></app-cropland>
-      </div>
-    </div>
-  </div>
+  <app-farm-canvas
+    [grid]="farm.grid"
+    [registry]="farm.registry"
+    [bus]="farm.bus"
+    (tileHover)="onTileHover($event)"
+    (tileClick)="onTileClick($event)"
+  ></app-farm-canvas>
+  <button type="button" class="btn btn-primary rxf--next-day" (click)="onNextDay()">Next day</button>
 </div>
 
-<app-toolbar ($watering)="onHandleWatering($event)"></app-toolbar>
+<app-toolbar ($watering)="onHandleWatering($event)" ($seeding)="onOpenSeedPicker()"></app-toolbar>
+
+<app-seed-picker-modal
+  [open]="isSeedPickerOpen"
+  [seeds]="availableSeeds"
+  [selectedCropId]="selectedSeed?.cropId ?? null"
+  (seedSelected)="onSeedSelected($event)"
+  (closed)="onCloseSeedPicker()"
+></app-seed-picker-modal>

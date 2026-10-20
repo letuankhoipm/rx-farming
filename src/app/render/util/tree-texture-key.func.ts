@@ -1,0 +1,43 @@
+import { Ripeness, Season, TreeTextureState } from '@farming/index';
+
+export const TREE_SHADOW_KEY = 'tree_shadow';
+
+export const blossomKey = (index: number): string => `tree_blossom_${index}`;
+export const fruitKey = (fruitId: string, ripeness: Ripeness | 'fallen'): string => `fruit_${fruitId}_${ripeness}`;
+
+export const treeStateKey = (prefix: string, state: TreeTextureState): string => `${prefix}_${state}`;
+export const treeTrunkKey = (prefix: string, state: TreeTextureState): string => `${prefix}_trunk_${state}`;
+export const treeCanopyKey = (prefix: string, state: TreeTextureState): string => `${prefix}_canopy_${state}`;
+export const treeCanopySeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_canopy_${state}_${season}`;
+
+export interface TreePartKeys {
+  trunk: string;
+  /** `null` when the state has no canopy part (withered) or the composite texture already includes it. */
+  canopy: string | null;
+}
+
+export interface KeyLookup {
+  /** Key exists in the atlas. */
+  hasAtlas(key: string): boolean;
+  /** Key exists in the atlas or among the placeholders. */
+  has(key: string): boolean;
+}
+
+/**
+ * Which textures draw a tree state. An atlas composite (`{prefix}_{state}`) is used only when the atlas has no
+ * split trunk for that state; otherwise split parts (atlas or placeholder) win, then the composite key, which the
+ * provider answers with the magenta fallback (one warning) if nothing exists.
+ */
+export function resolveTreeParts(prefix: string, state: TreeTextureState, season: Season | undefined, lookup: KeyLookup): TreePartKeys {
+  const trunkKey = treeTrunkKey(prefix, state);
+  const compositeKey = treeStateKey(prefix, state);
+  if (lookup.hasAtlas(compositeKey) && !lookup.hasAtlas(trunkKey)) return { trunk: compositeKey, canopy: null };
+
+  const trunk = lookup.has(trunkKey) ? trunkKey : compositeKey;
+  if (state === 'withered') return { trunk, canopy: null };
+
+  const seasonal = season ? treeCanopySeasonKey(prefix, state, season) : null;
+  if (seasonal && lookup.has(seasonal)) return { trunk, canopy: seasonal };
+  const canopy = treeCanopyKey(prefix, state);
+  return { trunk, canopy: lookup.has(canopy) ? canopy : null };
+}

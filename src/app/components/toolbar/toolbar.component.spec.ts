@@ -22,4 +22,15 @@ describe('ToolbarComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('emits $seeding when the SEEDING button is clicked', () => {
+    let emitted: boolean | undefined;
+    component.$seeding.subscribe((v) => (emitted = v));
+
+    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('SEEDING'),
+    );
+    button?.click();
+    expect(emitted).toBeTrue();
+  });
 });

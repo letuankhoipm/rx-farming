@@ -1,0 +1,46 @@
+import { CropRegistry, DEFAULT_CROPS, TreeVisualDefinition } from '@farming/index';
+import { canopyCentre, treeGeometry } from './tree-geometry.func';
+
+describe('treeGeometry', () => {
+  const visual: TreeVisualDefinition = new CropRegistry([...DEFAULT_CROPS]).get('apple_tree')!.visual!;
+
+  it('reproduces the brief boxes at tileSize 32', () => {
+    expect(treeGeometry(visual, 'sapling', 32).box).toEqual({ width: 16, height: 28 });
+    expect(treeGeometry(visual, 'young', 32).box).toEqual({ width: 28, height: 44 });
+    expect(treeGeometry(visual, 'mature', 32).box).toEqual({ width: 48, height: 64 });
+    expect(treeGeometry(visual, 'withered', 32).box).toEqual({ width: 40, height: 52 });
+  });
+
+  it('scales proportionally with tileSize', () => {
+    expect(treeGeometry(visual, 'mature', 64).box).toEqual({ width: 96, height: 128 });
+  });
+
+  it('stacks the canopy on the trunk so trunk + canopy spans the box', () => {
+    for (const state of ['sapling', 'young', 'mature'] as const) {
+      const g = treeGeometry(visual, state, 32);
+      expect(-g.canopyBase.y + g.canopy.height).toBe(g.box.height);
+      expect(g.trunk.height).toBeLessThan(g.box.height);
+    }
+  });
+
+  it('trunks get thicker as the tree grows', () => {
+    const widths = (['sapling', 'young', 'mature'] as const).map((s) => treeGeometry(visual, s, 32).trunk.width);
+    expect(widths[0]).toBeLessThanOrEqual(widths[1]);
+    expect(widths[1]).toBeLessThanOrEqual(widths[2]);
+  });
+
+  it('a withered tree is all trunk texture with no canopy part', () => {
+    const g = treeGeometry(visual, 'withered', 32);
+    expect(g.trunk).toEqual(g.box);
+    expect(g.canopy.height).toBe(0);
+  });
+
+  it('applies the canopy offset and finds the canopy centre', () => {
+    const shifted = { ...visual, canopy: { ...visual.canopy, offset: { x: 0.25, y: -0.5 } } };
+    const base = treeGeometry(visual, 'mature', 32);
+    const g = treeGeometry(shifted, 'mature', 32);
+    expect(g.canopyBase.x).toBe(8);
+    expect(g.canopyBase.y).toBe(base.canopyBase.y - 16);
+    expect(canopyCentre(g)).toEqual({ x: 0, y: -g.canopy.height / 2 });
+  });
+});

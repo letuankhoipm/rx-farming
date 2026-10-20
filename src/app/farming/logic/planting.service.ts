@@ -1,0 +1,171 @@
+import { PlantingConfig, PlantingConfigValues } from '../config/planting.config';
+import { EventBus } from '../events/planting-events';
+import { PlotGrid } from '../model/plot-grid';
+import { ActionResult, CropInstance, fail, ok, Plot, YieldModifier } from '../model/types';
+import { Calendar, Inventory, PlayerStats, Rng } from '../ports/ports';
+import { CropRegistry } from './crop-registry';
+
+export interface PlantingServiceDeps {
+  grid: PlotGrid;
+  registry: CropRegistry;
+  inventory: Inventory;
+  stats: PlayerStats;
+  calendar: Calendar;
+  rng: Rng;
+  bus: EventBus;
+  config?: PlantingConfigValues;
+  /** Extension hook (§12): applied in order after the quantity is rolled. */
+  yieldModifiers?: readonly YieldModifier[];
+}
+
+export interface HarvestValue {
+  itemId: string;
+  quantity: number;
+  xp: number;
+}
+
+/** Player actions. Every expected failure is returned as a result; nothing mutates until all checks pass. */
+export class PlantingService {
+  private readonly _grid: PlotGrid;
+  private readonly _registry: CropRegistry;
+  private readonly _inventory: Inventory;
+  private readonly _stats: PlayerStats;
+  private readonly _calendar: Calendar;
+  private readonly _rng: Rng;
+  private readonly _bus: EventBus;
+  private readonly _config: PlantingConfigValues;
+  private readonly _yieldModifiers: readonly YieldModifier[];
+
+  constructor(deps: PlantingServiceDeps) {
+    this._grid = deps.grid;
+    this._registry = deps.registry;
+    this._inventory = deps.inventory;
+    this._stats = deps.stats;
+    this._calendar = deps.calendar;
+    this._rng = deps.rng;
+    this._bus = deps.bus;
+    this._config = deps.config ?? PlantingConfig;
+    this._yieldModifiers = deps.yieldModifiers ?? [];
+  }
+
+  public till(x: number, y: number): ActionResult {
+    const plot = this._grid.get(x, y);
+    if (!plot) return fail('OUT_OF_BOUNDS');
+    if (plot.state !== 'untilled' || !this._grid.isTillable(x, y)) return fail('TILE_NOT_TILLABLE');
+    if (!this._hasEnergy(this._config.tillEnergyCost)) return fail('INSUFFICIENT_ENERGY');
+
+    this._stats.spendEnergy(this._config.tillEnergyCost);
+    plot.state = 'tilled';
+    this._bus.emit({ type: 'TileTilled', x, y });
+    return ok();
+  }
+
+  public plant(x: number, y: number, seedItemId: string): ActionResult {
+    const plot = this._grid.get(x, y);
+    if (!plot) return fail('OUT_OF_BOUNDS');
+    if (plot.state === 'untilled') return fail('TILE_NOT_TILLED');
+    if (plot.state === 'planted') return fail('TILE_OCCUPIED');
+    if (this._inventory.count(seedItemId) < 1) return fail('NO_SEED_IN_INVENTORY');
+
+    const definition = this._registry.findBySeed(seedItemId);
+    if (!definition) return fail('UNKNOWN_CROP');
+    if (this._stats.farmingLevel < definition.requiredFarmingLevel) return fail('LEVEL_TOO_LOW');
+    if (!definition.seasons.includes(this._calendar.currentSeason)) return fail('WRONG_SEASON');
+    if (!this._hasEnergy(this._config.plantEnergyCost)) return fail('INSUFFICIENT_ENERGY');
+
+    this._inventory.remove(seedItemId, 1);
+    this._stats.spendEnergy(this._config.plantEnergyCost);
+    plot.crop = {
+      cropId: definition.id,
+      stageIndex: 0,
+      daysInStage: 0,
+      consecutiveDryDays: 0,
+      withered: false,
+      plantedOnDay: this._calendar.currentDay,
+      harvestsDone: 0,
+    };
+    plot.state = 'planted';
+    this._bus.emit({ type: 'CropPlanted', x, y, cropId: definition.id });
+    return ok();
+  }
+
+  /** Unlimited watering (RXF-001 Q2); a withered crop may be watered but never recovers (Q4). */
+  public water(x: number, y: number): ActionResult {
+    const plot = this._grid.get(x, y);
+    if (!plot) return fail('OUT_OF_BOUNDS');
+    if (plot.state === 'untilled') return fail('TILE_NOT_TILLED');
+    if (plot.watered) return fail('ALREADY_WATERED');
+    if (!this._hasEnergy(this._config.waterEnergyCost)) return fail('INSUFFICIENT_ENERGY');
+
+    this._stats.spendEnergy(this._config.waterEnergyCost);
+    plot.watered = true;
+    this._bus.emit({ type: 'PlotWatered', x, y });
+    return ok();
+  }
+
+  public harvest(x: number, y: number): ActionResult<HarvestValue> {
+    const plot = this._grid.get(x, y);
+    if (!plot) return fail('OUT_OF_BOUNDS');
+    const crop = plot.crop;
+    const definition = crop && this._registry.get(crop.cropId);
+    if (plot.state !== 'planted' || !crop || !definition) return fail('NO_CROP');
+    // TODO(spec): a withered crop is reported as NOT_MATURE; the spec lists no dedicated reason.
+    if (crop.withered || crop.stageIndex !== definition.stages.length - 1) return fail('NOT_MATURE');
+
+    // The roll happens before the room check so the quantity is known; nothing else changes on failure.
+    const rolled = this._rng.int(definition.yield.min, definition.yield.max);
+    const quantity = this._yieldModifiers.reduce((q, modify) => modify(q, crop, definition), rolled);
+    if (!this._inventory.canAdd(definition.harvestItemId, quantity)) return fail('INVENTORY_FULL');
+
+    this._inventory.add(definition.harvestItemId, quantity);
+    this._stats.addFarmingXp(definition.xpOnHarvest);
+
+    crop.harvestsDone++;
+    const exhausted = definition.regrow?.maxHarvests !== undefined && crop.harvestsDone >= definition.regrow.maxHarvests;
+    if (definition.regrow && !exhausted) {
+      this._resetForRegrow(crop, definition.stages.length - 2, definition.regrow.daysToRegrow);
+    } else {
+      this._removeCrop(plot);
+    }
+    // Emitted after the plot changed so subscribers (e.g. the renderer) read the post-harvest state.
+    this._bus.emit({
+      type: 'CropHarvested',
+      x,
+      y,
+      cropId: crop.cropId,
+      itemId: definition.harvestItemId,
+      quantity,
+      xp: definition.xpOnHarvest,
+    });
+    return ok({ itemId: definition.harvestItemId, quantity, xp: definition.xpOnHarvest });
+  }
+
+  public clearCrop(x: number, y: number): ActionResult {
+    const plot = this._grid.get(x, y);
+    if (!plot) return fail('OUT_OF_BOUNDS');
+    if (plot.state !== 'planted' || !plot.crop?.withered) return fail('NO_CROP');
+    if (!this._hasEnergy(this._config.clearEnergyCost)) return fail('INSUFFICIENT_ENERGY');
+
+    const cropId = plot.crop.cropId;
+    this._stats.spendEnergy(this._config.clearEnergyCost);
+    this._removeCrop(plot);
+    this._bus.emit({ type: 'CropCleared', x, y, cropId });
+    return ok();
+  }
+
+  private _hasEnergy(cost: number): boolean {
+    return this._stats.energy >= cost;
+  }
+
+  private _removeCrop(plot: Plot): void {
+    plot.crop = null;
+    plot.state = 'tilled';
+  }
+
+  private _resetForRegrow(crop: CropInstance, stageIndex: number, daysToRegrow: number): void {
+    crop.stageIndex = stageIndex;
+    crop.daysInStage = 0;
+    crop.consecutiveDryDays = 0;
+    crop.requiredDaysOverride = daysToRegrow;
+  }
+}

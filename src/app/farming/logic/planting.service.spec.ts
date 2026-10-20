@@ -1,0 +1,350 @@
+import { PlantingConfig } from '../config/planting.config';
+import { ActionResult } from '../model/types';
+import { createFixture, expectInvariants, plantAt, waterAllAndEndDay } from '../testing/farming-test-kit';
+
+const reasonOf = (r: ActionResult<unknown>) => (r.ok ? null : r.reason);
+
+describe('PlantingService', () => {
+  describe('till', () => {
+    it('tills an untilled tile, spends energy and emits TileTilled', () => {
+      const f = createFixture({ energy: 10 });
+      expect(f.planting.till(1, 2).ok).toBeTrue();
+      expect(f.grid.get(1, 2)!.state).toBe('tilled');
+      expect(f.stats.energy).toBe(10 - PlantingConfig.tillEnergyCost);
+      expect(f.events).toEqual([{ type: 'TileTilled', x: 1, y: 2 }]);
+    });
+
+    it('rejects non-tillable and already-tilled tiles', () => {
+      const f = createFixture({ isTillable: (x) => x !== 3 });
+      expect(reasonOf(f.planting.till(3, 0))).toBe('TILE_NOT_TILLABLE');
+      f.planting.till(0, 0);
+      expect(reasonOf(f.planting.till(0, 0))).toBe('TILE_NOT_TILLABLE');
+    });
+
+    it('fails without enough energy and changes nothing', () => {
+      const f = createFixture({ energy: 1 });
+      expect(reasonOf(f.planting.till(0, 0))).toBe('INSUFFICIENT_ENERGY');
+      expect(f.grid.get(0, 0)!.state).toBe('untilled');
+      expect(f.stats.energy).toBe(1);
+    });
+
+    it('works with energy costs set to 0', () => {
+      const f = createFixture({ energy: 0, config: { ...PlantingConfig, tillEnergyCost: 0 } });
+      expect(f.planting.till(0, 0).ok).toBeTrue();
+    });
+  });
+
+  describe('plant', () => {
+    it('plants a seed on a tilled tile', () => {
+      const f = createFixture({ energy: 10, day: 4 });
+      f.inventory.add('carrot_seed', 2);
+      f.planting.till(0, 0);
+      expect(f.planting.plant(0, 0, 'carrot_seed').ok).toBeTrue();
+
+      const plot = f.grid.get(0, 0)!;
+      expect(plot.state).toBe('planted');
+      expect(plot.crop).toEqual({
+        cropId: 'carrot',
+        stageIndex: 0,
+        daysInStage: 0,
+        consecutiveDryDays: 0,
+        withered: false,
+        plantedOnDay: 4,
+        harvestsDone: 0,
+      });
+      expect(f.inventory.count('carrot_seed')).toBe(1);
+      expect(f.stats.energy).toBe(10 - PlantingConfig.tillEnergyCost - PlantingConfig.plantEnergyCost);
+      expect(f.events.at(-1)).toEqual({ type: 'CropPlanted', x: 0, y: 0, cropId: 'carrot' });
+      expectInvariants(f);
+    });
+
+    it('fails on an untilled tile', () => {
+      const f = createFixture();
+      f.inventory.add('carrot_seed', 1);
+      expect(reasonOf(f.planting.plant(0, 0, 'carrot_seed'))).toBe('TILE_NOT_TILLED');
+    });
+
+    it('fails on an occupied tile and keeps the seed (edge 1)', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      f.inventory.add('carrot_seed', 1);
+      expect(reasonOf(f.planting.plant(0, 0, 'carrot_seed'))).toBe('TILE_OCCUPIED');
+      expect(f.inventory.count('carrot_seed')).toBe(1);
+    });
+
+    it('fails without the seed, or with an unknown seed', () => {
+      const f = createFixture();
+      f.planting.till(0, 0);
+      expect(reasonOf(f.planting.plant(0, 0, 'carrot_seed'))).toBe('NO_SEED_IN_INVENTORY');
+      f.inventory.add('mystery_seed', 1);
+      expect(reasonOf(f.planting.plant(0, 0, 'mystery_seed'))).toBe('UNKNOWN_CROP');
+      expect(f.inventory.count('mystery_seed')).toBe(1);
+    });
+
+    it('checks level before season, and season before energy', () => {
+      const f = createFixture({ level: 1, season: 'spring', energy: 2 });
+      f.inventory.add('tomato_seed', 1); // summer crop, level 2
+      f.planting.till(0, 0);
+      expect(reasonOf(f.planting.plant(0, 0, 'tomato_seed'))).toBe('LEVEL_TOO_LOW');
+
+      f.stats.farmingLevel = 5;
+      expect(reasonOf(f.planting.plant(0, 0, 'tomato_seed'))).toBe('WRONG_SEASON');
+      expect(f.inventory.count('tomato_seed')).toBe(1);
+    });
+
+    it('fails with energy 0 and keeps the seed (edge 2)', () => {
+      const f = createFixture({ energy: 2 });
+      f.inventory.add('carrot_seed', 1);
+      f.planting.till(0, 0); // energy now 0
+      expect(reasonOf(f.planting.plant(0, 0, 'carrot_seed'))).toBe('INSUFFICIENT_ENERGY');
+      expect(f.inventory.count('carrot_seed')).toBe(1);
+      expect(f.grid.get(0, 0)!.state).toBe('tilled');
+    });
+  });
+
+  describe('water', () => {
+    it('waters a planted plot, spends energy and emits PlotWatered', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      const energy = f.stats.energy;
+      expect(f.planting.water(0, 0).ok).toBeTrue();
+      expect(f.grid.get(0, 0)!.watered).toBeTrue();
+      expect(f.stats.energy).toBe(energy - PlantingConfig.waterEnergyCost);
+      expect(f.events.at(-1)).toEqual({ type: 'PlotWatered', x: 0, y: 0 });
+    });
+
+    it('allows watering an empty tilled plot', () => {
+      const f = createFixture();
+      f.planting.till(0, 0);
+      expect(f.planting.water(0, 0).ok).toBeTrue();
+    });
+
+    it('rejects untilled tiles', () => {
+      const f = createFixture();
+      expect(reasonOf(f.planting.water(0, 0))).toBe('TILE_NOT_TILLED');
+    });
+
+    it('rejects a second watering the same day without spending energy (edge 3)', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      f.planting.water(0, 0);
+      const energy = f.stats.energy;
+      const eventCount = f.events.length;
+      expect(reasonOf(f.planting.water(0, 0))).toBe('ALREADY_WATERED');
+      expect(f.stats.energy).toBe(energy);
+      expect(f.events.length).toBe(eventCount);
+    });
+
+    it('can water any number of different plots (unlimited)', () => {
+      const f = createFixture({ width: 6, height: 6 });
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) f.planting.till(i, j);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) expect(f.planting.water(i, j).ok).toBeTrue();
+    });
+
+    it('allows watering a withered crop without any recovery', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      f.grid.get(0, 0)!.crop!.withered = true;
+      expect(f.planting.water(0, 0).ok).toBeTrue();
+      expect(f.grid.get(0, 0)!.crop!.withered).toBeTrue();
+    });
+
+    it('fails without enough energy', () => {
+      const f = createFixture({ energy: 2 });
+      f.planting.till(0, 0);
+      expect(reasonOf(f.planting.water(0, 0))).toBe('INSUFFICIENT_ENERGY');
+      expect(f.grid.get(0, 0)!.watered).toBeFalse();
+    });
+  });
+
+  describe('harvest', () => {
+    it('fails when there is no crop', () => {
+      const f = createFixture();
+      expect(reasonOf(f.planting.harvest(0, 0))).toBe('NO_CROP');
+      f.planting.till(0, 0);
+      expect(reasonOf(f.planting.harvest(0, 0))).toBe('NO_CROP');
+    });
+
+    it('fails on an immature crop and changes nothing (edge 4)', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      const before = JSON.stringify(f.grid.plots);
+      expect(reasonOf(f.planting.harvest(0, 0))).toBe('NOT_MATURE');
+      expect(JSON.stringify(f.grid.plots)).toBe(before);
+    });
+
+    it('does not harvest withered crops', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      waterAllAndEndDay(f, 4);
+      f.grid.get(0, 0)!.crop!.withered = true;
+      expect(reasonOf(f.planting.harvest(0, 0))).toBe('NOT_MATURE');
+    });
+
+    it('yields items and xp, clears the plot and emits CropHarvested', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      waterAllAndEndDay(f, 4);
+
+      const result = f.planting.harvest(0, 0);
+      expect(result.ok).toBeTrue();
+      if (!result.ok) return;
+      expect(result.value.quantity).toBeGreaterThanOrEqual(1);
+      expect(result.value.quantity).toBeLessThanOrEqual(2);
+      expect(result.value).toEqual({ itemId: 'carrot', quantity: result.value.quantity, xp: 5 });
+      expect(f.inventory.count('carrot')).toBe(result.value.quantity);
+      expect(f.stats.xp).toBe(5);
+      expect(f.grid.get(0, 0)!.state).toBe('tilled');
+      expect(f.grid.get(0, 0)!.crop).toBeNull();
+      expect(f.events.at(-1)).toEqual({
+        type: 'CropHarvested',
+        x: 0,
+        y: 0,
+        cropId: 'carrot',
+        itemId: 'carrot',
+        quantity: result.value.quantity,
+        xp: 5,
+      });
+      expectInvariants(f);
+    });
+
+    it('emits CropHarvested after the plot changed so subscribers see the post-harvest state (RXF-004)', () => {
+      const f = createFixture();
+      const seen: { stageIndex: number | null; harvestsDone: number | null }[] = [];
+      f.bus.on('CropHarvested', (e) => {
+        const crop = f.grid.get(e.x, e.y)!.crop;
+        seen.push({ stageIndex: crop?.stageIndex ?? null, harvestsDone: crop?.harvestsDone ?? null });
+      });
+
+      plantAt(f, 0, 0, 'berry');
+      waterAllAndEndDay(f, 3);
+      f.planting.harvest(0, 0);
+      expect(seen[0]).toEqual({ stageIndex: 1, harvestsDone: 1 });
+
+      plantAt(f, 1, 1, 'carrot');
+      waterAllAndEndDay(f, 4);
+      f.planting.harvest(1, 1);
+      expect(seen[1]).toEqual({ stageIndex: null, harvestsDone: null });
+    });
+
+    it('does not partially harvest when the inventory is full (edge 5)', () => {
+      const f = createFixture({ maxPerItem: 0 });
+      plantAt(f, 0, 0, 'carrot');
+      waterAllAndEndDay(f, 4);
+      const crop = JSON.stringify(f.grid.get(0, 0));
+      const xp = f.stats.xp;
+      expect(reasonOf(f.planting.harvest(0, 0))).toBe('INVENTORY_FULL');
+      expect(JSON.stringify(f.grid.get(0, 0))).toBe(crop);
+      expect(f.stats.xp).toBe(xp);
+    });
+
+    it('applies yield modifiers after rolling', () => {
+      const f = createFixture({ yieldModifiers: [(q) => q + 10] });
+      plantAt(f, 0, 0, 'carrot');
+      waterAllAndEndDay(f, 4);
+      const result = f.planting.harvest(0, 0);
+      expect(result.ok && result.value.quantity).toBeGreaterThanOrEqual(11);
+    });
+
+    it('resets a regrowing crop and needs exactly daysToRegrow watered days to mature again', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'berry');
+      waterAllAndEndDay(f, 3); // seed 1 + growing 2
+      expect(f.planting.harvest(0, 0).ok).toBeTrue();
+
+      const plot = f.grid.get(0, 0)!;
+      expect(plot.state).toBe('planted');
+      expect(plot.crop).toEqual(jasmine.objectContaining({ stageIndex: 1, daysInStage: 0, harvestsDone: 1, requiredDaysOverride: 2 }));
+      expect(f.inventory.count('berry_seed')).toBe(0);
+
+      waterAllAndEndDay(f, 1);
+      expect(reasonOf(f.planting.harvest(0, 0))).toBe('NOT_MATURE');
+      waterAllAndEndDay(f, 1);
+      expect(plot.crop!.stageIndex).toBe(2);
+      expect(plot.crop!.requiredDaysOverride).toBeUndefined();
+      expect(f.planting.harvest(0, 0).ok).toBeTrue();
+    });
+
+    it('clears a regrowing crop once maxHarvests is reached (edge 10)', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'berry');
+      waterAllAndEndDay(f, 3);
+      f.planting.harvest(0, 0);
+      waterAllAndEndDay(f, 2);
+      expect(f.planting.harvest(0, 0).ok).toBeTrue();
+      expect(f.grid.get(0, 0)!.state).toBe('tilled');
+      expect(f.grid.get(0, 0)!.crop).toBeNull();
+      expectInvariants(f);
+    });
+
+    it('regrows indefinitely when maxHarvests is not set', () => {
+      const crops = [
+        {
+          id: 'mint',
+          displayName: 'crop.mint',
+          seedItemId: 'mint_seed',
+          harvestItemId: 'mint',
+          seasons: ['spring'],
+          stages: [
+            { name: 'seed', daysRequired: 1, spriteKey: 'a' },
+            { name: 'mature', daysRequired: 0, spriteKey: 'b' },
+          ],
+          yield: { min: 1, max: 1 },
+          xpOnHarvest: 1,
+          regrow: { daysToRegrow: 1 },
+        },
+      ];
+      const f = createFixture({ crops });
+      plantAt(f, 0, 0, 'mint');
+      for (let i = 0; i < 4; i++) {
+        waterAllAndEndDay(f, 1);
+        expect(f.planting.harvest(0, 0).ok).toBeTrue();
+      }
+      expect(f.grid.get(0, 0)!.state).toBe('planted');
+      expect(f.grid.get(0, 0)!.crop!.harvestsDone).toBe(4);
+    });
+  });
+
+  describe('clearCrop', () => {
+    it('removes a withered crop, spends energy and emits CropCleared', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      f.grid.get(0, 0)!.crop!.withered = true;
+      const energy = f.stats.energy;
+      expect(f.planting.clearCrop(0, 0).ok).toBeTrue();
+      expect(f.grid.get(0, 0)!.state).toBe('tilled');
+      expect(f.grid.get(0, 0)!.crop).toBeNull();
+      expect(f.stats.energy).toBe(energy - PlantingConfig.clearEnergyCost);
+      expect(f.events.at(-1)).toEqual({ type: 'CropCleared', x: 0, y: 0, cropId: 'carrot' });
+    });
+
+    it('reports NO_CROP for empty plots and for healthy crops', () => {
+      const f = createFixture();
+      expect(reasonOf(f.planting.clearCrop(0, 0))).toBe('NO_CROP');
+      plantAt(f, 0, 0, 'carrot');
+      expect(reasonOf(f.planting.clearCrop(0, 0))).toBe('NO_CROP');
+      expect(f.grid.get(0, 0)!.state).toBe('planted');
+    });
+
+    it('fails without enough energy', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      f.grid.get(0, 0)!.crop!.withered = true;
+      f.stats.energy = 0;
+      expect(reasonOf(f.planting.clearCrop(0, 0))).toBe('INSUFFICIENT_ENERGY');
+      expect(f.grid.get(0, 0)!.crop).not.toBeNull();
+    });
+  });
+
+  it('returns OUT_OF_BOUNDS for every action on invalid coordinates (edge 14)', () => {
+    const f = createFixture({ width: 3, height: 2 });
+    const bad: [number, number][] = [[-1, 0], [0, -1], [3, 0], [0, 2], [0.5, 0], [NaN, 0]];
+    for (const [x, y] of bad) {
+      expect(reasonOf(f.planting.till(x, y))).toBe('OUT_OF_BOUNDS');
+      expect(reasonOf(f.planting.plant(x, y, 'carrot_seed'))).toBe('OUT_OF_BOUNDS');
+      expect(reasonOf(f.planting.water(x, y))).toBe('OUT_OF_BOUNDS');
+      expect(reasonOf(f.planting.harvest(x, y))).toBe('OUT_OF_BOUNDS');
+      expect(reasonOf(f.planting.clearCrop(x, y))).toBe('OUT_OF_BOUNDS');
+    }
+  });
+});

@@ -1,0 +1,95 @@
+import { PlantingConfig } from '../config/planting.config';
+import { SEASONS, Season } from '../model/types';
+import { Calendar, Inventory, PlayerStats, Rng } from './ports';
+
+/** Minimal inventory; `maxPerItem` is the stack limit used by `canAdd`. */
+export class InMemoryInventory implements Inventory {
+  private readonly _items = new Map<string, number>();
+
+  constructor(private readonly _maxPerItem: number = Number.POSITIVE_INFINITY) {}
+
+  public count(itemId: string): number {
+    return this._items.get(itemId) ?? 0;
+  }
+
+  public remove(itemId: string, n: number): void {
+    this._items.set(itemId, Math.max(0, this.count(itemId) - n));
+  }
+
+  public canAdd(itemId: string, n: number): boolean {
+    return this.count(itemId) + n <= this._maxPerItem;
+  }
+
+  public add(itemId: string, n: number): void {
+    this._items.set(itemId, this.count(itemId) + n);
+  }
+}
+
+export class InMemoryPlayerStats implements PlayerStats {
+  public xp = 0;
+
+  constructor(
+    public energy: number = 100,
+    public farmingLevel: number = 1,
+  ) {}
+
+  public spendEnergy(n: number): void {
+    this.energy -= n;
+  }
+
+  public addFarmingXp(n: number): void {
+    this.xp += n;
+  }
+}
+
+export interface InMemoryCalendarOptions {
+  day?: number;
+  season?: Season;
+  /** 1-based position inside the current season. */
+  dayInSeason?: number;
+  daysPerSeason?: number;
+}
+
+export class InMemoryCalendar implements Calendar {
+  public currentDay: number;
+  public currentSeason: Season;
+  private _dayInSeason: number;
+  private readonly _daysPerSeason: number;
+
+  constructor(options: InMemoryCalendarOptions = {}) {
+    this.currentDay = options.day ?? 1;
+    this.currentSeason = options.season ?? SEASONS[0];
+    this._dayInSeason = options.dayInSeason ?? 1;
+    this._daysPerSeason = options.daysPerSeason ?? PlantingConfig.daysPerSeason;
+  }
+
+  public advanceDay(): void {
+    this.currentDay++;
+    this._dayInSeason++;
+    if (this._dayInSeason > this._daysPerSeason) {
+      this._dayInSeason = 1;
+      this.currentSeason = SEASONS[(SEASONS.indexOf(this.currentSeason) + 1) % SEASONS.length];
+    }
+  }
+}
+
+/** Seedable RNG (mulberry32) so tests and replays are deterministic. */
+export class SeededRng implements Rng {
+  private _state: number;
+
+  constructor(seed: number = 1) {
+    this._state = seed >>> 0;
+  }
+
+  public int(minInclusive: number, maxInclusive: number): number {
+    return minInclusive + Math.floor(this._next() * (maxInclusive - minInclusive + 1));
+  }
+
+  private _next(): number {
+    this._state = (this._state + 0x6d2b79f5) >>> 0;
+    let t = this._state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}

@@ -4,6 +4,8 @@ import { GardenComponent } from './garden.component';
 import { RouterModule, Routes } from '@angular/router';
 import { CroplandModule } from '@core/components/cropland/cropland.module';
 import { ToolbarModule } from '@components/toolbar/toolbar.module';
+import { FarmCanvasModule } from '@components/farm-canvas/farm-canvas.module';
+import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker-modal.module';
 
 const routes: Routes = [
   {
@@ -19,6 +21,8 @@ const routes: Routes = [
     CroplandModule,
     RouterModule.forChild(routes),
     ToolbarModule,
+    FarmCanvasModule,
+    SeedPickerModalModule,
   ],
 })
 export class GardenModule {}

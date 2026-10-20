@@ -1,0 +1,40 @@
+import { Season } from '../model/types';
+
+export type PlantingEvent =
+  | { type: 'TileTilled'; x: number; y: number }
+  | { type: 'CropPlanted'; x: number; y: number; cropId: string }
+  | { type: 'PlotWatered'; x: number; y: number }
+  | { type: 'CropStageAdvanced'; x: number; y: number; cropId: string; newStageIndex: number }
+  | { type: 'CropWithered'; x: number; y: number; cropId: string; reason: WitherReason }
+  | { type: 'CropHarvested'; x: number; y: number; cropId: string; itemId: string; quantity: number; xp: number }
+  | { type: 'CropCleared'; x: number; y: number; cropId: string }
+  | { type: 'DayEnded'; day: number; season: Season; seasonChanged: boolean };
+
+/** String union so more reasons (e.g. "pest") can be added without changing consumers' structure (§12). */
+export type WitherReason = 'drought' | 'season';
+
+export type PlantingEventName = PlantingEvent['type'];
+export type PlantingEventOf<K extends PlantingEventName> = Extract<PlantingEvent, { type: K }>;
+
+export interface EventBus {
+  emit(event: PlantingEvent): void;
+  /** Returns an unsubscribe function. */
+  on<K extends PlantingEventName>(name: K, handler: (event: PlantingEventOf<K>) => void): () => void;
+}
+
+export class SimpleEventBus implements EventBus {
+  private readonly _handlers = new Map<PlantingEventName, Set<(event: any) => void>>();
+
+  public emit(event: PlantingEvent): void {
+    this._handlers.get(event.type)?.forEach((handler) => handler(event));
+  }
+
+  public on<K extends PlantingEventName>(name: K, handler: (event: PlantingEventOf<K>) => void): () => void {
+    const handlers = this._handlers.get(name) ?? new Set();
+    handlers.add(handler);
+    this._handlers.set(name, handlers);
+    return () => {
+      handlers.delete(handler);
+    };
+  }
+}
