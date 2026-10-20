@@ -8,6 +8,7 @@ import {
   PlantingConfig,
   PlantingService,
   PlotGrid,
+  RealTimeGameClock,
   SeededRng,
   SimpleEventBus,
 } from '@farming/index';
@@ -36,7 +37,8 @@ function plantExampleTrees(farm: {
   planting: PlantingService;
 }): void {
   const { grid, registry, inventory, planting } = farm;
-  const growth = new GrowthService({ grid, registry, calendar: new InMemoryCalendar(), bus: new SimpleEventBus() });
+  const clock = new RealTimeGameClock();
+  const growth = new GrowthService({ grid, registry, calendar: new InMemoryCalendar(), clock, bus: new SimpleEventBus() });
 
   for (const { cropId, x, y } of EXAMPLE_TREES) {
     const crop = registry.get(cropId);
@@ -65,6 +67,7 @@ export function createDemoFarm() {
   const inventory = new InMemoryInventory();
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
   const calendar = new InMemoryCalendar();
+  const clock = new RealTimeGameClock();
   const bus = new SimpleEventBus();
   const planting = new PlantingService({
     grid,
@@ -72,11 +75,12 @@ export function createDemoFarm() {
     inventory,
     stats: new InMemoryPlayerStats(DEMO_ENERGY, DEMO_LEVEL),
     calendar,
+    clock,
     rng: new SeededRng(DEMO_SEED),
     bus,
     config: PlantingConfig,
   });
-  const growth = new GrowthService({ grid, registry, calendar, bus });
+  const growth = new GrowthService({ grid, registry, calendar, clock, bus });
   plantExampleTrees({ grid, registry, inventory, planting });
   plantDemoTrees(grid, registry, inventory, planting);
   return { grid, registry, inventory, calendar, bus, planting, growth };

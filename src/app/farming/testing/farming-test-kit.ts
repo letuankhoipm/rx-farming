@@ -6,7 +6,7 @@ import { GrowthService } from '../logic/growth.service';
 import { PlantingService } from '../logic/planting.service';
 import { PlotGrid } from '../model/plot-grid';
 import { GrowthModifier, RawCropDefinition, Season, YieldModifier } from '../model/types';
-import { InMemoryCalendar, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
+import { FrozenGameClock, InMemoryCalendar, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
 import DEFAULT_CROPS_JSON from '../data/crops.json';
 
 /** The default crops with their prototypes already applied, as plain full definitions. */
@@ -73,6 +73,7 @@ export function createFixture(options: FixtureOptions = {}) {
     dayInSeason: options.dayInSeason,
     daysPerSeason: options.daysPerSeason,
   });
+  const clock = new FrozenGameClock(0);
   const rng = new SeededRng(options.seed ?? 7);
   const bus = new SimpleEventBus();
   const events: PlantingEvent[] = [];
@@ -84,14 +85,15 @@ export function createFixture(options: FixtureOptions = {}) {
     inventory,
     stats,
     calendar,
+    clock,
     rng,
     bus,
     config: options.config ?? PlantingConfig,
     yieldModifiers: options.yieldModifiers,
   });
-  const growth = new GrowthService({ grid, registry, calendar, bus, growthModifiers: options.growthModifiers });
+  const growth = new GrowthService({ grid, registry, calendar, clock, bus, growthModifiers: options.growthModifiers });
 
-  return { grid, registry, inventory, stats, calendar, rng, bus, events, planting, growth };
+  return { grid, registry, inventory, stats, calendar, clock, rng, bus, events, planting, growth };
 }
 
 export type Fixture = ReturnType<typeof createFixture>;

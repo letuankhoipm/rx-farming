@@ -27,3 +27,11 @@ export interface Rng {
   /** Integer in [minInclusive, maxInclusive]. */
   int(minInclusive: number, maxInclusive: number): number;
 }
+
+/** Real-time clock for continuous growth. 1 game day = 1 hour real-time. */
+export interface GameClock {
+  /** Current timestamp in ms (performance.now()). */
+  readonly now: number;
+  /** Milliseconds per game day (1 hour = 3600000ms). */
+  readonly msPerGameDay: number;
+}

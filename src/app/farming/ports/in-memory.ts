@@ -1,6 +1,6 @@
 import { PlantingConfig } from '../config/planting.config';
 import { SEASONS, Season } from '../model/types';
-import { Calendar, Inventory, PlayerStats, Rng } from './ports';
+import { Calendar, GameClock, Inventory, PlayerStats, Rng } from './ports';
 
 /** Minimal inventory; `maxPerItem` is the stack limit used by `canAdd`. */
 export class InMemoryInventory implements Inventory {
@@ -91,5 +91,29 @@ export class SeededRng implements Rng {
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+
+/** Real-time clock: 1 game day = 1 hour real-time (3600000ms). */
+export class RealTimeGameClock implements GameClock {
+  public readonly msPerGameDay = 3600000; // 1 hour
+
+  public get now(): number {
+    return performance.now();
+  }
+}
+
+/** Frozen clock for testing: always returns a fixed timestamp. */
+export class FrozenGameClock implements GameClock {
+  public readonly msPerGameDay = 3600000;
+
+  constructor(private _now: number = 0) {}
+
+  public get now(): number {
+    return this._now;
+  }
+
+  public advance(ms: number): void {
+    this._now += ms;
   }
 }

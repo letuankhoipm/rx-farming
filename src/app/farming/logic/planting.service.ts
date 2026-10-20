@@ -2,7 +2,7 @@ import { PlantingConfig, PlantingConfigValues } from '../config/planting.config'
 import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
 import { ActionResult, CropInstance, fail, ok, Plot, YieldModifier } from '../model/types';
-import { Calendar, Inventory, PlayerStats, Rng } from '../ports/ports';
+import { Calendar, GameClock, Inventory, PlayerStats, Rng } from '../ports/ports';
 import { CropRegistry } from './crop-registry';
 
 export interface PlantingServiceDeps {
@@ -11,6 +11,7 @@ export interface PlantingServiceDeps {
   inventory: Inventory;
   stats: PlayerStats;
   calendar: Calendar;
+  clock: GameClock;
   rng: Rng;
   bus: EventBus;
   config?: PlantingConfigValues;
@@ -31,6 +32,7 @@ export class PlantingService {
   private readonly _inventory: Inventory;
   private readonly _stats: PlayerStats;
   private readonly _calendar: Calendar;
+  private readonly _clock: GameClock;
   private readonly _rng: Rng;
   private readonly _bus: EventBus;
   private readonly _config: PlantingConfigValues;
@@ -42,6 +44,7 @@ export class PlantingService {
     this._inventory = deps.inventory;
     this._stats = deps.stats;
     this._calendar = deps.calendar;
+    this._clock = deps.clock;
     this._rng = deps.rng;
     this._bus = deps.bus;
     this._config = deps.config ?? PlantingConfig;
@@ -83,6 +86,8 @@ export class PlantingService {
       withered: false,
       plantedOnDay: this._calendar.currentDay,
       harvestsDone: 0,
+      plantedAtRealTime: this._clock.now,
+      stageProgress: 0,
     };
     plot.state = 'planted';
     this._bus.emit({ type: 'CropPlanted', x, y, cropId: definition.id });
@@ -167,5 +172,7 @@ export class PlantingService {
     crop.daysInStage = 0;
     crop.consecutiveDryDays = 0;
     crop.requiredDaysOverride = daysToRegrow;
+    crop.stageProgress = 0;
+    crop.plantedAtRealTime = this._clock.now;
   }
 }

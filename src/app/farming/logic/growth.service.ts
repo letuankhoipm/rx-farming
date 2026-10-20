@@ -1,23 +1,25 @@
 import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
 import { CropDefinition, CropInstance, GrowthModifier, Plot } from '../model/types';
-import { Calendar } from '../ports/ports';
+import { Calendar, GameClock } from '../ports/ports';
 import { CropRegistry } from './crop-registry';
 
 export interface GrowthServiceDeps {
   grid: PlotGrid;
   registry: CropRegistry;
   calendar: Calendar;
+  clock: GameClock;
   bus: EventBus;
   /** Extension hook (§12): applied in order between "is watered" and "advance". */
   growthModifiers?: readonly GrowthModifier[];
 }
 
-/** Day rollover (§6.2). Growth never depends on real time or frame delta. */
+/** Day rollover (§6.2). Growth advances in real-time between day boundaries. */
 export class GrowthService {
   private readonly _grid: PlotGrid;
   private readonly _registry: CropRegistry;
   private readonly _calendar: Calendar;
+  private readonly _clock: GameClock;
   private readonly _bus: EventBus;
   private readonly _growthModifiers: readonly GrowthModifier[];
 
@@ -25,8 +27,84 @@ export class GrowthService {
     this._grid = deps.grid;
     this._registry = deps.registry;
     this._calendar = deps.calendar;
+    this._clock = deps.clock;
     this._bus = deps.bus;
     this._growthModifiers = deps.growthModifiers ?? [];
+  }
+
+  /**
+   * Updates growth progress in real-time. Call this on each frame/tick.
+   * Advances stage when progress reaches 1, but only for watered crops.
+   * Returns the number of stage advances that occurred.
+   */
+  public tick(): number {
+    const now = this._clock.now;
+    let advances = 0;
+
+    for (const plot of this._grid.plots) {
+      const crop = plot.crop;
+      if (!crop || crop.withered) continue;
+
+      const definition = this._registry.get(crop.cropId);
+      if (!definition) continue;
+
+      // Skip mature crops
+      if (crop.stageIndex >= definition.stages.length - 1) continue;
+
+      // Initialize real-time tracking
+      if (!crop.plantedAtRealTime) {
+        crop.plantedAtRealTime = now;
+        crop.stageProgress = 0;
+      }
+
+      // Calculate delta time since last tick
+      const elapsed = now - crop.plantedAtRealTime;
+      const previousProgress = crop.stageProgress ?? 0;
+
+      // Only grow if watered (or modifier says so)
+      const watered = this._growthModifiers.reduce(
+        (isWatered, modify) => modify(isWatered, plot, crop, definition),
+        plot.watered,
+      );
+
+      if (watered) {
+        crop.consecutiveDryDays = 0;
+        const requiredDays = crop.requiredDaysOverride ?? definition.stages[crop.stageIndex].daysRequired;
+        // Progress = elapsed time / time needed for one day in this stage
+        const newProgress = elapsed / (this._clock.msPerGameDay * requiredDays);
+        crop.stageProgress = previousProgress + newProgress;
+        crop.plantedAtRealTime = now; // Reset for next tick
+
+        // Advance stage when progress >= 1
+        while (crop.stageProgress >= 1 && crop.stageIndex < definition.stages.length - 1) {
+          crop.stageProgress -= 1;
+          crop.stageIndex++;
+          crop.daysInStage = Math.floor(crop.stageProgress);
+          delete crop.requiredDaysOverride;
+
+          this._bus.emit({
+            type: 'CropStageAdvanced',
+            x: plot.x,
+            y: plot.y,
+            cropId: crop.cropId,
+            newStageIndex: crop.stageIndex,
+          });
+          advances++;
+
+          // Re-initialize for next stage
+          crop.plantedAtRealTime = now;
+        }
+      } else {
+        // Reset real-time tracking when unwatered (growth pauses)
+        crop.plantedAtRealTime = now;
+        crop.consecutiveDryDays++;
+        if (crop.consecutiveDryDays > definition.maxWitherDays) {
+          this._wither(plot, crop, 'drought');
+        }
+      }
+    }
+
+    return advances;
   }
 
   public endDay(): void {
