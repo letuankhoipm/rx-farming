@@ -38,7 +38,7 @@ export interface TreeSize {
 }
 
 export interface FruitSlot {
-  /** Offset from the canopy centre in tile units (-1..1). */
+  /** Offset from the canopy centre in tile units (-2..2). */
   x: number;
   y: number;
 }

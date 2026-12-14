@@ -55,6 +55,8 @@ const CROWN_UNDERSIDE = 0.6;
 const CROWN_DROOP = 0.08;
 /** Distance of the side clumps from the texture edge, in clump radii, so the tufts are not clipped. */
 const CROWN_SIDE_MARGIN = 1.35;
+/** How much the crown narrows toward its top (0 = round dome): clumps in the upper half move toward the centre by this fraction, most at the very top. */
+const CROWN_POINT = 0.4;
 /**
  * Hanging boughs: [side (-1 left, 1 right), start as a fraction of the half-width from the centre, how far out it
  * arches (same unit), length as a fraction of the visible trunk height, width of its leaf tufts as a multiple]. Uneven on purpose so the tree is not mirrored.
@@ -613,13 +615,15 @@ export class TreeTextureFactory {
         const mirror = i > outer / 2 ? -1 : 1;
         const angle = -Math.PI / 2 + (i * FULL_TURN) / outer + (pair === 0 ? 0 : outerJitter[pair].angle * mirror);
         const cr = r * outerJitter[pair].size;
-        const x = centre.x + Math.cos(angle) * (w / 2 - cr * CROWN_SIDE_MARGIN);
+        const crest = Math.max(0, -Math.sin(angle)) ** 1.5;
+        const x = centre.x + Math.cos(angle) * (w / 2 - cr * CROWN_SIDE_MARGIN) * (1 - CROWN_POINT * crest);
         const y = centre.y + Math.sin(angle) * (h / 2 - cr * 1.15);
         clumps.push({ x, y: Math.min(y, underside(x)), r: cr });
       }
       for (let i = 0; i < inner - 1; i++) {
         const angle = -Math.PI / 2 + ((i + 0.5) * FULL_TURN) / (inner - 1);
-        const x = centre.x + Math.cos(angle) * (w / 2 - r) * INNER_RING;
+        const crest = Math.max(0, -Math.sin(angle)) ** 2;
+        const x = centre.x + Math.cos(angle) * (w / 2 - r) * INNER_RING * (1 - CROWN_POINT * crest);
         const y = centre.y + Math.sin(angle) * (h / 2 - r) * INNER_RING;
         clumps.push({ x, y: Math.min(y, underside(x)), r });
       }

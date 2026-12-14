@@ -164,7 +164,7 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => delete c.visual!.canopy.sizeByState['young']).join()).toContain('sizeByState.young');
       expect(visualProblems((c) => (c.visual!.canopy.baseColor = 'green')).join()).toContain('canopy.baseColor');
       expect(visualProblems((c) => (c.visual!.canopy.shape = 'square')).join()).toContain('canopy.shape');
-      expect(visualProblems((c) => (c.visual!.fruit!.slots![0].x = 2)).join()).toContain('between -1 and 1');
+      expect(visualProblems((c) => (c.visual!.fruit!.slots![0].x = 3)).join()).toContain('between -2 and 2');
       expect(visualProblems((c) => (c.visual!.seasonal!['monsoon'] = {})).join()).toContain('unknown season');
       expect(visualProblems((c) => (c.visual!.fruit!.maxVisible = 0)).join()).toContain('maxVisible');
       expect(visualProblems((c) => (c.visual!.fruit!.fruitId = '')).join()).toContain('fruitId');

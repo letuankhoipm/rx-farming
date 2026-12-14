@@ -39,7 +39,9 @@ export function parseColor(value: unknown): number | undefined {
 }
 
 const isPositive = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
-const isUnit = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= -1 && value <= 1;
+/** Fruit slots are offsets from the canopy centre in tiles; tall crowns reach past one tile. */
+const SLOT_LIMIT = 2;
+const isUnit = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= -SLOT_LIMIT && value <= SLOT_LIMIT;
 
 /**
  * Validates the optional `visual` block of a crop and returns it with colours resolved to numbers and defaults
@@ -136,7 +138,7 @@ function normalizeFruit(
   if (!(typeof scale === 'number' && scale > 0)) fail('fruit.scale must be a number > 0');
 
   const slots: FruitSlot[] = raw.slots ?? [];
-  if (!slots.every((s) => isUnit(s?.x) && isUnit(s?.y))) fail('fruit.slots entries need x/y between -1 and 1');
+  if (!slots.every((s) => isUnit(s?.x) && isUnit(s?.y))) fail('fruit.slots entries need x/y between -2 and 2');
   if (slots.length > 0 && slots.length < maxVisible) fail(`fruit.slots has ${slots.length} entries, fewer than maxVisible ${maxVisible}`);
 
   const ripeness = {} as Record<Ripeness, number>;
