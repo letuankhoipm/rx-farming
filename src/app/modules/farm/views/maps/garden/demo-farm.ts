@@ -25,6 +25,8 @@ const EXAMPLE_TREES: readonly { cropId: string; x: number; y: number }[] = [
   { cropId: 'tomato_plant', x: 16, y: 4 },
 ];
 const MAX_GROWTH_DAYS = 60;
+/** Dev mode starts with only 12 plots available (4 × 3), so there is no room for the example trees. */
+export const DEV_GRID = { width: 4, height: 3 } as const;
 
 /**
  * Plants fully grown example trees. Growth runs on a throwaway calendar and bus so the demo's own day counter and
@@ -42,7 +44,7 @@ function plantExampleTrees(farm: {
 
   for (const { cropId, x, y } of EXAMPLE_TREES) {
     const crop = registry.get(cropId);
-    if (!crop) continue;
+    if (!crop || !grid.inBounds(x, y)) continue;
 
     inventory.add(crop.seedItemId, 1);
     if (!planting.till(x, y).ok || !planting.plant(x, y, crop.seedItemId).ok) {
@@ -61,8 +63,8 @@ const DEMO_TREE_ORIGIN = { x: 10, y: 8 };
 const DEMO_TREE_SPACING = 2;
 
 /** In-memory farm for the grass-land screen until saves and a real inventory exist. */
-export function createDemoFarm() {
-  const grid = new PlotGrid(GRID_WIDTH, GRID_HEIGHT);
+export function createDemoFarm(size: { width: number; height: number } = { width: GRID_WIDTH, height: GRID_HEIGHT }) {
+  const grid = new PlotGrid(size.width, size.height);
   const registry = new CropRegistry([...DEFAULT_CROPS]);
   const inventory = new InMemoryInventory();
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
@@ -92,6 +94,7 @@ function plantDemoTrees(grid: PlotGrid, registry: CropRegistry, inventory: InMem
   if (!tree) return;
   tree.stages.forEach((_, stageIndex) => {
     const x = DEMO_TREE_ORIGIN.x + stageIndex * DEMO_TREE_SPACING;
+    if (!grid.inBounds(x, DEMO_TREE_ORIGIN.y)) return;
     inventory.add(tree.seedItemId, 1);
     if (!planting.till(x, DEMO_TREE_ORIGIN.y).ok || !planting.plant(x, DEMO_TREE_ORIGIN.y, tree.seedItemId).ok) return;
     // Demo only: jump straight to the stage instead of waiting for days to pass.

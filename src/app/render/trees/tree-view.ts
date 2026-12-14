@@ -99,7 +99,7 @@ export class TreeView extends Container {
     if (!visual) return;
     const { textures, config } = this._ctx;
     const textureState = textureStateOf(state);
-    const geometry = treeGeometry(visual, textureState, config.tileSize);
+    const geometry = treeGeometry(visual, textureState, config.tree.unitPx);
     const look = this._look(visual, state, season);
     const parts = resolveTreeParts(visual.keyPrefix, textureState, look === NO_LOOK ? undefined : season, this._lookup);
 
@@ -239,7 +239,7 @@ export class TreeView extends Container {
       const slot = slots[slotIndex];
       const jitter = slotJitter(config.worldSeed, this._x, this._y, slotIndex, config.tree.slotJitter);
       sprite.configure(fruit!.fruitId, 'ripe');
-      sprite.position.set(centre.x + (slot.x + jitter.x) * config.tileSize, centre.y + (slot.y + jitter.y) * config.tileSize);
+      sprite.position.set(centre.x + (slot.x + jitter.x) * config.tree.unitPx, centre.y + (slot.y + jitter.y) * config.tree.unitPx);
       sprite.zIndex = sprite.y;
       sprite.swayPhase = hashUnit(config.worldSeed, this._x, this._y, SWAY_SALT + slotIndex) * FULL_TURN;
     });

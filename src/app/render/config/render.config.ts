@@ -88,6 +88,11 @@ export interface TreeRenderConfig {
   blossomVariants: number;
   /** Texture texels per logical px for the pixel-art trees and fruit: 2 doubles their detail at the same on-screen size. */
   pixelDetail: number;
+  /**
+   * Px per tile-fraction in the tree data (canopy/trunk sizes, fruit slots, fruit size). Independent of `tileSize` so
+   * bigger tiles give trees more room instead of scaling them up.
+   */
+  unitPx: number;
   seasonTintMs: number;
   /** Alpha the tree starts from when a stage change swaps its look (fades up to 1). */
   stageFadeFrom: number;
@@ -96,7 +101,7 @@ export interface TreeRenderConfig {
 export const RenderConfig: RenderConfigValues = {
   viewMode: 'isometric',
   isoSquash: 0.5,
-  tileSize: 32,
+  tileSize: 64,
   gridWidth: 24,
   gridHeight: 16,
   minZoom: 0.5,
@@ -169,6 +174,7 @@ export const RenderConfig: RenderConfigValues = {
     blossomCount: 6,
     blossomVariants: 2,
     pixelDetail: 2,
+    unitPx: 32,
     seasonTintMs: 600,
     stageFadeFrom: 0.4,
   },

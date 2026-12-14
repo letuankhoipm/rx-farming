@@ -5,6 +5,7 @@
     [bus]="farm.bus"
     (tileHover)="onTileHover($event)"
     (tileClick)="onTileClick($event)"
+    (tileSelect)="onTileSelect($event)"
   ></app-farm-canvas>
   <button type="button" class="btn btn-primary rxf--next-day" (click)="onNextDay()">Next day</button>
   @if (isDev) {
@@ -15,7 +16,7 @@
         [checked]="devPlantMature"
         (change)="onToggleDevPlantMature($any($event.target).checked)"
       />
-      <span class="form-check-label">Dev: plant mature</span>
+      <span class="form-check-label">Dev: plant mature (drag to select)</span>
     </label>
   }
 </div>

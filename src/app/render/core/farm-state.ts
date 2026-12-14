@@ -4,6 +4,18 @@ import { Calendar, CropDefinition, CropRegistry, Plot, PlotGrid, Season } from '
 export interface FarmViewEvents {
   tileHover: { x: number; y: number } | null;
   tileClick: { x: number; y: number; button: number };
+  /** Live rectangle while dragging in select mode; `null` once the drag ends or is cancelled. */
+  tileSelecting: TileRect | null;
+  /** A finished drag in select mode. A plain click still arrives as `tileClick`. */
+  tileSelect: TileRect;
+}
+
+/** Inclusive tile rectangle, normalised so `x0 <= x1` and `y0 <= y1`. */
+export interface TileRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 /** Read-only view of the farm used by the renderer. */

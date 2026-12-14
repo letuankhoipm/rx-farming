@@ -39,8 +39,8 @@ describe('CropRenderer', () => {
     expect(t.textures.get).toHaveBeenCalledWith('carrot_sprout');
     expect(t.layer.children.length).toBe(1);
     const sprite = t.layer.children[0];
-    expect(sprite.x).toBe(1.5 * 32);
-    expect(sprite.y).toBe(3 * 32);
+    expect(sprite.x).toBe(1.5 * t.ctx.config.tileSize);
+    expect(sprite.y).toBe(3 * t.ctx.config.tileSize);
     expect(sprite.zIndex).toBe(2);
   });
 

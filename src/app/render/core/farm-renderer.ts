@@ -1,5 +1,5 @@
 import { EventBus, PlantingEventName, PlantingEventOf } from '@farming/index';
-import { Application, Container, Matrix, Sprite, Texture, Ticker } from 'pixi.js';
+import { Application, Container, Graphics, Matrix, Sprite, Texture, Ticker } from 'pixi.js';
 import { AtlasLoader, DEFAULT_MANIFEST_URL } from '../assets/atlas-loader';
 import { PlaceholderTextureFactory } from '../assets/placeholder-texture-factory';
 import { TextureProvider } from '../assets/texture-provider';
@@ -13,7 +13,7 @@ import { RenderContext } from '../layers/render-context';
 import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
 import { createProjection, Projection } from '../util/projection.func';
 import { CameraController, Size } from './camera-controller';
-import { FarmViewEvents, ReadonlyFarmState } from './farm-state';
+import { FarmViewEvents, ReadonlyFarmState, TileRect } from './farm-state';
 import { InputAdapter } from './input-adapter';
 import { prefersReducedMotion, TweenManager } from './tween-manager';
 
@@ -55,7 +55,7 @@ export class FarmRenderer {
   private _view: Size = { width: 0, height: 0 };
 
   private readonly _tweens: TweenManager;
-  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set() };
+  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set(), tileSelecting: new Set(), tileSelect: new Set() };
   private readonly _unsubscribers: (() => void)[] = [];
   private readonly _atlas: AtlasLoader;
 
@@ -64,6 +64,7 @@ export class FarmRenderer {
   private _projection!: Projection;
   private _gallery: Container | null = null;
   private _hover: Sprite | null = null;
+  private _selection: Graphics | null = null;
   private _textures!: TextureProvider<Texture>;
   private _ground!: GroundRenderer;
   private _soil!: SoilRenderer;
@@ -185,6 +186,25 @@ export class FarmRenderer {
     if (this._hover) this._hover.visible = false;
   }
 
+  /** While on, a left-button drag selects tiles (`tileSelect`) instead of panning the camera. */
+  public setSelectMode(enabled: boolean): void {
+    this._input?.setSelectMode(enabled);
+  }
+
+  /** Highlights a rectangle of tiles (the drag in progress); `null` clears it. */
+  public setSelection(rect: TileRect | null): void {
+    const g = this._selection;
+    if (!g) return;
+    g.clear();
+    g.visible = rect !== null;
+    if (!rect) return;
+    const size = this.config.tileSize;
+    g.rect(rect.x0 * size, rect.y0 * size, (rect.x1 - rect.x0 + 1) * size, (rect.y1 - rect.y0 + 1) * size).fill({
+      color: this.config.hoverColor,
+      alpha: this.config.hoverAlpha * 1.6,
+    });
+  }
+
   public showGallery(visible: boolean): void {
     if (!this._app) return;
     this._gallery?.destroy({ children: true });
@@ -236,6 +256,8 @@ export class FarmRenderer {
     void this._atlas.unload();
     this._handlers.tileHover.clear();
     this._handlers.tileClick.clear();
+    this._handlers.tileSelecting.clear();
+    this._handlers.tileSelect.clear();
     app.destroy({ removeView: true }, { children: true });
     this._app = null;
   }
@@ -261,6 +283,10 @@ export class FarmRenderer {
     this._hover.visible = false;
     this._hover.eventMode = 'none';
     overlay.addChild(this._hover);
+    this._selection = new Graphics();
+    this._selection.visible = false;
+    this._selection.eventMode = 'none';
+    overlay.addChild(this._selection);
 
     this._ground = new GroundRenderer(ground, groundDecor, ctx);
     this._ground.build();
@@ -276,7 +302,10 @@ export class FarmRenderer {
       this.config,
       () => this._state,
       () => this._projection,
-      (name, payload) => this._emitView(name, payload),
+      (name, payload) => {
+        if (name === 'tileSelecting') this.setSelection(payload as FarmViewEvents['tileSelecting']);
+        this._emitView(name, payload);
+      },
     );
     this._input.attach(app.screen);
   }

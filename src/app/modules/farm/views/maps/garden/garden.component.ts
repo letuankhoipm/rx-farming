@@ -2,8 +2,8 @@ import { Component, OnInit, ChangeDetectionStrategy, ViewChild, isDevMode } from
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { createArray } from '@core/functions/array.func';
 import { buildSeedOptions, SeedOption } from '@core/functions/seed-option.func';
-import { FarmViewEvents } from '@render/index';
-import { createDemoFarm } from './demo-farm';
+import { FarmViewEvents, TileRect } from '@render/index';
+import { createDemoFarm, DEV_GRID } from './demo-farm';
 
 @Component({
     selector: 'app-garden',
@@ -18,10 +18,11 @@ export class GardenComponent implements OnInit {
   public isSeedPickerOpen = false;
   public availableSeeds: SeedOption[] = [];
   public selectedSeed: SeedOption | null = null;
-  public readonly farm = createDemoFarm();
   /** Dev tools are shown only in development builds. */
   public readonly isDev = isDevMode();
-  /** Dev only: a click on a free plot plants the chosen seed already fully grown. */
+  /** Dev mode starts with 12 available plots instead of the whole field. */
+  public readonly farm = createDemoFarm(this.isDev ? DEV_GRID : undefined);
+  /** Dev only: a click, or a drag over several plots, plants the chosen seed already fully grown. */
   public devPlantMature = false;
 
   @ViewChild(FarmCanvasComponent) private readonly _canvas?: FarmCanvasComponent;
@@ -82,13 +83,25 @@ export class GardenComponent implements OnInit {
 
   public onToggleDevPlantMature(enabled: boolean): void {
     this.devPlantMature = enabled;
+    this._canvas?.renderer?.setSelectMode(enabled);
+  }
+
+  /** Dev only: a drag over several plots plants every free one in the rectangle. */
+  public onTileSelect(rect: TileRect): void {
+    if (!this.isDev || !this.devPlantMature) return;
+    let planted = false;
+    for (let y = rect.y0; y <= rect.y1; y++) {
+      for (let x = rect.x0; x <= rect.x1; x++) planted = this._devPlantMature(x, y, false) || planted;
+    }
+    if (planted) this._canvas?.renderer?.syncAll();
   }
 
   /**
    * Dev only: tills the plot if needed, plants the chosen seed (or the first tree) and jumps straight to the last
-   * growth stage instead of waiting for days to pass. Returns false when nothing was planted.
+   * growth stage instead of waiting for days to pass. Returns false when nothing was planted; `sync` redraws the
+   * field (skipped by the caller that plants many plots at once).
    */
-  private _devPlantMature(x: number, y: number): boolean {
+  private _devPlantMature(x: number, y: number, sync = true): boolean {
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
     if (!plot || plot.crop) return false;
@@ -102,7 +115,7 @@ export class GardenComponent implements OnInit {
       return false;
     }
     grid.get(x, y)!.crop!.stageIndex = crop.stages.length - 1;
-    this._canvas?.renderer?.syncAll();
+    if (sync) this._canvas?.renderer?.syncAll();
     return true;
   }
 

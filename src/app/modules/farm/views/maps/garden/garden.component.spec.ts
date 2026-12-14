@@ -40,6 +40,11 @@ describe('GardenComponent', () => {
     expect(component.selectedSeed).toBe(seed);
   });
 
+  it('starts in dev mode with only 12 plots', () => {
+    expect(component.isDev).toBeTrue();
+    expect(component.farm.grid.plots.length).toBe(12);
+  });
+
   describe('dev: plant mature', () => {
     const lastStage = (cropId: string) => component.farm.registry.get(cropId)!.stages.length - 1;
 
@@ -64,6 +69,32 @@ describe('GardenComponent', () => {
       const crop = component.farm.grid.get(1, 0)!.crop!;
       expect(component.farm.registry.get(crop.cropId)!.visual?.kind).toBe('tree');
       expect(crop.stageIndex).toBe(lastStage(crop.cropId));
+    });
+
+    it('plants every free plot inside a dragged rectangle, and skips planted ones', () => {
+      const { grid } = component.farm;
+      component.onToggleDevPlantMature(true);
+      component.onTileClick({ x: 1, y: 1, button: 0 } as any);
+      const first = grid.get(1, 1)!.crop;
+
+      component.onTileSelect({ x0: 0, y0: 0, x1: 2, y1: 1 });
+
+      for (let y = 0; y <= 1; y++) {
+        for (let x = 0; x <= 2; x++) {
+          const crop = grid.get(x, y)!.crop!;
+          expect(crop).toBeTruthy();
+          expect(crop.stageIndex).toBe(component.farm.registry.get(crop.cropId)!.stages.length - 1);
+        }
+      }
+      expect(grid.get(1, 1)!.crop).toBe(first);
+      expect(grid.get(3, 0)!.crop).toBeFalsy();
+      expect(grid.get(0, 2)!.crop).toBeFalsy();
+    });
+
+    it('ignores a dragged rectangle while the switch is off', () => {
+      component.onTileSelect({ x0: 0, y0: 0, x1: 3, y1: 2 });
+
+      expect(component.farm.grid.plots.every((plot) => !plot.crop)).toBeTrue();
     });
 
     it('does nothing special while the switch is off, and leaves planted plots to the normal click', () => {

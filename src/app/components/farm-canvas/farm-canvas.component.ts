@@ -31,6 +31,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
 
   @Output() tileHover = new EventEmitter<FarmViewEvents['tileHover']>();
   @Output() tileClick = new EventEmitter<FarmViewEvents['tileClick']>();
+  @Output() tileSelect = new EventEmitter<FarmViewEvents['tileSelect']>();
 
   @ViewChild('host', { static: true }) private readonly _host!: ElementRef<HTMLElement>;
 
@@ -51,6 +52,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     this._renderer = renderer;
     renderer.on('tileHover', (tile) => this._zone.run(() => this.tileHover.emit(tile)));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));
+    renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone
       .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry)))
       .catch((error: unknown) => console.error('[farm-canvas] renderer init failed', error));

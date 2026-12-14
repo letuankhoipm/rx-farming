@@ -30,8 +30,8 @@ describe('GroundRenderer', () => {
     const t = setup();
     t.renderer.build();
     const sprite = t.decor.children[0];
-    const x = Math.floor(sprite.x / 32);
-    const y = Math.floor(sprite.y / 32);
+    const x = Math.floor(sprite.x / t.ctx.config.tileSize);
+    const y = Math.floor(sprite.y / t.ctx.config.tileSize);
     t.farm.grid.get(x, y)!.state = 'tilled';
     t.renderer.reconcile(x, y);
     expect(sprite.visible).toBeFalse();

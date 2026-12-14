@@ -181,7 +181,7 @@ export class TreeTextureFactory {
   public createTree(visual: TreeVisualDefinition, add: AddTexture): void {
     TREE_TEXTURE_STATES.forEach((state, index) => {
       const rand = createSeededRandom(hashString(visual.keyPrefix) + index);
-      const geometry = treeGeometry(visual, state, this._config.tileSize);
+      const geometry = treeGeometry(visual, state, this._config.tree.unitPx);
       if (state === 'withered') {
         add(treeTrunkKey(visual.keyPrefix, state), this._witheredTexture(visual, geometry.box, rand));
         return;
@@ -197,7 +197,7 @@ export class TreeTextureFactory {
 
     if (visual.fruit) {
       const { fruitId, ripeness, shape, scale } = visual.fruit;
-      const size = (level: Ripeness) => Math.max(MIN_APPLE_PX, Math.round(this._config.tileSize * this._config.tree.appleSizeByRipeness[level] * scale));
+      const size = (level: Ripeness) => Math.max(MIN_APPLE_PX, Math.round(this._config.tree.unitPx * this._config.tree.appleSizeByRipeness[level] * scale));
       const draw = shape === 'crescent' ? this._crescent.bind(this) : this._apple.bind(this);
       RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level), draw(ripeness[level], level, size(level))));
       add(fruitKey(fruitId, 'fallen'), shape === 'crescent' ? this._fallenCrescent(ripeness.ripe, size('ripe')) : this._fallenApple(ripeness.ripe, size('ripe')));

@@ -1,7 +1,14 @@
 import { buildSeedOptions } from '@core/functions/seed-option.func';
-import { createDemoFarm } from './demo-farm';
+import { createDemoFarm, DEV_GRID } from './demo-farm';
 
 describe('createDemoFarm', () => {
+  it('can start with the 12-plot dev grid, leaving out the example trees that do not fit', () => {
+    const { grid } = createDemoFarm(DEV_GRID);
+
+    expect(grid.plots.length).toBe(12);
+    expect(grid.plots.every((plot) => !plot.crop)).toBeTrue();
+  });
+
   it('starts with a fully grown example orange tree', () => {
     const { grid, registry, calendar } = createDemoFarm();
     const plot = grid.get(10, 4)!;

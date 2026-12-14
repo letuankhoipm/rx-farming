@@ -29,7 +29,7 @@ function generate(visual: TreeVisualDefinition): Map<string, Drawn> {
 describe('TreeTextureFactory (species traits)', () => {
   const registry = new CropRegistry([...DEFAULT_CROPS]);
   const visualOf = (id: string) => registry.get(id)!.visual!;
-  const tile = RenderConfig.tileSize;
+  const tile = RenderConfig.tree.unitPx;
 
   it('draws every texture key a species needs, for any trunk/canopy/fruit style', () => {
     ['apple_tree', 'banana_tree'].forEach((id) => {

@@ -172,7 +172,7 @@ describe('TreeView', () => {
     view.setState('fruiting');
     expect(view.fruitCount).toBe(defaults.length);
     const g = view.geometry!;
-    const tile = t.ctx.config.tileSize;
+    const tile = t.ctx.config.tree.unitPx;
     const near = view.fruitSprites.every((f) =>
       defaults.some((s) => Math.abs(f.x - s.x * tile) <= t.ctx.config.tree.slotJitter * tile + 1e-6 && Math.abs(f.y - (-g.canopy.height / 2 + s.y * tile)) <= t.ctx.config.tree.slotJitter * tile + 1e-6),
     );

@@ -3,7 +3,7 @@ import { RenderConfigValues } from '../config/render.config';
 import { isInBounds, Point, worldToTile } from '../util/coords.func';
 import { Projection } from '../util/projection.func';
 import { CameraController } from './camera-controller';
-import { FarmViewEvents } from './farm-state';
+import { FarmViewEvents, TileRect } from './farm-state';
 
 type Emit = <K extends keyof FarmViewEvents>(name: K, payload: FarmViewEvents[K]) => void;
 
@@ -14,7 +14,11 @@ interface Drag {
   lastY: number;
   button: number;
   moved: boolean;
+  /** The drag selects tiles instead of panning the camera. */
+  select: boolean;
 }
+
+const normalise = (a: Point, b: Point): TileRect => ({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
 
 /**
  * Pointer → tile events. One full-screen hit area on the stage receives pointer events; gestures drive the
@@ -25,6 +29,8 @@ export class InputAdapter {
   private _drag: Drag | null = null;
   private _pinchDistance = 0;
   private _hover: Point | null = null;
+  private _selectMode = false;
+  private _selection: { start: Point; end: Point } | null = null;
 
   private readonly _onDown = (e: FederatedPointerEvent) => this._down(e);
   private readonly _onMove = (e: FederatedPointerEvent) => this._move(e);
@@ -70,13 +76,23 @@ export class InputAdapter {
     this._drag = null;
   }
 
+  /** While on, a left-button drag selects a rectangle of tiles (`tileSelect`) instead of panning; other buttons still pan. */
+  public setSelectMode(enabled: boolean): void {
+    this._selectMode = enabled;
+    if (!enabled) this._cancelSelection();
+  }
+
   private _down(e: FederatedPointerEvent): void {
     this._pointers.set(e.pointerId, { x: e.global.x, y: e.global.y });
     if (this._pointers.size === 1) {
-      this._drag = { startX: e.global.x, startY: e.global.y, lastX: e.global.x, lastY: e.global.y, button: e.button, moved: false };
+      const select = this._selectMode && e.button === 0;
+      this._drag = { startX: e.global.x, startY: e.global.y, lastX: e.global.x, lastY: e.global.y, button: e.button, moved: false, select };
+      const tile = select ? this._tileAt(e.global.x, e.global.y) : null;
+      this._selection = tile ? { start: tile, end: tile } : null;
     } else if (this._drag) {
       this._drag.moved = true;
       this._pinchDistance = this._distance();
+      this._cancelSelection();
     }
   }
 
@@ -94,7 +110,8 @@ export class InputAdapter {
       if (!drag.moved && Math.hypot(current.x - drag.startX, current.y - drag.startY) > this._config.dragThresholdPx) {
         drag.moved = true;
       }
-      if (drag.moved) this._camera.panBy(current.x - drag.lastX, current.y - drag.lastY);
+      if (drag.moved && drag.select) this._extendSelection(current);
+      else if (drag.moved) this._camera.panBy(current.x - drag.lastX, current.y - drag.lastY);
       drag.lastX = current.x;
       drag.lastY = current.y;
     }
@@ -120,13 +137,33 @@ export class InputAdapter {
     if (drag && wasSingle && !drag.moved) {
       const tile = this._tileAt(e.global.x, e.global.y);
       if (tile) this._emit('tileClick', { x: tile.x, y: tile.y, button: drag.button });
+    } else if (drag?.select && wasSingle && this._selection) {
+      this._emit('tileSelect', normalise(this._selection.start, this._selection.end));
     }
     this._end(e.pointerId);
   }
 
+  /** Grows the selection to the tile under the pointer; leaving the grid keeps the last tile inside it. */
+  private _extendSelection(pointer: Point): void {
+    const selection = this._selection;
+    const tile = this._tileAt(pointer.x, pointer.y);
+    if (!selection || !tile || (tile.x === selection.end.x && tile.y === selection.end.y)) return;
+    selection.end = tile;
+    this._emit('tileSelecting', normalise(selection.start, selection.end));
+  }
+
+  private _cancelSelection(): void {
+    if (!this._selection) return;
+    this._selection = null;
+    this._emit('tileSelecting', null);
+  }
+
   private _end(pointerId: number): void {
     this._pointers.delete(pointerId);
-    if (this._pointers.size === 0) this._drag = null;
+    if (this._pointers.size === 0) {
+      this._drag = null;
+      this._cancelSelection();
+    }
     this._pinchDistance = this._pointers.size >= 2 ? this._distance() : 0;
   }
 
