@@ -137,6 +137,13 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.fruit!.scale = 0)).join()).toContain('fruit.scale');
     });
 
+    it('defaults canopy.hangingBoughs to false and rejects a value that is not true or false', () => {
+      const crop = apple();
+      delete crop.visual!.canopy.hangingBoughs;
+      expect(new CropRegistry([crop]).get('apple_tree')!.visual!.canopy.hangingBoughs).toBeFalse();
+      expect(visualProblems((c) => ((c.visual!.canopy as { hangingBoughs?: unknown }).hangingBoughs = 'yes')).join()).toContain('canopy.hangingBoughs');
+    });
+
     it('leaves crops without a visual untouched', () => {
       expect(new CropRegistry(DEFAULT_CROP_DATA).get('carrot')!.visual).toBeUndefined();
     });

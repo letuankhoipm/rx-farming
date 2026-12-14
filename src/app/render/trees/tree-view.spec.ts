@@ -2,6 +2,9 @@ import { Texture } from 'pixi.js';
 import { TextureProvider } from '../assets/texture-provider';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
+import { treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
+import { treeGeometry } from '../util/tree-geometry.func';
+import { treeShapeVariant, treeVariantIndex } from '../util/tree-variant.func';
 import { TreeView } from './tree-view';
 import { createTreeKit } from './trees-test-kit';
 
@@ -36,7 +39,7 @@ describe('TreeView', () => {
     expect(keys.filter((k) => k === 'tree_apple_trunk_mature').length).toBe(2);
   });
 
-  it('hangs the boughs in the swaying crown, the left ones in front of the canopy and the others behind it, on the ground, tinted like the canopy (mature only)', () => {
+  it('hangs the boughs in the swaying crown behind the canopy, on the ground, tinted like the canopy (mature only)', () => {
     const t = setup();
     const view = t.make();
     view.setState('young');
@@ -47,23 +50,72 @@ describe('TreeView', () => {
     expect(view.boughs.visible).toBeTrue();
     expect(view.boughs.parent).toBe(view.crown);
     expect(view.crown.getChildIndex(view.boughs)).toBeLessThan(view.crown.getChildIndex(view.canopy));
-    expect(view.boughsFront.parent).toBe(view.crown);
-    expect(view.boughsFront.visible).toBeTrue();
-    expect(view.crown.getChildIndex(view.boughsFront)).toBeGreaterThan(view.crown.getChildIndex(view.canopy));
-    expect(view.crown.getChildIndex(view.boughsFront)).toBeLessThan(view.crown.getChildIndex(view.fruits));
     expect(view.crown.y + view.boughs.y).toBe(0);
     expect(view.crown.x + view.boughs.x).toBe(0);
     expect(view.boughs.tint).toBe(view.canopy.tint);
-    expect(view.boughsFront.tint).toBe(view.canopy.tint);
 
     view.setFoliageTint(0x123456);
     expect(view.boughs.tint).toBe(0x123456);
-    expect(view.boughsFront.tint).toBe(0x123456);
     expect(view.canopy.tint).toBe(0x123456);
 
     view.setState('withered');
     expect(view.boughs.visible).toBeFalse();
-    expect(view.boughsFront.visible).toBeFalse();
+  });
+
+  describe('shape variants', () => {
+    const variantSetup = () => {
+      const t = setup();
+      const count = t.ctx.config.tree.shapeVariants;
+      for (let v = 1; v < count; v++) {
+        (['sapling', 'young', 'mature'] as const).forEach((state) => t.textures.registerPlaceholder(treeCanopyKey(t.visual.keyPrefix, state, v), Texture.WHITE));
+        t.textures.registerPlaceholder(treeBoughsKey(t.visual.keyPrefix, 'mature', v), Texture.WHITE);
+      }
+      // A planting day whose variant is not the species' own shape.
+      const day = Array.from({ length: 50 }, (_, d) => d + 1).find((d) => treeVariantIndex(t.ctx.config.worldSeed, 1, 2, d, count) > 0)!;
+      const variant = treeVariantIndex(t.ctx.config.worldSeed, 1, 2, day, count);
+      return { t, day, variant };
+    };
+
+    it("draws the tree's own variant canopy at the variant size", () => {
+      const { t, day, variant } = variantSetup();
+      const get = spyOn(t.textures, 'get').and.callThrough();
+      const view = new TreeView(t.ctx, t.fruitPool);
+      view.bind(t.visual, 1, 2, day);
+      view.setState('fruiting');
+
+      const keys = get.calls.allArgs().map(([k]) => k);
+      expect(keys).toContain(treeCanopyKey(t.visual.keyPrefix, 'mature', variant));
+      expect(keys).toContain(treeBoughsKey(t.visual.keyPrefix, 'mature', variant));
+      const shape = treeShapeVariant(t.visual.keyPrefix, variant, t.ctx.config.tree.shapeJitter);
+      expect(view.geometry).toEqual(treeGeometry(t.visual, 'mature', t.ctx.config.tree.unitPx, shape));
+      expect(view.fruitCount).toBe(t.visual.fruit!.maxVisible);
+    });
+
+    it('keeps the variant as the tree grows, and lets a tree planted on another day pick again', () => {
+      const { t, day } = variantSetup();
+      const view = new TreeView(t.ctx, t.fruitPool);
+      view.bind(t.visual, 1, 2, day);
+      view.setState('young');
+      const young = view.geometry!;
+      view.setState('young');
+      expect(view.geometry).toEqual(young);
+
+      const widths = new Set<number>();
+      for (let d = 1; d <= 30; d++) {
+        view.bind(t.visual, 1, 2, d);
+        view.setState('mature');
+        widths.add(view.geometry!.canopy.width);
+      }
+      expect(widths.size).toBeGreaterThan(1);
+    });
+
+    it('falls back to the species shape when the variant texture is missing', () => {
+      const t = setup();
+      const view = t.make();
+      view.bind(t.visual, 1, 2, 7);
+      view.setState('mature');
+      expect(view.geometry).toEqual(treeGeometry(t.visual, 'mature', t.ctx.config.tree.unitPx));
+    });
   });
 
   it('a withered tree shows only the bare-branch trunk texture and no apples', () => {
@@ -276,14 +328,12 @@ describe('TreeView', () => {
       view.setState('fruiting', 'autumn');
       expect(view.canopy.tint).toBe(t.visual.seasonal!.autumn!.tint!);
       expect(view.boughs.tint).toBe(t.visual.seasonal!.autumn!.tint!);
-      expect(view.boughsFront.tint).toBe(t.visual.seasonal!.autumn!.tint!);
       expect(view.fruitCount).toBe(t.visual.fruit!.maxVisible);
       expect(view.blossom.visible).toBeFalse();
 
       view.setState('fruiting', 'winter');
       expect(view.canopy.visible).toBeFalse();
       expect(view.boughs.visible).toBeFalse();
-      expect(view.boughsFront.visible).toBeFalse();
       expect(view.fruitCount).toBe(0);
     });
 
@@ -304,3 +354,4 @@ describe('TreeView', () => {
     });
   });
 });
+

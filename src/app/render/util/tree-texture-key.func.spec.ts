@@ -1,4 +1,4 @@
-import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, treeCanopyKey, treeCanopySeasonKey, treeStateKey, treeTrunkKey } from './tree-texture-key.func';
+import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeStateKey, treeTrunkKey } from './tree-texture-key.func';
 
 describe('tree texture keys', () => {
   const lookup = (atlas: string[], placeholders: string[] = []): KeyLookup => ({
@@ -15,6 +15,12 @@ describe('tree texture keys', () => {
     expect(fruitKey('apple', 'ripe')).toBe('fruit_apple_ripe');
     expect(fruitKey('apple', 'fallen')).toBe('fruit_apple_fallen');
     expect(blossomKey(1)).toBe('tree_blossom_1');
+  });
+
+  it('suffixes shape variants after the first, so variant 0 keeps the plain key', () => {
+    expect(treeCanopyKey(P, 'mature', 0)).toBe('tree_apple_canopy_mature');
+    expect(treeCanopyKey(P, 'mature', 3)).toBe('tree_apple_canopy_mature_v3');
+    expect(treeBoughsKey(P, 'mature', 2)).toBe('tree_apple_boughs_mature_v2');
   });
 
   it('uses placeholder split parts when nothing is in the atlas', () => {

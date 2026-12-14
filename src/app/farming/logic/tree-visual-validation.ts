@@ -89,6 +89,8 @@ export function normalizeTreeVisual(
   const trunkStyle = (raw.trunk?.style ?? 'woody') as TreeTrunkStyle;
   if (!TREE_TRUNK_STYLES.includes(trunkStyle)) fail(`trunk.style must be one of ${TREE_TRUNK_STYLES.join(', ')}`);
   const fronds = normalizeFronds(raw.canopy?.fronds, fail);
+  const hangingBoughs = raw.canopy?.hangingBoughs ?? false;
+  if (typeof hangingBoughs !== 'boolean') fail('canopy.hangingBoughs must be true or false');
 
   const result: TreeVisualDefinition = {
     kind: 'tree',
@@ -107,6 +109,7 @@ export function normalizeTreeVisual(
       shape: TREE_CANOPY_SHAPES.includes(shape) ? shape : 'round',
       fronds,
       offset: raw.canopy?.offset ?? { x: 0, y: 0 },
+      hangingBoughs: hangingBoughs === true,
     },
   };
 

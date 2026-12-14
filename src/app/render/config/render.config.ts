@@ -93,6 +93,13 @@ export interface TreeRenderConfig {
    * bigger tiles give trees more room instead of scaling them up.
    */
   unitPx: number;
+  /**
+   * Shape variants drawn per species (canopy size, hanging-bough layout); each tree picks one when planted. Variant 0
+   * is the species' own shape; 1 turns the variation off.
+   */
+  shapeVariants: number;
+  /** How far a variant's canopy size and bough positions stray from the species' shape (0.15 = ±15%). */
+  shapeJitter: number;
   seasonTintMs: number;
   /** Alpha the tree starts from when a stage change swaps its look (fades up to 1). */
   stageFadeFrom: number;
@@ -175,6 +182,8 @@ export const RenderConfig: RenderConfigValues = {
     blossomVariants: 2,
     pixelDetail: 2,
     unitPx: 32,
+    shapeVariants: 6,
+    shapeJitter: 0.15,
     seasonTintMs: 600,
     stageFadeFrom: 0.4,
   },

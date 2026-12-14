@@ -7,11 +7,11 @@ export const fruitKey = (fruitId: string, ripeness: Ripeness | 'fallen'): string
 
 export const treeStateKey = (prefix: string, state: TreeTextureState): string => `${prefix}_${state}`;
 export const treeTrunkKey = (prefix: string, state: TreeTextureState): string => `${prefix}_trunk_${state}`;
-export const treeCanopyKey = (prefix: string, state: TreeTextureState): string => `${prefix}_canopy_${state}`;
+/** Shape variant 0 keeps the plain key, so atlases and older callers keep working. */
+const variantSuffix = (variant: number): string => (variant > 0 ? `_v${variant}` : '');
+export const treeCanopyKey = (prefix: string, state: TreeTextureState, variant = 0): string => `${prefix}_canopy_${state}${variantSuffix(variant)}`;
 /** Optional foliage that hangs below the crown and sways with it (drawn for woody mature trees). */
-export const treeBoughsKey = (prefix: string, state: TreeTextureState): string => `${prefix}_boughs_${state}`;
-/** The boughs that hang in front of the canopy; `treeBoughsKey` ones hang behind it. */
-export const treeBoughsFrontKey = (prefix: string, state: TreeTextureState): string => `${prefix}_boughs_front_${state}`;
+export const treeBoughsKey = (prefix: string, state: TreeTextureState, variant = 0): string => `${prefix}_boughs_${state}${variantSuffix(variant)}`;
 export const treeCanopySeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_canopy_${state}_${season}`;
 
 export interface TreePartKeys {

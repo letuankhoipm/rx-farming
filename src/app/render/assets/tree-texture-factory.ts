@@ -5,7 +5,8 @@ import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsFrontKey, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant } from '../util/tree-variant.func';
+import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
 
 /** Draws into a fresh texture of the given logical size (provided by `PlaceholderTextureFactory`); `resolution` texels per logical px, default 1. */
 export type DrawTexture = (width: number, height: number, paint: (g: Graphics) => void, resolution?: number) => Texture;
@@ -57,20 +58,6 @@ const CROWN_DROOP = 0.08;
 const CROWN_SIDE_MARGIN = 1.35;
 /** How much the crown narrows toward its top (0 = round dome): clumps in the upper half move toward the centre by this fraction, most at the very top. */
 const CROWN_POINT = 0.4;
-/**
- * Hanging boughs: [side (-1 left, 1 right), start as a fraction of the half-width from the centre, how far out it
- * arches (same unit), length as a fraction of the visible trunk height, width of its leaf tufts as a multiple]. Uneven on purpose so the tree is not mirrored.
- * Each starts inside the crown, so the leaves hide where it leaves it.
- */
-const HANGING_BOUGHS: [number, number, number, number, number][] = [
-  [-1, 0.42, 0.56, 0.25, 1.4],
-  [1, 0.5, 0.72, 0.64, 1],
-  [1, 0.3, 0.4, 0.42, 1],
-];
-/** Rows of the bough texture above the trunk top (fraction of the canopy height), behind the crown, where the boughs start. */
-const BOUGH_HEADROOM = 0.3;
-/** Boughs on this side (-1 left, 1 right) hang in front of the crown; the others hang behind it. */
-const FRONT_BOUGH_SIDE = -1;
 const BOUGH_SEGMENTS = 16;
 const BOUGH_TUFTS = 9;
 /** Leaf tuft radius on a bough, in logical px (largest where it leaves the crown, shrinking to the tip). */
@@ -123,6 +110,8 @@ const WITHERED_TRUNK_TOP = 0.55;
 const WITHERED_LIMB_LENGTH = 0.19;
 const WITHERED_DEPTH = 3;
 const WITHERED_LIMBS = [-0.85, -0.3, 0.3, 0.85];
+/** Seed spacing between shape variants of one state. */
+const VARIANT_SEED_STEP = 101;
 const SEED_RANGE = 1_000_000_007;
 
 const STEM_TAPER_PX = 2;
@@ -177,21 +166,31 @@ export class TreeTextureFactory {
     }
   }
 
-  /** Trunk and canopy for every state plus the fruit textures of one species. */
+  /**
+   * Trunk and canopy for every state plus the fruit textures of one species. Canopies (and mature hanging boughs) are
+   * drawn once per shape variant (`tree.shapeVariants`): variant 0 is the species' own shape, the others vary its
+   * canopy size and bough layout by up to `tree.shapeJitter`, and each tree picks one.
+   */
   public createTree(visual: TreeVisualDefinition, add: AddTexture): void {
+    const { unitPx, shapeVariants, shapeJitter } = this._config.tree;
+    const variants = Math.max(1, Math.round(shapeVariants));
     TREE_TEXTURE_STATES.forEach((state, index) => {
       const rand = createSeededRandom(hashString(visual.keyPrefix) + index);
-      const geometry = treeGeometry(visual, state, this._config.tree.unitPx);
+      const geometry = treeGeometry(visual, state, unitPx);
       if (state === 'withered') {
         add(treeTrunkKey(visual.keyPrefix, state), this._witheredTexture(visual, geometry.box, rand));
         return;
       }
       add(treeTrunkKey(visual.keyPrefix, state), this._trunkTexture(visual, state, geometry, rand));
-      add(treeCanopyKey(visual.keyPrefix, state), this._canopyTexture(visual, state, geometry, rand));
-      if (state === 'mature' && visual.trunk.style === 'woody' && visual.canopy.shape === 'round') {
-        const boughSeed = Math.floor(rand() * SEED_RANGE);
-        add(treeBoughsKey(visual.keyPrefix, state), this._hangingBoughs(visual, geometry, boughSeed, false));
-        add(treeBoughsFrontKey(visual.keyPrefix, state), this._hangingBoughs(visual, geometry, boughSeed, true));
+      for (let variant = 0; variant < variants; variant++) {
+        const shape = treeShapeVariant(visual.keyPrefix, variant, shapeJitter);
+        const shaped = variant === 0 ? geometry : treeGeometry(visual, state, unitPx, shape);
+        const random = variant === 0 ? rand : createSeededRandom(hashString(visual.keyPrefix) + index + variant * VARIANT_SEED_STEP);
+        add(treeCanopyKey(visual.keyPrefix, state, variant), this._canopyTexture(visual, state, shaped, random));
+        if (state === 'mature' && hasHangingBoughs(visual)) {
+          const boughSeed = Math.floor(random() * SEED_RANGE);
+          add(treeBoughsKey(visual.keyPrefix, state, variant), this._hangingBoughs(visual, shaped, boughSeed, shape.boughs));
+        }
       }
     });
 
@@ -450,53 +449,56 @@ export class TreeTextureFactory {
   }
 
   /**
-   * A few weeping boughs: each leaves the crown (its start is hidden behind the leaves), arches outward and
+   * Weeping boughs (for crops whose data sets `canopy.hangingBoughs`): each leaves the crown (its start is hidden behind the leaves), arches outward and
    * drapes down toward the base as a curtain of leaf tufts that thins to the tip. The texture is as wide as the tree,
    * its bottom on the ground and its top `BOUGH_HEADROOM` into the crown above the trunk top; the view hangs it in the
    * crown, behind the canopy, so it sways and takes the canopy tint.
    */
-  private _hangingBoughs(visual: TreeVisualDefinition, geometry: TreeGeometry, seed: number, front: boolean): Texture {
-    const head = Math.round(geometry.canopy.height * BOUGH_HEADROOM);
-    return this._pixelTexture(evenRound(geometry.box.width), geometry.trunk.height + head, (px, k) =>
-      this._paintBoughs(px, leafTones(visual.canopy.baseColor), barkTones(visual.trunk.color), k, seed, head * k, front),
+  private _hangingBoughs(visual: TreeVisualDefinition, geometry: TreeGeometry, seed: number, boughs: readonly BoughShape[]): Texture {
+    const frame = boughFrame(geometry);
+    return this._pixelTexture(frame.width, frame.height, (px, k) =>
+      this._paintBoughs(px, leafTones(visual.canopy.baseColor), barkTones(visual.trunk.color), k, seed, frame, boughs),
     );
   }
 
-  private _paintBoughs(px: PixelCanvas, leaves: LeafTones, bark: BarkTones, k: number, seed: number, top: number, front: boolean): void {
+  private _paintBoughs(
+    px: PixelCanvas,
+    leaves: LeafTones,
+    bark: BarkTones,
+    k: number,
+    seed: number,
+    frame: { width: number; height: number; head: number },
+    boughs: readonly BoughShape[],
+  ): void {
     const { width: w, height: h } = px;
-    const half = w / 2;
     const rand = createSeededRandom(seed + 9);
     const wood = new PixelCanvas(w, h);
     const foliage = new PixelCanvas(w, h);
-    HANGING_BOUGHS.forEach(([side, start, reach, length, wide]) => {
+    boughs.forEach((bough) => {
+      const { side, wide } = bough;
       const tufts = Array.from({ length: BOUGH_TUFTS }, (_, i) => ({ sway: (i % 2 ? 1 : -1) * (0.3 + rand() * 0.4), size: 0.85 + rand() * 0.3 }));
-      if ((side === FRONT_BOUGH_SIDE) === front) {
-        const p0 = { x: half + side * start * half, y: 0 };
-        const p1 = { x: half + side * reach * half * 1.08, y: top * 0.9 };
-        const p2 = { x: half + side * reach * half, y: top + (h - top) * length };
-        const at = (t: number) => ({
-          x: (1 - t) ** 2 * p0.x + 2 * (1 - t) * t * p1.x + t ** 2 * p2.x,
-          y: (1 - t) ** 2 * p0.y + 2 * (1 - t) * t * p1.y + t ** 2 * p2.y,
-        });
-        let prev = at(0);
-        for (let i = 1; i <= BOUGH_SEGMENTS; i++) {
-          const next = at(i / BOUGH_SEGMENTS);
-          const thick = Math.max(1, Math.round(2 * k * (1 - i / BOUGH_SEGMENTS)) + 1);
-          // In front of the crown only the wood below it shows; behind it the crown hides the rest.
-          if (!front || next.y >= top) wood.line(prev.x, prev.y, next.x, next.y, thick, thick, bark.mid);
-          prev = next;
-        }
-        tufts.forEach((tuft, i) => {
-          const t = 0.22 + (0.78 * i) / (BOUGH_TUFTS - 1);
-          const p = at(t);
-          const r = BOUGH_TUFT_RADIUS * k * tuft.size * (1.15 - t * 0.6);
-          // A smaller tuft on the other side of the branch keeps the curtain full around it.
-          // Shaded like the lower crown it hangs from: darker below it and on the right, away from the light.
-          const lower = BOUGH_SHADE + side * 0.25 + t * 0.2;
-          this._leafTuft(foliage, p.x - tuft.sway * r * 0.9 * wide, p.y + r * 0.4, r * 0.6, leaves, seed + i + BOUGH_TUFTS, lower + 0.3, wide);
-          this._leafTuft(foliage, p.x + tuft.sway * r * wide, p.y, r, leaves, seed + i, lower, wide);
-        });
+      // The shared curve (also used to keep fruit on the boughs) is in logical px; the canvas is `k` times finer.
+      const at = (t: number) => {
+        const p = boughPoint(bough, frame, t);
+        return { x: p.x * k, y: p.y * k };
+      };
+      let prev = at(0);
+      for (let i = 1; i <= BOUGH_SEGMENTS; i++) {
+        const next = at(i / BOUGH_SEGMENTS);
+        const thick = Math.max(1, Math.round(2 * k * (1 - i / BOUGH_SEGMENTS)) + 1);
+        wood.line(prev.x, prev.y, next.x, next.y, thick, thick, bark.mid);
+        prev = next;
       }
+      tufts.forEach((tuft, i) => {
+        const t = 0.22 + (0.78 * i) / (BOUGH_TUFTS - 1);
+        const p = at(t);
+        const r = BOUGH_TUFT_RADIUS * k * tuft.size * (1.15 - t * 0.6);
+        // A smaller tuft on the other side of the branch keeps the curtain full around it.
+        // Shaded like the lower crown it hangs from: darker below it and on the right, away from the light.
+        const lower = BOUGH_SHADE + side * 0.25 + t * 0.2;
+        this._leafTuft(foliage, p.x - tuft.sway * r * 0.9 * wide, p.y + r * 0.4, r * 0.6, leaves, seed + i + BOUGH_TUFTS, lower + 0.3, wide);
+        this._leafTuft(foliage, p.x + tuft.sway * r * wide, p.y, r, leaves, seed + i, lower, wide);
+      });
     });
     wood.shadeEdges(bark.mid, bark.light, bark.shadow);
     foliage.outline(PIXEL_OUTLINE);

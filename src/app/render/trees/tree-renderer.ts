@@ -82,7 +82,7 @@ export class TreeRenderer {
 
     if (!entry) {
       const view = this._pool.acquire();
-      view.bind(definition.visual, x, y);
+      view.bind(definition.visual, x, y, crop.plantedOnDay);
       const stand = projection.standPoint(x, y);
       view.position.set(stand.x, stand.y);
       view.zIndex = projection.depth(x, y);

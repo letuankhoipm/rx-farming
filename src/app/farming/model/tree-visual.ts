@@ -68,6 +68,8 @@ export interface TreeVisualDefinition {
     fronds: FrondSettings;
     /** Extra canopy offset relative to the trunk top, in tile units. */
     offset: { x: number; y: number };
+    /** Leafy boughs hang from the mature crown toward the base (drawn for a woody trunk under a round crown). */
+    hangingBoughs: boolean;
   };
   fruit?: {
     fruitId: string;
@@ -97,6 +99,7 @@ export interface RawTreeVisualDefinition {
     shape?: string;
     fronds?: { count?: number; droop?: number };
     offset?: { x: number; y: number };
+    hangingBoughs?: boolean;
   };
   fruit?: {
     fruitId: string;

@@ -1,8 +1,9 @@
 import { CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfig } from '../config/render.config';
-import { fruitKey, treeBoughsFrontKey, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { fruitKey, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
 import { treeGeometry } from '../util/tree-geometry.func';
+import { treeShapeVariant } from '../util/tree-variant.func';
 import { TreeTextureFactory } from './tree-texture-factory';
 
 interface Drawn {
@@ -42,7 +43,7 @@ describe('TreeTextureFactory (species traits)', () => {
     });
   });
 
-  it('draws hanging boughs only for the mature round-crowned woody tree, standing on the ground under the crown', () => {
+  it('draws hanging boughs only where the data asks for them (the apple tree), mature only, standing on the ground under the crown', () => {
     const apple = visualOf('apple_tree');
     const drawn = generate(apple);
     const geometry = treeGeometry(apple, 'mature', tile);
@@ -51,9 +52,34 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(boughs.width).toBeGreaterThanOrEqual(geometry.box.width - 1);
     expect(boughs.height).toBeGreaterThan(geometry.trunk.height);
     expect(boughs.instructions).toBeGreaterThan(0);
-    expect(drawn.get(treeBoughsFrontKey(apple.keyPrefix, 'mature'))!.instructions).toBeGreaterThan(0);
     (['sapling', 'young'] as const).forEach((state) => expect(drawn.has(treeBoughsKey(apple.keyPrefix, state))).toBeFalse());
-    ['banana_tree', 'tomato_plant'].forEach((id) => expect(generate(visualOf(id)).has(treeBoughsKey(visualOf(id).keyPrefix, 'mature'))).toBeFalse());
+    ['orange_tree', 'banana_tree', 'tomato_plant'].forEach((id) => expect(generate(visualOf(id)).has(treeBoughsKey(visualOf(id).keyPrefix, 'mature'))).toBeFalse());
+  });
+
+  it('draws every shape variant of every species canopy at the variant size, and bough variants for the apple tree only', () => {
+    const { shapeVariants, shapeJitter } = RenderConfig.tree;
+    expect(shapeVariants).toBeGreaterThan(1);
+    ['apple_tree', 'orange_tree', 'banana_tree', 'tomato_plant'].forEach((id) => {
+      const visual = visualOf(id);
+      const drawn = generate(visual);
+      for (let v = 0; v < shapeVariants; v++) {
+        (['sapling', 'young', 'mature'] as const).forEach((state) => {
+          const geometry = treeGeometry(visual, state, tile, treeShapeVariant(visual.keyPrefix, v, shapeJitter));
+          expect(drawn.get(treeCanopyKey(visual.keyPrefix, state, v))).toEqual(jasmine.objectContaining(geometry.canopy));
+        });
+        expect(drawn.has(treeBoughsKey(visual.keyPrefix, 'mature', v))).toBe(id === 'apple_tree');
+      }
+      expect(drawn.has(treeCanopyKey(visual.keyPrefix, 'mature', shapeVariants))).toBeFalse();
+    });
+  });
+
+  it('draws a single shape when variants are turned off', () => {
+    const visual = visualOf('apple_tree');
+    const result = new Set<string>();
+    const draw = (): Texture => Texture.EMPTY;
+    new TreeTextureFactory(draw, { ...RenderConfig, tree: { ...RenderConfig.tree, shapeVariants: 1 } }).createTree(visual, (key) => result.add(key));
+    expect(result.has(treeCanopyKey(visual.keyPrefix, 'mature'))).toBeTrue();
+    expect(result.has(treeCanopyKey(visual.keyPrefix, 'mature', 1))).toBeFalse();
   });
 
   it('sizes the banana parts from its geometry', () => {

@@ -88,11 +88,11 @@
     "visual": {
       "keyPrefix": "tree_apple",
       "trunk": { "width": 0.4 },
-      "canopy": { "sizeByState": { "mature": { "width": 3.45, "height": 3.12 } } },
+      "canopy": { "sizeByState": { "mature": { "width": 3.45, "height": 3.12 } }, "hangingBoughs": true },
       "fruit": {
         "fruitId": "apple",
         "scale": 1.13,
-        "maxVisible": 14,
+        "maxVisible": 12,
         "slots": [
           { "x": -1.14, "y": 0.55 },
           { "x": -0.75, "y": 0.19 },
@@ -104,8 +104,6 @@
           { "x": -1.12, "y": -0.37 },
           { "x": 0.17, "y": 0.37 },
           { "x": -0.43, "y": -0.69 },
-          { "x": -0.93, "y": 0.82 },
-          { "x": -0.99, "y": 1.12 },
           { "x": 1.24, "y": 1.14 },
           { "x": 0.69, "y": 1.07 }
         ],

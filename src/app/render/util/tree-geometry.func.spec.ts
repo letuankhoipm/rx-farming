@@ -15,6 +15,20 @@ describe('treeGeometry', () => {
     expect(treeGeometry(visual, 'mature', 64).box).toEqual({ width: 221, height: 200 });
   });
 
+  it('scales only the canopy for a shape variant, keeping the trunk and its base', () => {
+    for (const state of ['sapling', 'young', 'mature'] as const) {
+      const base = treeGeometry(visual, state, 32);
+      const varied = treeGeometry(visual, state, 32, { width: 1.15, height: 0.85 });
+      expect(varied.trunk).toEqual(base.trunk);
+      expect(varied.canopyBase).toEqual(base.canopyBase);
+      expect(varied.canopy.width).toBe(Math.round(base.canopy.width * 1.15));
+      expect(varied.canopy.height).toBe(Math.round(base.canopy.height * 0.85));
+      expect(varied.box.width).toBe(varied.canopy.width);
+      expect(varied.box.height - varied.canopy.height).toBe(base.box.height - base.canopy.height);
+    }
+    expect(treeGeometry(visual, 'withered', 32, { width: 1.15, height: 1.15 })).toEqual(treeGeometry(visual, 'withered', 32));
+  });
+
   it('stacks the canopy on the trunk so trunk + canopy spans the box', () => {
     for (const state of ['sapling', 'young', 'mature'] as const) {
       const g = treeGeometry(visual, state, 32);

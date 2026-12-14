@@ -5,7 +5,8 @@ import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsFrontKey, treeBoughsKey } from '../util/tree-texture-key.func';
+import { blossomKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
+import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../util/tree-variant.func';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
 
@@ -33,8 +34,6 @@ export class TreeView extends Container {
   public readonly crown = new Container();
   /** Leafy boughs hanging behind the canopy, when the species has them; tinted like the canopy. */
   public readonly boughs = new Sprite();
-  /** Leafy boughs hanging in front of the canopy. */
-  public readonly boughsFront = new Sprite();
   public readonly canopy = new Sprite();
   public readonly blossom = new Container();
   public readonly fruits = new Container();
@@ -45,6 +44,8 @@ export class TreeView extends Container {
   private _y = 0;
   private _variantTint = NO_TINT;
   private _geometry: TreeGeometry | null = null;
+  /** This tree's shape variant (canopy size, bough layout), picked when it is planted. */
+  private _variant = 0;
   private _active: FruitSprite[] = [];
   private readonly _leaving = new Set<FruitSprite>();
   private readonly _blossoms: Sprite[] = [];
@@ -59,10 +60,9 @@ export class TreeView extends Container {
     this.shadow.anchor.set(0.5);
     this.trunk.anchor.set(0.5, 1);
     this.boughs.anchor.set(0.5, 1);
-    this.boughsFront.anchor.set(0.5, 1);
     this.canopy.anchor.set(0.5, 1);
     this.fruits.sortableChildren = true;
-    this.crown.addChild(this.boughs, this.canopy, this.boughsFront, this.blossom, this.fruits);
+    this.crown.addChild(this.boughs, this.canopy, this.blossom, this.fruits);
     this.addChild(this.shadow, this.trunk, this.crown);
     this._lookup = { hasAtlas: (key) => _ctx.textures.hasAtlas(key), has: (key) => _ctx.textures.has(key) };
   }
@@ -85,11 +85,16 @@ export class TreeView extends Container {
     return this._geometry;
   }
 
-  /** Ties the view to a species and tile; the per-tree variation (tint, slots) is seeded from the tile. */
-  public bind(visual: TreeVisualDefinition, x: number, y: number): void {
+  /**
+   * Ties the view to a species and tile; the per-tree variation (tint, slots) is seeded from the tile, and the shape
+   * variant also from the planting day, so a tree replanted on the same tile can look different.
+   */
+  public bind(visual: TreeVisualDefinition, x: number, y: number, plantedOnDay = 0): void {
     this._visual = visual;
     this._x = x;
     this._y = y;
+    const { worldSeed, tree } = this._ctx.config;
+    this._variant = treeVariantIndex(worldSeed, x, y, plantedOnDay, Math.max(1, Math.round(tree.shapeVariants)));
     this._variantTint = variantTint(visual.canopy.variantColors, this._ctx.config.worldSeed, x, y);
   }
 
@@ -99,25 +104,27 @@ export class TreeView extends Container {
     if (!visual) return;
     const { textures, config } = this._ctx;
     const textureState = textureStateOf(state);
-    const geometry = treeGeometry(visual, textureState, config.tree.unitPx);
     const look = this._look(visual, state, season);
     const parts = resolveTreeParts(visual.keyPrefix, textureState, look === NO_LOOK ? undefined : season, this._lookup);
+    const base = treeGeometry(visual, textureState, config.tree.unitPx);
+    // The variant applies only where its texture exists (placeholder art); an atlas or seasonal canopy keeps the base shape.
+    const variantKey = treeCanopyKey(visual.keyPrefix, textureState, this._variant);
+    const varied = this._variant > 0 && parts.canopy === treeCanopyKey(visual.keyPrefix, textureState) && this._lookup.has(variantKey);
+    const variant = varied ? this._variant : 0;
+    const shape = treeShapeVariant(visual.keyPrefix, variant, config.tree.shapeJitter);
+    const geometry = varied ? treeGeometry(visual, textureState, config.tree.unitPx, shape) : base;
 
     this.state = state;
     this._geometry = geometry;
     this.trunk.texture = textures.get(parts.trunk);
     this.trunk.tint = NO_TINT;
     this.canopy.visible = parts.canopy !== null && !look.bare;
-    if (parts.canopy) this.canopy.texture = textures.get(parts.canopy);
-    [
-      { sprite: this.boughs, key: treeBoughsKey(visual.keyPrefix, textureState) },
-      { sprite: this.boughsFront, key: treeBoughsFrontKey(visual.keyPrefix, textureState) },
-    ].forEach(({ sprite, key }) => {
-      sprite.visible = this.canopy.visible && this._lookup.has(key);
-      if (sprite.visible) sprite.texture = textures.get(key);
-      // The bough textures stand on the ground; the crown origin is the canopy base.
-      sprite.position.set(-geometry.canopyBase.x, -geometry.canopyBase.y);
-    });
+    if (parts.canopy) this.canopy.texture = textures.get(varied ? variantKey : parts.canopy);
+    const boughsKey = treeBoughsKey(visual.keyPrefix, textureState, variant);
+    this.boughs.visible = this.canopy.visible && this._lookup.has(boughsKey);
+    if (this.boughs.visible) this.boughs.texture = textures.get(boughsKey);
+    // The bough texture stands on the ground; the crown origin is the canopy base.
+    this.boughs.position.set(-geometry.canopyBase.x, -geometry.canopyBase.y);
     this.setFoliageTint(look.tint ?? this._variantTint);
     this.crown.position.set(geometry.canopyBase.x, geometry.canopyBase.y);
     this.crown.rotation = 0;
@@ -125,14 +132,13 @@ export class TreeView extends Container {
     this._layoutBlossoms(geometry, look.blossom === true);
 
     const wanted = state === 'fruiting' && visual.fruit && !look.blossom && !look.bare ? (fruitCount ?? visual.fruit.maxVisible) : 0;
-    this._layoutFruits(visual, geometry, wanted);
+    this._layoutFruits(visual, { base, geometry, shape, boughs: textureState === 'mature' && hasHangingBoughs(visual) }, wanted);
   }
 
   /** Tints every leafy part (canopy and hanging boughs) together. */
   public setFoliageTint(tint: number): void {
     this.canopy.tint = tint;
     this.boughs.tint = tint;
-    this.boughsFront.tint = tint;
   }
 
   /** Staggered scale-in of every visible apple. */
@@ -217,7 +223,12 @@ export class TreeView extends Container {
     }
   }
 
-  private _layoutFruits(visual: TreeVisualDefinition, geometry: TreeGeometry, wanted: number): void {
+  /** `base` is the species' own shape, `geometry` this tree's variant; fruit on a hanging bough follows that bough. */
+  private _layoutFruits(
+    visual: TreeVisualDefinition,
+    layout: { base: TreeGeometry; geometry: TreeGeometry; shape: TreeShapeVariant; boughs: boolean },
+    wanted: number,
+  ): void {
     const fruit = visual.fruit;
     const { config } = this._ctx;
     const slots = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
@@ -228,7 +239,6 @@ export class TreeView extends Container {
     }
 
     while (this._active.length > chosen.length) this._fruitPool.release(this._active.pop()!);
-    const centre = canopyCentre(geometry);
     chosen.forEach((slotIndex, i) => {
       let sprite = this._active[i];
       if (!sprite) {
@@ -239,7 +249,8 @@ export class TreeView extends Container {
       const slot = slots[slotIndex];
       const jitter = slotJitter(config.worldSeed, this._x, this._y, slotIndex, config.tree.slotJitter);
       sprite.configure(fruit!.fruitId, 'ripe');
-      sprite.position.set(centre.x + (slot.x + jitter.x) * config.tree.unitPx, centre.y + (slot.y + jitter.y) * config.tree.unitPx);
+      const at = variantSlotPosition({ x: slot.x + jitter.x, y: slot.y + jitter.y }, config.tree.unitPx, layout.base, layout.geometry, layout.shape, layout.boughs);
+      sprite.position.set(at.x, at.y);
       sprite.zIndex = sprite.y;
       sprite.swayPhase = hashUnit(config.worldSeed, this._x, this._y, SWAY_SALT + slotIndex) * FULL_TURN;
     });

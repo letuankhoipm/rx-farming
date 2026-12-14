@@ -15,9 +15,15 @@ export interface TreeGeometry {
 
 /**
  * Pixel layout of one texture state, derived from tile-fraction data. The tree stands with its bottom-centre at the
- * origin; the canopy sits on the trunk top plus `canopy.offset`.
+ * origin; the canopy sits on the trunk top plus `canopy.offset`. `scale` (a per-tree shape variant) multiplies the canopy
+ * width and height.
  */
-export function treeGeometry(visual: TreeVisualDefinition, state: TreeTextureState, tileSize: number): TreeGeometry {
+export function treeGeometry(
+  visual: TreeVisualDefinition,
+  state: TreeTextureState,
+  tileSize: number,
+  scale: { width: number; height: number } = { width: 1, height: 1 },
+): TreeGeometry {
   const sizes = visual.canopy.sizeByState;
   const px = (fraction: number) => Math.max(1, Math.round(fraction * tileSize));
   const box = { width: px(sizes[state].width), height: px(sizes[state].height) };
@@ -31,11 +37,13 @@ export function treeGeometry(visual: TreeVisualDefinition, state: TreeTextureSta
   const trunk = { width: px(visual.trunk.width * widthRatio), height: Math.min(box.height - 1, px(visual.trunk.height * heightRatio)) };
   const overlap = Math.round(trunk.height * TRUNK_OVERLAP);
   const baseY = -(trunk.height - overlap) + Math.round(visual.canopy.offset.y * tileSize);
-  const canopyHeight = Math.max(1, box.height - (trunk.height - overlap));
+  // A shape variant scales the canopy only; the trunk keeps its size and the box grows or shrinks with the crown.
+  const canopyHeight = Math.max(1, Math.round((box.height - (trunk.height - overlap)) * scale.height));
+  const canopyWidth = Math.max(1, Math.round(box.width * scale.width));
   return {
-    box,
+    box: { width: canopyWidth, height: canopyHeight + trunk.height - overlap },
     trunk,
-    canopy: { width: box.width, height: canopyHeight },
+    canopy: { width: canopyWidth, height: canopyHeight },
     canopyBase: { x: Math.round(visual.canopy.offset.x * tileSize), y: baseY },
   };
 }
