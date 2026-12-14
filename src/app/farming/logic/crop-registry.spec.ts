@@ -130,6 +130,13 @@ describe('CropRegistry', () => {
       expect(visual.fruit!.maxVisible).toBe(6);
     });
 
+    it('defaults fruit.scale to 1 and rejects a scale that is not a positive number', () => {
+      const crop = apple();
+      delete crop.visual!.fruit!.scale;
+      expect(new CropRegistry([crop]).get('apple_tree')!.visual!.fruit!.scale).toBe(1);
+      expect(visualProblems((c) => (c.visual!.fruit!.scale = 0)).join()).toContain('fruit.scale');
+    });
+
     it('leaves crops without a visual untouched', () => {
       expect(new CropRegistry(DEFAULT_CROP_DATA).get('carrot')!.visual).toBeUndefined();
     });

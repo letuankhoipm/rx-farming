@@ -73,6 +73,8 @@ export interface TreeVisualDefinition {
     fruitId: string;
     shape: FruitShape;
     maxVisible: number;
+    /** Multiplier on the renderer's fruit size per ripeness (1 = default). */
+    scale: number;
     /** Empty → the renderer's default slot set. */
     slots: FruitSlot[];
     ripeness: Record<Ripeness, number>;
@@ -100,6 +102,7 @@ export interface RawTreeVisualDefinition {
     fruitId: string;
     shape?: string;
     maxVisible?: number;
+    scale?: number;
     slots?: FruitSlot[];
     ripeness: Record<string, RawColor>;
   };

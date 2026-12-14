@@ -104,6 +104,24 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(drawn.has(fruitKey('tomato', 'fallen'))).toBeTrue();
   });
 
+  it('draws the pixel-art apple tree at pixelDetail resolution and keeps the vector banana parts at 1', () => {
+    const resolutions = (visual: TreeVisualDefinition) => {
+      const seen = new Map<string, number>();
+      let last = 1;
+      const draw = (width: number, height: number, paint: (g: Graphics) => void, resolution = 1): Texture => {
+        last = resolution;
+        return Texture.EMPTY;
+      };
+      new TreeTextureFactory(draw, RenderConfig).createTree(visual, (key) => seen.set(key, last));
+      return seen;
+    };
+    const apple = visualOf('apple_tree');
+    const banana = visualOf('banana_tree');
+
+    expect(new Set(resolutions(apple).values())).toEqual(new Set([RenderConfig.tree.pixelDetail]));
+    expect(resolutions(banana).get(treeCanopyKey(banana.keyPrefix, 'mature'))).toBe(1);
+  });
+
   it('keeps the apple tree on the woody trunk and blob canopy', () => {
     const apple = visualOf('apple_tree');
 

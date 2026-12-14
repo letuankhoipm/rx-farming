@@ -132,13 +132,16 @@ function normalizeFruit(
   const maxVisible = raw.maxVisible ?? DEFAULT_MAX_VISIBLE;
   if (!Number.isInteger(maxVisible) || maxVisible < 1) fail('fruit.maxVisible must be an integer >= 1');
 
+  const scale = raw.scale ?? 1;
+  if (!(typeof scale === 'number' && scale > 0)) fail('fruit.scale must be a number > 0');
+
   const slots: FruitSlot[] = raw.slots ?? [];
   if (!slots.every((s) => isUnit(s?.x) && isUnit(s?.y))) fail('fruit.slots entries need x/y between -1 and 1');
   if (slots.length > 0 && slots.length < maxVisible) fail(`fruit.slots has ${slots.length} entries, fewer than maxVisible ${maxVisible}`);
 
   const ripeness = {} as Record<Ripeness, number>;
   for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level], `fruit.ripeness.${level}`);
-  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, slots, ripeness };
+  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, slots, ripeness };
 }
 
 function normalizeSeasonal(

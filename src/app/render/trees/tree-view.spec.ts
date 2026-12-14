@@ -78,11 +78,12 @@ describe('TreeView', () => {
 
   it('keeps the apples clear of the trunk for the default slot set', () => {
     const t = setup();
-    // The data caps maxVisible at 6; widen it on a copy so all 8 default slots are exercised.
+    // Fill every slot the data gives so none of them can hide behind the trunk.
+    const slots = t.visual.fruit!.slots.length;
     const view = new TreeView(t.ctx, t.fruitPool);
-    view.bind({ ...t.visual, fruit: { ...t.visual.fruit!, maxVisible: 8 } }, 1, 2);
+    view.bind({ ...t.visual, fruit: { ...t.visual.fruit!, maxVisible: slots } }, 1, 2);
     view.setState('fruiting');
-    expect(view.fruitCount).toBe(8);
+    expect(view.fruitCount).toBe(slots);
     const g = view.geometry!;
     for (const fruit of view.fruitSprites) {
       const x = view.crown.x + fruit.x;
@@ -136,10 +137,10 @@ describe('TreeView', () => {
   it('edge case 6: empty slots fall back to the default slot set', () => {
     const t = setup();
     const view = new TreeView(t.ctx, t.fruitPool);
-    view.bind({ ...t.visual, fruit: { ...t.visual.fruit!, slots: [] } }, 0, 0);
-    view.setState('fruiting');
-    expect(view.fruitCount).toBe(t.visual.fruit!.maxVisible);
     const defaults = t.ctx.config.tree.defaultFruitSlots;
+    view.bind({ ...t.visual, fruit: { ...t.visual.fruit!, maxVisible: defaults.length, slots: [] } }, 0, 0);
+    view.setState('fruiting');
+    expect(view.fruitCount).toBe(defaults.length);
     const g = view.geometry!;
     const tile = t.ctx.config.tileSize;
     const near = view.fruitSprites.every((f) =>

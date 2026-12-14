@@ -54,7 +54,7 @@ export class PlaceholderTextureFactory {
     for (let mask = 0; mask < SOIL_MASK_COUNT; mask++) add(soilTextureKey(mask), this._soil(mask));
     add('soil_wet_overlay', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill({ color: WET_COLOR, alpha: WET_ALPHA })));
 
-    const trees = new TreeTextureFactory((width, height, paint) => this._draw(width, height, paint), this._config);
+    const trees = new TreeTextureFactory((width, height, paint, resolution) => this._draw(width, height, paint, resolution), this._config);
     let hasTrees = false;
     for (const definition of definitions) {
       if (isTreeDefinition(definition)) {
@@ -84,10 +84,10 @@ export class PlaceholderTextureFactory {
     return this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill(FALLBACK_COLOR));
   }
 
-  private _draw(width: number, height: number, paint: (g: Graphics) => void): Texture {
+  private _draw(width: number, height: number, paint: (g: Graphics) => void, resolution = 1): Texture {
     const g = new Graphics();
     paint(g);
-    const texture = this._renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, width, height), resolution: 1 });
+    const texture = this._renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, width, height), resolution });
     if (this._config.pixelArt) texture.source.scaleMode = 'nearest';
     g.destroy();
     return texture;

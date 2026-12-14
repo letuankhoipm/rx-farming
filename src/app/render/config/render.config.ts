@@ -86,6 +86,8 @@ export interface TreeRenderConfig {
   /** Blossom decals shown on a spring canopy and the number of texture variants. */
   blossomCount: number;
   blossomVariants: number;
+  /** Texture texels per logical px for the pixel-art trees and fruit: 2 doubles their detail at the same on-screen size. */
+  pixelDetail: number;
   seasonTintMs: number;
   /** Alpha the tree starts from when a stage change swaps its look (fades up to 1). */
   stageFadeFrom: number;
@@ -166,6 +168,7 @@ export const RenderConfig: RenderConfigValues = {
     ],
     blossomCount: 6,
     blossomVariants: 2,
+    pixelDetail: 2,
     seasonTintMs: 600,
     stageFadeFrom: 0.4,
   },
