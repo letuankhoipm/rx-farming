@@ -7,6 +7,17 @@
     (tileClick)="onTileClick($event)"
   ></app-farm-canvas>
   <button type="button" class="btn btn-primary rxf--next-day" (click)="onNextDay()">Next day</button>
+  @if (isDev) {
+    <label class="rxf--dev-tools form-check form-switch">
+      <input
+        type="checkbox"
+        class="form-check-input"
+        [checked]="devPlantMature"
+        (change)="onToggleDevPlantMature($any($event.target).checked)"
+      />
+      <span class="form-check-label">Dev: plant mature</span>
+    </label>
+  }
 </div>
 
 <app-toolbar ($watering)="onHandleWatering($event)" ($seeding)="onOpenSeedPicker()"></app-toolbar>

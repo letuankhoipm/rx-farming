@@ -3,6 +3,17 @@
   background-color: lighten($color: #176e1d, $amount: 5%);
 }
 
+.rxf--dev-tools {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px 6px 44px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.85rem;
+}
+
 .rxf--next-day {
   position: absolute;
   top: 12px;
