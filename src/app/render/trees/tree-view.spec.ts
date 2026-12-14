@@ -36,6 +36,36 @@ describe('TreeView', () => {
     expect(keys.filter((k) => k === 'tree_apple_trunk_mature').length).toBe(2);
   });
 
+  it('hangs the boughs in the swaying crown, the left ones in front of the canopy and the others behind it, on the ground, tinted like the canopy (mature only)', () => {
+    const t = setup();
+    const view = t.make();
+    view.setState('young');
+    expect(view.boughs.visible).toBeFalse();
+
+    view.setState('fruiting');
+    const geometry = view.geometry!;
+    expect(view.boughs.visible).toBeTrue();
+    expect(view.boughs.parent).toBe(view.crown);
+    expect(view.crown.getChildIndex(view.boughs)).toBeLessThan(view.crown.getChildIndex(view.canopy));
+    expect(view.boughsFront.parent).toBe(view.crown);
+    expect(view.boughsFront.visible).toBeTrue();
+    expect(view.crown.getChildIndex(view.boughsFront)).toBeGreaterThan(view.crown.getChildIndex(view.canopy));
+    expect(view.crown.getChildIndex(view.boughsFront)).toBeLessThan(view.crown.getChildIndex(view.fruits));
+    expect(view.crown.y + view.boughs.y).toBe(0);
+    expect(view.crown.x + view.boughs.x).toBe(0);
+    expect(view.boughs.tint).toBe(view.canopy.tint);
+    expect(view.boughsFront.tint).toBe(view.canopy.tint);
+
+    view.setFoliageTint(0x123456);
+    expect(view.boughs.tint).toBe(0x123456);
+    expect(view.boughsFront.tint).toBe(0x123456);
+    expect(view.canopy.tint).toBe(0x123456);
+
+    view.setState('withered');
+    expect(view.boughs.visible).toBeFalse();
+    expect(view.boughsFront.visible).toBeFalse();
+  });
+
   it('a withered tree shows only the bare-branch trunk texture and no apples', () => {
     const t = setup();
     const view = t.make();
@@ -245,11 +275,15 @@ describe('TreeView', () => {
 
       view.setState('fruiting', 'autumn');
       expect(view.canopy.tint).toBe(t.visual.seasonal!.autumn!.tint!);
+      expect(view.boughs.tint).toBe(t.visual.seasonal!.autumn!.tint!);
+      expect(view.boughsFront.tint).toBe(t.visual.seasonal!.autumn!.tint!);
       expect(view.fruitCount).toBe(t.visual.fruit!.maxVisible);
       expect(view.blossom.visible).toBeFalse();
 
       view.setState('fruiting', 'winter');
       expect(view.canopy.visible).toBeFalse();
+      expect(view.boughs.visible).toBeFalse();
+      expect(view.boughsFront.visible).toBeFalse();
       expect(view.fruitCount).toBe(0);
     });
 

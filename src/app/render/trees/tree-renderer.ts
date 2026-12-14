@@ -174,7 +174,7 @@ export class TreeRenderer {
       const from = view.canopy.tint;
       view.setState(entry.state, season);
       const to = view.canopy.tint;
-      if (from !== to) tweens.start(`tree-season:${key}`, config.tree.seasonTintMs, (v) => (view.canopy.tint = lerpColor(from, to, v)));
+      if (from !== to) tweens.start(`tree-season:${key}`, config.tree.seasonTintMs, (v) => view.setFoliageTint(lerpColor(from, to, v)));
     });
   }
 
@@ -243,7 +243,7 @@ export class TreeRenderer {
       `tree-tint:${entry.key}`,
       config.animation.witherFadeMs,
       (v) => {
-        view.canopy.tint = lerpColor(from, target, v);
+        view.setFoliageTint(lerpColor(from, target, v));
         view.trunk.tint = lerpColor(NO_TINT, target, v);
       },
       Easings.linear,

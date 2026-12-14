@@ -8,6 +8,10 @@ export const fruitKey = (fruitId: string, ripeness: Ripeness | 'fallen'): string
 export const treeStateKey = (prefix: string, state: TreeTextureState): string => `${prefix}_${state}`;
 export const treeTrunkKey = (prefix: string, state: TreeTextureState): string => `${prefix}_trunk_${state}`;
 export const treeCanopyKey = (prefix: string, state: TreeTextureState): string => `${prefix}_canopy_${state}`;
+/** Optional foliage that hangs below the crown and sways with it (drawn for woody mature trees). */
+export const treeBoughsKey = (prefix: string, state: TreeTextureState): string => `${prefix}_boughs_${state}`;
+/** The boughs that hang in front of the canopy; `treeBoughsKey` ones hang behind it. */
+export const treeBoughsFrontKey = (prefix: string, state: TreeTextureState): string => `${prefix}_boughs_front_${state}`;
 export const treeCanopySeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_canopy_${state}_${season}`;
 
 export interface TreePartKeys {

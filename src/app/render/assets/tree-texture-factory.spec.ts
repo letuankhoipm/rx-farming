@@ -1,7 +1,7 @@
 import { CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfig } from '../config/render.config';
-import { fruitKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { fruitKey, treeBoughsFrontKey, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
 import { treeGeometry } from '../util/tree-geometry.func';
 import { TreeTextureFactory } from './tree-texture-factory';
 
@@ -40,6 +40,20 @@ describe('TreeTextureFactory (species traits)', () => {
       (['sapling', 'young', 'mature'] as const).forEach((state) => expect(keys).toContain(treeCanopyKey(visual.keyPrefix, state)));
       ['unripe', 'ripening', 'ripe', 'fallen'].forEach((level) => expect(keys).toContain(fruitKey(visual.fruit!.fruitId, level as never)));
     });
+  });
+
+  it('draws hanging boughs only for the mature round-crowned woody tree, standing on the ground under the crown', () => {
+    const apple = visualOf('apple_tree');
+    const drawn = generate(apple);
+    const geometry = treeGeometry(apple, 'mature', tile);
+    const boughs = drawn.get(treeBoughsKey(apple.keyPrefix, 'mature'))!;
+
+    expect(boughs.width).toBeGreaterThanOrEqual(geometry.box.width - 1);
+    expect(boughs.height).toBeGreaterThan(geometry.trunk.height);
+    expect(boughs.instructions).toBeGreaterThan(0);
+    expect(drawn.get(treeBoughsFrontKey(apple.keyPrefix, 'mature'))!.instructions).toBeGreaterThan(0);
+    (['sapling', 'young'] as const).forEach((state) => expect(drawn.has(treeBoughsKey(apple.keyPrefix, state))).toBeFalse());
+    ['banana_tree', 'tomato_plant'].forEach((id) => expect(generate(visualOf(id)).has(treeBoughsKey(visualOf(id).keyPrefix, 'mature'))).toBeFalse());
   });
 
   it('sizes the banana parts from its geometry', () => {

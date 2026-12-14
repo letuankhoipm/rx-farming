@@ -7,12 +7,12 @@ describe('treeGeometry', () => {
   it('reproduces the brief boxes at tileSize 32', () => {
     expect(treeGeometry(visual, 'sapling', 32).box).toEqual({ width: 16, height: 28 });
     expect(treeGeometry(visual, 'young', 32).box).toEqual({ width: 28, height: 44 });
-    expect(treeGeometry(visual, 'mature', 32).box).toEqual({ width: 74, height: 64 });
+    expect(treeGeometry(visual, 'mature', 32).box).toEqual({ width: 92, height: 83 });
     expect(treeGeometry(visual, 'withered', 32).box).toEqual({ width: 40, height: 52 });
   });
 
   it('scales proportionally with tileSize', () => {
-    expect(treeGeometry(visual, 'mature', 64).box).toEqual({ width: 147, height: 128 });
+    expect(treeGeometry(visual, 'mature', 64).box).toEqual({ width: 184, height: 166 });
   });
 
   it('stacks the canopy on the trunk so trunk + canopy spans the box', () => {

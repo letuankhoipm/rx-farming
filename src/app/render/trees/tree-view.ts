@@ -5,7 +5,7 @@ import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY } from '../util/tree-texture-key.func';
+import { blossomKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsFrontKey, treeBoughsKey } from '../util/tree-texture-key.func';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
 
@@ -22,7 +22,7 @@ const warnedSlotShortage = new Set<string>();
 export type FruitExit = 'pick' | 'fall';
 
 /**
- * One tree: shadow, trunk and a crown (canopy, blossom, fruits) that sways as a unit around the canopy base.
+ * One tree: shadow, trunk and a crown (hanging boughs, canopy, blossom, fruits) that sways as a unit around the canopy base.
  * Anchored bottom-centre at its own origin. `setState` always produces the final look; animations are layered on
  * top by `TreeRenderer`.
  */
@@ -31,6 +31,10 @@ export class TreeView extends Container {
   public readonly trunk = new Sprite();
   /** Rotates around the canopy base for the idle sway. */
   public readonly crown = new Container();
+  /** Leafy boughs hanging behind the canopy, when the species has them; tinted like the canopy. */
+  public readonly boughs = new Sprite();
+  /** Leafy boughs hanging in front of the canopy. */
+  public readonly boughsFront = new Sprite();
   public readonly canopy = new Sprite();
   public readonly blossom = new Container();
   public readonly fruits = new Container();
@@ -54,9 +58,11 @@ export class TreeView extends Container {
     this.eventMode = 'none';
     this.shadow.anchor.set(0.5);
     this.trunk.anchor.set(0.5, 1);
+    this.boughs.anchor.set(0.5, 1);
+    this.boughsFront.anchor.set(0.5, 1);
     this.canopy.anchor.set(0.5, 1);
     this.fruits.sortableChildren = true;
-    this.crown.addChild(this.canopy, this.blossom, this.fruits);
+    this.crown.addChild(this.boughs, this.canopy, this.boughsFront, this.blossom, this.fruits);
     this.addChild(this.shadow, this.trunk, this.crown);
     this._lookup = { hasAtlas: (key) => _ctx.textures.hasAtlas(key), has: (key) => _ctx.textures.has(key) };
   }
@@ -103,7 +109,16 @@ export class TreeView extends Container {
     this.trunk.tint = NO_TINT;
     this.canopy.visible = parts.canopy !== null && !look.bare;
     if (parts.canopy) this.canopy.texture = textures.get(parts.canopy);
-    this.canopy.tint = look.tint ?? this._variantTint;
+    [
+      { sprite: this.boughs, key: treeBoughsKey(visual.keyPrefix, textureState) },
+      { sprite: this.boughsFront, key: treeBoughsFrontKey(visual.keyPrefix, textureState) },
+    ].forEach(({ sprite, key }) => {
+      sprite.visible = this.canopy.visible && this._lookup.has(key);
+      if (sprite.visible) sprite.texture = textures.get(key);
+      // The bough textures stand on the ground; the crown origin is the canopy base.
+      sprite.position.set(-geometry.canopyBase.x, -geometry.canopyBase.y);
+    });
+    this.setFoliageTint(look.tint ?? this._variantTint);
     this.crown.position.set(geometry.canopyBase.x, geometry.canopyBase.y);
     this.crown.rotation = 0;
     this._placeShadow(geometry);
@@ -111,6 +126,13 @@ export class TreeView extends Container {
 
     const wanted = state === 'fruiting' && visual.fruit && !look.blossom && !look.bare ? (fruitCount ?? visual.fruit.maxVisible) : 0;
     this._layoutFruits(visual, geometry, wanted);
+  }
+
+  /** Tints every leafy part (canopy and hanging boughs) together. */
+  public setFoliageTint(tint: number): void {
+    this.canopy.tint = tint;
+    this.boughs.tint = tint;
+    this.boughsFront.tint = tint;
   }
 
   /** Staggered scale-in of every visible apple. */
@@ -135,7 +157,7 @@ export class TreeView extends Container {
     });
   }
 
-  /** Sway of the whole crown (canopy + apples); `angle` in radians. */
+  /** Sway of the whole crown (boughs, canopy, apples); `angle` in radians. */
   public setSway(angle: number): void {
     this.crown.rotation = angle;
   }

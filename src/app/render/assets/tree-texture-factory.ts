@@ -5,7 +5,7 @@ import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsFrontKey, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
 
 /** Draws into a fresh texture of the given logical size (provided by `PlaceholderTextureFactory`); `resolution` texels per logical px, default 1. */
 export type DrawTexture = (width: number, height: number, paint: (g: Graphics) => void, resolution?: number) => Texture;
@@ -50,11 +50,31 @@ const LEAF_DITHER = 0.6;
 /** Height (fraction of the canopy, from the top) where the trunk enters the crown. */
 const FORK_HEIGHT = 0.8;
 /** How far below the crown centre the flat underside sits, as a fraction of the half-height left for clumps. */
-const CROWN_UNDERSIDE = 0.35;
+const CROWN_UNDERSIDE = 0.6;
 /** Extra drop of the underside at the crown's sides (fraction of the canopy height). */
-const CROWN_DROOP = 0.2;
+const CROWN_DROOP = 0.08;
 /** Distance of the side clumps from the texture edge, in clump radii, so the tufts are not clipped. */
 const CROWN_SIDE_MARGIN = 1.35;
+/**
+ * Hanging boughs: [side (-1 left, 1 right), start as a fraction of the half-width from the centre, how far out it
+ * arches (same unit), length as a fraction of the visible trunk height, width of its leaf tufts as a multiple]. Uneven on purpose so the tree is not mirrored.
+ * Each starts inside the crown, so the leaves hide where it leaves it.
+ */
+const HANGING_BOUGHS: [number, number, number, number, number][] = [
+  [-1, 0.42, 0.56, 0.25, 1.4],
+  [1, 0.5, 0.72, 0.64, 1],
+  [1, 0.3, 0.4, 0.42, 1],
+];
+/** Rows of the bough texture above the trunk top (fraction of the canopy height), behind the crown, where the boughs start. */
+const BOUGH_HEADROOM = 0.3;
+/** Boughs on this side (-1 left, 1 right) hang in front of the crown; the others hang behind it. */
+const FRONT_BOUGH_SIDE = -1;
+const BOUGH_SEGMENTS = 16;
+const BOUGH_TUFTS = 9;
+/** Leaf tuft radius on a bough, in logical px (largest where it leaves the crown, shrinking to the tip). */
+const BOUGH_TUFT_RADIUS = 4.6;
+/** How much darker bough leaves are than the crown's lit top, matching the crown's lower clumps. */
+const BOUGH_SHADE = 0.55;
 /** Branch tips under the crown, as fractions of the canopy size; leaves hide their ends. */
 const UNDER_LIMBS: [number, number][] = [
   [0.18, 0.74],
@@ -166,6 +186,11 @@ export class TreeTextureFactory {
       }
       add(treeTrunkKey(visual.keyPrefix, state), this._trunkTexture(visual, state, geometry, rand));
       add(treeCanopyKey(visual.keyPrefix, state), this._canopyTexture(visual, state, geometry, rand));
+      if (state === 'mature' && visual.trunk.style === 'woody' && visual.canopy.shape === 'round') {
+        const boughSeed = Math.floor(rand() * SEED_RANGE);
+        add(treeBoughsKey(visual.keyPrefix, state), this._hangingBoughs(visual, geometry, boughSeed, false));
+        add(treeBoughsFrontKey(visual.keyPrefix, state), this._hangingBoughs(visual, geometry, boughSeed, true));
+      }
     });
 
     if (visual.fruit) {
@@ -403,7 +428,8 @@ export class TreeTextureFactory {
     const seed = Math.floor(rand() * SEED_RANGE);
     const body = state === 'sapling' ? geometry.trunk.width : Math.max(MIN_TRUNK_PX, geometry.trunk.width);
     const roots = body * TRUNK_ROOT_SPREAD[state];
-    const width = state === 'sapling' ? evenRound(geometry.box.width * SAPLING_GROUND_WIDTH) : evenRound(body + roots * 2) + GRASS_MARGIN_PX * 2;
+    const rootWidth = evenRound(body + roots * 2) + GRASS_MARGIN_PX * 2;
+    const width = state === 'sapling' ? evenRound(geometry.box.width * SAPLING_GROUND_WIDTH) : rootWidth;
 
     return this._pixelTexture(width, geometry.trunk.height, (px, k) => {
       if (state === 'sapling') {
@@ -419,6 +445,79 @@ export class TreeTextureFactory {
       }
       this._grassTufts(px, k, seed);
     });
+  }
+
+  /**
+   * A few weeping boughs: each leaves the crown (its start is hidden behind the leaves), arches outward and
+   * drapes down toward the base as a curtain of leaf tufts that thins to the tip. The texture is as wide as the tree,
+   * its bottom on the ground and its top `BOUGH_HEADROOM` into the crown above the trunk top; the view hangs it in the
+   * crown, behind the canopy, so it sways and takes the canopy tint.
+   */
+  private _hangingBoughs(visual: TreeVisualDefinition, geometry: TreeGeometry, seed: number, front: boolean): Texture {
+    const head = Math.round(geometry.canopy.height * BOUGH_HEADROOM);
+    return this._pixelTexture(evenRound(geometry.box.width), geometry.trunk.height + head, (px, k) =>
+      this._paintBoughs(px, leafTones(visual.canopy.baseColor), barkTones(visual.trunk.color), k, seed, head * k, front),
+    );
+  }
+
+  private _paintBoughs(px: PixelCanvas, leaves: LeafTones, bark: BarkTones, k: number, seed: number, top: number, front: boolean): void {
+    const { width: w, height: h } = px;
+    const half = w / 2;
+    const rand = createSeededRandom(seed + 9);
+    const wood = new PixelCanvas(w, h);
+    const foliage = new PixelCanvas(w, h);
+    HANGING_BOUGHS.forEach(([side, start, reach, length, wide]) => {
+      const tufts = Array.from({ length: BOUGH_TUFTS }, (_, i) => ({ sway: (i % 2 ? 1 : -1) * (0.3 + rand() * 0.4), size: 0.85 + rand() * 0.3 }));
+      if ((side === FRONT_BOUGH_SIDE) === front) {
+        const p0 = { x: half + side * start * half, y: 0 };
+        const p1 = { x: half + side * reach * half * 1.08, y: top * 0.9 };
+        const p2 = { x: half + side * reach * half, y: top + (h - top) * length };
+        const at = (t: number) => ({
+          x: (1 - t) ** 2 * p0.x + 2 * (1 - t) * t * p1.x + t ** 2 * p2.x,
+          y: (1 - t) ** 2 * p0.y + 2 * (1 - t) * t * p1.y + t ** 2 * p2.y,
+        });
+        let prev = at(0);
+        for (let i = 1; i <= BOUGH_SEGMENTS; i++) {
+          const next = at(i / BOUGH_SEGMENTS);
+          const thick = Math.max(1, Math.round(2 * k * (1 - i / BOUGH_SEGMENTS)) + 1);
+          // In front of the crown only the wood below it shows; behind it the crown hides the rest.
+          if (!front || next.y >= top) wood.line(prev.x, prev.y, next.x, next.y, thick, thick, bark.mid);
+          prev = next;
+        }
+        tufts.forEach((tuft, i) => {
+          const t = 0.22 + (0.78 * i) / (BOUGH_TUFTS - 1);
+          const p = at(t);
+          const r = BOUGH_TUFT_RADIUS * k * tuft.size * (1.15 - t * 0.6);
+          // A smaller tuft on the other side of the branch keeps the curtain full around it.
+          // Shaded like the lower crown it hangs from: darker below it and on the right, away from the light.
+          const lower = BOUGH_SHADE + side * 0.25 + t * 0.2;
+          this._leafTuft(foliage, p.x - tuft.sway * r * 0.9 * wide, p.y + r * 0.4, r * 0.6, leaves, seed + i + BOUGH_TUFTS, lower + 0.3, wide);
+          this._leafTuft(foliage, p.x + tuft.sway * r * wide, p.y, r, leaves, seed + i, lower, wide);
+        });
+      }
+    });
+    wood.shadeEdges(bark.mid, bark.light, bark.shadow);
+    foliage.outline(PIXEL_OUTLINE);
+    foliage.underlay(wood);
+    px.underlay(foliage);
+  }
+
+  /** One round leaf tuft, lit from the upper left with a darker underside; `lower` darkens it (crown-style depth); `wide` stretches it sideways. */
+  private _leafTuft(px: PixelCanvas, cx: number, cy: number, r: number, leaves: LeafTones, seed: number, lower: number, wide = 1): void {
+    const tones = [leaves.deep, leaves.dark, leaves.mid, leaves.light];
+    const rx = r * wide;
+    for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r + 1); y++) {
+      for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
+        const nx = (x + 0.5 - cx) / rx;
+        const ny = (y + 0.5 - cy) / r;
+        const d = Math.sqrt(nx * nx + ny * ny);
+        if (d > 1 + (hashUnit(seed, x, y) - 0.5) * CLUMP_RAGGED * 2) continue;
+        let v = 1.8 - lower - (nx * 0.5 + ny * 0.8) * 0.8 + (hashUnit(seed + 1, x, y) - 0.5) * LEAF_DITHER;
+        if (d > 0.65 && ny > 0.2) v -= 0.9;
+        const tone = tones[Math.max(0, Math.min(3, Math.round(v)))];
+        px.set(x, y, tone === leaves.light && nx < -0.1 && ny < -0.1 && hashUnit(seed + 2, x, y) > 0.7 ? leaves.spec : tone);
+      }
+    }
   }
 
   /** Fills a tapered, root-flared trunk between rows `top` and `bottom` (grid px): light left, shadow right, bark ridges and grain. */

@@ -42,11 +42,11 @@ describe('crop prototypes', () => {
     expect(apple.maxWitherDays).toBe(5);
     expect(apple.visual!.keyPrefix).toBe('tree_apple');
     expect(apple.visual!.trunk).toEqual({ width: 0.4, height: 0.8, color: '#7a4a21' });
-    expect(apple.visual!.canopy.sizeByState['mature']).toEqual({ width: 2.3, height: 2 });
+    expect(apple.visual!.canopy.sizeByState['mature']).toEqual({ width: 2.875, height: 2.6 });
     expect(apple.visual!.fruit!.fruitId).toBe('apple');
-    expect(apple.visual!.fruit!.maxVisible).toBe(28);
-    expect(apple.visual!.fruit!.scale).toBe(0.6);
-    expect(apple.visual!.fruit!.slots!.length).toBe(33);
+    expect(apple.visual!.fruit!.maxVisible).toBe(14);
+    expect(apple.visual!.fruit!.scale).toBe(0.9);
+    expect(apple.visual!.fruit!.slots!.length).toBe(14);
     expect(apple.visual!.seasonal!['winter']).toEqual({ bare: true });
     expect('prototype' in apple).toBeFalse();
   });
