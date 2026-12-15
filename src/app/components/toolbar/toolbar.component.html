@@ -1,8 +1,8 @@
 <div class="rxf--toolbar position-fixed bg-light w-100 py-4">
   <div class="container rxf--toolbar-grid">
-    <button type="button" (click)="onSeeding()" class="btn btn-secondary btn-tool">SEEDING</button>
-    <button type="button" (click)="onHarvesting()" class="btn btn-secondary btn-tool">HARVESTING</button>
-    <button
+    <button #tool aria-keyshortcuts="1" type="button" (click)="onSeeding()" class="btn btn-secondary btn-tool">SEEDING</button>
+    <button #tool aria-keyshortcuts="2" type="button" (click)="onHarvesting()" class="btn btn-secondary btn-tool">HARVESTING</button>
+    <button #tool aria-keyshortcuts="3"
       type="button"
       (click)="onRemove()"
       class="btn btn-tool"
@@ -10,13 +10,13 @@
       [class.btn-danger]="removing"
       [attr.aria-pressed]="removing"
     >REMOVE</button>
-    <button type="button" class="btn btn-secondary btn-tool">STORE</button>
-    <button type="button" (click)="onWarehouse()" class="btn btn-secondary btn-tool">
+    <button #tool aria-keyshortcuts="4" type="button" class="btn btn-secondary btn-tool">STORE</button>
+    <button #tool aria-keyshortcuts="5" type="button" (click)="onWarehouse()" class="btn btn-secondary btn-tool">
       WAREHOUSE
       @if (warehouseCount > 0) {
         <span class="rxf--tool-count">{{ warehouseCount > 999 ? '999+' : warehouseCount }}</span>
       }
     </button>
-    <button type="button" class="btn btn-secondary btn-tool">CURSOR</button>
+    <button #tool aria-keyshortcuts="6" type="button" class="btn btn-secondary btn-tool">CURSOR</button>
   </div>
 </div>

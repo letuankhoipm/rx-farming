@@ -2,7 +2,9 @@
   bottom: 19px;
 }
 
+// The number on each tool is its position, which is also its shortcut key.
 .rxf--toolbar-grid {
+  counter-reset: tool;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.75rem;
@@ -15,6 +17,20 @@
 .btn-tool {
   position: relative;
   padding-inline: 0.25rem;
+  counter-increment: tool;
+
+  &::before {
+    content: counter(tool);
+    position: absolute;
+    top: -12px;
+    left: -8px;
+    width: 22px;
+    border: 2px solid hsl(var(--bk-border));
+    background: #fff;
+    color: #000;
+    font-size: 0.75rem;
+    line-height: 18px;
+  }
 
   @media (max-width: 575.98px) {
     font-size: clamp(0.7rem, 3.4vw, 0.8rem);

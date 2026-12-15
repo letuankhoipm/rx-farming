@@ -22,7 +22,7 @@ Open <http://localhost:4200/>. The page reloads when you change a source file. S
 | URL | Screen |
 |-----|--------|
 | `/` | Redirects to `/game`, then `/game/grass-land` |
-| `/game/grass-land` | The garden map: a field of crops with a toolbar. Crops are watered automatically every 60 seconds; the `env-control` HUD (top right) shows the weather, the in-game time and the countdown. |
+| `/game/grass-land` | The garden map: a field of crops with a toolbar (keys 1-9 press the tool with that number). Crops are watered automatically every 60 seconds; the `env-control` HUD (top right) shows the weather, the in-game time and the countdown. |
 | `/auth` | Placeholder login/register pages |
 
 The garden currently runs on demo data kept inside its components. The planting rules (seasons, growth, withering, harvesting, saving) live in `src/app/farming/` and are covered by unit tests, but nothing in the UI calls them yet.
