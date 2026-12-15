@@ -74,13 +74,3 @@
 .rfx--status--watered {
   background: darken($color: #572e24, $amount: 10%);
 }
-
-.rfx--status--not-watering {
-  background: #572e24;
-}
-
-// -----------------------------------------------------------------------
-
-.rfx--watering {
-  cursor: url("../../../../assets/icons/tint-solid.svg"), auto !important;
-}

@@ -51,6 +51,7 @@ export class FarmRenderer {
   private _container: HTMLElement | null = null;
   private _destroyed = false;
   private _ready = false;
+  private _selectMode = false;
   private _elapsedMs = 0;
   private _view: Size = { width: 0, height: 0 };
 
@@ -186,8 +187,9 @@ export class FarmRenderer {
     if (this._hover) this._hover.visible = false;
   }
 
-  /** While on, a left-button drag selects tiles (`tileSelect`) instead of panning the camera. */
+  /** While on, a left-button drag selects tiles (`tileSelect`) instead of panning the camera. May be set before `init` finishes. */
   public setSelectMode(enabled: boolean): void {
+    this._selectMode = enabled;
     this._input?.setSelectMode(enabled);
   }
 
@@ -306,6 +308,7 @@ export class FarmRenderer {
         this._emitView(name, payload);
       },
     );
+    this._input.setSelectMode(this._selectMode);
     this._input.attach(app.screen);
   }
 
@@ -319,7 +322,10 @@ export class FarmRenderer {
 
     this._bind('TileTilled', (e) => this._reconcile(e.x, e.y, { soil: 'till' }));
     this._bind('CropPlanted', (e) => this._reconcile(e.x, e.y, { crop: 'plant' }));
-    this._bind('PlotWatered', (e) => this._reconcile(e.x, e.y, { soil: 'water' }));
+    this._bind('PlotWatered', (e) => {
+      this._reconcile(e.x, e.y, { soil: 'water' });
+      this._effects.waterDrops(e.x, e.y);
+    });
     this._bind('CropStageAdvanced', (e) => this._reconcile(e.x, e.y, { crop: 'stage' }));
     this._bind('CropWithered', (e) => this._reconcile(e.x, e.y, { crop: 'wither' }));
     this._bind('CropHarvested', (e) => {

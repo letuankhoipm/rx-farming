@@ -182,6 +182,8 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'cube')).join()).toContain('fruit.shape');
       expect(visualProblems((c) => (c.visual!.canopy.fronds = { count: 0 })).join()).toContain('fronds.count');
       expect(visualProblems((c) => (c.visual!.canopy.fronds = { droop: 2 })).join()).toContain('fronds.droop');
+      expect(visualProblems((c) => (c.visual!.canopy.fronds = { drape: 0.95 })).join()).toContain('fronds.drape must be between 0 and 0.9');
+      expect(visualProblems((c) => (c.visual!.canopy.fronds = { drape: 0.6 }))).toEqual([]);
     });
 
     it('accepts the vine trunk and bush canopy traits', () => {
@@ -191,6 +193,14 @@ describe('CropRegistry', () => {
           c.visual!.canopy.shape = 'bush';
         }),
       ).toEqual([]);
+    });
+
+    it('accepts a slot tilt within -90..90 degrees and rejects anything else', () => {
+      expect(visualProblems((c) => (c.visual!.fruit!.slots = (c.visual!.fruit!.slots ?? []).map((s) => ({ ...s, tilt: -35 }))))).toEqual([]);
+      expect(visualProblems((c) => (c.visual!.fruit!.slots = (c.visual!.fruit!.slots ?? []).map((s) => ({ ...s, tilt: 120 })))).join()).toContain(
+        'fruit.slots tilt must be between -90 and 90 degrees',
+      );
+      expect(visualProblems((c) => (c.visual!.fruit!.slots = (c.visual!.fruit!.slots ?? []).map((s) => ({ ...s, tilt: 'left' as never })))).join()).toContain('tilt');
     });
 
     it('accepts the pear and bunch fruit shapes', () => {

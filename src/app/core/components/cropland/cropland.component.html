@@ -4,11 +4,9 @@
       [id]="'rxf-cropland-item--' + plant.id"
       [class.rfx--status--watered]="plant.status === 'WATERED'"
       class="rxf--land-item"
-      (click)="onClick(plant)"
       >
       <img
         class="rfx-tree"
-        [class.rfx--watering]="isWatering"
         [class.rfx-tree--chit]="plant.isChit"
         [src]="plant.url"
         alt=""
@@ -24,7 +22,7 @@
     <img class="rfx-tree" src="assets/tree/corn.png" alt="" />
   </div>
 
-  <div class="rxf--land-item" [class.rfx--watering]="isWatering">
+  <div class="rxf--land-item">
     <img class="rfx-tree" src="assets/tree/rice.png" alt="" />
   </div>
 

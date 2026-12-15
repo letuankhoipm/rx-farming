@@ -52,6 +52,16 @@ export type DeepPartial<T> = T extends readonly (infer U)[]
  */
 export type CropDataEntry = DeepPartial<RawCropDefinition> & { prototype?: string };
 
+export type Weather = 'sunny' | 'cloudy' | 'rainy' | 'stormy' | 'snowy';
+
+export interface TimeOfDay {
+  /** 0–23. */
+  hour: number;
+  /** 0–59. */
+  minute: number;
+  isNight: boolean;
+}
+
 export type TileState = 'untilled' | 'tilled' | 'planted';
 
 export interface CropInstance {
@@ -89,7 +99,6 @@ export type FailureReason =
   | 'TILE_OCCUPIED'
   | 'NO_CROP'
   | 'NOT_MATURE'
-  | 'ALREADY_WATERED'
   | 'WRONG_SEASON'
   | 'LEVEL_TOO_LOW'
   | 'NO_SEED_IN_INVENTORY'

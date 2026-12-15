@@ -2,11 +2,17 @@ import { Container, Sprite } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
 import { ObjectPool } from '../util/object-pool';
 import { createSeededRandom, hash } from '../util/seeded-random.func';
+import { isTreeDefinition } from '../util/tree-state.func';
 import { RenderContext } from './render-context';
 
 const SPARKLE_VARIANTS = 3;
 const SPARKLE_TRAVEL_PX = 12;
 const SPARKLE_SPREAD_PX = 6;
+/** How high above the ground the drops start: over the crown of a tree, or just over a field crop. */
+const DROP_HEIGHT_TREE_PX = 130;
+const DROP_HEIGHT_CROP_PX = 60;
+const DROP_SPREAD_PX = 44;
+const DROP_FADE_FROM = 0.85;
 const FULL_TURN = Math.PI * 2;
 
 interface ActiveEffect {
@@ -76,6 +82,43 @@ export class EffectsRenderer {
         },
         Easings.easeOutQuad,
         () => this._finish(effect),
+      );
+    }
+  }
+
+  /** Water drops falling on the plant of tile `(x, y)`. No-op when animations are off. */
+  public waterDrops(x: number, y: number): void {
+    const { config, tweens, textures, state } = this._ctx;
+    if (!tweens.enabled) return;
+    const crop = state.getPlot(x, y)?.crop;
+    const definition = crop && state.getCropDefinition(crop.cropId);
+    const height = definition && isTreeDefinition(definition) ? DROP_HEIGHT_TREE_PX : DROP_HEIGHT_CROP_PX;
+    const rand = createSeededRandom(hash(config.worldSeed, x, y) + this._burst++);
+    const origin = this._ctx.projection.toScreen((x + 0.5) * config.tileSize, (y + 0.5) * config.tileSize);
+    const originX = origin.x;
+    const originY = origin.y;
+
+    for (let i = 0; i < config.waterDropsPerPlot; i++) {
+      if (this._active.length >= config.maxEffectSprites) this._drop(this._active[0]);
+      const sprite = this._pool.acquire();
+      sprite.texture = textures.get('fx_water_drop');
+      // One drop per slice of the width, so they never fall in a single column.
+      const dropX = originX + ((i + rand()) / config.waterDropsPerPlot - 0.5) * DROP_SPREAD_PX;
+      this._layer.addChild(sprite);
+
+      const effect: ActiveEffect = { sprite, tweenKey: `fx:${this._id++}` };
+      this._active.push(effect);
+      tweens.start(
+        effect.tweenKey,
+        config.animation.waterDropMs,
+        (v) => {
+          // `v * v` accelerates like gravity; hidden at 0 because a delayed tween waits there.
+          sprite.position.set(dropX, originY - height * (1 - v * v));
+          sprite.alpha = v === 0 ? 0 : v < DROP_FADE_FROM ? 1 : (1 - v) / (1 - DROP_FADE_FROM);
+        },
+        Easings.linear,
+        () => this._finish(effect),
+        (i + rand() * 0.5) * config.animation.waterDropStaggerMs,
       );
     }
   }

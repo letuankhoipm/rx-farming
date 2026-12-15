@@ -25,9 +25,26 @@ describe('EffectsRenderer', () => {
     expect(t.layer.children.length).toBe(t.fx.activeCount);
   });
 
+  it('drops fall onto a watered plot, staggered, and return to the pool', () => {
+    const t = setup();
+    t.fx.waterDrops(1, 1);
+    const sprites = [...t.layer.children];
+    expect(sprites.length).toBe(t.ctx.config.waterDropsPerPlot);
+    expect(sprites.every((s) => s.alpha === 0)).toBeTrue();
+    t.tweens.update(200);
+    const startY = sprites[0].y;
+    expect(sprites[0].alpha).toBe(1);
+    t.tweens.update(200);
+    expect(sprites[0].y).toBeGreaterThan(startY);
+    t.tweens.update(2000);
+    expect(t.fx.activeCount).toBe(0);
+    expect(t.layer.children.length).toBe(0);
+  });
+
   it('does nothing when animations are disabled', () => {
     const t = setup(false);
     t.fx.sparkles(0, 0);
+    t.fx.waterDrops(0, 0);
     expect(t.fx.activeCount).toBe(0);
   });
 

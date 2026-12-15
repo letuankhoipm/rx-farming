@@ -37,6 +37,23 @@ export function leafTones(base: number): LeafTones {
   };
 }
 
+/** Warm pale light used on soft, living stems (works for green and brown stems alike). */
+export const PIXEL_STEM_LIGHT = 0xf4f0b0;
+
+/**
+ * Tone ramp of a soft herbaceous stem, derived from `trunk.color` alone: lit toward a warm pale yellow, shaded toward
+ * the foliage shadow. A green colour gives a green pseudo-stem, a brown one a dry brown stem.
+ */
+export function stemTones(color: number): BarkTones {
+  return {
+    pale: lerpColor(color, PIXEL_STEM_LIGHT, 0.55),
+    crevice: lerpColor(color, PIXEL_OUTLINE, 0.55),
+    shadow: lerpColor(color, PIXEL_LEAF_SHADOW, 0.35),
+    mid: color,
+    light: lerpColor(color, PIXEL_STEM_LIGHT, 0.28),
+  };
+}
+
 export function barkTones(color: number): BarkTones {
   return {
     pale: lerpColor(color, BARK_PALE, 0.72),

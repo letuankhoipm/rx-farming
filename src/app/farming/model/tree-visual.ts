@@ -25,10 +25,15 @@ export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'v
 export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'fronds', 'bush'];
 export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch'];
 
-/** Frond fan used by the `fronds` canopy; `droop` 0 = stiff and upright, 1 = hanging limp. */
+/**
+ * Frond fan used by the `fronds` canopy; `droop` 0 = stiff and upright, 1 = hanging limp. `drape` is how far the crown
+ * reaches down the stem, as a fraction of the stem height (0.25 = the usual crown overlap; higher lets the leaves hang
+ * toward the foot).
+ */
 export interface FrondSettings {
   count: number;
   droop: number;
+  drape: number;
 }
 
 /** Width × height in tile fractions (1 = one tile edge); pixels are derived from `RenderConfig.tileSize`. */
@@ -41,6 +46,8 @@ export interface FruitSlot {
   /** Offset from the canopy centre in tile units (-2..2). */
   x: number;
   y: number;
+  /** Optional lean of the fruit sprite in degrees (-90..90, positive = clockwise), e.g. bunches meeting at the top. */
+  tilt?: number;
 }
 
 export interface SeasonVisual {
@@ -97,7 +104,7 @@ export interface RawTreeVisualDefinition {
     baseColor: RawColor;
     variantColors?: RawColor[];
     shape?: string;
-    fronds?: { count?: number; droop?: number };
+    fronds?: { count?: number; droop?: number; drape?: number };
     offset?: { x: number; y: number };
     hangingBoughs?: boolean;
   };

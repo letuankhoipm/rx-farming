@@ -114,7 +114,7 @@ describe('TreeTextureFactory (species traits)', () => {
 
   it('caps the frond count with the data', () => {
     const visual = visualOf('banana_tree');
-    const few = generate({ ...visual, canopy: { ...visual.canopy, fronds: { count: 2, droop: 0.5 } } });
+    const few = generate({ ...visual, canopy: { ...visual.canopy, fronds: { count: 2, droop: 0.5, drape: 0.25 } } });
     const many = generate(visual);
     const key = treeCanopyKey(visual.keyPrefix, 'mature');
 

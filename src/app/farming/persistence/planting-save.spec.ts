@@ -32,7 +32,7 @@ describe('planting save', () => {
     waterAllAndEndDay(f, 3);
     f.planting.harvest(1, 0); // berry regrows → requiredDaysOverride set
     f.grid.get(2, 2)!.crop!.withered = true;
-    f.planting.water(0, 2);
+    f.grid.get(0, 2)!.watered = true;
 
     const json = JSON.stringify(serialize(f.grid));
     const restored = new PlotGrid(3, 3);

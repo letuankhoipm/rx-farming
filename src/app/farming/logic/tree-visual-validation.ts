@@ -25,6 +25,11 @@ const DEFAULT_MAX_VISIBLE = 6;
 const DEFAULT_FROND_COUNT = 7;
 const DEFAULT_FROND_DROOP = 0.5;
 const MAX_FRONDS = 16;
+const MAX_SLOT_TILT = 90;
+/** Frond crown reach down the stem when the data gives none: the usual crown overlap of the renderer's tree geometry. */
+const DEFAULT_FROND_DRAPE = 0.25;
+/** The crown may hang at most this far down the stem (keeps the stem foot visible). */
+const MAX_FROND_DRAPE = 0.9;
 const MAX_RGB = 0xffffff;
 const HEX_COLOR = /^#?([0-9a-f]{6})$/i;
 
@@ -118,12 +123,14 @@ export function normalizeTreeVisual(
   return result;
 }
 
-function normalizeFronds(raw: { count?: number; droop?: number } | undefined, fail: (message: string) => void): FrondSettings {
+function normalizeFronds(raw: { count?: number; droop?: number; drape?: number } | undefined, fail: (message: string) => void): FrondSettings {
   const count = raw?.count ?? DEFAULT_FROND_COUNT;
   const droop = raw?.droop ?? DEFAULT_FROND_DROOP;
+  const drape = raw?.drape ?? DEFAULT_FROND_DRAPE;
   if (!Number.isInteger(count) || count < 1 || count > MAX_FRONDS) fail(`canopy.fronds.count must be an integer between 1 and ${MAX_FRONDS}`);
   if (typeof droop !== 'number' || !Number.isFinite(droop) || droop < 0 || droop > 1) fail('canopy.fronds.droop must be between 0 and 1');
-  return { count, droop };
+  if (typeof drape !== 'number' || !Number.isFinite(drape) || drape < 0 || drape > MAX_FROND_DRAPE) fail(`canopy.fronds.drape must be between 0 and ${MAX_FROND_DRAPE}`);
+  return { count, droop, drape };
 }
 
 function normalizeFruit(
@@ -142,6 +149,9 @@ function normalizeFruit(
 
   const slots: FruitSlot[] = raw.slots ?? [];
   if (!slots.every((s) => isUnit(s?.x) && isUnit(s?.y))) fail('fruit.slots entries need x/y between -2 and 2');
+  if (!slots.every((s) => s?.tilt === undefined || (typeof s.tilt === 'number' && Math.abs(s.tilt) <= MAX_SLOT_TILT))) {
+    fail(`fruit.slots tilt must be between -${MAX_SLOT_TILT} and ${MAX_SLOT_TILT} degrees`);
+  }
   if (slots.length > 0 && slots.length < maxVisible) fail(`fruit.slots has ${slots.length} entries, fewer than maxVisible ${maxVisible}`);
 
   const ripeness = {} as Record<Ripeness, number>;

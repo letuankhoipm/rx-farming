@@ -9,7 +9,7 @@ describe('GrowthService.endDay', () => {
   it('only resets watered flags and advances the calendar when there are no crops (edge 13)', () => {
     const f = createFixture({ day: 10 });
     f.planting.till(0, 0);
-    f.planting.water(0, 0);
+    f.grid.get(0, 0)!.watered = true;
     f.events.length = 0;
 
     f.growth.endDay();

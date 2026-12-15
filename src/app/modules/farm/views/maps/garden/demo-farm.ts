@@ -1,6 +1,7 @@
 import {
   CropRegistry,
   DEFAULT_CROPS,
+  EnvironmentService,
   GrowthService,
   InMemoryCalendar,
   InMemoryInventory,
@@ -11,7 +12,9 @@ import {
   RealTimeGameClock,
   SeededRng,
   SimpleEventBus,
+  WateringService,
 } from '@farming/index';
+import { gridToCover, RenderConfig } from '@render/index';
 
 const GRID_WIDTH = 24;
 const GRID_HEIGHT = 16;
@@ -25,8 +28,6 @@ const EXAMPLE_TREES: readonly { cropId: string; x: number; y: number }[] = [
   { cropId: 'tomato_plant', x: 16, y: 4 },
 ];
 const MAX_GROWTH_DAYS = 60;
-/** Dev mode starts with only 12 plots available (4 × 3), so there is no room for the example trees. */
-export const DEV_GRID = { width: 4, height: 3 } as const;
 
 /**
  * Plants fully grown example trees. Growth runs on a throwaway calendar and bus so the demo's own day counter and
@@ -37,8 +38,9 @@ function plantExampleTrees(farm: {
   registry: CropRegistry;
   inventory: InMemoryInventory;
   planting: PlantingService;
+  watering: WateringService;
 }): void {
-  const { grid, registry, inventory, planting } = farm;
+  const { grid, registry, inventory, planting, watering } = farm;
   const clock = new RealTimeGameClock();
   const growth = new GrowthService({ grid, registry, calendar: new InMemoryCalendar(), clock, bus: new SimpleEventBus() });
 
@@ -54,7 +56,7 @@ function plantExampleTrees(farm: {
 
     const matureStage = crop.stages.length - 1;
     for (let day = 0; day < MAX_GROWTH_DAYS && grid.get(x, y)?.crop?.stageIndex !== matureStage; day++) {
-      planting.water(x, y);
+      watering.waterAll();
       growth.endDay();
     }
   }
@@ -62,8 +64,14 @@ function plantExampleTrees(farm: {
 const DEMO_TREE_ORIGIN = { x: 10, y: 8 };
 const DEMO_TREE_SPACING = 2;
 
+/** Dev mode: an empty field that fills the whole screen, also after the window is enlarged. */
+export function createDevFarm() {
+  const view = { width: Math.max(screen.width, innerWidth), height: Math.max(screen.height, innerHeight) };
+  return createDemoFarm(gridToCover(view, RenderConfig), false);
+}
+
 /** In-memory farm for the grass-land screen until saves and a real inventory exist. */
-export function createDemoFarm(size: { width: number; height: number } = { width: GRID_WIDTH, height: GRID_HEIGHT }) {
+export function createDemoFarm(size: { width: number; height: number } = { width: GRID_WIDTH, height: GRID_HEIGHT }, withExampleTrees = true) {
   const grid = new PlotGrid(size.width, size.height);
   const registry = new CropRegistry([...DEFAULT_CROPS]);
   const inventory = new InMemoryInventory();
@@ -83,9 +91,14 @@ export function createDemoFarm(size: { width: number; height: number } = { width
     config: PlantingConfig,
   });
   const growth = new GrowthService({ grid, registry, calendar, clock, bus });
-  plantExampleTrees({ grid, registry, inventory, planting });
-  plantDemoTrees(grid, registry, inventory, planting);
-  return { grid, registry, inventory, calendar, bus, planting, growth };
+  const watering = new WateringService({ grid, bus });
+  // Its own generator, so weather rolls do not shift the harvest rolls.
+  const environment = new EnvironmentService({ watering, calendar, clock, rng: new SeededRng(Date.now()), bus });
+  if (withExampleTrees) {
+    plantExampleTrees({ grid, registry, inventory, planting, watering });
+    plantDemoTrees(grid, registry, inventory, planting);
+  }
+  return { grid, registry, inventory, calendar, bus, planting, growth, environment };
 }
 
 /** Test trees for the RXF-004 graphics: one per growth stage, placed side by side near the middle of the field. */

@@ -1,9 +1,12 @@
-import { Component, OnInit, ChangeDetectionStrategy, ViewChild, isDevMode } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, ChangeDetectionStrategy, NgZone, ViewChild, isDevMode } from '@angular/core';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { createArray } from '@core/functions/array.func';
 import { buildSeedOptions, SeedOption } from '@core/functions/seed-option.func';
 import { FarmViewEvents, TileRect } from '@render/index';
-import { createDemoFarm, DEV_GRID } from './demo-farm';
+import { createDemoFarm, createDevFarm, DemoFarm } from './demo-farm';
+
+/** How often the environment clock moves; short enough that each second of the countdown shows on time. */
+const CLOCK_TICK_MS = 250;
 
 @Component({
     selector: 'app-garden',
@@ -12,28 +15,40 @@ import { createDemoFarm, DEV_GRID } from './demo-farm';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class GardenComponent implements OnInit {
+export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   public landArr = createArray(1, 60, 1);
-  public isWateringAction = false;
   public isSeedPickerOpen = false;
   public availableSeeds: SeedOption[] = [];
   public selectedSeed: SeedOption | null = null;
   /** Dev tools are shown only in development builds. */
   public readonly isDev = isDevMode();
-  /** Dev mode starts with 12 available plots instead of the whole field. */
-  public readonly farm = createDemoFarm(this.isDev ? DEV_GRID : undefined);
-  /** Dev only: a click, or a drag over several plots, plants the chosen seed already fully grown. */
-  public devPlantMature = false;
+  /** Dev mode starts with an empty field that fills the screen. */
+  public readonly farm = this.isDev ? createDevFarm() : createDemoFarm();
+  /** Dev only: a click, or a drag over several plots, plants the chosen seed already fully grown. On by default. */
+  public devPlantMature = this.isDev;
+
+  /** What the `env-control` HUD shows. */
+  public env = envView(this.farm);
 
   @ViewChild(FarmCanvasComponent) private readonly _canvas?: FarmCanvasComponent;
 
-  constructor() {}
+  private _clockTimer: ReturnType<typeof setInterval> | null = null;
+  private _lastTick = 0;
 
-  ngOnInit(): void {}
+  constructor(private readonly _zone: NgZone) {}
 
-  public onHandleWatering(event: any): void {
-    if (!event) return;
-    this.isWateringAction = event;
+  ngOnInit(): void {
+    document.addEventListener('visibilitychange', this._onVisibility);
+    this._onVisibility();
+  }
+
+  ngOnDestroy(): void {
+    document.removeEventListener('visibilitychange', this._onVisibility);
+    this._stopClock();
+  }
+
+  ngAfterViewInit(): void {
+    this._canvas?.renderer?.setSelectMode(this.devPlantMature);
   }
 
   public onOpenSeedPicker(): void {
@@ -76,8 +91,6 @@ export class GardenComponent implements OnInit {
       planting.clearCrop(x, y);
     } else if (plot.crop && plot.crop.stageIndex === registry.get(plot.crop.cropId)!.stages.length - 1) {
       planting.harvest(x, y);
-    } else {
-      planting.water(x, y);
     }
   }
 
@@ -121,5 +134,38 @@ export class GardenComponent implements OnInit {
 
   public onNextDay(): void {
     this.farm.growth.endDay();
+    this.env = envView(this.farm);
   }
+
+  /** A hidden tab pauses the game: the timer is released and the hidden time does not count. */
+  private readonly _onVisibility = (): void => {
+    if (document.hidden) this._stopClock();
+    else this._startClock();
+  };
+
+  private _startClock(): void {
+    if (this._clockTimer !== null) return;
+    this._lastTick = performance.now();
+    // Outside the zone, so a tick that changes nothing on screen costs no change detection.
+    this._clockTimer = this._zone.runOutsideAngular(() => setInterval(() => this._tickClock(), CLOCK_TICK_MS));
+  }
+
+  private _stopClock(): void {
+    if (this._clockTimer === null) return;
+    clearInterval(this._clockTimer);
+    this._clockTimer = null;
+  }
+
+  private _tickClock(): void {
+    const now = performance.now();
+    this.farm.environment.advance(now - this._lastTick);
+    this._lastTick = now;
+    const next = envView(this.farm);
+    if (JSON.stringify(next) !== JSON.stringify(this.env)) this._zone.run(() => (this.env = next));
+  }
+}
+
+function envView({ environment }: DemoFarm) {
+  const { weather, timeOfDay, wateringCountdown, wateringInterval } = environment;
+  return { weather, timeOfDay, wateringCountdown, wateringInterval };
 }

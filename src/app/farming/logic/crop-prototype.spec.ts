@@ -97,18 +97,20 @@ describe('crop prototypes', () => {
 
     expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
     expect(trunk.style).toBe('stem');
-    expect(trunk.height).toBe(2.2);
+    expect(trunk.height).toBe(1.76);
     expect(trunk.width).toBe(0.3);
-    expect(trunk.color).toBe(0x8a5a30);
+    expect(trunk.color).toBe(0x6e9e3a);
     expect(canopy.shape).toBe('fronds');
-    expect(canopy.fronds).toEqual({ count: 9, droop: 0.75 });
-    expect(canopy.sizeByState.mature).toEqual({ width: 2.6, height: 3.6 });
+    expect(canopy.fronds).toEqual({ count: 9, droop: 0.85, drape: 0.62 });
+    expect(canopy.sizeByState.mature).toEqual({ width: 3.38, height: 3.5 });
     expect(canopy.baseColor).toBe(0x3e9a3a);
     expect(canopy.variantColors).toEqual([0xffffff, 0xf0ffd0]);
     expect(fruit!.shape).toBe('bunch');
-    expect(fruit!.scale).toBe(2);
+    expect(fruit!.scale).toBe(1.7);
     expect(fruit!.maxVisible).toBe(4);
     expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    // The bunches lean in so their tops meet under the crown: left ones clockwise, right ones counter-clockwise.
+    fruit!.slots.forEach((s) => expect(Math.sign(s.tilt ?? 0)).toBe(-Math.sign(s.x)));
     expect(seasonal!.spring).toEqual({ blossom: false });
     expect(seasonal!.autumn).toEqual({ tint: 0xffffff });
     expect(seasonal!.winter).toEqual({ bare: false });
@@ -117,11 +119,12 @@ describe('crop prototypes', () => {
   it('ships herbaceous_plant as a reusable model: stem, fronds, evergreen, no blossom', () => {
     const problems: string[] = [];
     const resolved = resolveCropPrototype({ id: 'test_herb', prototype: 'herbaceous_plant' } as CropDataEntry, DEFAULT_CROP_PROTOTYPES, (m) => problems.push(m)) as unknown as Record<string, unknown>;
-    const visual = resolved['visual'] as { trunk: { style: string }; canopy: { shape: string }; seasonal: unknown };
+    const visual = resolved['visual'] as { trunk: { style: string; color: string }; canopy: { shape: string }; seasonal: unknown };
 
     expect(problems).toEqual([]);
     expect(resolved['seasons']).toEqual(['spring', 'summer', 'autumn', 'winter']);
     expect(visual.trunk.style).toBe('stem');
+    expect(visual.trunk.color).toBe('#6e9e3a');
     expect(visual.canopy.shape).toBe('fronds');
     expect(visual.seasonal).toEqual({ spring: { blossom: false }, autumn: { tint: '#ffffff' }, winter: { bare: false } });
   });
@@ -130,7 +133,7 @@ describe('crop prototypes', () => {
     const visual = new CropRegistry([...DEFAULT_CROPS]).get('apple_tree')!.visual!;
 
     expect(visual.trunk.style).toBe('woody');
-    expect(visual.canopy.fronds).toEqual({ count: 7, droop: 0.5 });
+    expect(visual.canopy.fronds).toEqual({ count: 7, droop: 0.5, drape: 0.25 });
     expect(visual.fruit!.shape).toBe('round');
   });
 

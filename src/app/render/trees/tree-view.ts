@@ -1,4 +1,4 @@
-import { Season, SeasonVisual, TreeVisualDefinition, TreeVisualState } from '@farming/index';
+import { FruitSlot, Season, SeasonVisual, TreeVisualDefinition, TreeVisualState } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { RenderContext } from '../layers/render-context';
 import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.func';
@@ -231,7 +231,7 @@ export class TreeView extends Container {
   ): void {
     const fruit = visual.fruit;
     const { config } = this._ctx;
-    const slots = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
+    const slots: readonly FruitSlot[] = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
     const chosen = fruit ? selectFruitSlots(slots.length, Math.min(wanted, fruit.maxVisible), config.worldSeed, this._x, this._y) : [];
     if (fruit && fruit.maxVisible > slots.length && !warnedSlotShortage.has(visual.keyPrefix)) {
       warnedSlotShortage.add(visual.keyPrefix);
@@ -252,6 +252,8 @@ export class TreeView extends Container {
       const at = variantSlotPosition({ x: slot.x + jitter.x, y: slot.y + jitter.y }, config.tree.unitPx, layout.base, layout.geometry, layout.shape, layout.boughs);
       sprite.position.set(at.x, at.y);
       sprite.zIndex = sprite.y;
+      sprite.tilt = ((slot.tilt ?? 0) * Math.PI) / 180;
+      if (!sprite.swaying) sprite.rotation = sprite.tilt;
       sprite.swayPhase = hashUnit(config.worldSeed, this._x, this._y, SWAY_SALT + slotIndex) * FULL_TURN;
     });
   }

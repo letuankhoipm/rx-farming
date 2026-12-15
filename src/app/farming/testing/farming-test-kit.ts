@@ -4,6 +4,7 @@ import { CropRegistry } from '../logic/crop-registry';
 import { DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from '../logic/crop-prototype';
 import { GrowthService } from '../logic/growth.service';
 import { PlantingService } from '../logic/planting.service';
+import { WateringService } from '../logic/watering.service';
 import { PlotGrid } from '../model/plot-grid';
 import { GrowthModifier, RawCropDefinition, Season, YieldModifier } from '../model/types';
 import { FrozenGameClock, InMemoryCalendar, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
@@ -92,8 +93,9 @@ export function createFixture(options: FixtureOptions = {}) {
     yieldModifiers: options.yieldModifiers,
   });
   const growth = new GrowthService({ grid, registry, calendar, clock, bus, growthModifiers: options.growthModifiers });
+  const watering = new WateringService({ grid, bus });
 
-  return { grid, registry, inventory, stats, calendar, clock, rng, bus, events, planting, growth };
+  return { grid, registry, inventory, stats, calendar, clock, rng, bus, events, planting, growth, watering };
 }
 
 export type Fixture = ReturnType<typeof createFixture>;
@@ -106,12 +108,10 @@ export function plantAt(f: Fixture, x: number, y: number, cropId: string): void 
   expect(f.planting.plant(x, y, seedItemId).ok).toBeTrue();
 }
 
-/** Waters every planted plot, then ends the day, `days` times. */
+/** Waters every living crop, then ends the day, `days` times. */
 export function waterAllAndEndDay(f: Fixture, days = 1): void {
   for (let i = 0; i < days; i++) {
-    for (const plot of f.grid.plots) {
-      if (plot.state !== 'untilled') f.planting.water(plot.x, plot.y);
-    }
+    f.watering.waterAll();
     f.growth.endDay();
   }
 }

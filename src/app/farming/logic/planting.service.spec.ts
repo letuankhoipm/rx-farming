@@ -102,61 +102,6 @@ describe('PlantingService', () => {
     });
   });
 
-  describe('water', () => {
-    it('waters a planted plot, spends energy and emits PlotWatered', () => {
-      const f = createFixture();
-      plantAt(f, 0, 0, 'carrot');
-      const energy = f.stats.energy;
-      expect(f.planting.water(0, 0).ok).toBeTrue();
-      expect(f.grid.get(0, 0)!.watered).toBeTrue();
-      expect(f.stats.energy).toBe(energy - PlantingConfig.waterEnergyCost);
-      expect(f.events.at(-1)).toEqual({ type: 'PlotWatered', x: 0, y: 0 });
-    });
-
-    it('allows watering an empty tilled plot', () => {
-      const f = createFixture();
-      f.planting.till(0, 0);
-      expect(f.planting.water(0, 0).ok).toBeTrue();
-    });
-
-    it('rejects untilled tiles', () => {
-      const f = createFixture();
-      expect(reasonOf(f.planting.water(0, 0))).toBe('TILE_NOT_TILLED');
-    });
-
-    it('rejects a second watering the same day without spending energy (edge 3)', () => {
-      const f = createFixture();
-      plantAt(f, 0, 0, 'carrot');
-      f.planting.water(0, 0);
-      const energy = f.stats.energy;
-      const eventCount = f.events.length;
-      expect(reasonOf(f.planting.water(0, 0))).toBe('ALREADY_WATERED');
-      expect(f.stats.energy).toBe(energy);
-      expect(f.events.length).toBe(eventCount);
-    });
-
-    it('can water any number of different plots (unlimited)', () => {
-      const f = createFixture({ width: 6, height: 6 });
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) f.planting.till(i, j);
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) expect(f.planting.water(i, j).ok).toBeTrue();
-    });
-
-    it('allows watering a withered crop without any recovery', () => {
-      const f = createFixture();
-      plantAt(f, 0, 0, 'carrot');
-      f.grid.get(0, 0)!.crop!.withered = true;
-      expect(f.planting.water(0, 0).ok).toBeTrue();
-      expect(f.grid.get(0, 0)!.crop!.withered).toBeTrue();
-    });
-
-    it('fails without enough energy', () => {
-      const f = createFixture({ energy: 2 });
-      f.planting.till(0, 0);
-      expect(reasonOf(f.planting.water(0, 0))).toBe('INSUFFICIENT_ENERGY');
-      expect(f.grid.get(0, 0)!.watered).toBeFalse();
-    });
-  });
-
   describe('harvest', () => {
     it('fails when there is no crop', () => {
       const f = createFixture();
@@ -342,7 +287,6 @@ describe('PlantingService', () => {
     for (const [x, y] of bad) {
       expect(reasonOf(f.planting.till(x, y))).toBe('OUT_OF_BOUNDS');
       expect(reasonOf(f.planting.plant(x, y, 'carrot_seed'))).toBe('OUT_OF_BOUNDS');
-      expect(reasonOf(f.planting.water(x, y))).toBe('OUT_OF_BOUNDS');
       expect(reasonOf(f.planting.harvest(x, y))).toBe('OUT_OF_BOUNDS');
       expect(reasonOf(f.planting.clearCrop(x, y))).toBe('OUT_OF_BOUNDS');
     }

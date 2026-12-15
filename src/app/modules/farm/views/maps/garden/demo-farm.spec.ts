@@ -1,11 +1,11 @@
 import { buildSeedOptions } from '@core/functions/seed-option.func';
-import { createDemoFarm, DEV_GRID } from './demo-farm';
+import { createDemoFarm, createDevFarm } from './demo-farm';
 
 describe('createDemoFarm', () => {
-  it('can start with the 12-plot dev grid, leaving out the example trees that do not fit', () => {
-    const { grid } = createDemoFarm(DEV_GRID);
+  it('starts dev mode with an empty field, without the example trees', () => {
+    const { grid } = createDevFarm();
 
-    expect(grid.plots.length).toBe(12);
+    expect(grid.plots.length).toBeGreaterThan(0);
     expect(grid.plots.every((plot) => !plot.crop)).toBeTrue();
   });
 

@@ -7,21 +7,30 @@
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
   ></app-farm-canvas>
-  <button type="button" class="btn btn-primary rxf--next-day" (click)="onNextDay()">Next day</button>
-  @if (isDev) {
-    <label class="rxf--dev-tools form-check form-switch">
-      <input
-        type="checkbox"
-        class="form-check-input"
-        [checked]="devPlantMature"
-        (change)="onToggleDevPlantMature($any($event.target).checked)"
-      />
-      <span class="form-check-label">Dev: plant mature (drag to select)</span>
-    </label>
-  }
+  <div class="rxf--actions">
+    <button type="button" class="btn btn-primary" (click)="onNextDay()">Next day</button>
+    @if (isDev) {
+      <label class="rxf--dev-tools form-check form-switch">
+        <input
+          type="checkbox"
+          class="form-check-input"
+          [checked]="devPlantMature"
+          (change)="onToggleDevPlantMature($any($event.target).checked)"
+        />
+        <span class="form-check-label">Dev: plant mature (drag to select)</span>
+      </label>
+    }
+  </div>
 </div>
 
-<app-toolbar ($watering)="onHandleWatering($event)" ($seeding)="onOpenSeedPicker()"></app-toolbar>
+<env-control
+  [weather]="env.weather"
+  [timeOfDay]="env.timeOfDay"
+  [wateringCountdown]="env.wateringCountdown"
+  [wateringInterval]="env.wateringInterval"
+></env-control>
+
+<app-toolbar ($seeding)="onOpenSeedPicker()"></app-toolbar>
 
 <app-seed-picker-modal
   [open]="isSeedPickerOpen"

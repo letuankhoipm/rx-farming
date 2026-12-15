@@ -55,7 +55,7 @@
     "prototype": "fruit_tree",
     "seasons": ["spring", "summer", "autumn", "winter"],
     "visual": {
-      "trunk": { "width": 0.3, "height": 1.6, "color": "#8a5a30", "style": "stem" },
+      "trunk": { "width": 0.3, "height": 1.6, "color": "#6e9e3a", "style": "stem" },
       "canopy": {
         "sizeByState": {
           "sapling": { "width": 0.7, "height": 1 },
@@ -78,25 +78,25 @@
   "banana_plant": {
     "prototype": "herbaceous_plant",
     "visual": {
-      "trunk": { "height": 2.2 },
+      "trunk": { "height": 1.76 },
       "canopy": {
         "sizeByState": {
-          "sapling": { "width": 0.7, "height": 1.1 },
-          "young": { "width": 1.5, "height": 2.3 },
-          "mature": { "width": 2.6, "height": 3.6 },
-          "withered": { "width": 1.4, "height": 2.2 }
+          "sapling": { "width": 0.91, "height": 1.06 },
+          "young": { "width": 1.95, "height": 2.23 },
+          "mature": { "width": 3.38, "height": 3.5 },
+          "withered": { "width": 1.4, "height": 1.95 }
         },
-        "fronds": { "count": 9, "droop": 0.75 }
+        "fronds": { "count": 9, "droop": 0.85, "drape": 0.62 }
       },
       "fruit": {
         "shape": "bunch",
-        "scale": 2,
+        "scale": 1.7,
         "maxVisible": 4,
         "slots": [
-          { "x": -0.36, "y": 0.62 },
-          { "x": 0.38, "y": 0.6 },
-          { "x": -0.44, "y": 1.12 },
-          { "x": 0.46, "y": 1.1 }
+          { "x": -0.29, "y": 0.88, "tilt": 12 },
+          { "x": 0.3, "y": 0.87, "tilt": -12 },
+          { "x": -0.54, "y": 0.74, "tilt": 35 },
+          { "x": 0.55, "y": 0.73, "tilt": -35 }
         ]
       }
     }

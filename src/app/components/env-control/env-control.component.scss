@@ -1,0 +1,113 @@
+$outline: #2a0f24;
+
+:host {
+  --env-bg: #f6e7c1;
+  --env-edge: #c79a5b;
+  --env-text: #3d1f1c;
+  --env-track: #d9c08d;
+
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  // Above the canvas and the toolbar, below dialogs (Bootstrap: 1050+) so it never covers their close button.
+  z-index: 1040;
+  display: grid;
+  gap: 6px;
+  width: 144px;
+  padding: 8px;
+  border: 3px solid $outline;
+  background: var(--env-bg);
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 45%),
+    inset -3px -3px 0 var(--env-edge);
+  color: var(--env-text);
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+:host(.env-control--night) {
+  --env-bg: #2b3263;
+  --env-edge: #171b3d;
+  --env-text: #f4ecc4;
+  --env-track: #171b3d;
+
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 15%),
+    inset -3px -3px 0 var(--env-edge);
+}
+
+.env-control__row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+// 16×16 art at a whole-number scale so every pixel stays square.
+.env-control__icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.env-control__bar {
+  grid-column: 1 / -1;
+  height: 12px;
+  border: 2px solid $outline;
+  background: var(--env-track);
+}
+
+.env-control__bar-fill {
+  height: 100%;
+  background: #4da6ff;
+  box-shadow: inset 0 -3px 0 #2f74c9;
+}
+
+.env-control__watering--urgent {
+  color: #d4262c;
+  animation: env-control-blink 1s steps(1) infinite;
+
+  .env-control__bar-fill {
+    background: #ee3b33;
+    box-shadow: inset 0 -3px 0 #a81a2e;
+  }
+}
+
+:host(.env-control--night) .env-control__watering--urgent {
+  color: #ff8d7a;
+}
+
+@keyframes env-control-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 575.98px) {
+  :host {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+    width: 100px;
+    padding: 6px;
+    font-size: 14px;
+  }
+
+  .env-control__icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .env-control__bar {
+    height: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .env-control__watering--urgent {
+    animation: none;
+  }
+}

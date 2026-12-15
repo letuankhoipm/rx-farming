@@ -94,20 +94,6 @@ export class PlantingService {
     return ok();
   }
 
-  /** Unlimited watering (RXF-001 Q2); a withered crop may be watered but never recovers (Q4). */
-  public water(x: number, y: number): ActionResult {
-    const plot = this._grid.get(x, y);
-    if (!plot) return fail('OUT_OF_BOUNDS');
-    if (plot.state === 'untilled') return fail('TILE_NOT_TILLED');
-    if (plot.watered) return fail('ALREADY_WATERED');
-    if (!this._hasEnergy(this._config.waterEnergyCost)) return fail('INSUFFICIENT_ENERGY');
-
-    this._stats.spendEnergy(this._config.waterEnergyCost);
-    plot.watered = true;
-    this._bus.emit({ type: 'PlotWatered', x, y });
-    return ok();
-  }
-
   public harvest(x: number, y: number): ActionResult<HarvestValue> {
     const plot = this._grid.get(x, y);
     if (!plot) return fail('OUT_OF_BOUNDS');

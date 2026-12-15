@@ -11,6 +11,7 @@ export * from './trees/fruit-sprite';
 export * from './trees/tree-renderer';
 export * from './trees/tree-view';
 export * from './util/fruit-slots.func';
+export * from './util/grid-cover.func';
 export * from './util/seeded-random.func';
 export * from './util/tree-geometry.func';
 export * from './util/tree-state.func';

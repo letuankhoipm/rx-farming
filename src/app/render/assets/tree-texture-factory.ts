@@ -3,7 +3,7 @@ import { Graphics, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
-import { BarkTones, barkTones, GRASS_BLADE_TONES, LeafTones, leafTones, PIXEL_OUTLINE } from './pixel-palette';
+import { BarkTones, barkTones, GRASS_BLADE_TONES, LeafTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
 import { paintBunch, paintFallenBunch, paintFronds, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
@@ -123,8 +123,8 @@ const HERB_WITHERED_TOP = 0.32;
 const HERB_WITHERED_LEAVES = 4;
 const HERB_WITHERED_SPREAD = (140 * Math.PI) / 180;
 /** Hanging banana bunch and fallen hand, relative to the fruit size. */
-const BUNCH_WIDTH = 1.25;
-const BUNCH_HEIGHT = 1.1;
+const BUNCH_WIDTH = 1.2;
+const BUNCH_HEIGHT = 2.3;
 const FALLEN_BUNCH_WIDTH = 1.4;
 const FALLEN_BUNCH_HEIGHT = 0.75;
 const CRESCENT_WIDTH = 1.5;
@@ -311,9 +311,9 @@ export class TreeTextureFactory {
     }
   }
 
-  /** Herbaceous pseudo-stem (see `herbaceous-painter.ts`), a little wider than the stem for its flared foot and the grass. */
+  /** Herbaceous pseudo-stem (see `herbaceous-painter.ts`) in tones derived from `trunk.color`, a little wider than the stem for its flared foot and the grass. */
   private _pseudostem(visual: TreeVisualDefinition, geometry: TreeGeometry, rand: () => number): Texture {
-    const bark = barkTones(visual.trunk.color);
+    const bark = stemTones(visual.trunk.color);
     const seed = Math.floor(rand() * SEED_RANGE);
     const body = Math.max(MIN_TRUNK_PX, geometry.trunk.width);
     const width = evenRound(body * (1 + PSEUDOSTEM_FOOT_FLARE * 2)) + GRASS_MARGIN_PX * 2;

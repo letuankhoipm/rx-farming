@@ -15,6 +15,9 @@ const STEM_COLOR = 0x3f8a2a;
 const SEED_MOUND = 0x6b4a2b;
 const WITHERED_COLOR = hslToHex(35, 0.25, 0.35);
 const FX_COLORS = [0xfff06b, 0xffffff, 0xffc94d];
+/** Falling water drop, one character per texel. */
+const DROP_ROWS = ['...oo...', '...oo...', '..obbo..', '..obbo..', '.obbbbo.', '.owbbbo.', 'obwbbbbo', 'obwbbbdo', 'obbbbbdo', '.obbddo.', '..oooo..'];
+const DROP_COLORS: Readonly<Record<string, number>> = { o: 0x1b3a6b, b: 0x4da6ff, w: 0xe8f6ff, d: 0x2f74c9 };
 const FALLBACK_COLOR = 0xff00ff;
 const FX_SIZE_DIVISOR = 5;
 const CROP_HUE_STEP = 40;
@@ -57,6 +60,8 @@ export class PlaceholderTextureFactory {
       add(`fx_pop_${i}`, this._draw(fx, fx, (g) => g.circle(fx / 2, fx / 2, fx / 2 - 1).stroke({ width: 1, color })));
     });
 
+    add('fx_water_drop', this._waterDrop());
+
     add('ui_hover_tile', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill(0xffffff)));
     add('ui_dry_warning', this._draw(8, 10, (g) => g.poly([4, 0, 8, 6, 4, 10, 0, 6]).fill(0x4da6ff)));
     return textures;
@@ -82,6 +87,13 @@ export class PlaceholderTextureFactory {
     const px = new PixelCanvas(width * k, height * k);
     paint(px, k);
     return this._draw(width, height, (g) => px.paint(g, 1 / k), k);
+  }
+
+  private _waterDrop(): Texture {
+    const k = Math.max(1, Math.round(this._config.tree.pixelDetail));
+    const px = new PixelCanvas(DROP_ROWS[0].length, DROP_ROWS.length);
+    DROP_ROWS.forEach((row, y) => [...row].forEach((c, x) => c in DROP_COLORS && px.set(x, y, DROP_COLORS[c])));
+    return this._draw(Math.ceil(px.width / k), Math.ceil(px.height / k), (g) => px.paint(g, 1 / k), k);
   }
 
   private _addGround(add: (key: string, texture: Texture) => void): void {

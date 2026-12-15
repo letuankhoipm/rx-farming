@@ -1,5 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { createArray } from '@core/functions/array.func';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 interface CroplandItem {
   id: number;
@@ -19,8 +18,6 @@ interface CroplandItem {
     standalone: false
 })
 export class CroplandComponent implements OnInit {
-  @Input() isWatering: boolean = false;
-
   public listPlant: CroplandItem[] = [
     {
       id: 1,
@@ -51,31 +48,7 @@ export class CroplandComponent implements OnInit {
     },
   ];
 
-  private _selectedItem: CroplandItem = {
-    id: 0,
-    name: '',
-    url: '',
-    status: '',
-    isChit: false,
-    canHarvest: false,
-    growthDuration: 0,
-  };
-
   constructor() {}
 
   ngOnInit(): void {}
-
-  public onClick(item: CroplandItem): void {
-    this._selectedItem = item;
-    if (this.isWatering) {
-      this._onHandleWatering();
-    }
-  }
-
-  private _onHandleWatering(): void {
-    this.listPlant = this.listPlant.map((p: CroplandItem) => ({
-      ...p,
-      status: p.id === this._selectedItem.id ? 'WATERED' : p.status,
-    }));
-  }
 }

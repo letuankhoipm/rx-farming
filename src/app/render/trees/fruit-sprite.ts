@@ -19,6 +19,8 @@ export class FruitSprite extends Sprite {
   public ripeness: Ripeness = 'ripe';
   /** Per-apple sway phase offset, set by the owner; sway itself is applied from the shared tick. */
   public swayPhase = 0;
+  /** Resting lean (radians) from the fruit slot; sway rocks around it. */
+  public tilt = 0;
 
   private _fruitId = '';
   private _swaying = false;
@@ -84,7 +86,7 @@ export class FruitSprite extends Sprite {
 
   public idleSway(enabled: boolean): void {
     this._swaying = enabled;
-    if (!enabled) this.rotation = 0;
+    if (!enabled) this.rotation = this.tilt;
   }
 
   /** Called from the shared tick; the tween manager being disabled turns sway off. */
@@ -92,7 +94,7 @@ export class FruitSprite extends Sprite {
     if (!this._swaying) return;
     const { idleSwayDegrees, idleSwayPeriodMs } = this._config.tree;
     const angle = (timeMs / idleSwayPeriodMs) * FULL_TURN + this.swayPhase;
-    this.rotation = (Math.sin(angle) * idleSwayDegrees * Math.PI) / 180;
+    this.rotation = this.tilt + (Math.sin(angle) * idleSwayDegrees * Math.PI) / 180;
   }
 
   /** Completes a running animation (final state, then `onDone`). */
@@ -108,6 +110,7 @@ export class FruitSprite extends Sprite {
     this.alpha = 1;
     this.scale.set(1);
     this.rotation = 0;
+    this.tilt = 0;
     this.swayPhase = 0;
     this.visible = true;
     this.removeFromParent();

@@ -127,6 +127,19 @@ describe('TreeView', () => {
     expect(view.fruitCount).toBe(0);
   });
 
+  it('leans each fruit by its slot tilt (degrees, clockwise), upright where the slot has none', () => {
+    const t = setup();
+    const fruit = t.visual.fruit!;
+    const slots = fruit.slots.map((s, i) => ({ ...s, tilt: i === 0 ? 30 : undefined }));
+    const view = new TreeView(t.ctx, t.fruitPool);
+    view.bind({ ...t.visual, fruit: { ...fruit, maxVisible: slots.length, slots } }, 1, 2);
+    view.setState('fruiting', undefined, slots.length);
+    const rotations = (view.fruits.children as FruitSprite[]).map((f) => f.rotation);
+
+    expect(rotations.filter((r) => Math.abs(r - Math.PI / 6) < 1e-9).length).toBe(1);
+    expect(rotations.filter((r) => r === 0).length).toBe(slots.length - 1);
+  });
+
   it('shows 0..maxVisible apples and never more', () => {
     const t = setup();
     const view = t.make();

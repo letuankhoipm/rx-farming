@@ -1,4 +1,4 @@
-import { barkTones, leafTones } from './pixel-palette';
+import { barkTones, leafTones, stemTones } from './pixel-palette';
 import { PixelCanvas } from './pixel-canvas';
 import { paintBunch, paintFallenBunch, paintFronds, paintPseudostem } from './herbaceous-painter';
 
@@ -40,6 +40,30 @@ describe('herbaceous painter', () => {
     });
   });
 
+  describe('stemTones', () => {
+    const channels = (c: number) => ({ r: (c >> 16) & 255, g: (c >> 8) & 255, b: c & 255 });
+
+    it('keeps a green trunk.color green in every tone, so a green pseudo-stem needs only the data colour', () => {
+      const tones = stemTones(0x6e9e3a);
+
+      [tones.pale, tones.light, tones.mid, tones.shadow].forEach((tone) => {
+        const { r, g, b } = channels(tone);
+        expect(g).toBeGreaterThan(r);
+        expect(g).toBeGreaterThan(b);
+      });
+    });
+
+    it('steps from pale to crevice by brightness', () => {
+      const tones = stemTones(0x6e9e3a);
+      const luma = (c: number) => channels(c).r + channels(c).g + channels(c).b;
+
+      expect(luma(tones.pale)).toBeGreaterThan(luma(tones.light));
+      expect(luma(tones.light)).toBeGreaterThan(luma(tones.mid));
+      expect(luma(tones.mid)).toBeGreaterThan(luma(tones.shadow));
+      expect(luma(tones.shadow)).toBeGreaterThan(luma(tones.crevice));
+    });
+  });
+
   describe('paintFronds', () => {
     const crown = (fronds: number, droop = 0.7) => {
       const px = new PixelCanvas(160, 120);
@@ -66,12 +90,27 @@ describe('herbaceous painter', () => {
   });
 
   describe('bunches', () => {
-    it('fills a hanging bunch with fingers of the fruit colour and dark tips', () => {
-      const px = new PixelCanvas(40, 36);
+    const channels = (c: number) => ({ r: (c >> 16) & 255, g: (c >> 8) & 255, b: c & 255 });
+
+    it('fills a hanging bunch with hands of fingers in the fruit colour', () => {
+      const px = new PixelCanvas(46, 72);
       paintBunch(px, k, 0xffe135);
 
-      expect(count(px, (color) => color === 0xffe135)).toBeGreaterThan(50);
-      expect(count(px, (color) => color === 0x2a1a08)).toBeGreaterThan(0);
+      expect(count(px, (color) => color === 0xffe135)).toBeGreaterThan(150);
+    });
+
+    it('hangs the purple banana heart at the very bottom, on the green stalk below the hands', () => {
+      const px = new PixelCanvas(40, 76);
+      paintBunch(px, k, 0xffe135);
+      const purple = (c: number) => channels(c).r > channels(c).g + 30 && channels(c).b > channels(c).g;
+      const green = (c: number) => channels(c).g > channels(c).r && channels(c).g > channels(c).b;
+      const heartTop = Math.round(76 * 0.7);
+
+      expect(count(px, (c, _x, y) => y >= heartTop && purple(c))).toBeGreaterThan(40);
+      expect(count(px, (c, _x, y) => y < heartTop - 2 && purple(c))).toBe(0);
+      expect(count(px, (c, _x, y) => y >= heartTop && c === 0xffe135)).toBe(0);
+      expect(count(px, (c, _x, y) => y > 76 * 0.6 && y < heartTop && green(c))).toBeGreaterThan(0);
+      expect(count(px, (_c, _x, y) => y >= 72)).toBeGreaterThan(0);
     });
 
     it('lays a fallen hand on its side', () => {

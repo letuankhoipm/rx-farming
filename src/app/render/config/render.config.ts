@@ -34,6 +34,8 @@ export interface RenderConfigValues {
   /** Wheel zoom multiplier per notch. */
   zoomStep: number;
   maxEffectSprites: number;
+  /** Drops that fall on a plot each time it is watered. */
+  waterDropsPerPlot: number;
   harvestSparkleMin: number;
   harvestSparkleMax: number;
   /** Mature idle bob amplitude (fraction of scale) and period. */
@@ -50,6 +52,8 @@ export interface RenderConfigValues {
     harvestRisePx: number;
     witherFadeMs: number;
     waterFadeMs: number;
+    waterDropMs: number;
+    waterDropStaggerMs: number;
     clearFadeMs: number;
     tillMs: number;
     tillStartScale: number;
@@ -130,7 +134,9 @@ export const RenderConfig: RenderConfigValues = {
   animationsEnabled: true,
   dragThresholdPx: 5,
   zoomStep: 1.1,
-  maxEffectSprites: 64,
+  // Room for `waterDropsPerPlot` on every plot of a full 24 × 16 field.
+  maxEffectSprites: 1200,
+  waterDropsPerPlot: 3,
   harvestSparkleMin: 3,
   harvestSparkleMax: 5,
   matureBobAmplitude: 0.02,
@@ -146,6 +152,8 @@ export const RenderConfig: RenderConfigValues = {
     harvestRisePx: 8,
     witherFadeMs: 400,
     waterFadeMs: 150,
+    waterDropMs: 650,
+    waterDropStaggerMs: 180,
     clearFadeMs: 150,
     tillMs: 120,
     tillStartScale: 0.9,

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { GardenComponent } from './garden.component';
 import { RouterModule, Routes } from '@angular/router';
 import { CroplandModule } from '@core/components/cropland/cropland.module';
+import { EnvControlModule } from '@components/env-control/env-control.module';
 import { ToolbarModule } from '@components/toolbar/toolbar.module';
 import { FarmCanvasModule } from '@components/farm-canvas/farm-canvas.module';
 import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker-modal.module';
@@ -21,6 +22,7 @@ const routes: Routes = [
     CroplandModule,
     RouterModule.forChild(routes),
     ToolbarModule,
+    EnvControlModule,
     FarmCanvasModule,
     SeedPickerModalModule,
   ],

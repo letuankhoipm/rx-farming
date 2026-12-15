@@ -1,12 +1,15 @@
 import { CropDataEntry } from './model/types';
 import cropsData from './data/crops.json';
 
+export * from './config/environment.config';
 export * from './config/planting.config';
 export * from './events/planting-events';
 export * from './logic/crop-prototype';
 export * from './logic/crop-registry';
+export * from './logic/environment.service';
 export * from './logic/growth.service';
 export * from './logic/planting.service';
+export * from './logic/watering.service';
 export * from './model/plot-grid';
 export * from './model/tree-visual';
 export * from './model/types';

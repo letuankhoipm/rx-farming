@@ -37,6 +37,22 @@ describe('treeGeometry', () => {
     }
   });
 
+  it('lets a frond crown hang further down the stem with fronds.drape, keeping the box', () => {
+    const banana = new CropRegistry([...DEFAULT_CROPS]).get('banana_tree')!.visual!;
+    const usual = { ...banana, canopy: { ...banana.canopy, fronds: { ...banana.canopy.fronds, drape: 0.25 } } };
+    const g = treeGeometry(banana, 'mature', 32);
+    const base = treeGeometry(usual, 'mature', 32);
+
+    expect(g.box.height).toBe(base.box.height);
+    const drape = banana.canopy.fronds.drape;
+    expect(drape).toBeGreaterThan(0.25);
+    expect(g.canopy.height - base.canopy.height).toBe(Math.round(g.trunk.height * drape) - Math.round(g.trunk.height * 0.25));
+    expect(-g.canopyBase.y).toBe(g.trunk.height - Math.round(g.trunk.height * drape));
+    expect(treeGeometry({ ...visual, canopy: { ...visual.canopy, fronds: { ...visual.canopy.fronds, drape: 0.8 } } }, 'mature', 32)).toEqual(
+      treeGeometry(visual, 'mature', 32),
+    );
+  });
+
   it('trunks get thicker as the tree grows', () => {
     const widths = (['sapling', 'young', 'mature'] as const).map((s) => treeGeometry(visual, s, 32).trunk.width);
     expect(widths[0]).toBeLessThanOrEqual(widths[1]);

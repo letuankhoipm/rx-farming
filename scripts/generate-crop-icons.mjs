@@ -1,9 +1,9 @@
 // Draws the pixel-art crop icons shown in the seed picker.
 // Run: node scripts/generate-crop-icons.mjs → src/assets/icons/crops/<cropId>.png (32×32, transparent).
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { encodePng } from './lib/png.mjs';
 
 const SIZE = 32;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/icons/crops');
@@ -203,28 +203,6 @@ const ICONS = {
       .line(CABBAGE[1], [17, 13], [20, 17], [19, 25]),
 };
 
-const crcTable = Array.from({ length: 256 }, (_, n) => {
-  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
-  return n >>> 0;
-});
-const chunk = (type, data) => {
-  const body = Buffer.concat([Buffer.from(type), data]);
-  const out = Buffer.alloc(body.length + 8);
-  out.writeUInt32BE(data.length, 0);
-  body.copy(out, 4);
-  out.writeUInt32BE((body.reduce((c, b) => crcTable[(c ^ b) & 255] ^ (c >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0, body.length + 4);
-  return out;
-};
-const png = (icon) => {
-  const raw = Buffer.alloc(SIZE * (SIZE * 4 + 1));
-  icon.px.forEach((color, i) => raw.writeUInt32BE(parseInt(color.slice(1), 16) * 256 + 255, i * 4 + floor(i / SIZE) + 1));
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(SIZE, 0);
-  head.writeUInt32BE(SIZE, 4);
-  head.set([8, 6, 0, 0, 0], 8);
-  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
-};
-
 mkdirSync(OUT, { recursive: true });
-for (const [cropId, draw] of Object.entries(ICONS)) writeFileSync(join(OUT, `${cropId}.png`), png(draw()));
+for (const [cropId, draw] of Object.entries(ICONS)) writeFileSync(join(OUT, `${cropId}.png`), encodePng(SIZE, draw().px));
 console.log(`${Object.keys(ICONS).length} icons → ${OUT}`);

@@ -31,7 +31,7 @@ describe('FarmRenderer', () => {
     farm.inventory.add('carrot_seed', 1);
     expect(farm.planting.till(1, 1).ok).toBeTrue();
     expect(farm.planting.plant(1, 1, 'carrot_seed').ok).toBeTrue();
-    expect(farm.planting.water(1, 1).ok).toBeTrue();
+    expect(farm.watering.waterAll()).toBe(1);
     farm.growth.endDay();
     renderer.syncAll();
     renderer.destroy();

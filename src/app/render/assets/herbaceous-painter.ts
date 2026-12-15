@@ -44,12 +44,29 @@ const FROND_TEAR_DEPTH = 0.4;
 const FROND_SLANT = 0.5;
 const FROND_MARGIN_PX = 2;
 
-const BUNCH_TIERS = 2;
+const BUNCH_TIERS = 4;
 /** Finger offsets in a hand (outer first, so the inner ones overlap them), and finger radius over the bunch width. */
-const BUNCH_FINGERS = [-1, 1, -0.35, 0.35];
+const BUNCH_FINGERS = [-1, 1, -0.33, 0.33];
 const BUNCH_FINGER_RADIUS = 0.1;
-const BUNCH_STALK = 0x6b5a2e;
+/** A finger is this many hand spacings long, so each hand overlaps the one above it. */
+const BUNCH_FINGER_LENGTH = 1.45;
+/** Where the hands start (under the peduncle) and end, over the bunch height. */
+const BUNCH_TOP = 0.07;
+const BUNCH_FOOT = 0.56;
+/** The lowest hand is this much narrower than the top one. */
+const BUNCH_TAPER = 0.25;
+const BUNCH_STALK = 0x5f8a2e;
+/** Banana heart: purple bud at the bottom of the bunch, from `BUNCH_HEART_TOP` (over the height) to the foot. */
+const BUNCH_HEART = 0x6e2a52;
+const BUNCH_HEART_TOP = 0.7;
+/** Widest half-width of the heart over the bunch width, where along it that is, and how far its tip bends aside. */
+const BUNCH_HEART_WIDTH = 0.18;
+const HEART_WIDEST = 0.3;
+const HEART_BEND = 0.35;
+const FALLEN_STALK = 0x6b5a2e;
 const FRUIT_TIP = 0x2a1a08;
+/** Finger outline darkness: strong enough that each finger of a crowded hand reads on its own. */
+const FINGER_RIM = 0.72;
 
 export interface FrondCrown {
   /** Where the fronds leave the stem, in grid px. */
@@ -134,26 +151,62 @@ export function paintFronds(px: PixelCanvas, k: number, leaves: LeafTones, crown
   });
 }
 
-/** A hanging bunch of fingers in `BUNCH_TIERS` hands on a stalk; the lower hands sit in front. */
+/**
+ * A hanging banana bunch: a short green peduncle on top, `BUNCH_TIERS` hands of fingers pointing up (each lower hand
+ * in front of the one above, the bunch narrowing downward), then the green rachis carrying the purple banana heart
+ * (the flower bud of overlapping bracts) at the very bottom.
+ */
 export function paintBunch(px: PixelCanvas, k: number, color: number): void {
   const { width: w, height: h } = px;
-  const stalk = new PixelCanvas(w, h);
-  stalk.line(w / 2, 0, w / 2, h * 0.75, Math.max(2, k * 1.5), Math.max(1, k), BUNCH_STALK);
-  stalk.outline(lerpColor(BUNCH_STALK, PIXEL_OUTLINE, 0.6));
-  _over(px, stalk);
-
+  const cx = w / 2;
+  const top = h * BUNCH_TOP;
+  const spacing = (h * BUNCH_FOOT - top) / BUNCH_TIERS;
+  const reach = spacing * BUNCH_FINGER_LENGTH;
   const r = Math.max(k, w * BUNCH_FINGER_RADIUS);
+  const heartTop = h * BUNCH_HEART_TOP;
+
+  const rachis = new PixelCanvas(w, h);
+  rachis.line(cx, 0, cx, heartTop + k, Math.max(2, k * 1.5), Math.max(2, k * 1.5), BUNCH_STALK);
+  rachis.outline(lerpColor(BUNCH_STALK, PIXEL_OUTLINE, 0.6));
+  _over(px, rachis);
+  _heart(px, k, { x: cx, y: heartTop }, h - 1, w * BUNCH_HEART_WIDTH);
+
   for (let tier = 0; tier < BUNCH_TIERS; tier++) {
-    const ty = h * (0.06 + 0.36 * tier);
-    const narrow = 1 - 0.1 * tier;
+    const ty = top + spacing * (tier + 1) + r;
+    const narrow = 1 - BUNCH_TAPER * (tier / Math.max(1, BUNCH_TIERS - 1));
     BUNCH_FINGERS.forEach((o) => {
-      const outer = Math.abs(o);
-      const start = { x: w / 2 + o * w * 0.05, y: ty + r };
-      const control = { x: w / 2 + o * w * 0.2 * narrow, y: ty + h * 0.4 };
-      const tip = { x: w / 2 + Math.sign(o) * (w / 2 - r - k) * narrow * (0.35 + 0.65 * outer), y: ty + h * (0.4 - 0.2 * outer) };
-      _finger(px, k, color, { from: start, control, tip }, r);
+      // Each finger bows outward and its tip turns back in: the C-curve of a banana on the bunch.
+      const base = { x: cx + o * w * 0.16 * narrow, y: ty };
+      const control = { x: cx + o * (w / 2 - r) * narrow, y: ty - reach * 0.55 };
+      const tip = { x: cx + o * w * 0.27 * narrow, y: ty - reach };
+      _finger(px, k, color, { from: base, control, tip }, r);
     });
   }
+}
+
+/**
+ * Banana heart: a purple teardrop, round at the top and pointed at the bottom (bending a little), lit on the left,
+ * with the edges of its overlapping bracts drawn as darker chevrons.
+ */
+function _heart(px: PixelCanvas, k: number, top: Point, bottom: number, half: number): void {
+  const layer = new PixelCanvas(px.width, px.height);
+  const light = lerpColor(BUNCH_HEART, 0xffffff, 0.28);
+  const dark = lerpColor(BUNCH_HEART, PIXEL_OUTLINE, 0.35);
+  const length = Math.max(1, bottom - top.y);
+  const scale = Math.max(3 * k, Math.round(length / 4));
+  for (let y = Math.round(top.y); y <= bottom; y++) {
+    const t = (y - top.y) / length;
+    const width = half * (t < HEART_WIDEST ? Math.sqrt(t / HEART_WIDEST) : 1 - ((t - HEART_WIDEST) / (1 - HEART_WIDEST)) ** 1.6);
+    const centre = top.x + half * HEART_BEND * t * t;
+    for (let x = Math.floor(centre - width); x <= Math.ceil(centre + width); x++) {
+      if (Math.abs(x + 0.5 - centre) > width) continue;
+      const u = (x + 0.5 - (centre - width)) / Math.max(1, 2 * width);
+      const edge = (y - Math.round(top.y) - Math.round(Math.abs(x + 0.5 - centre) * 0.7)) % scale === scale - 1;
+      layer.set(x, y, edge ? dark : u < 0.32 ? light : u > 0.7 ? dark : BUNCH_HEART);
+    }
+  }
+  layer.outline(lerpColor(BUNCH_HEART, PIXEL_OUTLINE, 0.65));
+  _over(px, layer);
 }
 
 /** A fallen hand: three fingers lying on their side, stalk end to the left. */
@@ -165,8 +218,8 @@ export function paintFallenBunch(px: PixelCanvas, k: number, color: number): voi
     _finger(px, k, color, { from: { x: w * 0.14, y }, control: { x: w * 0.5, y: y + h * 0.22 }, tip: { x: w * 0.88, y: y - h * 0.1 } }, r);
   }
   const stub = new PixelCanvas(w, h);
-  stub.line(w * 0.04, h * 0.5, w * 0.16, h * 0.5, Math.max(2, k * 1.5), Math.max(2, k * 1.5), BUNCH_STALK);
-  stub.outline(lerpColor(BUNCH_STALK, PIXEL_OUTLINE, 0.6));
+  stub.line(w * 0.04, h * 0.5, w * 0.16, h * 0.5, Math.max(2, k * 1.5), Math.max(2, k * 1.5), FALLEN_STALK);
+  stub.outline(lerpColor(FALLEN_STALK, PIXEL_OUTLINE, 0.6));
   _over(px, stub);
 }
 
@@ -247,8 +300,8 @@ function _finger(px: PixelCanvas, k: number, color: number, curve: Curve, r: num
     const radius = r * (t < 0.15 ? 0.7 + 2 * t : 1 - 0.4 * t);
     layer.fillEllipse(p.x, p.y, radius, radius, (nx, ny) => (nx + ny < -0.7 ? light : nx + ny > 0.8 ? shadow : color));
   }
-  layer.fillEllipse(curve.tip.x, curve.tip.y, Math.max(1, k * 0.5), Math.max(1, k * 0.5), FRUIT_TIP);
-  layer.outline(lerpColor(color, PIXEL_OUTLINE, 0.62));
+  layer.fillEllipse(curve.tip.x, curve.tip.y, Math.max(1, k * 0.5), Math.max(1, k * 0.5), lerpColor(color, FRUIT_TIP, 0.7));
+  layer.outline(lerpColor(color, PIXEL_OUTLINE, FINGER_RIM));
   _over(px, layer);
 }
 
