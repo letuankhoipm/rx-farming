@@ -26,10 +26,11 @@ Fixed at the top right. Display only; data comes in through inputs (`weather`, `
 | Question | Decision |
 |---|---|
 | Rain | While the weather is `rainy` or `stormy`, the automatic watering is paused (the HUD reads "Paused") and resumes where it stopped. The rain waters at once and then 3 times per automatic interval (every 20 seconds, `rainWateringRate`). Snow does not water |
+| Growth on a rainy day | If it rained at any time of the day, every watered crop gains 3 days of growth when the day ends (`rainGrowthDays`); extra days carry over into the next stage, up to maturity. The calendar still moves one day |
 | Rain visuals | Each weather has its own look in `RenderConfig.weather`: light rain, a dense slanted storm, snow. Reduced motion keeps only the sky tint |
 | Pause | A hidden browser tab is the only pause that exists; hidden time does not count |
 | In-game time | One game day is one real hour (`GameClock.msPerGameDay`). The day starts at 06:00, night at 18:00. Midnight does not end the day; "Next day" resets the clock to 06:00 |
-| Weather | Random per season (`EnvironmentConfig.weatherBySeason`), rolled every 6 in-game hours and on each new day. Its only effect on crops is the watering by rain |
+| Weather | Random per season (`EnvironmentConfig.weatherBySeason`), rolled every 6 in-game hours and on each new day. Its effects on crops are the watering and growth by rain |
 | Dialogs | The HUD stays above the canvas and toolbar but below dialogs, so it never covers their close button |
 
 ## 5. Acceptance

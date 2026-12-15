@@ -25,10 +25,13 @@ describe('warehouse-item.func', () => {
     expect(buildWarehouseItems(registry, inventory).map((i) => [i.itemId, i.count])).toEqual([['tomato', 7]]);
   });
 
-  it('describes a harvest, and ignores an unknown crop', () => {
-    expect(buildWarehouseGain(1, { cropId: 'banana_tree', itemId: 'banana', quantity: 3 }, registry)).toEqual(
-      jasmine.objectContaining({ id: 1, label: 'Banana', quantity: 3 }),
-    );
-    expect(buildWarehouseGain(2, { cropId: 'nope', itemId: 'nope', quantity: 1 }, registry)).toBeNull();
+  it('adds up one harvest per item, across crops that give the same item', () => {
+    const gain = buildWarehouseGain(1, [{ itemId: 'banana', quantity: 3 }, { itemId: 'tomato', quantity: 2 }, { itemId: 'banana', quantity: 4 }], registry);
+    expect(gain.id).toBe(1);
+    expect(gain.entries.map((e) => [e.label, e.quantity])).toEqual([['Tomato', 2], ['Banana', 7]]);
+  });
+
+  it('is empty when nothing was harvested', () => {
+    expect(buildWarehouseGain(2, [], registry)).toEqual({ id: 2, entries: [] });
   });
 });

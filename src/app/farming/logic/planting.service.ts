@@ -139,6 +139,16 @@ export class PlantingService {
     return ok({ itemId: definition.harvestItemId, quantity, xp: definition.xpOnHarvest });
   }
 
+  /** Harvests every ripe plot, row-major, and returns what each gave. A plot whose yield does not fit is left as it is. */
+  public harvestAll(): HarvestValue[] {
+    const harvested: HarvestValue[] = [];
+    for (const { x, y } of this._grid.plots) {
+      const result = this.harvest(x, y);
+      if (result.ok) harvested.push(result.value);
+    }
+    return harvested;
+  }
+
   public clearCrop(x: number, y: number): ActionResult {
     const plot = this._grid.get(x, y);
     if (!plot) return fail('OUT_OF_BOUNDS');

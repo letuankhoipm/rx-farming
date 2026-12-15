@@ -108,6 +108,50 @@ describe('GrowthService.endDay', () => {
     expect(growthEvents()).toBe(before);
   });
 
+  describe('days worth several days of growth (rain)', () => {
+    it('carries the extra days over into the next stages', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot'); // stages: 1 / 1 / 2 → mature
+      const crop = f.grid.get(0, 0)!.crop!;
+      f.weather.growthDays = 3;
+
+      waterAllAndEndDay(f, 1);
+
+      expect([crop.stageIndex, crop.daysInStage]).toEqual([2, 1]);
+      expect(ofType(f.events, 'CropStageAdvanced').map((e) => e.newStageIndex)).toEqual([1, 2]);
+      expect(f.calendar.currentDay).toBe(2);
+    });
+
+    it('stops at the mature stage', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      const crop = f.grid.get(0, 0)!.crop!;
+      f.weather.growthDays = 3;
+      waterAllAndEndDay(f, 2);
+      expect([crop.stageIndex, crop.daysInStage]).toEqual([3, 0]);
+      expectInvariants(f);
+    });
+
+    it('gives a dry crop nothing, and still counts as a single dry day', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      f.weather.growthDays = 3;
+      endDays(f, 1);
+      const crop = f.grid.get(0, 0)!.crop!;
+      expect([crop.stageIndex, crop.daysInStage, crop.consecutiveDryDays]).toEqual([0, 0, 1]);
+    });
+
+    it('also shortens regrowing', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'berry'); // regrows in 2 days
+      waterAllAndEndDay(f, 3);
+      expect(f.planting.harvest(0, 0).ok).toBeTrue();
+      f.weather.growthDays = 3;
+      waterAllAndEndDay(f, 1);
+      expect(f.grid.get(0, 0)!.crop!.stageIndex).toBe(2);
+    });
+  });
+
   describe('seasons', () => {
     const lastDayOfSpring = { daysPerSeason: 28, dayInSeason: 28 };
 
@@ -240,6 +284,7 @@ describe('GrowthService fruit sets', () => {
 
   it('rolls the bunches when a banana ripens in real time (tick)', () => {
     const f = createFixture();
+    f.clock.advance(1); // real-time growth treats a start time of 0 as "not started"
     plantAt(f, 0, 0, BANANA);
     f.watering.waterAll();
     f.growth.tick();

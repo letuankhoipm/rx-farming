@@ -15,7 +15,7 @@ export interface GrowthServiceDeps {
   growthModifiers?: readonly GrowthModifier[];
   /** Rolls the fruit clusters of `fruitSet` crops on ripening; without it they are rolled at harvest. */
   rng?: Rng;
-  /** Weather at ripening shifts the fruit set; without it only the season does. */
+  /** Weather at ripening shifts the fruit set, and `growthDays` sets what a day is worth; without it only the season counts. */
   weather?: WeatherSource;
 }
 
@@ -166,25 +166,29 @@ export class GrowthService {
 
     if (watered) {
       crop.consecutiveDryDays = 0;
-      crop.daysInStage++;
-      const required = crop.requiredDaysOverride ?? definition.stages[crop.stageIndex].daysRequired;
-      if (crop.daysInStage >= required) {
-        crop.stageIndex++;
-        crop.daysInStage = 0;
-        delete crop.requiredDaysOverride;
-        this.setFruit(crop);
-        this._bus.emit({
-          type: 'CropStageAdvanced',
-          x: plot.x,
-          y: plot.y,
-          cropId: crop.cropId,
-          newStageIndex: crop.stageIndex,
-        });
-      }
+      const days = this._weather?.growthDays ?? 1;
+      for (let i = 0; i < days && crop.stageIndex < definition.stages.length - 1; i++) this._growOneDay(plot, crop, definition);
     } else {
       crop.consecutiveDryDays++;
       if (crop.consecutiveDryDays > definition.maxWitherDays) this._wither(plot, crop, 'drought');
     }
+  }
+
+  private _growOneDay(plot: Plot, crop: CropInstance, definition: CropDefinition): void {
+    crop.daysInStage++;
+    const required = crop.requiredDaysOverride ?? definition.stages[crop.stageIndex].daysRequired;
+    if (crop.daysInStage < required) return;
+    crop.stageIndex++;
+    crop.daysInStage = 0;
+    delete crop.requiredDaysOverride;
+    this.setFruit(crop);
+    this._bus.emit({
+      type: 'CropStageAdvanced',
+      x: plot.x,
+      y: plot.y,
+      cropId: crop.cropId,
+      newStageIndex: crop.stageIndex,
+    });
   }
 
   private _wither(plot: Plot, crop: CropInstance, reason: 'drought' | 'season'): void {

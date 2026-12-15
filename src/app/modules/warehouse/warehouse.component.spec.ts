@@ -40,12 +40,14 @@ describe('WarehouseComponent', () => {
   });
 
   it('shows what a harvest added, and a fresh note for the next one', () => {
-    set({ gain: { id: 1, label: 'Apple', quantity: 3, icon } });
+    set({ gain: { id: 1, entries: [{ itemId: 'apple', label: 'Apple', quantity: 3, icon }, { itemId: 'pear', label: 'Pear', quantity: 8, icon }] } });
     const first = el().querySelector('.rxf--warehouse-gain')!;
     expect(first.textContent).toContain('+3 Apple');
-    set({ gain: { id: 2, label: 'Apple', quantity: 3, icon } });
+    expect(first.textContent).toContain('+8 Pear');
+    set({ gain: { id: 2, entries: [] } });
     expect(el().querySelectorAll('.rxf--warehouse-gain').length).toBe(1);
     expect(el().querySelector('.rxf--warehouse-gain')).not.toBe(first);
+    expect(el().querySelector('.rxf--warehouse-gain')!.textContent).toContain('No ripe crops');
   });
 
   it('closes on the close button, the backdrop and Escape, but not on its content', () => {

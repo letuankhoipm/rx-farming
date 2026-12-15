@@ -23,6 +23,10 @@ export class ToolbarComponent implements OnInit {
     this.$seeding.emit(true);
   }
 
+  public onHarvesting(): void {
+    this.$harvesting.emit(true);
+  }
+
   public onWarehouse(): void {
     this.$warehouse.emit(true);
   }

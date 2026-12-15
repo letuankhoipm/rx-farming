@@ -37,14 +37,19 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
 | `fruit.shape` | `bunch` | Mỗi quả hiển thị là một buồng có bắp chuối tím ở đáy. `crescent` (một quả cong đơn lẻ) vẫn dùng được |
 | `fruit.scale` | 1.7 | Buồng rộng 1.2 lần và cao 2.3 lần cỡ quả, gồm cả bắp chuối (`BUNCH_WIDTH`, `BUNCH_HEIGHT` trong factory) |
 | `fruit.maxVisible` | 4 | Hai buồng mỗi bên thân: buồng trong sát thân, buồng ngoài thấp hơn và lệch ra ngoài để không che bắp chuối của buồng trong |
+| `fruit.bend` | 0.1 | Độ cong của buồng (0..0.5, theo tỉ lệ chiều cao buồng). Giữa buồng phình ra xa thân, hai đầu cong vào trong. Chỉ áp dụng cho buồng nghiêng |
+| `fruitSet` | min 1, max 4, perFruit 10 | Số buồng ngẫu nhiên và số trái mỗi buồng, xem mục 4 |
+| `yield` | 10–40 | Chỉ để tham khảo (= min·perFruit .. max·perFruit). Khi có `fruitSet`, thu hoạch không dùng `yield` |
 
 ## 3. Vị trí buồng quả
 
 - Lá mọc ra từ **đỉnh thân**. Đỉnh thân nằm cách đáy texture tán một khoảng bằng `round(trunk.height * max(0.25, fronds.drape))` px.
-- Các buồng **chụm đầu vào nhau ở đỉnh thân** rồi toả xuống dưới. Mỗi slot có tham số `tilt` (độ nghiêng của sprite, đơn vị độ, từ -90 đến 90, dương là xoay theo chiều kim đồng hồ quanh tâm sprite):
+- Các buồng **chụm đầu vào nhau ở đỉnh thân** rồi toả xuống dưới. Mỗi slot có tham số `tilt` (đơn vị độ, từ -90 đến 90, dương là nghiêng theo chiều kim đồng hồ quanh tâm buồng):
+  - Góc nghiêng **được vẽ sẵn trong texture**, sprite không bị xoay. Với quả `bunch`, factory sinh thêm một texture cho mỗi giá trị `tilt` khác 0 (làm tròn), khoá `fruitKey(fruitId, ripeness, tilt)` = `fruit_<id>_<ripeness>_t<tilt>`. Texture nghiêng rộng hơn texture thẳng để chứa trọn buồng (`bunchExtent`). Nếu thiếu texture nghiêng (ví dụ atlas không có), sprite dùng texture thẳng.
   - Buồng bên trái `tilt` dương, buồng bên phải `tilt` âm, nên đầu buồng ngả vào thân.
   - Buồng trong nghiêng ít, buồng ngoài nghiêng nhiều hơn và nằm sau buồng trong (sprite có `y` lớn hơn được vẽ đè lên).
-  - Buồng vẫn đung đưa quanh góc nghiêng của nó.
+  - Buồng nghiêng còn cong theo `fruit.bend`: đường cong parabol trong khung buồng thẳng, phình về phía ngược chiều nghiêng (xa thân), rồi mới xoay.
+  - Buồng vẫn đung đưa (xoay sprite quanh góc 0).
 - Với chuối (đơn vị `unitPx`, tính từ tâm tán):
   - Buồng trong: `x` khoảng ±0.3, `y` khoảng 0.87, `tilt` ±12.
   - Buồng ngoài: `x` khoảng ±0.55, `y` khoảng 0.73, `tilt` ±35.
@@ -52,9 +57,29 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
   - Chọn **điểm đầu buồng** T, nằm sát đỉnh thân (cách tâm thân vài px, ngay dưới đỉnh thân).
   - Đỉnh thân nằm dưới tâm tán `canopy.height/2 - round(trunk.height*max(0.25, drape))` px.
   - Với nửa chiều cao buồng `b` (px) và góc θ: tâm buồng = `(T.x - b·sinθ, T.y + b·cosθ)`. Chia cho `unitPx` để ra `x`, `y`.
-- `tilt` dùng được cho mọi loại quả, không riêng cây thân thảo.
+- `tilt` chỉ được vẽ nghiêng sẵn cho quả `bunch`. Các dáng quả khác bỏ qua `tilt`.
 
-## 4. Phần vẽ (`render/assets/herbaceous-painter.ts`)
+## 4. Số buồng mỗi cây (`fruitSet`)
+
+- `fruitSet` nằm ở cấp crop (không nằm trong `visual`). Mọi loài thuộc `banana_plant` đều kế thừa:
+  ```json
+  "fruitSet": {
+    "min": 1, "max": 4, "perFruit": 10,
+    "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -1 },
+    "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -1 }
+  }
+  ```
+- Khi cây vào giai đoạn cuối (chín), `GrowthService` gieo số buồng bằng `rollFruitSet` (`logic/fruit-set.ts`):
+  - Bốc ngẫu nhiên đều trong `[min, max]`.
+  - Cộng độ lệch của mùa hiện tại và của thời tiết lúc đó (`WeatherSource`, do `EnvironmentService` cung cấp).
+  - Kẹp lại vào `[min, max]`.
+  - Kết quả lưu vào `CropInstance.fruitCount`. Renderer hiển thị đúng số buồng này.
+- Thu hoạch cho `fruitCount × perFruit` đơn vị (chuối: 10 trái mỗi buồng), sau đó mới áp `YieldModifier`. Nếu cây chín mà chưa có `fruitCount` (ví dụ không có generator), số buồng được gieo lúc thu hoạch. Khi cây mọc lại sau thu hoạch, `fruitCount` bị xoá và được gieo lại ở lần chín sau.
+- Code nhảy thẳng tới giai đoạn cuối (công cụ Dev, cây demo) phải gọi `growth.setFruit(crop)`.
+- Validation: `min` ≥ 1, `min` ≤ `max` ≤ `visual.fruit.maxVisible`, `perFruit` ≥ 1. Độ lệch là số nguyên trong `-3..3`, chỉ dùng tên mùa và tên thời tiết hợp lệ.
+- Save: `fruitCount` sai kiểu bị bỏ đi (cây được giữ lại) và sẽ được gieo lại.
+
+## 5. Phần vẽ (`render/assets/herbaceous-painter.ts`)
 
 - Đây là module pixel-art riêng cho cây thân thảo. `TreeTextureFactory` gọi sang module này cho thân kiểu `stem`, tán kiểu `fronds`, cây héo kiểu `stem` và quả dạng `bunch`. Bảng màu dùng chung nằm ở `pixel-palette.ts`.
   - `paintPseudostem`: các bẹ lá xếp chồng và nghiêng chéo, mép trên của mỗi bẹ sáng, mép dưới có nếp tối; thân thon dần lên ngọn, gốc hơi loe. Texture thân rộng hơn thân một chút để vẽ gốc loe và cỏ.
@@ -63,13 +88,14 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
     - 4 nải xếp chồng, nải dưới đè lên nải trên và hẹp dần xuống dưới.
     - Mỗi nải có 4 trái chĩa lên, cong hình chữ C, viền tối để tách từng trái.
     - Cuống xanh ngắn ở trên.
+    - Nhận `BunchPose` `{tilt, bend}`: vẽ trong khung buồng thẳng rồi ánh xạ từng điểm qua phép uốn cong và xoay, nên viền pixel vẫn sắc nét.
     - Trục buồng xanh chạy xuống dưới các nải, mang **bắp chuối tím ở dưới cùng** (`BUNCH_HEART_*`): hình giọt nước tròn trên nhọn dưới, đầu hơi cong, các lớp bẹ vẽ thành vạch hình chữ V tối hơn.
     - Màu trái lấy từ `ripeness`; màu bắp chuối và cuống là hằng số `BUNCH_*`.
   - `paintFallenBunch`: quả rơi là một nải nằm ngang.
 - Kiểu dáng nằm trong các hằng số của module (`FROND_*`, `BUNCH_*`, `SHEATH_*`), không nằm trong dữ liệu loài. Chỉnh hằng số sẽ đổi kiểu dáng của **mọi** cây thân thảo.
 - Biến thể ±15% (`tree.shapeVariants`) tự áp dụng cho tán. Buồng quả không bám theo cành, nên chỉ co giãn theo tán.
 
-## 5. Kiểm tra và test
+## 6. Kiểm tra và test
 
 - Test dữ liệu nằm trong `crop-prototype.spec.ts` (gồm test cho model `herbaceous_plant` và test cho loài cụ thể).
 - Test phần vẽ: `herbaceous-painter.spec.ts` (thân thon dần và có nếp bẹ, tán rộng sang hai bên, buồng quả) và `tree-texture-factory.spec.ts` (kích thước texture, `pixelDetail`).

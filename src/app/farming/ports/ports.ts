@@ -26,6 +26,8 @@ export interface Calendar {
 /** Current weather (`EnvironmentService` provides it). */
 export interface WeatherSource {
   readonly weather: Weather;
+  /** Days of growth a watered crop gains when this day ends; 1 when left out. */
+  readonly growthDays?: number;
 }
 
 export interface Rng {

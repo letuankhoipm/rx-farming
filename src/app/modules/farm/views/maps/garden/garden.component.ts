@@ -2,7 +2,7 @@ import { AfterViewInit, Component, OnDestroy, OnInit, ChangeDetectionStrategy, N
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { createArray } from '@core/functions/array.func';
 import { buildSeedOptions, SeedOption } from '@core/functions/seed-option.func';
-import { PlantingEventOf } from '@farming/index';
+import { HarvestValue } from '@farming/index';
 import { buildWarehouseGain, buildWarehouseItems, WarehouseGain, WarehouseItem } from '@modules/warehouse/warehouse-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { createDemoFarm, createDevFarm, DemoFarm } from './demo-farm';
@@ -44,7 +44,7 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(private readonly _zone: NgZone) {}
 
   ngOnInit(): void {
-    this._offHarvested = this.farm.bus.on('CropHarvested', (event) => this._onHarvested(event));
+    this._offHarvested = this.farm.bus.on('CropHarvested', () => this._refreshWarehouse());
     document.addEventListener('visibilitychange', this._onVisibility);
     this._onVisibility();
   }
@@ -104,8 +104,14 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (plot.crop?.withered) {
       planting.clearCrop(x, y);
     } else if (plot.crop && plot.crop.stageIndex === registry.get(plot.crop.cropId)!.stages.length - 1) {
-      planting.harvest(x, y);
+      const result = planting.harvest(x, y);
+      if (result.ok) this._showGain([result.value]);
     }
+  }
+
+  /** Harvests every ripe crop at once; the note adds up what they gave. */
+  public onHarvestAll(): void {
+    this._showGain(this.farm.planting.harvestAll());
   }
 
   public onToggleDevPlantMature(enabled: boolean): void {
@@ -156,10 +162,12 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** The harvest already added the items to the inventory; the warehouse only has to show them. */
-  private _onHarvested(event: PlantingEventOf<'CropHarvested'>): void {
-    const { registry, inventory } = this.farm;
-    this.warehouseItems = buildWarehouseItems(registry, inventory);
-    this.warehouseGain = buildWarehouseGain((this.warehouseGain?.id ?? 0) + 1, event, registry);
+  private _refreshWarehouse(): void {
+    this.warehouseItems = buildWarehouseItems(this.farm.registry, this.farm.inventory);
+  }
+
+  private _showGain(harvested: readonly HarvestValue[]): void {
+    this.warehouseGain = buildWarehouseGain((this.warehouseGain?.id ?? 0) + 1, harvested, this.farm.registry);
   }
 
   /** A hidden tab pauses the game: the timer is released and the hidden time does not count. */

@@ -1,8 +1,14 @@
 <div class="rxf--warehouse-gains" aria-live="polite">
-  @for (entry of gain ? [gain] : []; track entry.id) {
+  @for (harvest of gain ? [gain] : []; track harvest.id) {
     <div class="rxf--warehouse-gain">
-      <app-seed-icon class="rxf--warehouse-gain-icon" [icon]="entry.icon"></app-seed-icon>
-      <span>+{{ entry.quantity }} {{ entry.label }}</span>
+      @for (entry of harvest.entries; track entry.itemId) {
+        <span class="rxf--warehouse-gain-entry">
+          <app-seed-icon class="rxf--warehouse-gain-icon" [icon]="entry.icon"></app-seed-icon>
+          <span>+{{ entry.quantity }} {{ entry.label }}</span>
+        </span>
+      } @empty {
+        <span>No ripe crops to harvest</span>
+      }
     </div>
   }
 </div>

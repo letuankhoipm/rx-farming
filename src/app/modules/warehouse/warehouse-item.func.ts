@@ -1,6 +1,6 @@
 import { SeedIcon, seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
-import { CropRegistry, Inventory, PlantingEventOf } from '@farming/index';
+import { CropRegistry, HarvestValue, InMemoryInventory, Inventory } from '@farming/index';
 
 /** One kind of produce in the warehouse. */
 export interface WarehouseItem {
@@ -11,12 +11,12 @@ export interface WarehouseItem {
   icon: SeedIcon;
 }
 
-/** What one harvest added. `id` is new for every harvest, so the same gain twice still shows twice. */
+export type WarehouseGainEntry = Pick<WarehouseItem, 'itemId' | 'label' | 'icon'> & { quantity: number };
+
+/** What one harvest added, per item; empty when nothing was ripe. `id` is new for every harvest, so the same gain twice still shows twice. */
 export interface WarehouseGain {
   id: number;
-  label: string;
-  quantity: number;
-  icon: SeedIcon;
+  entries: WarehouseGainEntry[];
 }
 
 /** Produce in stock (count > 0) in registry order. Crops that give the same item (tomato, tomato plant) share one entry. */
@@ -30,11 +30,9 @@ export function buildWarehouseItems(registry: CropRegistry, inventory: Inventory
   return [...items.values()];
 }
 
-export function buildWarehouseGain(
-  id: number,
-  { cropId, itemId, quantity }: Pick<PlantingEventOf<'CropHarvested'>, 'cropId' | 'itemId' | 'quantity'>,
-  registry: CropRegistry,
-): WarehouseGain | null {
-  const crop = registry.get(cropId);
-  return crop ? { id, label: seedLabel(itemId), quantity, icon: seedIcon(crop) } : null;
+/** Adds up the plots of one harvest per item, in registry order. */
+export function buildWarehouseGain(id: number, harvested: readonly Pick<HarvestValue, 'itemId' | 'quantity'>[], registry: CropRegistry): WarehouseGain {
+  const totals = new InMemoryInventory();
+  harvested.forEach(({ itemId, quantity }) => totals.add(itemId, quantity));
+  return { id, entries: buildWarehouseItems(registry, totals).map(({ count, ...item }) => ({ ...item, quantity: count })) };
 }

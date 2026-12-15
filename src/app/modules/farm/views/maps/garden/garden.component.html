@@ -31,7 +31,7 @@
   [wateringInterval]="env.wateringInterval"
 ></env-control>
 
-<app-toolbar [warehouseCount]="warehouseCount" ($seeding)="onOpenSeedPicker()" ($warehouse)="isWarehouseOpen = true"></app-toolbar>
+<app-toolbar [warehouseCount]="warehouseCount" ($seeding)="onOpenSeedPicker()" ($harvesting)="onHarvestAll()" ($warehouse)="isWarehouseOpen = true"></app-toolbar>
 
 <app-warehouse [open]="isWarehouseOpen" [items]="warehouseItems" [gain]="warehouseGain" (closed)="isWarehouseOpen = false"></app-warehouse>
 

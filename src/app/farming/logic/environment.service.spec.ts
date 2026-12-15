@@ -2,6 +2,7 @@ import { EnvironmentConfig, EnvironmentConfigValues, WATER_INTERVAL_MS } from '.
 import { Season, Weather } from '../model/types';
 import { createFixture, plantAt } from '../testing/farming-test-kit';
 import { EnvironmentService } from './environment.service';
+import { GrowthService } from './growth.service';
 
 describe('EnvironmentService', () => {
   function setup(config: Partial<EnvironmentConfigValues> = {}, season?: Season) {
@@ -92,6 +93,28 @@ describe('EnvironmentService', () => {
       expect(t.waterAll).not.toHaveBeenCalled();
       t.env.advance(1_000);
       expect(t.waterAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('makes the day worth 3 days of growth, even when the rain has stopped, and the next dry day 1 again', () => {
+      const t = setup({ ...always('sunny'), weatherChangeMinutes: Number.POSITIVE_INFINITY });
+      expect(t.env.growthDays).toBe(1);
+      (t.env as unknown as { _weather: Weather })._weather = 'rainy';
+      t.env.advance(250);
+      (t.env as unknown as { _weather: Weather })._weather = 'sunny';
+      t.env.advance(250);
+      expect(t.env.growthDays).toBe(3);
+      t.growth.endDay();
+      expect(t.env.growthDays).toBe(1);
+    });
+
+    it('a crop rained on grows 3 days when the day ends', () => {
+      const t = setup(always('rainy'));
+      const growth = new GrowthService({ ...t.f, weather: t.env });
+      plantAt(t.f, 0, 0, 'carrot'); // stages: 1 / 1 / 2 → mature
+      t.env.advance(250);
+      growth.endDay();
+      const crop = t.grid.get(0, 0)!.crop!;
+      expect([crop.stageIndex, crop.daysInStage]).toEqual([2, 1]);
     });
 
     it('wets the soil again at once when a new day also starts with rain', () => {

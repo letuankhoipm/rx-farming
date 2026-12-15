@@ -33,6 +33,7 @@ export class EnvironmentService {
   private _msToWatering: number;
   /** 0 = due now: the first drops of a shower water at once. */
   private _msToRainWatering = 0;
+  private _rainedToday = false;
 
   constructor(deps: EnvironmentServiceDeps) {
     this._watering = deps.watering;
@@ -54,6 +55,11 @@ export class EnvironmentService {
   /** Whether the weather waters the field right now, which pauses the automatic watering. */
   public get isRaining(): boolean {
     return this._config.rainWeathers.includes(this._weather);
+  }
+
+  /** Days of growth that today is worth; `GrowthService` reads it when the day ends. */
+  public get growthDays(): number {
+    return this._rainedToday ? this._config.rainGrowthDays : 1;
   }
 
   public get timeOfDay(): TimeOfDay {
@@ -95,6 +101,7 @@ export class EnvironmentService {
   private _advanceWatering(ms: number): void {
     const { waterIntervalMs, rainWateringRate } = this._config;
     if (this.isRaining) {
+      this._rainedToday = true;
       this._msToRainWatering = this._countDown(this._msToRainWatering, ms, waterIntervalMs / rainWateringRate);
     } else {
       this._msToRainWatering = 0;
@@ -114,6 +121,7 @@ export class EnvironmentService {
   private _startDay(): void {
     // The new day starts dry, so rain has to wet the soil again straight away.
     this._msToRainWatering = 0;
+    this._rainedToday = false;
     this._minute = this._config.dayStartMinute;
     this._minutesToWeather = this._config.weatherChangeMinutes;
     this._weather = this._rollWeather();

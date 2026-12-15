@@ -61,7 +61,7 @@ export interface FixtureOptions {
   growthModifiers?: GrowthModifier[];
   yieldModifiers?: YieldModifier[];
   config?: PlantingConfigValues;
-  /** Weather the fruit sets see; change it through the fixture's `weather.weather`. */
+  /** Weather the fruit sets see; change it (or `growthDays`) through the fixture's `weather`. */
   weather?: Weather;
   /** False builds growth without a generator, so fruit sets are rolled only at harvest. */
   growthRolls?: boolean;
@@ -82,7 +82,7 @@ export function createFixture(options: FixtureOptions = {}) {
   const rng = new SeededRng(options.seed ?? 7);
   // A generator of its own, so ripening rolls never shift the harvest rolls.
   const fruitRng = new SeededRng((options.seed ?? 7) + 1);
-  const weather: { weather: Weather } = { weather: options.weather ?? 'sunny' };
+  const weather: { weather: Weather; growthDays?: number } = { weather: options.weather ?? 'sunny' };
   const bus = new SimpleEventBus();
   const events: PlantingEvent[] = [];
   EVENT_NAMES.forEach((name) => bus.on(name, (event) => events.push(event)));

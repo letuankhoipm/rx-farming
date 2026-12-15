@@ -35,16 +35,25 @@
 
 .rxf--warehouse-gain {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.9rem 0.35rem 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  width: max-content;
+  max-width: min(calc(100vw - 32px), 640px);
+  padding: 0.35rem 0.9rem;
   border: var(--bk-border-width) solid hsl(var(--bk-border));
   background: hsl(var(--bk-accent));
   box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
   font-weight: 700;
-  white-space: nowrap;
   opacity: 0;
-  animation: rxf-warehouse-gain 1.8s ease-out;
+  animation: rxf-warehouse-gain 2.4s ease-out;
+}
+
+.rxf--warehouse-gain-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
 }
 
 .rxf--warehouse-gain-icon {

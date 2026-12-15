@@ -61,14 +61,30 @@ describe('GardenComponent', () => {
     expect(component.warehouseItems).toEqual([]);
 
     click(0);
-    const first = component.warehouseGain!.quantity;
+    const first = component.warehouseGain!.entries[0].quantity;
     expect(first).toBeGreaterThan(0);
     expect(component.warehouseItems).toEqual([jasmine.objectContaining({ itemId, count: first })]);
 
     click(1);
     expect(component.warehouseGain!.id).toBe(2);
-    expect(component.warehouseCount).toBe(first + component.warehouseGain!.quantity);
+    expect(component.warehouseCount).toBe(first + component.warehouseGain!.entries[0].quantity);
     expect(inventory.count(itemId)).toBe(component.warehouseCount);
+  });
+
+  it('harvests every ripe crop with one press and sums the gain, then finds nothing ripe', () => {
+    component.onToggleDevPlantMature(true);
+    component.onTileSelect({ x0: 0, y0: 0, x1: 3, y1: 2 });
+
+    component.onHarvestAll();
+
+    const { entries } = component.warehouseGain!;
+    expect(entries.length).toBe(1);
+    expect(entries[0].quantity).toBeGreaterThanOrEqual(12);
+    expect(component.warehouseCount).toBe(entries[0].quantity);
+
+    component.onHarvestAll();
+    expect(component.warehouseGain!.entries).toEqual([]);
+    expect(component.warehouseCount).toBe(entries[0].quantity);
   });
 
   describe('environment clock', () => {

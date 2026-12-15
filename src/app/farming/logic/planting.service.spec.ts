@@ -306,6 +306,47 @@ describe('PlantingService', () => {
     });
   });
 
+  describe('harvestAll', () => {
+    it('harvests every ripe plot and leaves unripe, withered and empty ones', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      plantAt(f, 3, 1, 'berry');
+      plantAt(f, 1, 2, 'carrot');
+      waterAllAndEndDay(f, 4);
+      f.grid.get(1, 2)!.crop!.withered = true;
+      plantAt(f, 2, 2, 'carrot');
+      f.planting.till(4, 4);
+
+      const harvested = f.planting.harvestAll();
+
+      expect(harvested.map((h) => h.itemId)).toEqual(['carrot', 'berry']);
+      expect(f.inventory.count('carrot')).toBe(harvested[0].quantity);
+      expect(f.inventory.count('berry')).toBe(harvested[1].quantity);
+      expect(f.grid.get(1, 2)!.crop).not.toBeNull();
+      expect(f.grid.get(2, 2)!.crop).not.toBeNull();
+      expectInvariants(f);
+    });
+
+    it('skips a plot whose yield does not fit and goes on with the others', () => {
+      const f = createFixture({ maxPerItem: 1 });
+      plantAt(f, 0, 0, 'berry');
+      plantAt(f, 1, 0, 'berry');
+      plantAt(f, 2, 0, 'carrot');
+      f.inventory.add('berry', 1);
+      waterAllAndEndDay(f, 4);
+      spyOn(f.rng, 'int').and.returnValue(1);
+
+      expect(f.planting.harvestAll().map((h) => h.itemId)).toEqual(['carrot']);
+      expect(f.grid.get(0, 0)!.crop!.harvestsDone).toBe(0);
+    });
+
+    it('returns nothing when nothing is ripe', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      expect(f.planting.harvestAll()).toEqual([]);
+    });
+  });
+
   describe('clearCrop', () => {
     it('removes a withered crop, spends energy and emits CropCleared', () => {
       const f = createFixture();

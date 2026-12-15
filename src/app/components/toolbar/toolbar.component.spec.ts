@@ -39,6 +39,13 @@ describe('ToolbarComponent', () => {
     expect(emitted).toBeTrue();
   });
 
+  it('emits $harvesting when the HARVESTING button is clicked', () => {
+    let emitted = false;
+    component.$harvesting.subscribe((v) => (emitted = v));
+    Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('HARVESTING'))!.click();
+    expect(emitted).toBeTrue();
+  });
+
   it('opens the warehouse and shows how many items are in stock', () => {
     const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('WAREHOUSE'))!;
     expect(button.querySelector('.rxf--tool-count')).toBeNull();

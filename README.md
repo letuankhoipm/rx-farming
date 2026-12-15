@@ -59,7 +59,7 @@ src/app/
 - **Actions** (`PlantingService`): `till`, `plant`, `harvest`, `clearCrop`. Each returns `{ ok: true, value }` or `{ ok: false, reason }`.
 - **Time** (`GrowthService.endDay()`): advances the calendar one day, grows watered crops, withers neglected or out-of-season ones and resets watering.
 - **Watering** (`WateringService.waterAll()`): waters every living crop for free. The player cannot water by hand.
-- **Environment** (`EnvironmentService.advance(ms)`): weather, time of day and the automatic watering countdown (`WATER_INTERVAL_MS` in `config/environment.config.ts`), which rain pauses while it waters 3 times as often. It holds no timer; the host drives it.
+- **Environment** (`EnvironmentService.advance(ms)`): weather, time of day and the automatic watering countdown (`WATER_INTERVAL_MS` in `config/environment.config.ts`), which rain pauses while it waters 3 times as often. A day with rain is worth 3 days of growth. It holds no timer; the host drives it.
 - **Data:** crops are defined in `src/app/farming/data/crops.json` (carrot, potato, tomato, pumpkin, cabbage). Add a crop by adding an entry; no code change is needed. Costs and season length are in `config/planting.config.ts`.
 - **Events:** subscribe to the `EventBus` (`TileTilled`, `CropPlanted`, `PlotWatered`, `CropStageAdvanced`, `CropWithered`, `CropHarvested`, `CropCleared`, `DayEnded`).
 - **Saving:** `serialize(grid)` and `load(data, grid, registry)` in `persistence/planting-save.ts`.
