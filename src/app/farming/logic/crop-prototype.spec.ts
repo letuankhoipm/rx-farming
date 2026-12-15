@@ -172,10 +172,18 @@ describe('crop prototypes', () => {
     expect(canopy.baseColor).toBe(0x5cae35);
     expect(fruit!.fruitId).toBe('rice');
     expect(fruit!.shape).toBe('panicle');
+    expect(fruit!.length).toBe(1.8);
+    expect(fruit!.bend).toBe(0.45);
     expect(fruit!.ripeness.ripe).toBe(0xe0a43a);
     expect(fruit!.slots.length).toBe(fruit!.maxVisible);
     // Every ear starts at the stalks and arches outward: left ones clockwise, right ones counter-clockwise.
     fruit!.slots.forEach((s) => expect(Math.sign(s.tilt ?? 0)).toBe(-Math.sign(s.x)));
+  });
+
+  it('harvests rice once: the plant is gone afterwards and must be sown again', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
+
+    expect(crop.regrow!.maxHarvests).toBe(1);
   });
 
   it('sets 1 to 4 ears of 10 rice each', () => {

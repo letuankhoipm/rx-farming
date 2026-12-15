@@ -234,9 +234,19 @@ describe('TreeTextureFactory (species traits)', () => {
       (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
         const ear = drawn.get(fruitKey('rice', level, slot.tilt))!;
         expect(ear).withContext(`${level} ${slot.tilt}`).toBeDefined();
-        expect(ear.width).toBeGreaterThan(ear.height);
+        expect(ear.width).toBeGreaterThan(upright.width * 2);
       }),
     );
+  });
+
+  it('draws a longer ear with fruit.length, keeping its width', () => {
+    const rice = visualOf('rice_plant');
+    const long = generate(rice).get(fruitKey('rice', 'ripe'))!;
+    const plain = generate({ ...rice, fruit: { ...rice.fruit!, length: undefined } }).get(fruitKey('rice', 'ripe'))!;
+
+    expect(long.height / plain.height).toBeCloseTo(rice.fruit!.length!, 1);
+    expect(long.width).toBe(plain.width);
+    expect(long.instructions).toBeGreaterThan(plain.instructions);
   });
 
   it('draws the tomato plant as a thin vine under a low bush that fills out as it grows', () => {

@@ -275,6 +275,12 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'bunch'))).toEqual([]);
     });
 
+    it('accepts an optional positive fruit length and leaves it out when the data gives none', () => {
+      expect(visualProblems((c) => (c.visual!.fruit!.length = 1.8))).toEqual([]);
+      expect(visualProblems((c) => (c.visual!.fruit!.length = 0)).join()).toContain('fruit.length must be a number > 0');
+      expect(new CropRegistry(DEFAULT_CROP_DATA).get('apple_tree')!.visual!.fruit!.length).toBeUndefined();
+    });
+
     it('accepts the blades canopy and the panicle fruit shape', () => {
       expect(visualProblems((c) => (c.visual!.canopy.shape = 'blades'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'panicle'))).toEqual([]);

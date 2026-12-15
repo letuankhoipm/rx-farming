@@ -1,7 +1,7 @@
 import { lerpColor } from '../util/color.func';
 import { barkTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
 import { PixelCanvas } from './pixel-canvas';
-import { bunchExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintPanicle, paintPseudostem } from './herbaceous-painter';
+import { bunchExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintPanicle, paintPseudostem, panicleExtent } from './herbaceous-painter';
 
 function count(px: PixelCanvas, test: (color: number, x: number, y: number) => boolean = () => true): number {
   let n = 0;
@@ -196,7 +196,7 @@ describe('herbaceous painter', () => {
   describe('paintPanicle', () => {
     const ripe = 0xe0a43a;
     const ear = (tilt: number, bend = 0.28) => {
-      const size = bunchExtent(26, 64, { tilt, bend });
+      const size = panicleExtent(26, 64, { tilt, bend });
       const px = new PixelCanvas(size.width, size.height);
       paintPanicle(px, k, ripe, { tilt, bend }, { width: 26, height: 64 });
       return px;
@@ -214,6 +214,27 @@ describe('herbaceous painter', () => {
       expect(count(px, (c) => c === ripe)).toBeGreaterThan(100);
       expect(count(px, (_c, _x, y) => y < 6)).toBeGreaterThan(0);
       expect(count(px, (c, _x, y) => y < 6 && c === ripe)).toBe(0);
+    });
+
+    it('bows like an inverted parabola: up from the stem, then down past its start', () => {
+      const size = panicleExtent(26, 120, { tilt: 70, bend: 0.45 });
+      const px = new PixelCanvas(size.width, size.height);
+      paintPanicle(px, k, ripe, { tilt: 70, bend: 0.45 }, { width: 26, height: 120 }, 11);
+      const box = { top: px.height, bottom: 0, stem: 0, stemY: 0 };
+      for (let y = 0; y < px.height; y++) {
+        for (let x = 0; x < px.width; x++) {
+          if (!px.filled(x, y)) continue;
+          box.top = Math.min(box.top, y);
+          box.bottom = y;
+          if (x > box.stem) [box.stem, box.stemY] = [x, y];
+        }
+      }
+
+      // The stalk end (rightmost on a left ear) sits below the top of the arch and above the hanging tip.
+      expect(box.stemY).toBeGreaterThan(box.top + 10);
+      expect(box.bottom).toBeGreaterThan(box.stemY + 10);
+      expect(box.top).toBeGreaterThan(0);
+      expect(box.bottom).toBeLessThan(px.height - 1);
     });
 
     it('reaches away from the stem: a clockwise lean points the grain left, the mirrored one right', () => {

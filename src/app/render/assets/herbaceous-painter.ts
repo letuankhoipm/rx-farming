@@ -374,7 +374,9 @@ export function paintPanicle(
   const cx = w / 2;
   const place = _archPoser(w, h, pose, { x: px.width / 2, y: px.height / 2 });
   const r = Math.max(k, w * PANICLE_GRAIN_RADIUS);
-  const spacing = (h * (1 - PANICLE_TOP)) / (rows + 1);
+  // A longer ear keeps its bare stalk as short as that of a plain one.
+  const top = (PANICLE_TOP * PANICLE_ROWS) / Math.max(rows, PANICLE_ROWS);
+  const spacing = (h * (1 - top)) / (rows + 1);
   const length = spacing * PANICLE_GRAIN_LENGTH;
 
   const stalk = new PixelCanvas(px.width, px.height);
@@ -392,7 +394,7 @@ export function paintPanicle(
     const narrow = 1 - 0.3 * (row / Math.max(1, rows - 1));
     [-1, 1].forEach((side) => {
       // The two sides are staggered by half a row, like grains on a real ear.
-      const y = h * PANICLE_TOP + spacing * (row + (side > 0 ? 0.5 : 0));
+      const y = h * top + spacing * (row + (side > 0 ? 0.5 : 0));
       const out = side * (w / 2 - r) * narrow;
       _kernel(px, color, place({ x: cx + out * 0.25, y }), place({ x: cx + out, y: Math.min(h - 1, y + length) }), r);
     });

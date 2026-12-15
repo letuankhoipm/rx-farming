@@ -114,7 +114,7 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
     - Dùng lại `fronds.count` (sapling tối đa 4 lá, young 8) và `fronds.droop` (đầu lá ngoài rủ thấp hơn). Đặt `fronds.drape` = 0.9 để khóm lá che gần hết thân ngắn.
     - Lá giữa đứng và cao, lá ngoài cong ra hai bên, xen kẽ lá ngắn ở phía trước. Nửa trái lá sáng, nửa phải tối.
     - Cây héo của tán `blades` là khóm lá khô xẹp xuống (`_witheredTuft`), không có thân giả khô.
-  - `paintPanicle` (dáng quả `panicle`): bông lúa có cuống trần ở đầu và hạt xếp hai bên, hạt sáng ở phía trên trái. Nhận `BunchPose` như buồng chuối. `tilt` lớn (60 đến 80) cùng `bend` khoảng 0.28 làm bông vươn từ giữa khóm lên rồi cong rủ ra ngoài. Quả rơi là một bông nằm ngang.
+  - `paintPanicle` (dáng quả `panicle`): bông lúa có cuống trần ở đầu và hạt xếp hai bên, hạt sáng ở phía trên trái. Nhận `BunchPose` như buồng chuối. Bông nghiêng chạy theo một cung parabol ngược có độ dài cố định: với `tilt` 48 đến 70 và `bend` 0.45, bông vươn từ giữa khóm lên rồi rủ xuống gần gốc. `fruit.length` (tuỳ chọn, mặc định 1) nhân chiều dài bông bằng cách thêm hàng hạt, không phóng to hạt; lúa dùng 1.8. Tâm slot là trung điểm của dây cung nối hai đầu bông. Quả rơi là một bông nằm ngang.
   - `paintFallenBunch`: quả rơi là một nải nằm ngang.
 - Kiểu dáng nằm trong các hằng số của module (`FROND_*`, `BUNCH_*`, `SHEATH_*`), không nằm trong dữ liệu loài. Chỉnh hằng số sẽ đổi kiểu dáng của **mọi** cây thân thảo.
 - Biến thể ±15% (`tree.shapeVariants`) tự áp dụng cho tán. Buồng quả không bám theo cành, nên chỉ co giãn theo tán.
