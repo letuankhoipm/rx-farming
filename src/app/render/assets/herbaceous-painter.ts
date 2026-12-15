@@ -137,9 +137,11 @@ export const STALK_LENGTH_SCALE = 1.4;
 /** The slightest lean of a stalk, so the middle one still nods (degrees). */
 const STALK_MIN_LEAN = 2;
 /** Direction of the ear's tip, in degrees from straight up: this much, plus so many per degree of lean at the root, up to a limit. */
-const STALK_NOD = 70;
-const STALK_NOD_PER_LEAN = 8;
+const STALK_NOD = 18;
+const STALK_NOD_PER_LEAN = 11;
 const STALK_NOD_MAX = 158;
+/** Upper tangent of the parabola over its lower one: below 1 the stalk stays upright at the root and bends most near the ear. */
+const STALK_TOP_HEAVY = 0.65;
 /** Seeded variation of each stalk's length and lean (±). */
 const STALK_JITTER = 0.06;
 /** Stalk thickness in logical px at the root and under the ear; the ear's width over the fruit size. */
@@ -428,8 +430,8 @@ export interface GrainStalk {
 
 /**
  * Lays out one grain stalk for a fruit size of `size` px, leaving the root `lean` degrees off vertical (positive =
- * right). It follows y = b·x - a·x² (upright axis): steep at the root, bending ever more toward the ear, whose weight
- * pulls its tip over. The more a stalk leans, the further it bows, so a fan of them makes a dome. The length is split
+ * right). It is one parabola arc: upright at the root, bending ever more toward the ear, whose weight pulls its tip
+ * over. The more a stalk leans, the further it bows, so a fan of them from one root makes a dome. The length is split
  * `STALK_RATIO` : `PANICLE_RATIO` along the curve, in whole px.
  */
 export function grainStalk(size: number, lean: number): GrainStalk {
@@ -438,24 +440,27 @@ export function grainStalk(size: number, lean: number): GrainStalk {
   const total = Math.round(((size * STALK_LENGTH * STALK_LENGTH_SCALE) / STALK_RATIO) * vary(1));
   const stalk = Math.round(total * STALK_RATIO);
   const angle = Math.max(STALK_MIN_LEAN, Math.abs(lean) * vary(2));
-  const slope = (degrees: number) => 1 / Math.tan((degrees * Math.PI) / 180);
-  const from = slope(angle);
-  const to = slope(Math.min(STALK_NOD_MAX, STALK_NOD + STALK_NOD_PER_LEAN * angle));
-
-  // Arc length of the parabola from slope 0 to m is F(m) / 2a, so the wanted length gives `a` directly.
-  const arc = (m: number) => (m * Math.hypot(1, m) + Math.asinh(m)) / 2;
-  const a2 = (arc(from) - arc(to)) / total;
+  const heading = (degrees: number) => ({ x: side * Math.sin((degrees * Math.PI) / 180), y: -Math.cos((degrees * Math.PI) / 180) });
+  const up = heading(angle);
+  const over = heading(Math.min(STALK_NOD_MAX, STALK_NOD + STALK_NOD_PER_LEAN * angle));
+  // A quadratic curve is a parabola arc tangent to both headings; it is measured once, then scaled to the wanted length.
+  const unit: Curve = { from: { x: 0, y: 0 }, control: up, tip: { x: up.x + over.x * STALK_TOP_HEAVY, y: up.y + over.y * STALK_TOP_HEAVY } };
+  const lengths = [0];
+  let last = unit.from;
+  for (let i = 1; i <= STALK_SAMPLES; i++) {
+    const p = _at(unit, i / STALK_SAMPLES);
+    lengths.push(lengths[i - 1] + Math.hypot(p.x - last.x, p.y - last.y));
+    last = p;
+  }
+  const scale = total / lengths[STALK_SAMPLES];
   const at = (s: number) => {
-    const wanted = arc(from) - a2 * Math.min(total, Math.max(0, s));
-    let low = to;
-    let high = from;
-    for (let i = 0; i < 40; i++) {
-      const mid = (low + high) / 2;
-      if (arc(mid) < wanted) low = mid;
-      else high = mid;
-    }
-    const norm = Math.hypot(1, low);
-    return { x: (side * (from - low)) / a2, y: -(from * from - low * low) / (2 * a2), dx: side / norm, dy: -low / norm };
+    const wanted = Math.min(total, Math.max(0, s)) / scale;
+    let i = 1;
+    while (i < STALK_SAMPLES && lengths[i] < wanted) i++;
+    const t = (i - 1 + Math.min(1, (wanted - lengths[i - 1]) / (lengths[i] - lengths[i - 1]))) / STALK_SAMPLES;
+    const p = _at(unit, t);
+    const tangent = _tangent(unit, t);
+    return { x: p.x * scale, y: p.y * scale, dx: tangent.x, dy: tangent.y };
   };
   return { stalk, ear: total - stalk, earWidth: size * STALK_EAR_WIDTH, at };
 }
