@@ -12,6 +12,7 @@ import {
   RealTimeGameClock,
   SeededRng,
   SimpleEventBus,
+  StormService,
   WateringService,
 } from '@farming/index';
 import { RenderConfig, TileLabel } from '@render/index';
@@ -107,8 +108,9 @@ export function createDemoFarm(size: { width: number; height: number } = { width
     config: PlantingConfig,
   });
   const watering = new WateringService({ grid, bus });
-  // Its own generator, so weather rolls do not shift the harvest rolls.
-  const environment = new EnvironmentService({ watering, calendar, clock, rng: new SeededRng(Date.now()), bus });
+  // Generators of their own, so weather and storm rolls do not shift the harvest rolls.
+  const storm = new StormService({ grid, registry, rng: new SeededRng(Date.now() + 2), bus });
+  const environment = new EnvironmentService({ watering, storm, calendar, clock, rng: new SeededRng(Date.now()), bus });
   // Fruit sets (banana bunches) are rolled on ripening, from the season and the weather of that moment.
   const growth = new GrowthService({ grid, registry, calendar, clock, bus, rng: new SeededRng(Date.now() + 1), weather: environment });
   if (withExampleTrees) {

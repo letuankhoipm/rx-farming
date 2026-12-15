@@ -1,9 +1,11 @@
-import { CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
+import { ClimbingVisualDefinition, CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfig } from '../config/render.config';
-import { fruitKey, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { climbHeight, supportFrame } from '../util/climbing-geometry.func';
+import { fruitKey, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 import { treeGeometry } from '../util/tree-geometry.func';
 import { treeShapeVariant } from '../util/tree-variant.func';
+import { climberVisual } from './climbing-test-kit';
 import { grainStalkExtent } from './herbaceous-painter';
 import { TreeTextureFactory } from './tree-texture-factory';
 
@@ -242,20 +244,68 @@ describe('TreeTextureFactory (species traits)', () => {
     });
   });
 
-  it('draws the tomato plant as a thin vine under a low bush that fills out as it grows', () => {
-    const visual = visualOf('tomato_plant');
+  it('draws the tomato plant as a vine tied to a pole, whose foliage fills out as it grows', () => {
+    const visual = visualOf('tomato_plant') as ClimbingVisualDefinition;
     const drawn = generate(visual);
-    const trunk = treeGeometry(visual, 'mature', tile).trunk;
-    const canopy = treeGeometry(visual, 'mature', tile).canopy;
     const leaves = (state: string) => drawn.get(treeCanopyKey(visual.keyPrefix, state as never))!.instructions;
+    const frame = supportFrame(visual, tile);
 
-    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(trunk));
-    expect(drawn.get(treeCanopyKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(canopy));
-    expect(trunk.height).toBeGreaterThan(trunk.width * 2);
+    expect(drawn.get(treeSupportKey(visual.keyPrefix))).toEqual(jasmine.objectContaining({ width: frame.width, height: frame.height }));
+    (['sapling', 'young', 'mature'] as const).forEach((state) => {
+      expect(drawn.get(treeTrunkKey(visual.keyPrefix, state))!.height).toBe(climbHeight(visual, state, tile));
+      expect(drawn.get(treeCanopyKey(visual.keyPrefix, state))).toEqual(jasmine.objectContaining(treeGeometry(visual, state, tile).canopy));
+    });
     expect(leaves('sapling')).toBeLessThan(leaves('young'));
     expect(leaves('young')).toBeLessThan(leaves('mature'));
-    expect(drawn.has(treeTrunkKey(visual.keyPrefix, 'withered'))).toBeTrue();
+    expect(drawn.has(treeFlowerKey(visual.keyPrefix))).toBeTrue();
     expect(drawn.has(fruitKey('tomato', 'fallen'))).toBeTrue();
+  });
+
+  it('draws one support for all stages of a climber, and a withered plant for each height it can die at', () => {
+    const visual = visualOf('tomato_plant');
+    const drawn = generate(visual);
+    const withered = (['sapling', 'young', 'mature'] as const).map((stage) => drawn.get(treeWitheredKey(visual.keyPrefix, stage))!);
+
+    expect([...drawn.keys()].filter((key) => key.includes('support'))).toEqual([treeSupportKey(visual.keyPrefix)]);
+    expect(withered[0].height).toBeLessThan(withered[1].height);
+    expect(withered[1].height).toBeLessThan(withered[2].height);
+    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'withered'))).toEqual(withered[2]);
+  });
+
+  it('draws leaves over the fruit only where the data asks for them', () => {
+    const front = (frontRatio: number) => {
+      const visual = climberVisual({ leaf: { count: 20, frontRatio } });
+      return generate(visual).get(treeFrontKey(visual.keyPrefix, 'mature'));
+    };
+    expect(front(0)).toBeUndefined();
+    expect(front(0.2)!.instructions).toBeGreaterThan(0);
+    expect(generate(visualOf('apple_tree')).has(treeFrontKey('tree_apple', 'mature'))).toBeFalse();
+  });
+
+  it('draws the long fruit of climbers once per slot tilt', () => {
+    const slots = [{ x: -0.4, y: 0.2, tilt: 8 }, { x: 0.4, y: 0.4, tilt: -6 }];
+    const keys = (shape: string) => [...generate(climberVisual({ fruit: { shape, slots, maxVisible: 2 } })).keys()];
+    (['pod', 'cylinder', 'gourd', 'cluster'] as const).forEach((shape) => [8, -6].forEach((tilt) => expect(keys(shape)).toContain(fruitKey('test', 'ripe', tilt))));
+    (['round', 'melon', 'dragon', 'passion'] as const).forEach((shape) => expect(keys(shape)).not.toContain(fruitKey('test', 'ripe', 8)));
+  });
+
+  it('draws a climbing cactus: stems on the post, hanging stems for leaves, and the same withered', () => {
+    const visual = climberVisual({ support: { kind: 'post_ring', material: 'concrete' }, leaf: { shape: 'rib', count: 9, lobes: 3 }, fruit: { shape: 'dragon' }, flower: { shape: 'bloom', color: '#fbf6e6' } });
+    const drawn = generate(visual);
+
+    (['sapling', 'young', 'mature'] as const).forEach((state) => {
+      expect(drawn.get(treeTrunkKey(visual.keyPrefix, state))!.instructions).toBeGreaterThan(0);
+      expect(drawn.get(treeCanopyKey(visual.keyPrefix, state))!.instructions).toBeGreaterThan(0);
+      expect(drawn.get(treeWitheredKey(visual.keyPrefix, state))!.instructions).toBeGreaterThan(0);
+    });
+    expect(drawn.get(treeFrontKey(visual.keyPrefix, 'mature'))!.instructions).toBeGreaterThan(0);
+  });
+
+  it('keeps every fruit of the tomato plant clear of its pole', () => {
+    const visual = visualOf('tomato_plant') as ClimbingVisualDefinition;
+    const { fruit } = visual;
+    const half = generate(visual).get(fruitKey('tomato', 'ripe'))!.width / 2;
+    fruit!.slots.forEach((slot) => expect(Math.abs(slot.x) * tile).toBeGreaterThanOrEqual(supportFrame(visual, tile).postWidth / 2 + half));
   });
 
   it('draws the pixel-art apple and banana trees at pixelDetail resolution', () => {

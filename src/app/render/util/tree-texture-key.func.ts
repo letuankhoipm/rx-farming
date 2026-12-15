@@ -1,4 +1,4 @@
-import { Ripeness, Season, TreeTextureState } from '@farming/index';
+import { Ripeness, Season, TreeStageState, TreeTextureState } from '@farming/index';
 
 export const TREE_SHADOW_KEY = 'tree_shadow';
 
@@ -14,6 +14,14 @@ const variantSuffix = (variant: number): string => (variant > 0 ? `_v${variant}`
 export const treeCanopyKey = (prefix: string, state: TreeTextureState, variant = 0): string => `${prefix}_canopy_${state}${variantSuffix(variant)}`;
 /** Optional foliage that hangs below the crown and sways with it (drawn for woody mature trees). */
 export const treeBoughsKey = (prefix: string, state: TreeTextureState, variant = 0): string => `${prefix}_boughs_${state}${variantSuffix(variant)}`;
+/** Foliage drawn over the fruit (climbing plants with `leaf.frontRatio`). */
+export const treeFrontKey = (prefix: string, state: TreeTextureState, variant = 0): string => `${prefix}_front_${state}${variantSuffix(variant)}`;
+/** Post or trellis of a climbing plant; the same for every state. */
+export const treeSupportKey = (prefix: string): string => `${prefix}_support`;
+/** Dead climbing plant that had reached the given growth stage. */
+export const treeWitheredKey = (prefix: string, stage: TreeStageState): string => `${prefix}_trunk_withered_${stage}`;
+/** A species' own flower, shown where its fruit will hang. */
+export const treeFlowerKey = (prefix: string): string => `${prefix}_flower`;
 export const treeCanopySeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_canopy_${state}_${season}`;
 
 export interface TreePartKeys {

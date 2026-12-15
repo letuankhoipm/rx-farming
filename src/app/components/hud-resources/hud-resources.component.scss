@@ -1,0 +1,122 @@
+:host {
+  --hud-bg: rgb(246 231 193 / 88%);
+  --hud-outline: #2a0f24;
+  --hud-edge: #c79a5b;
+  --hud-text: #3d1f1c;
+  --hud-track: #d9c08d;
+  --hud-fill: #5cb85a;
+  --hud-fill-edge: #35803a;
+  --hud-highlight: #d4262c;
+  --hud-inset: 12px;
+  --hud-gap: 8px;
+  --hud-avatar: 56px;
+  --hud-profile-width: 260px;
+  --hud-currency-icon: 32px;
+  --hud-currency-width: 110px;
+  // Width of `env-control`, which has the top-right corner.
+  --hud-env-width: 168px;
+
+  position: fixed;
+  top: var(--hud-inset);
+  right: calc(var(--hud-inset) * 2 + var(--hud-env-width));
+  left: var(--hud-inset);
+  // Above the canvas, below dialogs (Bootstrap: 1050+).
+  z-index: 1040;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--hud-gap);
+  color: var(--hud-text);
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rxf--hud-panel {
+  border: 3px solid var(--hud-outline);
+  border-radius: 8px;
+  background: var(--hud-bg);
+  box-shadow: inset 0 0 0 3px var(--hud-edge);
+}
+
+.rxf--hud-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px var(--hud-gap);
+  width: var(--hud-profile-width);
+  padding: 8px;
+}
+
+.rxf--hud-avatar {
+  grid-row: span 2;
+  width: var(--hud-avatar);
+  height: var(--hud-avatar);
+  border: 2px solid var(--hud-outline);
+  border-radius: 6px;
+  background: var(--hud-track);
+  object-fit: cover;
+  object-position: top;
+}
+
+.rxf--hud-name {
+  overflow: hidden;
+  // Room for descenders, which the line height of 1 would cut off.
+  padding-block: 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rxf--hud-level {
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--hud-outline);
+  color: #fff;
+  font-size: 14px;
+}
+
+.rxf--hud-xp {
+  grid-column: 2 / -1;
+}
+
+.rxf--hud-currencies {
+  display: flex;
+  gap: var(--hud-gap);
+}
+
+.rxf--hud-name,
+.rxf--hud-xp,
+app-hud-currency {
+  pointer-events: auto;
+}
+
+@media (max-width: 767.98px) {
+  :host {
+    --hud-avatar: 40px;
+    --hud-profile-width: 200px;
+    --hud-currency-icon: 16px;
+    --hud-currency-width: 0;
+
+    flex-direction: column;
+    justify-content: flex-start;
+    font-size: 16px;
+  }
+
+  .rxf--hud-profile {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 575.98px) {
+  :host {
+    --hud-inset: 8px;
+    --hud-gap: 4px;
+    --hud-env-width: 116px;
+  }
+
+  .rxf--hud-currencies {
+    font-size: 13px;
+  }
+}

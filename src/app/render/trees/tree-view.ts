@@ -1,11 +1,11 @@
-import { FruitSlot, Season, SeasonVisual, TreeVisualDefinition, TreeVisualState } from '@farming/index';
+import { FruitSlot, Season, SeasonVisual, TreeStageState, TreeVisualDefinition, TreeVisualState } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { RenderContext } from '../layers/render-context';
 import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.func';
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
+import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
 import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../util/tree-variant.func';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
@@ -29,6 +29,8 @@ export type FruitExit = 'pick' | 'fall';
  */
 export class TreeView extends Container {
   public readonly shadow = new Sprite();
+  /** Post or trellis of a climbing plant, behind everything; never changes with growth and never withers. */
+  public readonly support = new Sprite();
   public readonly trunk = new Sprite();
   /** Rotates around the canopy base for the idle sway. */
   public readonly crown = new Container();
@@ -37,6 +39,8 @@ export class TreeView extends Container {
   public readonly canopy = new Sprite();
   public readonly blossom = new Container();
   public readonly fruits = new Container();
+  /** Foliage in front of the fruit, when the species has it; tinted like the canopy. */
+  public readonly front = new Sprite();
   public state: TreeVisualState = 'young';
 
   private _visual: TreeVisualDefinition | null = null;
@@ -58,12 +62,14 @@ export class TreeView extends Container {
     super();
     this.eventMode = 'none';
     this.shadow.anchor.set(0.5);
+    this.support.anchor.set(0.5, 1);
     this.trunk.anchor.set(0.5, 1);
     this.boughs.anchor.set(0.5, 1);
     this.canopy.anchor.set(0.5, 1);
+    this.front.anchor.set(0.5, 1);
     this.fruits.sortableChildren = true;
-    this.crown.addChild(this.boughs, this.canopy, this.blossom, this.fruits);
-    this.addChild(this.shadow, this.trunk, this.crown);
+    this.crown.addChild(this.boughs, this.canopy, this.fruits, this.front, this.blossom);
+    this.addChild(this.shadow, this.support, this.trunk, this.crown);
     this._lookup = { hasAtlas: (key) => _ctx.textures.hasAtlas(key), has: (key) => _ctx.textures.has(key) };
   }
 
@@ -98,8 +104,11 @@ export class TreeView extends Container {
     this._variantTint = variantTint(visual.canopy.variantColors, this._ctx.config.worldSeed, x, y);
   }
 
-  /** Applies a state's final look: textures, tint, apples (`fruitCount` defaults to `fruit.maxVisible`). */
-  public setState(state: TreeVisualState, season?: Season, fruitCount?: number): void {
+  /**
+   * Applies a state's final look: textures, tint, apples (`fruitCount` defaults to `fruit.maxVisible`). A withered
+   * climbing plant keeps the height of the growth stage it died at (`diedAt`, default mature).
+   */
+  public setState(state: TreeVisualState, season?: Season, fruitCount?: number, diedAt: TreeStageState = 'mature'): void {
     const visual = this._visual;
     if (!visual) return;
     const { textures, config } = this._ctx;
@@ -116,29 +125,47 @@ export class TreeView extends Container {
 
     this.state = state;
     this._geometry = geometry;
-    this.trunk.texture = textures.get(parts.trunk);
+    const supportKey = treeSupportKey(visual.keyPrefix);
+    this.support.visible = this._lookup.has(supportKey);
+    if (this.support.visible) this.support.texture = textures.get(supportKey);
+    const diedKey = treeWitheredKey(visual.keyPrefix, diedAt);
+    this.trunk.texture = textures.get(state === 'withered' && this._lookup.has(diedKey) && !this._lookup.hasAtlas(parts.trunk) ? diedKey : parts.trunk);
     this.trunk.tint = NO_TINT;
     this.canopy.visible = parts.canopy !== null && !look.bare;
     if (parts.canopy) this.canopy.texture = textures.get(varied ? variantKey : parts.canopy);
     const boughsKey = treeBoughsKey(visual.keyPrefix, textureState, variant);
     this.boughs.visible = this.canopy.visible && this._lookup.has(boughsKey);
     if (this.boughs.visible) this.boughs.texture = textures.get(boughsKey);
+    const frontKey = treeFrontKey(visual.keyPrefix, textureState, variant);
+    this.front.visible = this.canopy.visible && this._lookup.has(frontKey);
+    if (this.front.visible) this.front.texture = textures.get(frontKey);
     // The bough texture stands on the ground; the crown origin is the canopy base.
     this.boughs.position.set(-geometry.canopyBase.x, -geometry.canopyBase.y);
     this.setFoliageTint(look.tint ?? this._variantTint);
     this.crown.position.set(geometry.canopyBase.x, geometry.canopyBase.y);
     this.crown.rotation = 0;
     this._placeShadow(geometry);
-    this._layoutBlossoms(geometry, look.blossom === true);
+    if (visual.flower) this._layoutFlowers(visual, geometry, state === 'young' || state === 'mature');
+    else this._layoutBlossoms(geometry, look.blossom === true);
 
     const wanted = state === 'fruiting' && visual.fruit && !look.blossom && !look.bare ? (fruitCount ?? visual.fruit.maxVisible) : 0;
     this._layoutFruits(visual, { base, geometry, shape, boughs: textureState === 'mature' && hasHangingBoughs(visual) }, wanted);
   }
 
-  /** Tints every leafy part (canopy and hanging boughs) together. */
+  /** Size and fade of the growing part: the whole tree, or the plant alone where it stands on a support. */
+  public setPulse(scale: number, alpha: number): void {
+    const parts = this.support.visible ? [this.trunk, this.crown] : [this];
+    parts.forEach((part) => {
+      part.scale.set(scale);
+      part.alpha = alpha;
+    });
+  }
+
+  /** Tints every leafy part (canopy, its front part and hanging boughs) together. */
   public setFoliageTint(tint: number): void {
     this.canopy.tint = tint;
     this.boughs.tint = tint;
+    this.front.tint = tint;
   }
 
   /** Staggered scale-in of every visible apple. */
@@ -181,8 +208,10 @@ export class TreeView extends Container {
     this._leaving.clear();
     this.blossom.visible = false;
     this.crown.rotation = 0;
-    this.alpha = 1;
-    this.scale.set(1);
+    [this, this.trunk, this.crown].forEach((part) => {
+      part.alpha = 1;
+      part.scale.set(1);
+    });
     this.visible = true;
     this._visual = null;
     this._geometry = null;
@@ -207,20 +236,46 @@ export class TreeView extends Container {
     if (!show) return;
     const { config, textures } = this._ctx;
     const centre = canopyCentre(geometry);
+    this._showBlossoms(config.tree.blossomCount);
     for (let i = 0; i < config.tree.blossomCount; i++) {
-      let sprite = this._blossoms[i];
-      if (!sprite) {
-        sprite = new Sprite();
-        sprite.anchor.set(0.5);
-        this._blossoms.push(sprite);
-        this.blossom.addChild(sprite);
-      }
+      const sprite = this._blossoms[i];
       sprite.texture = textures.get(blossomKey(i % config.tree.blossomVariants));
       sprite.position.set(
         centre.x + (hashUnit(config.worldSeed, this._x, this._y, BLOSSOM_SALT + i * 2) - 0.5) * geometry.canopy.width * BLOSSOM_SPREAD,
         centre.y + (hashUnit(config.worldSeed, this._x, this._y, BLOSSOM_SALT + i * 2 + 1) - 0.5) * geometry.canopy.height * BLOSSOM_SPREAD,
       );
     }
+  }
+
+  /** The species' own flowers, one on each stem end where fruit will hang; the slots shrink with the crown of a younger plant. */
+  private _layoutFlowers(visual: TreeVisualDefinition, geometry: TreeGeometry, show: boolean): void {
+    const slots = visual.fruit?.slots ?? [];
+    this.blossom.visible = show;
+    if (!show) return;
+    const { config, textures } = this._ctx;
+    const mature = treeGeometry(visual, 'mature', config.tree.unitPx).canopy;
+    const centre = canopyCentre(geometry);
+    const fruitTop = visual.fruit ? textures.get(fruitKey(visual.fruit.fruitId, 'ripe')).height / 2 : 0;
+    this._showBlossoms(slots.length);
+    slots.forEach((slot, i) => {
+      const sprite = this._blossoms[i];
+      sprite.texture = textures.get(treeFlowerKey(visual.keyPrefix));
+      sprite.position.set(
+        centre.x + (slot.x * config.tree.unitPx * geometry.canopy.width) / mature.width,
+        centre.y + ((slot.y * config.tree.unitPx - fruitTop) * geometry.canopy.height) / mature.height,
+      );
+    });
+  }
+
+  /** Makes exactly `count` blossom sprites visible, creating the missing ones (views are pooled across species). */
+  private _showBlossoms(count: number): void {
+    while (this._blossoms.length < count) {
+      const sprite = new Sprite();
+      sprite.anchor.set(0.5);
+      this._blossoms.push(sprite);
+      this.blossom.addChild(sprite);
+    }
+    this._blossoms.forEach((sprite, i) => (sprite.visible = i < count));
   }
 
   /** `base` is the species' own shape, `geometry` this tree's variant; fruit on a hanging bough follows that bough. */
@@ -233,8 +288,8 @@ export class TreeView extends Container {
     const { config } = this._ctx;
     const slots: readonly FruitSlot[] = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
     const shown = fruit ? Math.min(wanted, fruit.maxVisible, slots.length) : 0;
-    // Grain stalks fill their slots in data order, which keeps the fan even for any count; other fruit picks at random.
-    const chosen = fruit?.shape === 'stalk' ? Array.from({ length: shown }, (_, i) => i) : selectFruitSlots(slots.length, shown, config.worldSeed, this._x, this._y);
+    // Grain stalks and climbers fill their slots in data order, which keeps the plant even for any count; other fruit picks at random.
+    const chosen = fruit?.shape === 'stalk' || visual.canopy.shape === 'vines' ? Array.from({ length: shown }, (_, i) => i) : selectFruitSlots(slots.length, shown, config.worldSeed, this._x, this._y);
     if (fruit && fruit.maxVisible > slots.length && !warnedSlotShortage.has(visual.keyPrefix)) {
       warnedSlotShortage.add(visual.keyPrefix);
       console.warn(`[render] "${visual.keyPrefix}" wants ${fruit.maxVisible} visible fruit but has ${slots.length} slots; using ${slots.length}`);

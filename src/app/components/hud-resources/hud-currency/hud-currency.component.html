@@ -1,0 +1,7 @@
+<img class="rxf--currency-icon" [src]="icon" alt="" />
+<!-- Odd and even changes use different animations, so each change starts one from the beginning. -->
+<span
+  class="rxf--currency-amount"
+  [class.rxf--currency-amount-odd]="changes % 2 === 1"
+  [class.rxf--currency-amount-even]="changes > 0 && changes % 2 === 0"
+>{{ shortAmount }}</span>

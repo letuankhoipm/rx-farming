@@ -7,6 +7,7 @@ import { PlantingService } from '../logic/planting.service';
 import { WateringService } from '../logic/watering.service';
 import { PlotGrid } from '../model/plot-grid';
 import { GrowthModifier, RawCropDefinition, Season, Weather, YieldModifier } from '../model/types';
+import { StormService } from '../weather/storm.service';
 import { FrozenGameClock, InMemoryCalendar, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
 import DEFAULT_CROPS_JSON from '../data/crops.json';
 
@@ -43,6 +44,9 @@ const EVENT_NAMES: PlantingEventName[] = [
   'CropHarvested',
   'CropCleared',
   'DayEnded',
+  'WeatherChanged',
+  'StormStarted',
+  'StormEnded',
 ];
 
 export interface FixtureOptions {
@@ -111,8 +115,9 @@ export function createFixture(options: FixtureOptions = {}) {
     weather,
   });
   const watering = new WateringService({ grid, bus });
+  const storm = new StormService({ grid, registry, rng: new SeededRng((options.seed ?? 7) + 2), bus });
 
-  return { grid, registry, inventory, stats, calendar, clock, rng, fruitRng, weather, bus, events, planting, growth, watering };
+  return { grid, registry, inventory, stats, calendar, clock, rng, fruitRng, weather, bus, events, planting, growth, watering, storm };
 }
 
 export type Fixture = ReturnType<typeof createFixture>;

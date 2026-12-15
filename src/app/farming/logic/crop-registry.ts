@@ -98,6 +98,11 @@ export class CropRegistry {
       }
     }
 
+    const deathRate = input.stormDeathRate;
+    if (deathRate !== undefined && !(deathRate?.min >= 0 && deathRate.min <= deathRate.max && deathRate.max <= 1)) {
+      problem('stormDeathRate must have 0 <= min <= max <= 1');
+    }
+
     const { visual: rawVisual, ...rest } = input;
     const normalized: CropDefinition = { ...rest, seasons, stages, requiredFarmingLevel, maxWitherDays };
     if (rawVisual) {

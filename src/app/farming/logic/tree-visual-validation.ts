@@ -1,6 +1,10 @@
 import {
+  FRUIT_PATTERNS,
   FRUIT_SHAPES,
+  FRUIT_SLINGS,
+  FruitPattern,
   FruitShape,
+  FruitSling,
   FrondSettings,
   FruitSlot,
   RawTreeVisualDefinition,
@@ -19,6 +23,7 @@ import {
   TreeVisualDefinition,
 } from '../model/tree-visual';
 import { SEASONS, Season } from '../model/types';
+import { normalizeClimbing } from './climbing-visual-validation';
 
 /** Fruit drawn per tree when the data gives no `maxVisible`. */
 const DEFAULT_MAX_VISIBLE = 6;
@@ -34,6 +39,8 @@ const DEFAULT_FROND_DRAPE = 0.25;
 const MAX_FROND_DRAPE = 0.9;
 const MIN_FROND_BLADE = 0.2;
 const MAX_FROND_BLADE = 2;
+const MAX_FRUIT_STALK_PX = 12;
+const MAX_FRUIT_LENGTH = 5;
 const MAX_RGB = 0xffffff;
 const HEX_COLOR = /^#?([0-9a-f]{6})$/i;
 
@@ -131,6 +138,7 @@ export function normalizeTreeVisual(
     if (typeof raw.flooded !== 'boolean') fail('flooded must be true or false');
     result.flooded = raw.flooded === true;
   }
+  Object.assign(result, normalizeClimbing(raw, result, color, fail));
   return result;
 }
 
@@ -185,7 +193,28 @@ function normalizeFruit(
 
   const ripeness = {} as Record<Ripeness, number>;
   for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level], `fruit.ripeness.${level}`);
-  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, slots, ripeness };
+  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, slots, ripeness, ...normalizeHangingFruit(raw, fail) };
+}
+
+/** The optional looks of fruit on climbing plants; each stays absent unless authored. */
+function normalizeHangingFruit(
+  raw: NonNullable<RawTreeVisualDefinition['fruit']>,
+  fail: (message: string) => void,
+): Pick<NonNullable<TreeVisualDefinition['fruit']>, 'stalk' | 'pattern' | 'sling' | 'winged' | 'length'> {
+  const { hang, stalk, pattern, sling, winged, length } = raw;
+  if (hang !== undefined && hang !== 'down') fail('fruit.hang must be "down"');
+  if (stalk !== undefined && !(Number.isInteger(stalk) && stalk >= 0 && stalk <= MAX_FRUIT_STALK_PX)) fail(`fruit.stalk must be an integer between 0 and ${MAX_FRUIT_STALK_PX}`);
+  if (pattern !== undefined && !FRUIT_PATTERNS.includes(pattern as FruitPattern)) fail(`fruit.pattern must be one of ${FRUIT_PATTERNS.join(', ')}`);
+  if (sling !== undefined && !FRUIT_SLINGS.includes(sling as FruitSling)) fail(`fruit.sling must be one of ${FRUIT_SLINGS.join(', ')}`);
+  if (winged !== undefined && typeof winged !== 'boolean') fail('fruit.winged must be true or false');
+  if (length !== undefined && !(isPositive(length) && length <= MAX_FRUIT_LENGTH)) fail(`fruit.length must be a number > 0 and <= ${MAX_FRUIT_LENGTH}`);
+  return {
+    ...(stalk !== undefined ? { stalk } : {}),
+    ...(pattern !== undefined ? { pattern: pattern as FruitPattern } : {}),
+    ...(sling !== undefined ? { sling: sling as FruitSling } : {}),
+    ...(winged !== undefined ? { winged } : {}),
+    ...(length !== undefined ? { length } : {}),
+  };
 }
 
 function normalizeSeasonal(

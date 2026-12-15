@@ -1,4 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 
 @Component({
     selector: 'app-game-layouts',
@@ -9,7 +10,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 })
 export class GameLayoutsComponent implements OnInit {
 
-  constructor() { }
+  constructor(public readonly playerHud: PlayerHudService) { }
 
   ngOnInit(): void {
   }

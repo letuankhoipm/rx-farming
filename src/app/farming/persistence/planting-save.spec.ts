@@ -128,12 +128,34 @@ describe('planting save', () => {
     for (const bad of [null, 'x', {}, { version: 1 }, { plots: [] }]) {
       expect(() => load(bad, grid, registry, logger)).toThrowError('Invalid planting save data');
     }
-    expect(() => load({ version: 2, plots: [] }, grid, registry, logger)).toThrowError(/Unsupported planting save version 2/);
+    expect(() => load({ version: 3, plots: [] }, grid, registry, logger)).toThrowError(/Unsupported planting save version 3/);
   });
 
-  it('migrate is an identity hook for v1', () => {
-    const data = blob([]);
-    expect(migrate(data)).toBe(data);
+  it('migrates version 1, which had no weather, and leaves the current version alone', () => {
+    const old = blob([{ x: 1, y: 1, state: 'tilled', watered: false, crop: null }]);
+    expect(migrate(old)).toEqual({ version: 2, plots: old.plots });
+    const current = { ...old, version: 2 };
+    expect(migrate(current)).toBe(current);
+    expect(load(old, grid, registry, logger)).toEqual({ repairs: [], weather: null });
+    expect(grid.get(1, 1)!.state).toBe('tilled');
+  });
+
+  it('keeps valid weather, and drops a broken or missing one without touching the plots (RXF-008 edge 10)', () => {
+    const plots = [{ x: 1, y: 1, state: 'tilled', watered: false, crop: null }];
+    const read = (weather: unknown) => load({ version: 2, plots, weather }, grid, registry, logger);
+    const storm = { startedOnDay: 3, daysLeft: 1 };
+
+    expect(read({ weather: 'rainy', storm: null })).toEqual({ repairs: [], weather: { weather: 'rainy', storm: null } });
+    expect(read({ weather: 'stormy', storm }).weather).toEqual({ weather: 'stormy', storm });
+    expect(read(undefined)).toEqual({ repairs: [], weather: null });
+    const broken = [null, 'stormy', {}, { weather: 'hail', storm: null }, { weather: 'sunny', storm }, { weather: 'stormy', storm: null }];
+    const badStorms = [{ ...storm, daysLeft: 0 }, { ...storm, daysLeft: 999 }, { ...storm, daysLeft: '1' }, { daysLeft: 1 }, 'big'];
+    [...broken, ...badStorms.map((bad) => ({ weather: 'stormy', storm: bad }))].forEach((weather) => {
+      const report = read(weather);
+      expect(report.weather).withContext(JSON.stringify(weather)).toBeNull();
+      expect(report.repairs.length).toBe(1);
+      expect(grid.get(1, 1)!.state).toBe('tilled');
+    });
   });
 
   it('logs to the console by default', () => {

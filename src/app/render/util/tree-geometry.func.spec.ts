@@ -1,4 +1,6 @@
 import { CropRegistry, DEFAULT_CROPS, TreeVisualDefinition } from '@farming/index';
+import { climberVisual } from '../assets/climbing-test-kit';
+import { climbHeight } from './climbing-geometry.func';
 import { canopyCentre, treeGeometry } from './tree-geometry.func';
 
 describe('treeGeometry', () => {
@@ -72,5 +74,27 @@ describe('treeGeometry', () => {
     expect(g.canopyBase.x).toBe(8);
     expect(g.canopyBase.y).toBe(base.canopyBase.y - 16);
     expect(canopyCentre(g)).toEqual({ x: 0, y: -g.canopy.height / 2 });
+  });
+
+  describe('climbing plants', () => {
+    it('hang from the top of their vine down to a bare foot, whatever the shape variant', () => {
+      const visual = climberVisual();
+      (['sapling', 'young', 'mature'] as const).forEach((state) => {
+        [0.85, 1, 1.15].forEach((height) => {
+          const geometry = treeGeometry(visual, state, 32, { width: 1, height });
+          const top = geometry.canopyBase.y - geometry.canopy.height;
+          expect(top).toBe(-geometry.box.height);
+          expect(geometry.canopyBase.y).toBeLessThanOrEqual(0);
+        });
+        expect(treeGeometry(visual, state, 32).box.height).toBeGreaterThanOrEqual(climbHeight(visual, state, 32));
+        expect(treeGeometry(visual, state, 32).canopyBase.y).toBeLessThan(0);
+      });
+    });
+
+    it('keep a young plant beside the post it climbs and centre the grown one on the trellis', () => {
+      const visual = climberVisual({ support: { kind: 'trellis' } });
+      expect(treeGeometry(visual, 'sapling', 32).canopyBase.x).toBeLessThan(treeGeometry(visual, 'young', 32).canopyBase.x);
+      expect(Math.abs(treeGeometry(visual, 'mature', 32).canopyBase.x)).toBe(0);
+    });
   });
 });

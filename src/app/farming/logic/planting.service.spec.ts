@@ -51,6 +51,8 @@ describe('PlantingService', () => {
         withered: false,
         plantedOnDay: 4,
         harvestsDone: 0,
+        plantedAtRealTime: 0,
+        stageProgress: 0,
       });
       expect(f.inventory.count('carrot_seed')).toBe(1);
       expect(f.stats.energy).toBe(10 - PlantingConfig.tillEnergyCost - PlantingConfig.plantEnergyCost);

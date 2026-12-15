@@ -1,0 +1,42 @@
+:host {
+  position: relative;
+  display: block;
+  height: 20px;
+  border: 2px solid var(--hud-outline);
+  border-radius: 4px;
+  background: var(--hud-track);
+  font-size: 14px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.rxf--xp-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--hud-fill);
+  box-shadow: inset 0 -3px 0 var(--hud-fill-edge);
+  transition: width 300ms ease-out;
+}
+
+.rxf--xp-text,
+.rxf--xp-max {
+  position: relative;
+}
+
+@media (max-width: 767.98px) {
+  :host {
+    height: 14px;
+    font-size: 12px;
+    line-height: 10px;
+  }
+
+  .rxf--xp-text {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--xp-fill {
+    transition: none;
+  }
+}

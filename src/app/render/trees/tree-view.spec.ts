@@ -6,7 +6,7 @@ import { fruitKey, treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key
 import { treeGeometry } from '../util/tree-geometry.func';
 import { treeShapeVariant, treeVariantIndex } from '../util/tree-variant.func';
 import { TreeView } from './tree-view';
-import { createTreeKit } from './trees-test-kit';
+import { createTreeKit, registerTreePlaceholders } from './trees-test-kit';
 
 describe('TreeView', () => {
   function setup(options?: Parameters<typeof createTreeKit>[0]) {
@@ -386,5 +386,77 @@ describe('TreeView', () => {
       expect(view.blossom.children.length).toBe(0);
     });
   });
-});
 
+  describe('climbing plants', () => {
+    function climber() {
+      const t = setup();
+      const visual = t.farm.registry.get('tomato_plant')!.visual!;
+      registerTreePlaceholders(t.textures, visual);
+      const get = spyOn(t.textures, 'get').and.callThrough();
+      const view = t.make();
+      view.bind(visual, 1, 2);
+      return { ...t, visual, view, keys: () => get.calls.allArgs().map(([key]) => key) };
+    }
+
+    it('stands the support behind the plant in every state, untinted when the plant withers', () => {
+      const { view, visual } = climber();
+      (['sapling', 'young', 'mature', 'fruiting', 'withered'] as const).forEach((state) => {
+        view.setState(state);
+        expect(view.support.visible).toBeTrue();
+        expect(view.support.tint).toBe(0xffffff);
+      });
+      expect(view.getChildIndex(view.support)).toBeLessThan(view.getChildIndex(view.trunk));
+      expect(view.getChildIndex(view.support)).toBeLessThan(view.getChildIndex(view.crown));
+      expect(visual.support).toBeDefined();
+    });
+
+    it('has no support for a tree that stands on its own', () => {
+      const view = setup().make();
+      view.setState('mature');
+      expect(view.support.visible).toBeFalse();
+    });
+
+    it('keeps the height the plant died at', () => {
+      const { view, keys } = climber();
+      view.setState('withered', undefined, undefined, 'young');
+      expect(keys()).toContain('tree_tomato_trunk_withered_young');
+      view.setState('withered');
+      expect(keys()).toContain('tree_tomato_trunk_withered_mature');
+    });
+
+    it('flowers once per fruit slot while young and mature, over its leaves, and not once it bears fruit', () => {
+      const { view, visual } = climber();
+      const flowers = () => (view.blossom.visible ? view.blossom.children.filter((sprite) => sprite.visible).length : 0);
+      const seen = (['sapling', 'young', 'mature', 'fruiting'] as const).map((state) => {
+        view.setState(state);
+        return flowers();
+      });
+      expect(seen).toEqual([0, visual.fruit!.slots.length, visual.fruit!.slots.length, 0]);
+      expect(view.crown.getChildIndex(view.blossom)).toBeGreaterThan(view.crown.getChildIndex(view.front));
+    });
+
+    it('hangs fruit in data order with leaves in front of it', () => {
+      const { view, visual } = climber();
+      view.setState('fruiting', undefined, 2);
+      const left = view.fruitSprites.map((sprite) => Math.sign(sprite.x));
+      expect(left).toEqual(visual.fruit!.slots.slice(0, 2).map((slot) => Math.sign(slot.x)));
+      expect(view.front.visible).toBeTrue();
+      expect(view.crown.getChildIndex(view.front)).toBeGreaterThan(view.crown.getChildIndex(view.fruits));
+    });
+
+    it('pulses the plant but not its support, and the whole of any other tree', () => {
+      const { view, make } = climber();
+      view.setState('young');
+      view.setPulse(1.2, 0.5);
+      expect([view.scale.x, view.trunk.scale.x, view.crown.scale.x]).toEqual([1, 1.2, 1.2]);
+      expect([view.alpha, view.trunk.alpha]).toEqual([1, 0.5]);
+      view.reset();
+      expect([view.trunk.scale.x, view.crown.alpha]).toEqual([1, 1]);
+
+      const tree = make();
+      tree.setState('young');
+      tree.setPulse(1.2, 0.5);
+      expect([tree.scale.x, tree.trunk.scale.x, tree.alpha]).toEqual([1.2, 1, 0.5]);
+    });
+  });
+});

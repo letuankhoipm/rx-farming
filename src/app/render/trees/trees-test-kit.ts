@@ -1,9 +1,9 @@
-import { CropInstance, RIPENESS_LEVELS, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
+import { CropInstance, RIPENESS_LEVELS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
 import { Texture } from 'pixi.js';
 import { TextureProvider } from '../assets/texture-provider';
 import { createLayerKit } from '../layers/layers-test-kit';
 import { CropRenderer } from '../layers/crop-renderer';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 
 type KitOptions = NonNullable<Parameters<typeof createLayerKit>[0]>;
 
@@ -15,6 +15,12 @@ export function registerTreePlaceholders(textures: TextureProvider<Texture>, vis
     if (state !== 'withered') add(treeCanopyKey(visual.keyPrefix, state));
   });
   add(treeBoughsKey(visual.keyPrefix, 'mature'));
+  if (visual.support) {
+    add(treeSupportKey(visual.keyPrefix));
+    add(treeFlowerKey(visual.keyPrefix));
+    add(treeFrontKey(visual.keyPrefix, 'mature'));
+    TREE_STAGE_STATES.forEach((stage) => add(treeWitheredKey(visual.keyPrefix, stage)));
+  }
   if (visual.fruit) {
     RIPENESS_LEVELS.forEach((level) => add(fruitKey(visual.fruit!.fruitId, level)));
     add(fruitKey(visual.fruit.fruitId, 'fallen'));

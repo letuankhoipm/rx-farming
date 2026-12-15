@@ -5,7 +5,8 @@
 
 .rxf--actions {
   position: absolute;
-  top: 12px;
+  // The player HUD of the game layout has the corner above.
+  top: calc(12px + var(--rxf-hud-space, 0px));
   left: 12px;
   display: flex;
   flex-direction: column;

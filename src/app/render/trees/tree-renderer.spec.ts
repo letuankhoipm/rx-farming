@@ -5,7 +5,7 @@ import { CropHint } from '../layers/crop-renderer';
 import { createSeededRandom } from '../util/seeded-random.func';
 import { resolveTreeState } from '../util/tree-state.func';
 import { TreeView } from './tree-view';
-import { createTreeKit, TreeKit } from './trees-test-kit';
+import { createTreeKit, registerTreePlaceholders, TreeKit } from './trees-test-kit';
 
 describe('TreeRenderer (via CropRenderer)', () => {
   const settleAll = (t: TreeKit) => t.tweens.update(10_000);
@@ -517,5 +517,24 @@ describe('TreeRenderer (via CropRenderer)', () => {
       expect(t.layer.children.length).toBe(0);
       expect(t.tweens.activeCount).toBe(0);
     });
+  });
+
+  it('withers a climbing plant at the stage it had reached and leaves its support as it was', () => {
+    const t = createTreeKit();
+    registerTreePlaceholders(t.textures, t.farm.registry.get('tomato_plant')!.visual!);
+    const get = spyOn(t.textures, 'get').and.callThrough();
+    t.set(0, 0, 1, {}, 'tomato_plant');
+    t.crops.reconcile(0, 0);
+    const support = t.view(0, 0).support.texture;
+
+    t.set(0, 0, 1, { withered: true }, 'tomato_plant');
+    t.crops.reconcile(0, 0, 'wither');
+    settleAll(t);
+
+    expect(t.view(0, 0).state).toBe('withered');
+    expect(get.calls.allArgs().map(([key]) => key)).toContain('tree_tomato_trunk_withered_young');
+    expect(t.view(0, 0).support.visible).toBeTrue();
+    expect(t.view(0, 0).support.texture).toBe(support);
+    expect(t.view(0, 0).support.tint).toBe(0xffffff);
   });
 });

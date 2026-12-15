@@ -50,7 +50,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   public ngAfterViewInit(): void {
     const { grid, registry, bus } = this;
     if (!grid || !registry || !bus) return;
-    const renderer = new FarmRenderer({ bus, config: { defaultZoom: this.defaultZoom }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
+    const renderer = new FarmRenderer({ bus, config: { defaultZoom: this.defaultZoom, minZoom: Math.min(RenderConfig.minZoom, this.defaultZoom) }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
     this._renderer = renderer;
     renderer.on('tileHover', (tile) => this._zone.run(() => this.tileHover.emit(tile)));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));

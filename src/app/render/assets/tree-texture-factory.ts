@@ -1,14 +1,18 @@
-import { FruitShape, Ripeness, RIPENESS_LEVELS, TREE_TEXTURE_STATES, TreeTextureState, TreeVisualDefinition } from '@farming/index';
+import { ClimbingVisualDefinition, FruitShape, isClimbingVisual, Ripeness, RIPENESS_LEVELS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeStageState, TreeTextureState, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
 import { BarkTones, barkTones, GRASS_BLADE_TONES, LeafTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
 import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, grainStalkExtent, paintGrainStalk, paintPanicle, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
+import { paintClimbers, paintRibs, RibStem, ribStems } from './cactus-painter';
+import { isTiltedVineFruit, isVineFruit, paintVineFlower, paintVineFruit, vineFruitSize } from './vine-fruit-painter';
+import { paintSupport, paintVine, paintVineLeaves, vineThickness, witheredLeaves } from './vine-painter';
+import { climbHeight, frontLeaves, fruitShoots, supportFrame, vineLeaves } from '../util/climbing-geometry.func';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
-import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
-import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant } from '../util/tree-variant.func';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
+import { canopyCentre, TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
+import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant, TreeShapeVariant, variantSlotPosition } from '../util/tree-variant.func';
+import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 
 /** Draws into a fresh texture of the given logical size (provided by `PlaceholderTextureFactory`); `resolution` texels per logical px, default 1. */
 export type DrawTexture = (width: number, height: number, paint: (g: Graphics) => void, resolution?: number) => Texture;
@@ -123,6 +127,13 @@ const WITHERED_BLADES_LIFT = 0.85;
 const HERB_MIN_ORIGIN = 0.3;
 /** Leaf outline darkness of the bush canopy. */
 const BUSH_OUTLINE_AMOUNT = 0.55;
+/** Hanging cactus stems per growth state (capped by the data's `leaf.count`), and the share left on a dead plant. */
+const RIBS_BY_STATE: Record<TreeStageState, number> = { sapling: 2, young: 5, mature: Number.POSITIVE_INFINITY };
+const RIBS_WITHERED_SHARE = 0.4;
+/** Room beside the support for the vine, its tendrils and the grass, on each side. */
+const VINE_MARGIN_PX = 8;
+/** How far a hanging fruit overlaps the stem end it grows on. */
+const FRUIT_OVERLAP_PX = 2;
 const HERB_WITHERED_TOP = 0.32;
 const HERB_WITHERED_LEAVES = 4;
 const HERB_WITHERED_SPREAD = (88 * Math.PI) / 180;
@@ -146,8 +157,6 @@ const MIN_CRESCENT_PX = 6;
 
 type TextureSize = { width: number; height: number };
 
-const STAKE = 0x9b7b4a;
-const VINE_BENDS = 5;
 /** Dome centre height as a fraction of the canopy texture height (from the top), and its radii as fractions of w / h. */
 const BUSH_CENTRE_HEIGHT = 0.62;
 const BUSH_DOME = { x: 0.42, y: 0.4 };
@@ -192,7 +201,8 @@ export class TreeTextureFactory {
       const rand = createSeededRandom(hashString(visual.keyPrefix) + index);
       const geometry = treeGeometry(visual, state, unitPx);
       if (state === 'withered') {
-        add(treeTrunkKey(visual.keyPrefix, state), this._witheredTexture(visual, geometry.box, rand));
+        if (isClimbingVisual(visual)) this._addWitheredClimber(visual, add);
+        else add(treeTrunkKey(visual.keyPrefix, state), this._witheredTexture(visual, geometry.box, rand));
         return;
       }
       add(treeTrunkKey(visual.keyPrefix, state), this._trunkTexture(visual, state, geometry, rand));
@@ -200,22 +210,33 @@ export class TreeTextureFactory {
         const shape = treeShapeVariant(visual.keyPrefix, variant, shapeJitter);
         const shaped = variant === 0 ? geometry : treeGeometry(visual, state, unitPx, shape);
         const random = variant === 0 ? rand : createSeededRandom(hashString(visual.keyPrefix) + index + variant * VARIANT_SEED_STEP);
-        add(treeCanopyKey(visual.keyPrefix, state, variant), this._canopyTexture(visual, state, shaped, random));
+        add(treeCanopyKey(visual.keyPrefix, state, variant), this._canopyTexture(visual, state, shaped, random, shape));
         if (state === 'mature' && hasHangingBoughs(visual)) {
           const boughSeed = Math.floor(random() * SEED_RANGE);
           add(treeBoughsKey(visual.keyPrefix, state, variant), this._hangingBoughs(visual, shaped, boughSeed, shape.boughs));
         }
+        if (state === 'mature' && isClimbingVisual(visual) && visual.leaf.frontRatio > 0) {
+          add(treeFrontKey(visual.keyPrefix, state, variant), this._climbingFoliage(visual, state, shaped, shape, 'front'));
+        }
       }
     });
 
+    if (isClimbingVisual(visual)) add(treeSupportKey(visual.keyPrefix), this._support(visual));
+    if (visual.flower) {
+      const { size, color, shape } = visual.flower;
+      const across = Math.max(MIN_APPLE_PX, Math.round(size * unitPx) * 2);
+      const leaves = leafTones(visual.canopy.baseColor);
+      add(treeFlowerKey(visual.keyPrefix), this._pixelTexture(across, across, (px, k) => paintVineFlower(px, k, shape, color, leaves)));
+    }
+
     if (visual.fruit) {
-      const { fruitId, ripeness, shape, scale } = visual.fruit;
-      const size = (level: Ripeness) => Math.max(MIN_APPLE_PX, Math.round(this._config.tree.unitPx * this._config.tree.appleSizeByRipeness[level] * scale));
+      const { fruitId, ripeness, shape } = visual.fruit;
+      const size = (level: Ripeness) => this._fruitSize(visual, level);
       const [draw, fallen] = this._fruitPainters(visual);
       RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level), draw(ripeness[level], level, size(level))));
       add(fruitKey(fruitId, 'fallen'), fallen(ripeness.ripe, size('ripe')));
-      // Bunches, ears and stalks are drawn already leaning (and bowed by `fruit.bend`) for every slot tilt, so sprites never rotate.
-      if (shape === 'bunch' || shape === 'panicle' || shape === 'stalk') {
+      // Bunches, ears, stalks and the long fruit of climbers are drawn already leaning (and bowed by `fruit.bend`) for every slot tilt, so sprites never rotate.
+      if (shape === 'bunch' || shape === 'panicle' || shape === 'stalk' || isTiltedVineFruit(shape)) {
         const tilts = [...new Set(visual.fruit.slots.map((slot) => Math.round(slot.tilt ?? 0)))].filter((tilt) => tilt !== 0);
         tilts.forEach((tilt) =>
           RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level, tilt), draw(ripeness[level], level, size(level), { tilt, bend: visual.fruit!.bend }))),
@@ -231,13 +252,13 @@ export class TreeTextureFactory {
       case 'cane':
         return this._canes(visual, geometry, rand);
       case 'vine':
-        return this._vine(visual, geometry.trunk);
+        return isClimbingVisual(visual) ? this._climbingStem(visual, state) : this._trunk(visual, state, geometry, rand);
       default:
         return this._trunk(visual, state, geometry, rand);
     }
   }
 
-  private _canopyTexture(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, geometry: TreeGeometry, rand: () => number): Texture {
+  private _canopyTexture(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, geometry: TreeGeometry, rand: () => number, variant: TreeShapeVariant): Texture {
     switch (visual.canopy.shape) {
       case 'fronds':
         return this._frondCrown(visual, state, geometry, rand);
@@ -245,6 +266,8 @@ export class TreeTextureFactory {
         return this._bladeTuft(visual, state, geometry.canopy, rand);
       case 'bush':
         return this._bush(visual, state, geometry.canopy, rand);
+      case 'vines':
+        return isClimbingVisual(visual) ? this._climbingFoliage(visual, state, geometry, variant, 'behind') : this._canopy(visual, state, geometry, rand);
       default:
         return this._canopy(visual, state, geometry, rand);
     }
@@ -257,27 +280,108 @@ export class TreeTextureFactory {
         return this._witheredHerb(box, rand, false, visual.canopy.fronds.leaflets);
       case 'cane':
         return this._witheredHerb(box, rand, true);
-      case 'vine':
-        return this._witheredBush(box, rand);
       default:
         return this._withered(box, rand, visual.trunk.smooth);
     }
   }
 
-  /** Thin vine zig-zagging up a wooden stake (tomato-like). */
-  private _vine(visual: TreeVisualDefinition, size: TextureSize): Texture {
-    const { width: w, height: h } = size;
-    const stakeW = Math.max(1, Math.round(w * 0.3));
-    const stakeX = Math.round(w / 2 - stakeW / 2);
-    const vineW = Math.max(1, Math.round(w * 0.22));
-    const reach = Math.max(1, w * 0.3);
-    const points = Array.from({ length: VINE_BENDS + 1 }, (_, i) => ({ x: w / 2 + (i % 2 === 0 ? -reach : reach), y: h - (i * h) / VINE_BENDS }));
-    return this._draw(w, h, (g) => {
-      g.rect(stakeX, 0, stakeW, h).fill(STAKE);
-      g.rect(stakeX + stakeW - 1, 0, 1, h).fill(lerpColor(STAKE, 0x000000, SHADE_AMOUNT));
-      g.moveTo(points[0].x, points[0].y);
-      points.slice(1).forEach((p) => g.lineTo(p.x, p.y));
-      g.stroke({ width: vineW, color: visual.trunk.color, cap: 'round', join: 'round' });
+  /** The support is the same for every growth state, so it is drawn once. */
+  private _support(visual: ClimbingVisualDefinition): Texture {
+    const { unitPx } = this._config.tree;
+    const { width, height } = supportFrame(visual, unitPx);
+    return this._pixelTexture(width, height, (px, k) => paintSupport(px, k, visual, unitPx, hashString(visual.keyPrefix)));
+  }
+
+  /** The vine (or a cactus's stems) climbing the support, with grass round its foot; centred on the plot like the support. */
+  private _climbingStem(visual: ClimbingVisualDefinition, state: TreeStageState, dry = false): Texture {
+    const { unitPx } = this._config.tree;
+    const seed = hashString(visual.keyPrefix);
+    const { width, postWidth, main } = supportFrame(visual, unitPx);
+    const height = climbHeight(visual, state, unitPx);
+    if (visual.leaf.shape === 'rib') {
+      const thickness = vineThickness(visual, unitPx);
+      return this._pixelTexture(evenRound(postWidth + thickness * 2) + GRASS_MARGIN_PX * 2, height, (px, k) => {
+        paintClimbers(px, k, dry ? barkTones(WITHERED_BARK) : stemTones(visual.trunk.color), { post: postWidth, thickness, count: state === 'sapling' ? 1 : 2, seed });
+        this._grassTufts(px, k, seed);
+      });
+    }
+    return this._pixelTexture(width + VINE_MARGIN_PX * 2, height, (px, k) => {
+      paintVine(px, k, visual, state, unitPx, seed, dry);
+      this._grassTufts(px, k, seed, { from: width / 2 + main, width: VINE_MARGIN_PX * 2 });
+    });
+  }
+
+  /** Leaves (or a cactus's hanging stems) of a climber: those behind its fruit, or the few in front of it. */
+  private _climbingFoliage(visual: ClimbingVisualDefinition, state: TreeStageState, geometry: TreeGeometry, variant: TreeShapeVariant, part: 'behind' | 'front'): Texture {
+    const { unitPx } = this._config.tree;
+    const { width, height } = geometry.canopy;
+    const seed = hashString(visual.keyPrefix);
+    const { leaf } = visual;
+    if (leaf.shape === 'rib') {
+      const stems = ribStems(leaf, Math.min(leaf.count, RIBS_BY_STATE[state]), this._fruitTips(visual)).filter((stem) => (state === 'mature' && stem.front) === (part === 'front'));
+      return this._pixelTexture(width, height, (px, k) => paintRibs(px, k, leafTones(leaf.color), stems, { leaf, unitPx, seed }));
+    }
+    const tops = state === 'mature' ? this._fruitTops(visual, geometry, variant) : [];
+    const leaves = part === 'front' ? frontLeaves(visual, tops, unitPx, seed) : vineLeaves(visual, state, { width, height, ...geometry.canopyBase }, unitPx, seed);
+    const origin = { x: -geometry.canopyBase.x, y: -geometry.canopyBase.y };
+    return this._pixelTexture(width, height, (px, k) => paintVineLeaves(px, k, leaf, leaves, { origin, stem: visual.trunk.color, shoots: part === 'behind' ? fruitShoots(visual, tops, unitPx) : [] }));
+  }
+
+  /** Where the stalk of each slot's fruit starts in this shape variant, from the plot centre on the ground. */
+  private _fruitTops(visual: ClimbingVisualDefinition, geometry: TreeGeometry, variant: TreeShapeVariant): { x: number; y: number }[] {
+    const { fruit } = visual;
+    if (!fruit) return [];
+    const { unitPx } = this._config.tree;
+    const base = treeGeometry(visual, 'mature', unitPx);
+    const half = vineFruitSize(fruit, this._fruitSize(visual, 'ripe')).height / 2;
+    return fruit.slots.map((slot) => {
+      const at = variantSlotPosition(slot, unitPx, base, geometry, variant, false);
+      return { x: at.x + geometry.canopyBase.x, y: at.y + geometry.canopyBase.y - half };
+    });
+  }
+
+  /** Where each fruit slot's fruit is attached, as fractions of the mature crown (-1..1 across, 0..1 down). */
+  private _fruitTips(visual: TreeVisualDefinition): { x: number; y: number }[] {
+    if (!visual.fruit) return [];
+    const { unitPx } = this._config.tree;
+    const { canopy } = treeGeometry(visual, 'mature', unitPx);
+    const half = vineFruitSize(visual.fruit, this._fruitSize(visual, 'ripe')).height / 2;
+    return visual.fruit.slots.map((slot) => ({ x: (slot.x * unitPx) / (canopy.width / 2), y: 0.5 + (slot.y * unitPx - half + FRUIT_OVERLAP_PX) / canopy.height }));
+  }
+
+  /** A dead climber keeps the height it had reached, so there is one dry texture per growth stage; the plain key is the grown one. */
+  private _addWitheredClimber(visual: ClimbingVisualDefinition, add: AddTexture): void {
+    TREE_STAGE_STATES.forEach((stage) => {
+      const texture = this._witheredClimber(visual, stage);
+      add(treeWitheredKey(visual.keyPrefix, stage), texture);
+      if (stage === 'mature') add(treeTrunkKey(visual.keyPrefix, 'withered'), texture);
+    });
+  }
+
+  /** Grey, dry vine with the few shrivelled leaves that still hang on it (the support is a sprite of its own). */
+  private _witheredClimber(visual: ClimbingVisualDefinition, stage: TreeStageState): Texture {
+    const { unitPx } = this._config.tree;
+    const { leaf } = visual;
+    const seed = hashString(visual.keyPrefix);
+    const geometry = treeGeometry(visual, stage, unitPx);
+    const height = geometry.box.height;
+    const withered = Math.round(visual.canopy.sizeByState.withered.width * unitPx);
+    if (leaf.shape === 'rib') {
+      const stems = ribStems({ frontRatio: 0 }, Math.max(1, Math.round(Math.min(leaf.count, RIBS_BY_STATE[stage]) * RIBS_WITHERED_SHARE)), this._fruitTips(visual));
+      return this._pixelTexture(evenRound(Math.min(withered, geometry.box.width)), height, (px, k) => {
+        paintRibs(px, k, leafTones(DRY_LEAF), stems, { leaf, unitPx, seed, limp: true });
+        this._grassTufts(px, k, seed);
+      });
+    }
+    const leaves = witheredLeaves(vineLeaves(visual, stage, { ...geometry.canopy, ...geometry.canopyBase }, unitPx, seed));
+    const frame = supportFrame(visual, unitPx);
+    const width = Math.max(frame.width + VINE_MARGIN_PX * 2, evenRound(withered));
+    return this._pixelTexture(width, height, (px, k) => {
+      const vine = new PixelCanvas(px.width, climbHeight(visual, stage, unitPx) * k);
+      paintVine(vine, k, visual, stage, unitPx, seed, true);
+      paintVineLeaves(px, k, leaf, leaves, { origin: { x: 0, y: 0 }, stem: visual.trunk.color, dry: true });
+      for (let y = 0; y < vine.height; y++) for (let x = 0; x < vine.width; x++) if (vine.filled(x, y) && !px.filled(x, px.height - vine.height + y)) px.set(x, px.height - vine.height + y, vine.get(x, y));
+      this._grassTufts(px, k, seed, { from: width / 2 + frame.main - VINE_MARGIN_PX, width: VINE_MARGIN_PX * 2 });
     });
   }
 
@@ -307,25 +411,11 @@ export class TreeTextureFactory {
     });
   }
 
-  /** Dead stake and vine with a few brown, drooping leaves. */
-  private _witheredBush(box: TextureSize, rand: () => number): Texture {
-    const { width: w, height: h } = box;
-    const stakeW = Math.max(1, Math.round(w * 0.12));
-    return this._draw(w, h, (g) => {
-      g.rect(w / 2 - stakeW / 2, h * 0.2, stakeW, h * 0.8).fill(STAKE);
-      const leaves = 4 + Math.floor(rand() * 3);
-      for (let i = 0; i < leaves; i++) {
-        const side = i % 2 === 0 ? -1 : 1;
-        const y = h * (0.3 + rand() * 0.5);
-        g.moveTo(w / 2, y)
-          .quadraticCurveTo(w / 2 + side * w * 0.2, y - 1, w / 2 + side * w * (0.25 + rand() * 0.15), y + h * 0.12)
-          .stroke({ width: Math.max(1, stakeW), color: DRY_LEAF, cap: 'round' });
-      }
-    });
-  }
-
   /** Hanging and fallen fruit texture painters for a fruit shape. */
   private _fruitPainters(visual: TreeVisualDefinition): [(color: number, ripeness: Ripeness, d: number, pose?: BunchPose) => Texture, (color: number, d: number) => Texture] {
+    if (isClimbingVisual(visual) && isVineFruit(visual.fruit?.shape)) {
+      return [(color, ripeness, d, pose) => this._vineFruit(visual, color, ripeness, d, pose?.tilt), (color, d) => this._vineFruit(visual, color, 'ripe', d, 0, true)];
+    }
     switch (visual.fruit?.shape) {
       case 'crescent':
         return [this._crescent.bind(this), this._fallenCrescent.bind(this)];
@@ -432,6 +522,18 @@ export class TreeTextureFactory {
       px.underlay(stem);
       this._grassTufts(px, k, seed);
     });
+  }
+
+  private _vineFruit(visual: ClimbingVisualDefinition, color: number, ripeness: Ripeness, d: number, tilt = 0, fallen = false): Texture {
+    const fruit = visual.fruit!;
+    const { width, height } = vineFruitSize(fruit, d, { tilt, fallen });
+    return this._pixelTexture(width, height, (px, k) => paintVineFruit(px, k, fruit, color, d, { ripeness, stem: stemTones(visual.canopy.baseColor), tilt, fallen }));
+  }
+
+  /** Fruit size in px at a ripeness, before the shape's own proportions. */
+  private _fruitSize(visual: TreeVisualDefinition, level: Ripeness): number {
+    const { unitPx, appleSizeByRipeness } = this._config.tree;
+    return Math.max(MIN_APPLE_PX, Math.round(unitPx * appleSizeByRipeness[level] * (visual.fruit?.scale ?? 1)));
   }
 
   private _coconut(color: number, d: number): Texture {
@@ -656,12 +758,12 @@ export class TreeTextureFactory {
     px.fillEllipse(cx, cy, rx, ry, (nx, ny) => (ny > 0.55 && nx > -0.3 ? bark.crevice : HOLLOW));
   }
 
-  /** Short two-tone grass blades along the bottom rows. */
-  private _grassTufts(px: PixelCanvas, k: number, seed: number): void {
+  /** Short two-tone grass blades along the bottom rows; `span` (logical px) limits them to part of a wide texture. */
+  private _grassTufts(px: PixelCanvas, k: number, seed: number, span = { from: 0, width: px.width / k }): void {
     const rand = createSeededRandom(seed + 1);
-    const blades = Math.max(3, Math.round(px.width / GRASS_SPACING));
+    const blades = Math.max(3, Math.round((span.width * k) / GRASS_SPACING));
     for (let i = 0; i < blades; i++) {
-      const x = Math.floor(rand() * px.width);
+      const x = Math.floor(span.from * k + rand() * span.width * k);
       const tall = 1 + Math.floor(rand() * GRASS_MAX_HEIGHT * k);
       const lean = rand() < 0.5 ? -1 : 1;
       for (let dy = 0; dy < tall; dy++) {

@@ -3,6 +3,7 @@ import cropsData from './data/crops.json';
 
 export * from './config/environment.config';
 export * from './config/planting.config';
+export * from './config/weather.config';
 export * from './events/planting-events';
 export * from './logic/calendar-date';
 export * from './logic/crop-prototype';
@@ -18,6 +19,7 @@ export * from './model/types';
 export * from './persistence/planting-save';
 export * from './ports/in-memory';
 export * from './ports/ports';
+export * from './weather/storm.service';
 
 /** Default crops from `data/crops.json` (prototype-based entries are resolved by `CropRegistry`); adding a crop only needs a data change. */
 export const DEFAULT_CROPS: readonly CropDataEntry[] = cropsData;

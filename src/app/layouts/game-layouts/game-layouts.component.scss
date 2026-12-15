@@ -1,0 +1,8 @@
+:host {
+  // Height the player HUD takes at the top left; pages place their own controls below it.
+  --rxf-hud-space: 90px;
+
+  @media (max-width: 767.98px) {
+    --rxf-hud-space: 108px;
+  }
+}

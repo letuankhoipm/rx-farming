@@ -1,4 +1,5 @@
-import { TreeTextureState, TreeVisualDefinition } from '@farming/index';
+import { isClimbingVisual, TreeTextureState, TreeVisualDefinition } from '@farming/index';
+import { climbHeight, supportFrame } from './climbing-geometry.func';
 
 /** Fraction of the trunk the canopy overlaps, so the crown sits on the trunk top. */
 const TRUNK_OVERLAP = 0.25;
@@ -42,6 +43,19 @@ export function treeGeometry(
   // A shape variant scales the canopy only; the trunk keeps its size and the box grows or shrinks with the crown.
   const canopyHeight = Math.max(1, Math.round((box.height - (trunk.height - overlap)) * scale.height));
   const canopyWidth = Math.max(1, Math.round(box.width * scale.width));
+  if (isClimbingVisual(visual)) {
+    // A climber is tied to the top of its vine: the foliage hangs from there down to the bare foot, and a variant only
+    // hangs lower or higher, so it never rises off the support. Young plants keep close to the post they climb.
+    const top = Math.max(box.height, climbHeight(visual, state, tileSize));
+    const height = Math.max(1, Math.min(top, Math.round((top + baseY) * scale.height)));
+    const shift = Math.round(supportFrame(visual, tileSize).main * (1 - widthRatio));
+    return {
+      box: { width: canopyWidth, height: top },
+      trunk,
+      canopy: { width: canopyWidth, height },
+      canopyBase: { x: Math.round(visual.canopy.offset.x * tileSize) + shift, y: height - top },
+    };
+  }
   return {
     box: { width: canopyWidth, height: canopyHeight + trunk.height - overlap },
     trunk,

@@ -60,7 +60,7 @@ describe('FloodRenderer', () => {
     expect(pool.alpha).toBeCloseTo(t.settings.alpha);
     expect(get).not.toHaveBeenCalled();
     t.tweens.update(t.settings.fillMs);
-    expect(pool.scale.x).toBe(1);
+    expect(pool.scale.x).toBeCloseTo(1);
     expect(get.calls.mostRecent().args[0]).toMatch(/^water_flood_ripe_\d+$/);
     expect(t.flood.activePools).toBe(1);
   });

@@ -259,13 +259,80 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => ((c.visual!.trunk as { smooth?: unknown }).smooth = 'yes')).join()).toContain('trunk.smooth');
     });
 
-    it('accepts the vine trunk and bush canopy traits', () => {
-      expect(
+    it('accepts the bush canopy trait', () => {
+      expect(visualProblems((c) => (c.visual!.canopy.shape = 'bush'))).toEqual([]);
+    });
+
+    describe('climbing plants', () => {
+      type Visual = NonNullable<RawCropDefinition['visual']>;
+
+      const climber = (change: (visual: Visual) => void = () => {}) =>
         visualProblems((c) => {
-          c.visual!.trunk.style = 'vine';
-          c.visual!.canopy.shape = 'bush';
-        }),
-      ).toEqual([]);
+          const visual = c.visual!;
+          visual.trunk.style = 'vine';
+          visual.canopy.shape = 'vines';
+          visual.canopy.hangingBoughs = false;
+          visual.support = { height: 3.2, width: 0.2, color: '#b08d4f' };
+          change(visual);
+        });
+
+      it('accepts a vine on a support and fills in every other trait', () => {
+        expect(climber()).toEqual([]);
+      });
+
+      it('rejects a vine, its leaves or its fruit without a support to climb', () => {
+        const problems = climber((v) => {
+          delete v.support;
+          v.fruit!.shape = 'melon';
+        }).join();
+        expect(problems).toContain('trunk.style "vine" needs a support');
+        expect(problems).toContain('canopy.shape "vines" needs a support');
+        expect(problems).toContain('fruit.shape "melon" needs a support');
+      });
+
+      it('rejects a support for a plant that does not climb', () => {
+        expect(climber((v) => (v.trunk.style = 'woody')).join()).toContain('a support needs trunk.style "vine" and canopy.shape "vines"');
+      });
+
+      it('rejects a support lower than 0.9 times the mature plant', () => {
+        expect(climber((v) => (v.support!.height = 2.7)).join()).toContain('support.height must be at least 0.9 times the mature canopy height');
+      });
+
+      const bad: [string, (v: Visual) => void][] = [
+        ['support.kind', (v) => (v.support!.kind = 'ladder')],
+        ['support.material', (v) => (v.support!.material = 'glass')],
+        ['support.height', (v) => (v.support!.height = 0)],
+        ['support.width', (v) => (v.support!.width = undefined)],
+        ['support.color', (v) => (v.support!.color = 'brown')],
+        ['support.crossbars', (v) => (v.support!.crossbars = 9)],
+        ['support.ties', (v) => (v.support!.ties = -1)],
+        ['support.net', (v) => (v.support!.net = 'yes' as never)],
+        ['support.ring.radius', (v) => (v.support!.ring = { radius: 0 })],
+        ['support.ring.color', (v) => (v.support!.ring = { color: 'grey' })],
+        ['vine.coils', (v) => (v.vine = { coils: 2.5 })],
+        ['vine.coilDirection', (v) => (v.vine = { coilDirection: 'left' })],
+        ['vine.thickness', (v) => (v.vine = { thickness: 0 })],
+        ['vine.tendrils', (v) => (v.vine = { tendrils: 99 })],
+        ['vine.tendrilColor', (v) => (v.vine = { tendrilColor: 'green' })],
+        ['vine.climb.young', (v) => (v.vine = { climb: { young: 1.5 } })],
+        ['leaf.shape', (v) => (v.leaf = { shape: 'needle' })],
+        ['leaf.size', (v) => (v.leaf = { size: 2 })],
+        ['leaf.count', (v) => (v.leaf = { count: 0 })],
+        ['leaf.lobes', (v) => (v.leaf = { lobes: 20 })],
+        ['leaf.serrated', (v) => (v.leaf = { serrated: 1 as never })],
+        ['leaf.color', (v) => (v.leaf = { color: 'green' })],
+        ['leaf.frontRatio', (v) => (v.leaf = { frontRatio: 0.5 })],
+        ['flower.shape', (v) => (v.flower = { shape: 'rose', color: '#ffffff' })],
+        ['flower.color', (v) => (v.flower = { shape: 'star' })],
+        ['flower.size', (v) => (v.flower = { color: '#ffffff', size: 3 })],
+        ['fruit.hang', (v) => (v.fruit!.hang = 'up')],
+        ['fruit.stalk', (v) => (v.fruit!.stalk = 1.5)],
+        ['fruit.pattern', (v) => (v.fruit!.pattern = 'dots')],
+        ['fruit.sling', (v) => (v.fruit!.sling = 'rope')],
+        ['fruit.winged', (v) => (v.fruit!.winged = 'yes' as never)],
+        ['fruit.length', (v) => (v.fruit!.length = 0)],
+      ];
+      bad.forEach(([field, change]) => it(`rejects an invalid ${field}`, () => expect(climber(change).join()).toContain(field)));
     });
 
     it('accepts a slot tilt within -180..180 degrees (upright plumes) and rejects anything else', () => {

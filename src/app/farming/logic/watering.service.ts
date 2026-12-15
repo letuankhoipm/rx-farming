@@ -18,15 +18,17 @@ export class WateringService {
 
   /**
    * Waters every living crop and returns how many there were. Crops that are still wet count too, so each round is
-   * announced on the bus. Withered crops never recover and are skipped.
+   * announced on the bus. Withered crops never recover and are skipped. While the field is `flooded`, all soil gets wet:
+   * empty plots and those of withered crops too.
    */
-  public waterAll(): number {
+  public waterAll(flooded = false): number {
     let count = 0;
     for (const plot of this._grid.plots) {
-      if (!plot.crop || plot.crop.withered) continue;
+      const living = plot.crop !== null && !plot.crop.withered;
+      if (!living && !(flooded && plot.state !== 'untilled')) continue;
       plot.watered = true;
       this._bus.emit({ type: 'PlotWatered', x: plot.x, y: plot.y });
-      count++;
+      if (living) count++;
     }
     return count;
   }

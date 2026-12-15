@@ -1,13 +1,16 @@
 import { EnvironmentConfig, EnvironmentConfigValues } from '../config/environment.config';
+import { STORM_WEATHER } from '../config/weather.config';
 import { EventBus } from '../events/planting-events';
-import { TimeOfDay, Weather } from '../model/types';
+import { ActionResult, fail, ok, TimeOfDay, Weather, WeatherState } from '../model/types';
 import { Calendar, GameClock, Rng } from '../ports/ports';
+import { StormService } from '../weather/storm.service';
 import { WateringService } from './watering.service';
 
 const MINUTES_PER_DAY = 24 * 60;
 
 export interface EnvironmentServiceDeps {
   watering: WateringService;
+  storm: StormService;
   calendar: Calendar;
   clock: Pick<GameClock, 'msPerGameDay'>;
   rng: Rng;
@@ -18,11 +21,14 @@ export interface EnvironmentServiceDeps {
 /**
  * Weather, time of day and the automatic watering countdown. Holds no timer: the host calls `advance` with the time
  * that passed, so pausing the game is simply not calling it. Midnight does not end the day: only
- * `GrowthService.endDay()` does, and it resets the time to the morning.
+ * `GrowthService.endDay()` does, and it resets the time to the morning. A storm only starts when a day does, and then
+ * lasts whole days.
  */
 export class EnvironmentService {
   private readonly _watering: WateringService;
+  private readonly _storm: StormService;
   private readonly _calendar: Calendar;
+  private readonly _bus: EventBus;
   private readonly _rng: Rng;
   private readonly _config: EnvironmentConfigValues;
   private readonly _minutesPerMs: number;
@@ -37,14 +43,17 @@ export class EnvironmentService {
 
   constructor(deps: EnvironmentServiceDeps) {
     this._watering = deps.watering;
+    this._storm = deps.storm;
     this._calendar = deps.calendar;
+    this._bus = deps.bus;
     this._rng = deps.rng;
     this._config = deps.config ?? EnvironmentConfig;
     this._minutesPerMs = MINUTES_PER_DAY / deps.clock.msPerGameDay;
     this._msToWatering = this._config.waterIntervalMs;
     this._minute = this._config.dayStartMinute;
     this._minutesToWeather = this._config.weatherChangeMinutes;
-    this._weather = this._rollWeather();
+    this._weather = this._rollWeather(false);
+    if (this._weather === STORM_WEATHER) this._storm.start(this._calendar.currentDay);
     deps.bus.on('DayEnded', () => this._startDay());
   }
 
@@ -55,6 +64,28 @@ export class EnvironmentService {
   /** Whether the weather waters the field right now, which pauses the automatic watering. */
   public get isRaining(): boolean {
     return this._config.rainWeathers.includes(this._weather);
+  }
+
+  /** The weather as plain data, for the save. */
+  public get weatherState(): WeatherState {
+    const { state } = this._storm;
+    return { weather: this._weather, storm: state && { ...state } };
+  }
+
+  /** Goes on with a saved weather; a storm does not hit the crops again. */
+  public restoreWeather({ weather, storm }: WeatherState): void {
+    this._storm.restore(storm);
+    this._minutesToWeather = this._config.weatherChangeMinutes;
+    this._msToRainWatering = 0;
+    this._changeWeather(weather);
+  }
+
+  /** Brings a storm right now (dev tools). */
+  public startStorm(): ActionResult {
+    if (this._storm.state) return fail('STORM_ACTIVE');
+    this._msToRainWatering = 0;
+    this._changeWeather(STORM_WEATHER);
+    return ok();
   }
 
   /** Days of growth that today is worth; `GrowthService` reads it when the day ends. */
@@ -94,7 +125,7 @@ export class EnvironmentService {
     this._minutesToWeather -= minutes;
     if (this._minutesToWeather > 0) return;
     this._minutesToWeather = this._config.weatherChangeMinutes;
-    this._weather = this._rollWeather();
+    if (!this._storm.state) this._changeWeather(this._rollWeather(false));
   }
 
   /** The automatic countdown stands still while it rains and goes on from there afterwards. */
@@ -114,7 +145,7 @@ export class EnvironmentService {
     const next = left - ms;
     if (next > 0) return next;
     // After a long gap several rounds are due at once; they would all leave the same state, so one is enough.
-    this._watering.waterAll();
+    this._watering.waterAll(this._storm.state !== null);
     return interval - (-next % interval);
   }
 
@@ -124,11 +155,23 @@ export class EnvironmentService {
     this._rainedToday = false;
     this._minute = this._config.dayStartMinute;
     this._minutesToWeather = this._config.weatherChangeMinutes;
-    this._weather = this._rollWeather();
+    const stormPassed = this._storm.passDay(this._calendar.currentDay);
+    // No storm right after another one: they would read as one storm that kills twice.
+    if (!this._storm.state) this._changeWeather(this._rollWeather(!stormPassed));
   }
 
-  private _rollWeather(): Weather {
-    const weights = Object.entries(this._config.weatherBySeason[this._calendar.currentSeason]) as [Weather, number][];
+  private _changeWeather(weather: Weather): void {
+    const previous = this._weather;
+    this._weather = weather;
+    if (weather !== previous) this._bus.emit({ type: 'WeatherChanged', weather, previous });
+    if (weather === STORM_WEATHER && !this._storm.state) this._storm.start(this._calendar.currentDay);
+  }
+
+  /** Without `allowStorm` a storm only comes up in a season that has no other weather. */
+  private _rollWeather(allowStorm: boolean): Weather {
+    const all = Object.entries(this._config.weatherBySeason[this._calendar.currentSeason]) as [Weather, number][];
+    const calm = all.filter(([weather]) => weather !== STORM_WEATHER);
+    const weights = allowStorm || calm.length === 0 ? all : calm;
     const total = weights.reduce((sum, [, weight]) => sum + weight, 0);
     let roll = this._rng.int(1, total);
     return weights.find(([, weight]) => (roll -= weight) <= 0)![0];

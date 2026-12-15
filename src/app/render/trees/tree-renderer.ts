@@ -1,4 +1,4 @@
-import { CropInstance, Season, TreeVisualState } from '@farming/index';
+import { CropInstance, Season, TreeStageState, TreeVisualState } from '@farming/index';
 import { Container } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
 import type { CropHint } from '../layers/crop-renderer';
@@ -19,6 +19,8 @@ interface TreeEntry {
   phase: number;
   /** Fruit the crop set when it ripened (`CropInstance.fruitCount`); undefined shows `fruit.maxVisible`. */
   fruits?: number;
+  /** Growth stage the plant is at, which a withered climber keeps showing. */
+  stage?: TreeStageState;
 }
 
 const NO_TINT = 0xffffff;
@@ -79,6 +81,7 @@ export class TreeRenderer {
     const { projection } = this._ctx;
     const key = tileKey(x, y);
     const state = resolveTreeState(crop, definition);
+    const stage = definition.visual.stageStates[crop.stageIndex];
     const season = this._activeSeason();
     let entry = this._entries.get(key);
 
@@ -89,8 +92,8 @@ export class TreeRenderer {
       view.position.set(stand.x, stand.y);
       view.zIndex = projection.depth(x, y);
       this._layer.addChild(view);
-      view.setState(state, season, crop.fruitCount);
-      entry = { view, state, key, phase: hashUnit(this._ctx.config.worldSeed, x, y, SWAY_SALT) * FULL_TURN, fruits: crop.fruitCount };
+      view.setState(state, season, crop.fruitCount, stage);
+      entry = { view, state, key, phase: hashUnit(this._ctx.config.worldSeed, x, y, SWAY_SALT) * FULL_TURN, fruits: crop.fruitCount, stage };
       this._entries.set(key, entry);
       if (hint === 'plant') this._plantPop(entry);
       return;
@@ -100,10 +103,11 @@ export class TreeRenderer {
     const previous = entry.state;
     entry.state = state;
     entry.fruits = crop.fruitCount;
+    entry.stage = stage;
     const view = entry.view;
 
     if (hint === undefined) {
-      view.setState(state, season, entry.fruits);
+      view.setState(state, season, entry.fruits, stage);
     } else if (state === previous) {
       return;
     } else if (state === 'withered') {
@@ -229,10 +233,9 @@ export class TreeRenderer {
     const view = entry.view;
     const peak = config.tree.stagePulseScale;
     const fadeFrom = config.tree.stageFadeFrom;
-    tweens.start(`tree:${entry.key}`, config.tree.treeStagePulseMs, (v) => {
-      view.scale.set(v >= 1 ? 1 : 1 + (peak - 1) * Math.sin(Math.PI * v));
-      view.alpha = fadeFrom + (1 - fadeFrom) * v;
-    });
+    tweens.start(`tree:${entry.key}`, config.tree.treeStagePulseMs, (v) =>
+      view.setPulse(v >= 1 ? 1 : 1 + (peak - 1) * Math.sin(Math.PI * v), fadeFrom + (1 - fadeFrom) * v),
+    );
   }
 
   /** Apples drop, the foliage tints toward dry brown, then the bare withered look replaces it. */
@@ -250,7 +253,7 @@ export class TreeRenderer {
         view.trunk.tint = lerpColor(NO_TINT, target, v);
       },
       Easings.linear,
-      () => view.setState('withered', season),
+      () => view.setState('withered', season, undefined, entry.stage),
     );
   }
 

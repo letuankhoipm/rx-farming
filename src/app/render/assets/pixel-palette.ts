@@ -54,6 +54,17 @@ export function stemTones(color: number): BarkTones {
   };
 }
 
+/** Neutral tone ramp of a plant support (concrete, wood, metal), all derived from its one colour. */
+export function woodTones(color: number): BarkTones {
+  return {
+    pale: lerpColor(color, 0xffffff, 0.4),
+    crevice: lerpColor(color, PIXEL_OUTLINE, 0.6),
+    shadow: lerpColor(color, PIXEL_OUTLINE, 0.3),
+    mid: color,
+    light: lerpColor(color, 0xffffff, 0.2),
+  };
+}
+
 export function barkTones(color: number): BarkTones {
   return {
     pale: lerpColor(color, BARK_PALE, 0.72),

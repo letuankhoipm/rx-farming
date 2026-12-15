@@ -1,4 +1,5 @@
 import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
+import { RenderConfig } from '@render/index';
 import { layoutCropSamples } from './crop-samples';
 
 describe('layoutCropSamples', () => {
@@ -31,6 +32,19 @@ describe('layoutCropSamples', () => {
       expect(Math.max(x, y)).toBeLessThan(size);
       expect(samples.filter((s) => Math.abs(s.x - x) + Math.abs(s.y - y) < 2).length).toBe(1);
     }
+  });
+
+  it('still fits every row on a laptop screen with twice as many crops', () => {
+    const many = [...crops, ...crops.map((crop) => ({ ...crop, id: `${crop.id}_2` }))];
+    const view = { width: 1440, height: 900 };
+    const layout = layoutCropSamples(many, view);
+    const { tileSize, isoSquash } = RenderConfig;
+    const span = (values: number[]) => Math.max(...values) - Math.min(...values);
+    const tiles = [...layout.samples, ...layout.labels];
+
+    expect(layout.samples.length).toBe(samples.length * 2);
+    expect(span(tiles.map((t) => t.x - t.y)) * tileSize * layout.zoom).toBeLessThan(view.width);
+    expect(span(tiles.map((t) => t.x + t.y)) * tileSize * isoSquash * layout.zoom).toBeLessThan(view.height);
   });
 
   it('zooms out to fit a smaller window, and grows the field for a larger one', () => {

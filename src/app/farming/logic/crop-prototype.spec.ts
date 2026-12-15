@@ -1,5 +1,5 @@
 import { CropDataEntry } from '../model/types';
-import { DEFAULT_CROPS } from '../index';
+import { DEFAULT_CROPS, SUPPORT_KINDS } from '../index';
 import { DEFAULT_CROP_DATA } from '../testing/farming-test-kit';
 import { CropPrototypes, DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from './crop-prototype';
 import { CropDefinitionError, CropRegistry } from './crop-registry';
@@ -277,11 +277,43 @@ describe('crop prototypes', () => {
     expect(visual.fruit!.shape).toBe('round');
   });
 
-  it('ships the tomato plant as a vine-and-bush form alongside the field tomato', () => {
+  describe('climbing_plant model', () => {
+    const climber = (visual: object = {}, prototype = 'climbing_plant') =>
+      new CropRegistry([
+        { ...orange, prototype, visual: { keyPrefix: 'tree_orange', fruit: { fruitId: 'orange', ripeness: orange.visual!.fruit!.ripeness }, ...visual } } as never,
+      ]).get('orange_tree')!;
+
+    it('grows a vine on a bamboo pole with leaves and hanging fruit, all year round', () => {
+      const crop = climber();
+      const { support, vine, leaf, trunk, canopy, fruit, seasonal } = crop.visual!;
+
+      expect(trunk.style).toBe('vine');
+      expect(canopy.shape).toBe('vines');
+      expect(support).toEqual(jasmine.objectContaining({ kind: 'pole', material: 'bamboo', height: 2, width: 0.16, net: false }));
+      expect(vine).toEqual(jasmine.objectContaining({ coils: 4, coilDirection: 'ccw', tendrils: 0, climb: { sapling: 0.3, young: 0.65, mature: 1 } }));
+      expect(leaf).toEqual(jasmine.objectContaining({ shape: 'heart', frontRatio: 0.2, color: 0x3f8f3a }));
+      expect(fruit!.slots.length).toBeGreaterThanOrEqual(fruit!.maxVisible);
+      expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+      expect([seasonal!.spring!.blossom, seasonal!.autumn!.tint, seasonal!.winter!.bare]).toEqual([false, 0xffffff, false]);
+    });
+
+    it('takes every kind of support', () => {
+      SUPPORT_KINDS.forEach((kind) => expect(climber({ support: { kind } }).visual!.support!.kind).toBe(kind));
+    });
+
+    it('keeps the support of every shipped climber at 0.9 times the mature plant or more', () => {
+      const climbers = new CropRegistry([...DEFAULT_CROPS]).all().filter((crop) => crop.visual?.support);
+      expect(climbers.map((crop) => crop.id)).toContain('tomato_plant');
+      climbers.forEach(({ visual }) => expect(visual!.support!.height).toBeGreaterThanOrEqual(visual!.canopy.sizeByState.mature.height * 0.9));
+    });
+  });
+
+  it('ships the tomato plant as a climber tied to a pole alongside the field tomato', () => {
     const registry = new CropRegistry([...DEFAULT_CROPS]);
     const crop = registry.get('tomato_plant')!;
-    const { trunk, canopy, fruit } = crop.visual!;
+    const { trunk, canopy, fruit, support, vine, leaf, flower, keyPrefix } = crop.visual!;
 
+    expect(keyPrefix).toBe('tree_tomato');
     expect(crop.seedItemId).toBe('tomato_seedling');
     expect(crop.harvestItemId).toBe('tomato');
     expect(registry.get('tomato')!.visual).toBeUndefined();
@@ -294,8 +326,11 @@ describe('crop prototypes', () => {
     expect(crop.yield).toEqual({ min: 2, max: 5 });
     expect(crop.regrow).toEqual({ daysToRegrow: 3 });
     expect(trunk.style).toBe('vine');
-    expect(canopy.shape).toBe('bush');
-    expect(canopy.sizeByState.mature.height).toBeLessThan(1.5);
+    expect(canopy.shape).toBe('vines');
+    expect(support).toEqual(jasmine.objectContaining({ kind: 'pole', material: 'bamboo', ties: 4 }));
+    expect(vine!.coils).toBe(0);
+    expect(leaf!.shape).toBe('pinnate');
+    expect(flower!.shape).toBe('star');
     expect(fruit!.fruitId).toBe('tomato');
     expect(fruit!.shape).toBe('round');
     expect(fruit!.ripeness.ripe).toBe(0xe53935);

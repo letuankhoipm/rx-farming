@@ -1,0 +1,46 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--hud-currency-width);
+  padding: 4px 10px 4px 6px;
+}
+
+// 16×16 art at a whole-number scale so every pixel stays square.
+.rxf--currency-icon {
+  width: var(--hud-currency-icon);
+  height: var(--hud-currency-icon);
+  image-rendering: pixelated;
+}
+
+.rxf--currency-amount {
+  flex: 1;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@each $turn in (odd, even) {
+  .rxf--currency-amount-#{$turn} {
+    animation: rxf-currency-bounce-#{$turn} 300ms ease-out;
+  }
+
+  @keyframes rxf-currency-bounce-#{$turn} {
+    40% {
+      color: var(--hud-highlight);
+      transform: translateY(-4px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--currency-amount {
+    animation: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  :host {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+}

@@ -1,0 +1,12 @@
+<div class="rxf--hud-panel rxf--hud-profile">
+  <img class="rxf--hud-avatar" [src]="avatar" [alt]="'Avatar of ' + name" (error)="onAvatarError()" />
+  <div class="rxf--hud-name" [title]="name">{{ name }}</div>
+  <div class="rxf--hud-level">Lv. {{ level }}</div>
+  <app-hud-xp-bar class="rxf--hud-xp" [xp]="state.xp" [xpToNext]="state.xpToNext"></app-hud-xp-bar>
+</div>
+
+<div class="rxf--hud-currencies">
+  @for (currency of currencies; track currency.id) {
+    <app-hud-currency class="rxf--hud-panel" [name]="currency.name" [icon]="currency.icon" [amount]="state[currency.id]"></app-hud-currency>
+  }
+</div>

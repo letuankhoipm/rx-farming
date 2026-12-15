@@ -1,4 +1,4 @@
-import { Season } from '../model/types';
+import { Season, Weather } from '../model/types';
 
 export type PlantingEvent =
   | { type: 'TileTilled'; x: number; y: number }
@@ -8,10 +8,13 @@ export type PlantingEvent =
   | { type: 'CropWithered'; x: number; y: number; cropId: string; reason: WitherReason }
   | { type: 'CropHarvested'; x: number; y: number; cropId: string; itemId: string; quantity: number; xp: number }
   | { type: 'CropCleared'; x: number; y: number; cropId: string }
-  | { type: 'DayEnded'; day: number; season: Season; seasonChanged: boolean };
+  | { type: 'DayEnded'; day: number; season: Season; seasonChanged: boolean }
+  | { type: 'WeatherChanged'; weather: Weather; previous: Weather }
+  | { type: 'StormStarted'; day: number; days: number }
+  | { type: 'StormEnded'; day: number };
 
 /** String union so more reasons (e.g. "pest") can be added without changing consumers' structure (§12). */
-export type WitherReason = 'drought' | 'season';
+export type WitherReason = 'drought' | 'season' | 'storm';
 
 export type PlantingEventName = PlantingEvent['type'];
 export type PlantingEventOf<K extends PlantingEventName> = Extract<PlantingEvent, { type: K }>;

@@ -1,13 +1,16 @@
+import { STORM_WEATHER, StormConfig } from '../config/weather.config';
 import { CropRegistry } from '../logic/crop-registry';
 import { PlotGrid } from '../model/plot-grid';
-import { CropInstance, Plot, TileState } from '../model/types';
+import { CropInstance, Plot, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
 
-export const PLANTING_SAVE_VERSION = 1;
+export const PLANTING_SAVE_VERSION = 2;
 
 export interface PlantingSaveData {
   version: number;
   /** Only non-default plots are stored. */
   plots: Plot[];
+  /** Since version 2. */
+  weather?: WeatherState;
 }
 
 export interface SaveLogger {
@@ -18,18 +21,20 @@ export interface SaveLogger {
 export interface LoadReport {
   /** One entry per repair that was applied. */
   repairs: string[];
+  /** For `EnvironmentService.restoreWeather`; `null` when the save has no usable weather, so the current one stays. */
+  weather: WeatherState | null;
 }
 
 const TILE_STATES: readonly TileState[] = ['untilled', 'tilled', 'planted'];
 
-/** Migration hook; no migrations are needed for v1. */
+/** Brings an older save to the current version. Version 1 had no weather, which is optional, so only the number changes. */
 export function migrate(data: PlantingSaveData): PlantingSaveData {
-  return data;
+  return data.version === PLANTING_SAVE_VERSION ? data : { ...data, version: PLANTING_SAVE_VERSION };
 }
 
-export function serialize(grid: PlotGrid): PlantingSaveData {
+export function serialize(grid: PlotGrid, weather?: WeatherState): PlantingSaveData {
   const plots = grid.plots.filter((p) => p.state !== 'untilled' || p.watered || p.crop !== null);
-  return { version: PLANTING_SAVE_VERSION, plots: JSON.parse(JSON.stringify(plots)) as Plot[] };
+  return JSON.parse(JSON.stringify({ version: PLANTING_SAVE_VERSION, plots, weather })) as PlantingSaveData;
 }
 
 /**
@@ -43,7 +48,7 @@ export function load(
   logger: SaveLogger = console,
 ): LoadReport {
   const save = readBlob(data);
-  const report: LoadReport = { repairs: [] };
+  const report: LoadReport = { repairs: [], weather: null };
   const repair = (log: (m: string) => void, message: string) => {
     report.repairs.push(message);
     log.call(logger, message);
@@ -87,7 +92,24 @@ export function load(
 
     if (plot.state === 'untilled') plot.watered = false;
   }
+
+  if (save.weather !== undefined) {
+    report.weather = readWeather(save.weather);
+    if (!report.weather) repair(logger.warn, `Invalid weather ${JSON.stringify(save.weather)}; the current weather stays`);
+  }
   return report;
+}
+
+function readWeather(data: unknown): WeatherState | null {
+  const { weather, storm } = (data ?? {}) as Partial<WeatherState>;
+  if (!weather || !WEATHERS.includes(weather)) return null;
+  if (weather !== STORM_WEATHER) return storm ? null : { weather, storm: null };
+  return isStorm(storm) ? { weather, storm: { startedOnDay: storm.startedOnDay, daysLeft: storm.daysLeft } } : null;
+}
+
+function isStorm(storm: StormState | null | undefined): storm is StormState {
+  if (!storm || !Number.isInteger(storm.startedOnDay) || !Number.isInteger(storm.daysLeft)) return false;
+  return storm.daysLeft >= 1 && storm.daysLeft <= StormConfig.durationDays.max;
 }
 
 function readBlob(data: unknown): PlantingSaveData {

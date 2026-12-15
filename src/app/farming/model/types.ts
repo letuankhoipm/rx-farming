@@ -32,6 +32,8 @@ export interface CropDefinition {
   visual?: TreeVisualDefinition;
   /** Fruit clusters set on ripening (e.g. banana bunches); when present, harvest yields `fruitCount * perFruit` instead of `yield`. */
   fruitSet?: FruitSetDefinition;
+  /** Share (0..1) of this crop that a storm kills; `StormConfig.deathRate` when left out. */
+  stormDeathRate?: { min: number; max: number };
 }
 
 /**
@@ -72,6 +74,19 @@ export type CropDataEntry = DeepPartial<RawCropDefinition> & { prototype?: strin
 export type Weather = 'sunny' | 'cloudy' | 'rainy' | 'stormy' | 'snowy';
 
 export const WEATHERS: readonly Weather[] = ['sunny', 'cloudy', 'rainy', 'stormy', 'snowy'];
+
+export interface StormState {
+  /** Absolute game day. */
+  startedOnDay: number;
+  /** Days until it is over, today included (>= 1). */
+  daysLeft: number;
+}
+
+/** What a save keeps of the weather; `storm` is set exactly while the weather is stormy. */
+export interface WeatherState {
+  weather: Weather;
+  storm: StormState | null;
+}
 
 export interface TimeOfDay {
   /** 0–23. */
@@ -125,7 +140,8 @@ export type FailureReason =
   | 'NO_SEED_IN_INVENTORY'
   | 'INVENTORY_FULL'
   | 'INSUFFICIENT_ENERGY'
-  | 'UNKNOWN_CROP';
+  | 'UNKNOWN_CROP'
+  | 'STORM_ACTIVE';
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; reason: FailureReason };
 
