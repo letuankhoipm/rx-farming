@@ -41,14 +41,15 @@ describe('GardenComponent', () => {
     expect(component.selectedSeed).toBe(seed);
   });
 
-  it('starts in dev mode with crop samples on a field that covers the window and the plant-mature switch on', () => {
+  it('starts in dev mode with crop samples on a field that covers the window and the cursor, not the plant-mature switch, on', () => {
     expect(component.isDev).toBeTrue();
     const { width, height, plots } = component.farm.grid;
     const cover = gridToCover({ width: innerWidth, height: innerHeight }, RenderConfig);
     expect(width).toBeGreaterThanOrEqual(cover.width);
     expect(height).toBeGreaterThanOrEqual(cover.height);
     expect(plots.some((plot) => plot.crop)).toBeTrue();
-    expect(component.devPlantMature).toBeTrue();
+    expect(component.devPlantMature).toBeFalse();
+    expect(component.isCursor).toBeTrue();
   });
 
   it('adds what each harvest gives to the warehouse', () => {
@@ -94,6 +95,7 @@ describe('GardenComponent', () => {
     const cropAt = (x: number) => component.farm.grid.get(x, 0)!.crop;
 
     beforeEach(() => {
+      component.onToggleDevPlantMature(true);
       click(0);
       component.onToggleRemove(true);
     });
@@ -141,6 +143,38 @@ describe('GardenComponent', () => {
       component.onOpenSeedPicker();
       component.onSeedSelected(component.availableSeeds[0]);
       expect(component.isRemoving).toBeFalse();
+    });
+  });
+
+  describe('cursor', () => {
+    const click = (x: number) => component.onTileClick({ x, y: 0, button: 0 } as any);
+
+    it('changes nothing on a click, not even a ripe plant', () => {
+      component.onToggleDevPlantMature(true);
+      click(0);
+      component.onSelectCursor();
+      click(0);
+      click(1);
+      expect(component.farm.grid.get(0, 0)!.crop).not.toBeNull();
+      expect(component.farm.grid.get(1, 0)!.state).toBe('untilled');
+      expect(component.warehouseCount).toBe(0);
+    });
+
+    it('puts away the seed, the remove tool and the dev switch', () => {
+      component.onOpenSeedPicker();
+      component.onSeedSelected(component.availableSeeds[0]);
+      expect(component.isCursor).toBeFalse();
+      component.onToggleDevPlantMature(true);
+      component.onToggleRemove(true);
+      component.onSelectCursor();
+      expect([component.selectedSeed, component.isRemoving, component.devPlantMature, component.isCursor]).toEqual([null, false, false, true]);
+    });
+
+    it('comes back when the dev switch goes off without a seed', () => {
+      component.onToggleDevPlantMature(true);
+      expect(component.isCursor).toBeFalse();
+      component.onToggleDevPlantMature(false);
+      expect(component.isCursor).toBeTrue();
     });
   });
 
@@ -284,6 +318,8 @@ describe('GardenComponent', () => {
     });
 
     it('does nothing special while the switch is off, and leaves planted plots to the normal click', () => {
+      component.onOpenSeedPicker();
+      component.onSeedSelected(component.availableSeeds.find((s) => component.farm.registry.get(s.cropId)?.visual?.kind === 'tree')!);
       component.onToggleDevPlantMature(false);
       component.onTileClick({ x: 2, y: 0, button: 0 } as any);
       expect(component.farm.grid.get(2, 0)!.state).toBe('tilled');

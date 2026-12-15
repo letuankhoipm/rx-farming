@@ -261,7 +261,7 @@ export class TreeTextureFactory {
       case 'vine':
         return this._witheredBush(box, rand);
       default:
-        return this._withered(box, rand);
+        return this._withered(box, rand, visual.trunk.smooth);
     }
   }
 
@@ -516,7 +516,7 @@ export class TreeTextureFactory {
       } else {
         const pale = state === 'mature';
         this._paintTrunk(px, bark, k, { cx: px.width / 2, top: 0, bottom: px.height - 1, body: body * k, spread: roots * k, seed, pale });
-        if (pale) {
+        if (pale && !visual.trunk.smooth) {
           this._hollow(px, bark, px.width / 2 - body * k * 0.08, px.height * HOLLOW_HEIGHT, body * k * 0.2, px.height * 0.11, k);
           this._hollow(px, bark, px.width / 2 + body * k * 0.18, px.height * KNOT_HEIGHT, body * k * 0.09, px.height * 0.05, k);
         }
@@ -806,8 +806,8 @@ export class TreeTextureFactory {
     }
   }
 
-  /** Dead tree: grey root-flared trunk with a hollow, gnarled outlined limbs and thin bare twigs. */
-  private _withered(box: TextureSize, rand: () => number): Texture {
+  /** Dead tree: grey root-flared trunk with a hollow (unless `smooth`), gnarled outlined limbs and thin bare twigs. */
+  private _withered(box: TextureSize, rand: () => number, smooth = false): Texture {
     const bark = barkTones(WITHERED_BARK);
     const seed = Math.floor(rand() * SEED_RANGE);
     return this._pixelTexture(box.width, box.height, (wood, k) => {
@@ -835,7 +835,7 @@ export class TreeTextureFactory {
       WITHERED_LIMBS.forEach((angle, i) => grow(cx + angle * body * 0.35, top + k + (i % 2) * 4 * k, angle, h * WITHERED_LIMB_LENGTH, 3 * k, WITHERED_DEPTH));
 
       wood.shadeEdges(bark.mid, bark.light, bark.shadow);
-      wood.fillEllipse(Math.round(cx), Math.round(top + (h - top) * 0.4), 1.4 * k, 2.2 * k, PIXEL_OUTLINE);
+      if (!smooth) wood.fillEllipse(Math.round(cx), Math.round(top + (h - top) * 0.4), 1.4 * k, 2.2 * k, PIXEL_OUTLINE);
       for (let i = 0; i < 3; i++) {
         const x = Math.round(cx + (rand() - 0.5) * body * 0.6);
         const y = Math.round(top + (h - top) * (0.55 + rand() * 0.25));

@@ -69,7 +69,12 @@ export interface TreeVisualDefinition {
   /** Stage index → look, length === `stages.length`, last = `mature`. */
   stageStates: TreeStageState[];
   /** Mature trunk size; other states scale by their box ratio. */
-  trunk: TreeSize & { color: number; style: TreeTrunkStyle };
+  trunk: TreeSize & {
+    color: number;
+    style: TreeTrunkStyle;
+    /** Woody trunk only. true: clean bark without the hollow and knot; absent = gnarled. */
+    smooth?: boolean;
+  };
   canopy: {
     /** Overall bounding box of the tree per texture state. */
     sizeByState: Record<TreeTextureState, TreeSize>;
@@ -108,7 +113,7 @@ export interface RawTreeVisualDefinition {
   kind: string;
   keyPrefix?: string;
   stageStates: string[];
-  trunk: { width: number; height: number; color: RawColor; style?: string };
+  trunk: { width: number; height: number; color: RawColor; style?: string; smooth?: boolean };
   canopy: {
     sizeByState: Record<string, TreeSize>;
     baseColor: RawColor;

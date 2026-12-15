@@ -234,7 +234,7 @@ describe('TreeTextureFactory (species traits)', () => {
       (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
         const ear = drawn.get(fruitKey('rice', level, slot.tilt))!;
         expect(ear).withContext(`${level} ${slot.tilt}`).toBeDefined();
-        expect(ear.width).toBeGreaterThan(upright.width * 2);
+        expect(ear.width).toBeGreaterThan(upright.width);
       }),
     );
   });
@@ -281,6 +281,19 @@ describe('TreeTextureFactory (species traits)', () => {
 
     expect(new Set(resolutions(apple).values())).toEqual(new Set([RenderConfig.tree.pixelDetail]));
     expect(new Set(resolutions(banana).values())).toEqual(new Set([RenderConfig.tree.pixelDetail]));
+  });
+
+  it('leaves the hollow and knot off a smooth trunk, alive and withered, at the same texture size', () => {
+    const orange = visualOf('orange_tree');
+    const smooth = generate(orange);
+    const gnarled = generate({ ...orange, trunk: { ...orange.trunk, smooth: false } });
+    const key = (state: 'young' | 'mature' | 'withered') => treeTrunkKey(orange.keyPrefix, state);
+
+    (['mature', 'withered'] as const).forEach((state) => {
+      expect(smooth.get(key(state))!.width).toBe(gnarled.get(key(state))!.width);
+      expect(smooth.get(key(state))!.instructions).withContext(state).not.toBe(gnarled.get(key(state))!.instructions);
+    });
+    expect(smooth.get(key('young'))).toEqual(gnarled.get(key('young'))!);
   });
 
   it('keeps the apple tree on the woody trunk and blob canopy', () => {

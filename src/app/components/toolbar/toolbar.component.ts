@@ -12,6 +12,8 @@ export class ToolbarComponent implements OnInit {
   @Input() warehouseCount = 0;
   /** Whether the remove tool is on. */
   @Input() removing = false;
+  /** Whether the cursor (no tool) is on. */
+  @Input() cursor = false;
   /** Off while a dialog covers the toolbar. */
   @Input() shortcutsEnabled = true;
 
@@ -22,6 +24,9 @@ export class ToolbarComponent implements OnInit {
   @Output() $remove = new EventEmitter<boolean>();
 
   @ViewChildren('tool') private readonly _tools!: QueryList<ElementRef<HTMLButtonElement>>;
+
+  /** Puts every tool away. */
+  @Output() $cursor = new EventEmitter<boolean>();
 
   constructor() {}
 
@@ -49,5 +54,9 @@ export class ToolbarComponent implements OnInit {
 
   public onRemove(): void {
     this.$remove.emit(!this.removing);
+  }
+
+  public onCursor(): void {
+    this.$cursor.emit(true);
   }
 }

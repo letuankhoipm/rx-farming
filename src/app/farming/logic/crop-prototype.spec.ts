@@ -63,6 +63,22 @@ describe('crop prototypes', () => {
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_orange_sapling', 'tree_orange_young', 'tree_orange_mature']);
   });
 
+  it('gives the orange tree a wide round crown on a slim, smooth trunk, with fruit spread over the crown', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const { trunk, canopy, fruit } = registry.get('orange_tree')!.visual!;
+    const { width, height } = canopy.sizeByState.mature;
+
+    expect(trunk.style).toBe('woody');
+    expect(trunk.smooth).toBeTrue();
+    expect(trunk.width).toBeLessThan(registry.get('apple_tree')!.visual!.trunk.width);
+    expect(canopy.shape).toBe('round');
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect({ width, height }).toEqual({ width: 3.5, height: 3.3 });
+    expect(fruit!.maxVisible).toBe(10);
+    expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
+  });
+
   it('ships the pear tree from the fruit_tree prototype with pear-shaped fruit and a tall canopy', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('pear_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;
@@ -173,10 +189,10 @@ describe('crop prototypes', () => {
     expect(fruit!.fruitId).toBe('rice');
     expect(fruit!.shape).toBe('panicle');
     expect(fruit!.length).toBe(1.8);
-    expect(fruit!.bend).toBe(0.45);
+    expect(fruit!.bend).toBe(0.38);
     expect(fruit!.ripeness.ripe).toBe(0xe0a43a);
     expect(fruit!.slots.length).toBe(fruit!.maxVisible);
-    // Every ear starts at the stalks and arches outward: left ones clockwise, right ones counter-clockwise.
+    // Every ear starts at the middle of the tuft and falls outward: left ones clockwise, right ones counter-clockwise.
     fruit!.slots.forEach((s) => expect(Math.sign(s.tilt ?? 0)).toBe(-Math.sign(s.x)));
   });
 

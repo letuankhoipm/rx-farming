@@ -35,10 +35,12 @@
 <app-toolbar
   [warehouseCount]="warehouseCount"
   [removing]="isRemoving"
+  [cursor]="isCursor && !isRemoving"
   [shortcutsEnabled]="!isSeedPickerOpen && !isWarehouseOpen && !pendingRemoval"
   ($seeding)="onOpenSeedPicker()"
   ($harvesting)="onHarvestAll()"
   ($remove)="onToggleRemove($event)"
+  ($cursor)="onSelectCursor()"
   ($warehouse)="isWarehouseOpen = true"
 ></app-toolbar>
 

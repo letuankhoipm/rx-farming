@@ -245,6 +245,13 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.canopy.fronds = { torn: 'no' as never })).join()).toContain('canopy.fronds.torn must be true or false');
     });
 
+    it('keeps trunk.smooth absent unless authored and rejects a value that is not true or false', () => {
+      const registry = new CropRegistry(DEFAULT_CROP_DATA);
+      expect('smooth' in registry.get('apple_tree')!.visual!.trunk).toBeFalse();
+      expect(registry.get('orange_tree')!.visual!.trunk.smooth).toBeTrue();
+      expect(visualProblems((c) => ((c.visual!.trunk as { smooth?: unknown }).smooth = 'yes')).join()).toContain('trunk.smooth');
+    });
+
     it('accepts the vine trunk and bush canopy traits', () => {
       expect(
         visualProblems((c) => {

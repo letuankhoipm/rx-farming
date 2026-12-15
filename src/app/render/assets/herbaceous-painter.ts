@@ -138,6 +138,8 @@ const UPRIGHT: BunchPose = { tilt: 0, bend: 0 };
 const RACHIS_SEGMENTS = 12;
 const EXTENT_SAMPLES = 16;
 const ARCH_SAMPLES = 48;
+/** How far an ear may bow relative to the bow that leaves its tip hanging straight down (1 = never past vertical). */
+const ARCH_CURL = 1.35;
 
 export interface FrondCrown {
   /** Where the fronds leave the stem, in grid px. */
@@ -450,14 +452,16 @@ function _poser(w: number, h: number, pose: BunchPose, centre: Point): (p: Point
 
 /**
  * Like `_poser`, but the spine is a true parabola of length `h`: `p.y` runs along the curve and `p.x` across it, so
- * nothing is sheared however strong the bow. `bend` is the rise of the arch over its chord; the chord's middle lands
+ * nothing is sheared however strong the bow. `bend` is the (largest) rise of the arch over its chord; the chord's middle lands
  * on `centre`.
  */
 function _archPoser(w: number, h: number, pose: BunchPose, centre: Point): (p: Point) => Point {
   const angle = (pose.tilt * Math.PI) / 180;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
-  const bow = -Math.sign(pose.tilt) * pose.bend;
+  // A steep ear bows less, or its tip would curl back under the plant instead of hanging down.
+  const steepest = Math.abs(pose.tilt) < 90 ? (Math.abs(Math.tan(angle)) / 4) * ARCH_CURL : pose.bend;
+  const bow = -Math.sign(pose.tilt) * Math.min(pose.bend, steepest);
   // Curve of unit chord, (x, y) = (4·bow·t(1-t), t), measured in `ARCH_SAMPLES` pieces.
   const lengths = [0];
   for (let i = 1; i <= ARCH_SAMPLES; i++) lengths.push(lengths[i - 1] + Math.hypot(1, 4 * bow * (1 - (2 * i - 1) / ARCH_SAMPLES)) / ARCH_SAMPLES);

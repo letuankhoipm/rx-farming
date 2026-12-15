@@ -237,6 +237,19 @@ describe('herbaceous painter', () => {
       expect(box.bottom).toBeLessThan(px.height - 1);
     });
 
+    it('bows a steep ear less, so its tip hangs down instead of curling back under the plant', () => {
+      const tipX = (bend: number) => {
+        const size = panicleExtent(26, 120, { tilt: 19, bend });
+        const px = new PixelCanvas(size.width, size.height);
+        paintPanicle(px, k, ripe, { tilt: 19, bend }, { width: 26, height: 120 }, 11);
+        for (let y = px.height - 1; y >= 0; y--) for (let x = 0; x < px.width; x++) if (px.filled(x, y)) return x - px.width / 2;
+        return 0;
+      };
+
+      expect(tipX(0.5)).toBeLessThan(0);
+      expect(tipX(0.5)).toBe(tipX(0.3));
+    });
+
     it('reaches away from the stem: a clockwise lean points the grain left, the mirrored one right', () => {
       expect(grainX(ear(80))).toBeLessThan(0);
       expect(grainX(ear(-80))).toBeGreaterThan(0);

@@ -2,7 +2,9 @@
   <div class="container rxf--toolbar-grid">
     <button #tool aria-keyshortcuts="1" type="button" (click)="onSeeding()" class="btn btn-secondary btn-tool">SEEDING</button>
     <button #tool aria-keyshortcuts="2" type="button" (click)="onHarvesting()" class="btn btn-secondary btn-tool">HARVESTING</button>
-    <button #tool aria-keyshortcuts="3"
+    <button
+      #tool
+      aria-keyshortcuts="3"
       type="button"
       (click)="onRemove()"
       class="btn btn-tool"
@@ -17,6 +19,15 @@
         <span class="rxf--tool-count">{{ warehouseCount > 999 ? '999+' : warehouseCount }}</span>
       }
     </button>
-    <button #tool aria-keyshortcuts="6" type="button" class="btn btn-secondary btn-tool">CURSOR</button>
+    <button
+      #tool
+      aria-keyshortcuts="6"
+      type="button"
+      (click)="onCursor()"
+      class="btn btn-tool"
+      [class.btn-secondary]="!cursor"
+      [class.btn-primary]="cursor"
+      [attr.aria-pressed]="cursor"
+    >CURSOR</button>
   </div>
 </div>
