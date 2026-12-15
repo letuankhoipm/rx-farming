@@ -4,7 +4,7 @@ import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
 import { BarkTones, barkTones, GRASS_BLADE_TONES, LeafTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
-import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, paintPanicle, paintPseudostem, PANICLE_ROWS, panicleExtent, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
+import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, grainStalkExtent, paintGrainStalk, paintPanicle, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
 import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant } from '../util/tree-variant.func';
@@ -211,15 +211,14 @@ export class TreeTextureFactory {
     if (visual.fruit) {
       const { fruitId, ripeness, shape, scale } = visual.fruit;
       const size = (level: Ripeness) => Math.max(MIN_APPLE_PX, Math.round(this._config.tree.unitPx * this._config.tree.appleSizeByRipeness[level] * scale));
-      const [draw, fallen] = this._fruitPainters(shape, visual.fruit.length);
+      const [draw, fallen] = this._fruitPainters(visual);
       RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level), draw(ripeness[level], level, size(level))));
       add(fruitKey(fruitId, 'fallen'), fallen(ripeness.ripe, size('ripe')));
-      // Bunches and ears are drawn already leaning (and bowed by `fruit.bend`) for every slot tilt, so sprites never rotate.
-      if (shape === 'bunch' || shape === 'panicle') {
-        const lean = shape === 'bunch' ? this._bunch.bind(this) : this._panicle.bind(this, visual.fruit.length);
+      // Bunches, ears and stalks are drawn already leaning (and bowed by `fruit.bend`) for every slot tilt, so sprites never rotate.
+      if (shape === 'bunch' || shape === 'panicle' || shape === 'stalk') {
         const tilts = [...new Set(visual.fruit.slots.map((slot) => Math.round(slot.tilt ?? 0)))].filter((tilt) => tilt !== 0);
         tilts.forEach((tilt) =>
-          RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level, tilt), lean(ripeness[level], level, size(level), { tilt, bend: visual.fruit!.bend }))),
+          RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level, tilt), draw(ripeness[level], level, size(level), { tilt, bend: visual.fruit!.bend }))),
         );
       }
     }
@@ -326,8 +325,8 @@ export class TreeTextureFactory {
   }
 
   /** Hanging and fallen fruit texture painters for a fruit shape. */
-  private _fruitPainters(shape: FruitShape, length?: number): [(color: number, ripeness: Ripeness, d: number) => Texture, (color: number, d: number) => Texture] {
-    switch (shape) {
+  private _fruitPainters(visual: TreeVisualDefinition): [(color: number, ripeness: Ripeness, d: number, pose?: BunchPose) => Texture, (color: number, d: number) => Texture] {
+    switch (visual.fruit?.shape) {
       case 'crescent':
         return [this._crescent.bind(this), this._fallenCrescent.bind(this)];
       case 'pear':
@@ -335,7 +334,9 @@ export class TreeTextureFactory {
       case 'bunch':
         return [this._bunch.bind(this), this._fallenBunch.bind(this)];
       case 'panicle':
-        return [this._panicle.bind(this, length), (color, d) => this._panicle(length, color, 'ripe', d, FALLEN_PANICLE)];
+        return [this._panicle.bind(this), (color, d) => this._panicle(color, 'ripe', d, FALLEN_PANICLE)];
+      case 'stalk':
+        return [(color, _ripeness, d, pose) => this._grainStalk(visual, color, d, pose?.tilt ?? 0), (color, d) => this._panicle(color, 'ripe', d, FALLEN_PANICLE)];
       case 'coconut':
         return [(color, _ripeness, d) => this._coconut(color, d), this._coconut.bind(this)];
       default:
@@ -443,11 +444,16 @@ export class TreeTextureFactory {
     return this._pixelTexture(size.width, size.height, (px, k) => paintBunch(px, k, color, pose, { width: upright.width * k, height: upright.height * k }));
   }
 
-  private _panicle(length = 1, color: number, _ripeness: Ripeness, d: number, pose: BunchPose = { tilt: 0, bend: 0 }): Texture {
-    const upright = { width: evenRound(d * PANICLE_WIDTH), height: Math.round(d * PANICLE_HEIGHT * length) };
-    const rows = Math.max(2, Math.round(PANICLE_ROWS * length));
-    const size = pose.tilt === 0 ? upright : panicleExtent(upright.width, upright.height, pose);
-    return this._pixelTexture(size.width, size.height, (px, k) => paintPanicle(px, k, color, pose, { width: upright.width * k, height: upright.height * k }, rows));
+  private _panicle(color: number, _ripeness: Ripeness, d: number, pose: BunchPose = { tilt: 0, bend: 0 }): Texture {
+    const upright = { width: evenRound(d * PANICLE_WIDTH), height: Math.round(d * PANICLE_HEIGHT) };
+    const size = pose.tilt === 0 ? upright : bunchExtent(upright.width, upright.height, pose);
+    return this._pixelTexture(size.width, size.height, (px, k) => paintPanicle(px, k, color, pose, { width: upright.width * k, height: upright.height * k }));
+  }
+
+  /** A whole grain stalk, its root at the texture centre; stalk tones come from `trunk.color`. */
+  private _grainStalk(visual: TreeVisualDefinition, color: number, d: number, lean: number): Texture {
+    const size = grainStalkExtent(d, lean);
+    return this._pixelTexture(size.width, size.height, (px, k) => paintGrainStalk(px, k, color, stemTones(visual.trunk.color), d, lean));
   }
 
   private _fallenBunch(color: number, d: number): Texture {

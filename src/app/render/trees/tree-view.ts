@@ -232,7 +232,9 @@ export class TreeView extends Container {
     const fruit = visual.fruit;
     const { config } = this._ctx;
     const slots: readonly FruitSlot[] = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
-    const chosen = fruit ? selectFruitSlots(slots.length, Math.min(wanted, fruit.maxVisible), config.worldSeed, this._x, this._y) : [];
+    const shown = fruit ? Math.min(wanted, fruit.maxVisible, slots.length) : 0;
+    // Grain stalks fill their slots in data order, which keeps the fan even for any count; other fruit picks at random.
+    const chosen = fruit?.shape === 'stalk' ? Array.from({ length: shown }, (_, i) => i) : selectFruitSlots(slots.length, shown, config.worldSeed, this._x, this._y);
     if (fruit && fruit.maxVisible > slots.length && !warnedSlotShortage.has(visual.keyPrefix)) {
       warnedSlotShortage.add(visual.keyPrefix);
       console.warn(`[render] "${visual.keyPrefix}" wants ${fruit.maxVisible} visible fruit but has ${slots.length} slots; using ${slots.length}`);
