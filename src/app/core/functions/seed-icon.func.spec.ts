@@ -35,12 +35,12 @@ describe('seed-icon.func', () => {
     expect(icon.fruit).toBe('#ffe135');
   });
 
-  it('gives the rice plant the fronds form with an ear of grain', () => {
+  it('gives the rice plant the fronds form with a grain stalk', () => {
     const icon = iconOf('rice_plant');
 
     expect(icon.image).toBe('/assets/icons/crops/rice_plant.png');
     expect(icon.form).toBe('fronds');
-    expect(icon.fruitShape).toBe('panicle');
+    expect(icon.fruitShape).toBe('stalk');
   });
 
   it('gives the tomato plant the bush form', () => {

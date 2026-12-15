@@ -4,6 +4,7 @@ import { RenderConfig } from '../config/render.config';
 import { fruitKey, treeBoughsKey, treeCanopyKey, treeTrunkKey } from '../util/tree-texture-key.func';
 import { treeGeometry } from '../util/tree-geometry.func';
 import { treeShapeVariant } from '../util/tree-variant.func';
+import { grainStalkExtent } from './herbaceous-painter';
 import { TreeTextureFactory } from './tree-texture-factory';
 
 interface Drawn {
@@ -223,30 +224,21 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'withered'))).toEqual(jasmine.objectContaining(treeGeometry(visual, 'withered', tile).box));
   });
 
-  it('draws ears of rice taller than wide, one arched texture per slot tilt, and a fallen ear lying flat', () => {
-    const drawn = generate(visualOf('rice_plant'));
-    const upright = drawn.get(fruitKey('rice', 'ripe'))!;
+  it('draws one whole grain stalk per slot tilt, sized from its curve with the root at the centre, and a fallen ear lying flat', () => {
+    const visual = visualOf('rice_plant');
+    const drawn = generate(visual);
+    const { scale, slots } = visual.fruit!;
+    const size = Math.round(tile * RenderConfig.tree.appleSizeByRipeness.ripe * scale);
     const fallen = drawn.get(fruitKey('rice', 'fallen'))!;
 
-    expect(upright.height).toBeGreaterThan(upright.width * 2);
     expect(fallen.width).toBeGreaterThan(fallen.height);
-    visualOf('rice_plant').fruit!.slots.forEach((slot) =>
-      (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
-        const ear = drawn.get(fruitKey('rice', level, slot.tilt))!;
-        expect(ear).withContext(`${level} ${slot.tilt}`).toBeDefined();
-        expect(ear.width).toBeGreaterThan(upright.width);
-      }),
-    );
-  });
-
-  it('draws a longer ear with fruit.length, keeping its width', () => {
-    const rice = visualOf('rice_plant');
-    const long = generate(rice).get(fruitKey('rice', 'ripe'))!;
-    const plain = generate({ ...rice, fruit: { ...rice.fruit!, length: undefined } }).get(fruitKey('rice', 'ripe'))!;
-
-    expect(long.height / plain.height).toBeCloseTo(rice.fruit!.length!, 1);
-    expect(long.width).toBe(plain.width);
-    expect(long.instructions).toBeGreaterThan(plain.instructions);
+    slots.forEach((slot) => {
+      (['unripe', 'ripening', 'ripe'] as const).forEach((level) => expect(drawn.has(fruitKey('rice', level, slot.tilt))).withContext(`${level} ${slot.tilt}`).toBeTrue());
+      const stalk = drawn.get(fruitKey('rice', 'ripe', slot.tilt))!;
+      expect(stalk).toEqual(jasmine.objectContaining(grainStalkExtent(size, slot.tilt!)));
+      // The stalks stand well above the leaves.
+      expect(stalk.height / 2).toBeGreaterThan(treeGeometry(visual, 'mature', tile).canopy.height);
+    });
   });
 
   it('draws the tomato plant as a thin vine under a low bush that fills out as it grows', () => {

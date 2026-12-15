@@ -152,11 +152,11 @@
   "rice_plant": {
     "prototype": "herbaceous_plant",
     "regrow": { "maxHarvests": 1 },
-    "yield": { "min": 15, "max": 35 },
+    "yield": { "min": 18, "max": 30 },
     "fruitSet": {
       "min": 3,
-      "max": 7,
-      "perFruit": 5,
+      "max": 5,
+      "perFruit": 6,
       "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -1 },
       "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -1 }
     },
@@ -176,15 +176,13 @@
       "fruit": {
         "shape": "stalk",
         "scale": 1.45,
-        "maxVisible": 7,
+        "maxVisible": 5,
         "slots": [
           { "x": 0.02, "y": 1, "tilt": 2 },
-          { "x": -0.11, "y": 1, "tilt": -11 },
-          { "x": 0.11, "y": 1, "tilt": 11 },
-          { "x": -0.05, "y": 1, "tilt": -5 },
-          { "x": 0.05, "y": 1, "tilt": 5 },
-          { "x": -0.08, "y": 1, "tilt": -8 },
-          { "x": 0.08, "y": 1, "tilt": 8 }
+          { "x": -0.13, "y": 1, "tilt": -13 },
+          { "x": 0.13, "y": 1, "tilt": 13 },
+          { "x": -0.06, "y": 1, "tilt": -6 },
+          { "x": 0.06, "y": 1, "tilt": 6 }
         ]
       }
     }

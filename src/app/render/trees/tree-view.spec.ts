@@ -154,6 +154,23 @@ describe('TreeView', () => {
     }
   });
 
+  it('fills grain stalk slots in data order, so a fan listed centre first stays even for any count', () => {
+    const t = setup();
+    const fruit = t.visual.fruit!;
+    const slots = [2, -13, 13, -6, 6].map((tilt) => ({ x: tilt / 100, y: 1, tilt }));
+    slots.forEach(({ tilt }) => t.textures.registerPlaceholder(fruitKey(fruit.fruitId, 'ripe', tilt), Texture.WHITE));
+    const get = spyOn(t.textures, 'get').and.callThrough();
+    for (const tile of [1, 2, 3]) {
+      get.calls.reset();
+      const view = new TreeView(t.ctx, t.fruitPool);
+      view.bind({ ...t.visual, fruit: { ...fruit, shape: 'stalk', maxVisible: slots.length, slots } }, tile, 2);
+      view.setState('fruiting', undefined, 3);
+      const leaning = get.calls.allArgs().map(([key]) => key).filter((key) => /^fruit_.*_t-?\d+$/.test(key));
+
+      expect(leaning).toEqual([2, -13, 13].map((tilt) => fruitKey(fruit.fruitId, 'ripe', tilt)));
+    }
+  });
+
   it('only fruiting trees carry apples', () => {
     const t = setup();
     const view = t.make();

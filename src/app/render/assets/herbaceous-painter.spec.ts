@@ -1,7 +1,7 @@
 import { lerpColor } from '../util/color.func';
 import { barkTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
 import { PixelCanvas } from './pixel-canvas';
-import { bunchExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintPanicle, paintPseudostem, panicleExtent } from './herbaceous-painter';
+import { bunchExtent, grainStalk, grainStalkExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintGrainStalk, paintPanicle, paintPseudostem, PANICLE_RATIO, STALK_RATIO } from './herbaceous-painter';
 
 function count(px: PixelCanvas, test: (color: number, x: number, y: number) => boolean = () => true): number {
   let n = 0;
@@ -196,7 +196,7 @@ describe('herbaceous painter', () => {
   describe('paintPanicle', () => {
     const ripe = 0xe0a43a;
     const ear = (tilt: number, bend = 0.28) => {
-      const size = panicleExtent(26, 64, { tilt, bend });
+      const size = bunchExtent(26, 64, { tilt, bend });
       const px = new PixelCanvas(size.width, size.height);
       paintPanicle(px, k, ripe, { tilt, bend }, { width: 26, height: 64 });
       return px;
@@ -216,43 +216,81 @@ describe('herbaceous painter', () => {
       expect(count(px, (c, _x, y) => y < 6 && c === ripe)).toBe(0);
     });
 
-    it('bows like an inverted parabola: up from the stem, then down past its start', () => {
-      const size = panicleExtent(26, 120, { tilt: 70, bend: 0.45 });
-      const px = new PixelCanvas(size.width, size.height);
-      paintPanicle(px, k, ripe, { tilt: 70, bend: 0.45 }, { width: 26, height: 120 }, 11);
-      const box = { top: px.height, bottom: 0, stem: 0, stemY: 0 };
-      for (let y = 0; y < px.height; y++) {
-        for (let x = 0; x < px.width; x++) {
-          if (!px.filled(x, y)) continue;
-          box.top = Math.min(box.top, y);
-          box.bottom = y;
-          if (x > box.stem) [box.stem, box.stemY] = [x, y];
-        }
-      }
-
-      // The stalk end (rightmost on a left ear) sits below the top of the arch and above the hanging tip.
-      expect(box.stemY).toBeGreaterThan(box.top + 10);
-      expect(box.bottom).toBeGreaterThan(box.stemY + 10);
-      expect(box.top).toBeGreaterThan(0);
-      expect(box.bottom).toBeLessThan(px.height - 1);
-    });
-
-    it('bows a steep ear less, so its tip hangs down instead of curling back under the plant', () => {
-      const tipX = (bend: number) => {
-        const size = panicleExtent(26, 120, { tilt: 19, bend });
-        const px = new PixelCanvas(size.width, size.height);
-        paintPanicle(px, k, ripe, { tilt: 19, bend }, { width: 26, height: 120 }, 11);
-        for (let y = px.height - 1; y >= 0; y--) for (let x = 0; x < px.width; x++) if (px.filled(x, y)) return x - px.width / 2;
-        return 0;
-      };
-
-      expect(tipX(0.5)).toBeLessThan(0);
-      expect(tipX(0.5)).toBe(tipX(0.3));
-    });
-
     it('reaches away from the stem: a clockwise lean points the grain left, the mirrored one right', () => {
       expect(grainX(ear(80))).toBeLessThan(0);
       expect(grainX(ear(-80))).toBeGreaterThan(0);
+    });
+  });
+
+  describe('grain stalks', () => {
+    const leans = [2, -6, 6, -13, 13];
+    const length = (stalk: ReturnType<typeof grainStalk>, from: number, to: number) => {
+      let sum = 0;
+      let last = stalk.at(from);
+      for (let i = 1; i <= 400; i++) {
+        const p = stalk.at(from + ((to - from) * i) / 400);
+        sum += Math.hypot(p.x - last.x, p.y - last.y);
+        last = p;
+      }
+      return sum;
+    };
+
+    it('splits the length 7 : 3 between stalk and ear, in whole px measured along the curve', () => {
+      expect(STALK_RATIO + PANICLE_RATIO).toBe(1);
+      leans.forEach((lean) => {
+        const s = grainStalk(12, lean);
+        const total = s.stalk + s.ear;
+
+        expect([s.stalk % 1, s.ear % 1]).toEqual([0, 0]);
+        expect(s.stalk).toBe(Math.round(total * 0.7));
+        expect(length(s, 0, s.stalk)).withContext(`stalk ${lean}`).toBeCloseTo(s.stalk, 0);
+        expect(length(s, s.stalk, total)).withContext(`ear ${lean}`).toBeCloseTo(s.ear, 0);
+      });
+    });
+
+    it('grows every stalk out of one root, upright there, and bends it more and more toward the ear', () => {
+      const heading = (p: { dx: number; dy: number }) => Math.atan2(Math.abs(p.dx), -p.dy);
+      leans.forEach((lean) => {
+        const s = grainStalk(12, lean);
+        const [root, middle, neck] = [0, s.stalk / 2, s.stalk].map((at) => s.at(at));
+
+        expect([root.x, root.y]).toEqual([0, 0]);
+        expect(heading(root)).toBeLessThan(0.3);
+        expect(heading(middle)).toBeGreaterThan(heading(root));
+        expect(heading(neck) - heading(middle)).toBeGreaterThan(heading(middle) - heading(root));
+        expect(Math.sign(s.at(s.stalk).x)).toBe(Math.sign(lean));
+      });
+    });
+
+    it('fans into a dome: the more a stalk leans, the lower and further out its ear hangs', () => {
+      const tops = [2, 6, 13].map((lean) => {
+        const s = grainStalk(12, lean);
+        return s.at(s.stalk + s.ear);
+      });
+
+      expect(tops[0].y).toBeLessThan(tops[1].y);
+      expect(tops[1].y).toBeLessThan(tops[2].y);
+      expect(tops[0].x).toBeLessThan(tops[1].x);
+      expect(tops[1].x).toBeLessThan(tops[2].x);
+      // The outermost ear points down at its tip.
+      const outer = grainStalk(12, 13);
+      expect(outer.at(outer.stalk + outer.ear).dy).toBeGreaterThan(0);
+    });
+
+    it('paints an unbroken stalk from the texture centre up to the grains, inside its texture', () => {
+      const size = grainStalkExtent(12, 13);
+      const px = new PixelCanvas(size.width * k, size.height * k);
+      paintGrainStalk(px, k, 0xe0a43a, stemTones(0x7fae3c), 12, 13);
+      const s = grainStalk(12, 13);
+
+      for (let at = 0; at <= s.stalk; at += 0.5) {
+        const p = s.at(at);
+        const x = Math.round(px.width / 2 + p.x * k);
+        const y = Math.round(px.height / 2 + p.y * k);
+        expect(px.filled(x, y) || px.filled(x - 1, y)).withContext(`at ${at}`).toBeTrue();
+      }
+      expect(count(px, (c) => c === 0xe0a43a)).toBeGreaterThan(100);
+      expect(count(px, (_c, x, y) => x === 0 || y === 0 || x === px.width - 1)).toBe(0);
     });
   });
 

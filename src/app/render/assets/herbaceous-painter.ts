@@ -137,11 +137,11 @@ export const STALK_LENGTH_SCALE = 1.4;
 /** The slightest lean of a stalk, so the middle one still nods (degrees). */
 const STALK_MIN_LEAN = 2;
 /** Direction of the ear's tip, in degrees from straight up: this much, plus so many per degree of lean at the root, up to a limit. */
-const STALK_NOD = 18;
+const STALK_NOD = 5;
 const STALK_NOD_PER_LEAN = 11;
 const STALK_NOD_MAX = 158;
 /** Upper tangent of the parabola over its lower one: below 1 the stalk stays upright at the root and bends most near the ear. */
-const STALK_TOP_HEAVY = 0.65;
+const STALK_TOP_HEAVY = 0.36;
 /** Seeded variation of each stalk's length and lean (±). */
 const STALK_JITTER = 0.06;
 /** Stalk thickness in logical px at the root and under the ear; the ear's width over the fruit size. */
