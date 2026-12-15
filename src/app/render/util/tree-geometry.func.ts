@@ -35,8 +35,9 @@ export function treeGeometry(
   const widthRatio = sizes[state].width / sizes.mature.width;
   const heightRatio = sizes[state].height / sizes.mature.height;
   const trunk = { width: px(visual.trunk.width * widthRatio), height: Math.min(box.height - 1, px(visual.trunk.height * heightRatio)) };
-  // A frond crown can hang further down the stem (`fronds.drape`); its texture then reaches lower, toward the foot.
-  const overlap = Math.round(trunk.height * (visual.canopy.shape === 'fronds' ? Math.max(TRUNK_OVERLAP, visual.canopy.fronds.drape) : TRUNK_OVERLAP));
+  const { shape, fronds } = visual.canopy;
+  // A leaf fan (`fronds`, `blades`) can hang further down the stem (`fronds.drape`); its texture then reaches lower, toward the foot.
+  const overlap = Math.round(trunk.height * (shape === 'fronds' || shape === 'blades' ? Math.max(TRUNK_OVERLAP, fronds.drape) : TRUNK_OVERLAP));
   const baseY = -(trunk.height - overlap) + Math.round(visual.canopy.offset.y * tileSize);
   // A shape variant scales the canopy only; the trunk keeps its size and the box grows or shrinks with the crown.
   const canopyHeight = Math.max(1, Math.round((box.height - (trunk.height - overlap)) * scale.height));

@@ -152,7 +152,15 @@ export class PlantingService {
   public clearCrop(x: number, y: number): ActionResult {
     const plot = this._grid.get(x, y);
     if (!plot) return fail('OUT_OF_BOUNDS');
-    if (plot.state !== 'planted' || !plot.crop?.withered) return fail('NO_CROP');
+    if (!plot.crop?.withered) return fail('NO_CROP');
+    return this.removeCrop(x, y);
+  }
+
+  /** Clears the plot whatever state its crop is in; nothing is harvested. */
+  public removeCrop(x: number, y: number): ActionResult {
+    const plot = this._grid.get(x, y);
+    if (!plot) return fail('OUT_OF_BOUNDS');
+    if (plot.state !== 'planted' || !plot.crop) return fail('NO_CROP');
     if (!this._hasEnergy(this._config.clearEnergyCost)) return fail('INSUFFICIENT_ENERGY');
 
     const cropId = plot.crop.cropId;

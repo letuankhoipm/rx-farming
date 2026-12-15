@@ -25,12 +25,15 @@ const DEFAULT_MAX_VISIBLE = 6;
 const DEFAULT_FROND_COUNT = 7;
 const DEFAULT_FROND_DROOP = 0.5;
 const MAX_FRONDS = 16;
-const MAX_SLOT_TILT = 90;
+/** Up to a half turn: near ±180 a hanging fruit (an ear, a plume) stands upright on its stalk. */
+const MAX_SLOT_TILT = 180;
 const MAX_FRUIT_BEND = 0.5;
 /** Frond crown reach down the stem when the data gives none: the usual crown overlap of the renderer's tree geometry. */
 const DEFAULT_FROND_DRAPE = 0.25;
 /** The crown may hang at most this far down the stem (keeps the stem foot visible). */
 const MAX_FROND_DRAPE = 0.9;
+const MIN_FROND_BLADE = 0.2;
+const MAX_FROND_BLADE = 2;
 const MAX_RGB = 0xffffff;
 const HEX_COLOR = /^#?([0-9a-f]{6})$/i;
 
@@ -124,14 +127,30 @@ export function normalizeTreeVisual(
   return result;
 }
 
-function normalizeFronds(raw: { count?: number; droop?: number; drape?: number } | undefined, fail: (message: string) => void): FrondSettings {
+function normalizeFronds(raw: NonNullable<RawTreeVisualDefinition['canopy']>['fronds'], fail: (message: string) => void): FrondSettings {
   const count = raw?.count ?? DEFAULT_FROND_COUNT;
   const droop = raw?.droop ?? DEFAULT_FROND_DROOP;
   const drape = raw?.drape ?? DEFAULT_FROND_DRAPE;
   if (!Number.isInteger(count) || count < 1 || count > MAX_FRONDS) fail(`canopy.fronds.count must be an integer between 1 and ${MAX_FRONDS}`);
   if (typeof droop !== 'number' || !Number.isFinite(droop) || droop < 0 || droop > 1) fail('canopy.fronds.droop must be between 0 and 1');
   if (typeof drape !== 'number' || !Number.isFinite(drape) || drape < 0 || drape > MAX_FROND_DRAPE) fail(`canopy.fronds.drape must be between 0 and ${MAX_FROND_DRAPE}`);
-  return { count, droop, drape };
+  const fronds: FrondSettings = { count, droop, drape };
+  // Optional looks stay absent when not authored, so existing species keep their exact settings.
+  if (raw?.blade !== undefined) {
+    if (typeof raw.blade !== 'number' || !(raw.blade >= MIN_FROND_BLADE && raw.blade <= MAX_FROND_BLADE)) {
+      fail(`canopy.fronds.blade must be between ${MIN_FROND_BLADE} and ${MAX_FROND_BLADE}`);
+    }
+    fronds.blade = raw.blade;
+  }
+  if (raw?.torn !== undefined) {
+    if (typeof raw.torn !== 'boolean') fail('canopy.fronds.torn must be true or false');
+    fronds.torn = raw.torn === true;
+  }
+  if (raw?.leaflets !== undefined) {
+    if (typeof raw.leaflets !== 'boolean') fail('canopy.fronds.leaflets must be true or false');
+    fronds.leaflets = raw.leaflets === true;
+  }
+  return fronds;
 }
 
 function normalizeFruit(
@@ -149,6 +168,8 @@ function normalizeFruit(
   if (!(typeof scale === 'number' && scale > 0)) fail('fruit.scale must be a number > 0');
   const bend = raw.bend ?? 0;
   if (!(typeof bend === 'number' && bend >= 0 && bend <= MAX_FRUIT_BEND)) fail(`fruit.bend must be between 0 and ${MAX_FRUIT_BEND}`);
+  const length = raw.length;
+  if (length !== undefined && !isPositive(length)) fail('fruit.length must be a number > 0');
 
   const slots: FruitSlot[] = raw.slots ?? [];
   if (!slots.every((s) => isUnit(s?.x) && isUnit(s?.y))) fail('fruit.slots entries need x/y between -2 and 2');
@@ -159,7 +180,7 @@ function normalizeFruit(
 
   const ripeness = {} as Record<Ripeness, number>;
   for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level], `fruit.ripeness.${level}`);
-  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, slots, ripeness };
+  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, ...(length !== undefined && { length }), slots, ripeness };
 }
 
 function normalizeSeasonal(

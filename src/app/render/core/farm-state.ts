@@ -10,6 +10,13 @@ export interface FarmViewEvents {
   tileSelect: TileRect;
 }
 
+/** A name written on the ground, ending at tile `(x, y)`. */
+export interface TileLabel {
+  x: number;
+  y: number;
+  text: string;
+}
+
 /** Inclusive tile rectangle, normalised so `x0 <= x1` and `y0 <= y1`. */
 export interface TileRect {
   x0: number;

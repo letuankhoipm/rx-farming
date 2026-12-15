@@ -11,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CropRegistry, EventBus, PlotGrid } from '@farming/index';
-import { createFarmState, FarmRenderer, FarmViewEvents } from '@render/index';
+import { createFarmState, FarmRenderer, FarmViewEvents, RenderConfig } from '@render/index';
 
 /** Hosts the PixiJS farm view. The renderer runs outside the Angular zone; view events re-enter it. */
 @Component({
@@ -25,6 +25,8 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() grid?: PlotGrid;
   @Input() registry?: CropRegistry;
   @Input() bus?: EventBus;
+  /** Zoom the view opens with. */
+  @Input() defaultZoom = RenderConfig.defaultZoom;
   /** Dev flags; `?gallery` / `?perf` in the URL enable them too. */
   @Input() showGallery = hasQueryFlag('gallery');
   @Input() showPerf = hasQueryFlag('perf');
@@ -48,7 +50,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   public ngAfterViewInit(): void {
     const { grid, registry, bus } = this;
     if (!grid || !registry || !bus) return;
-    const renderer = new FarmRenderer({ bus, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
+    const renderer = new FarmRenderer({ bus, config: { defaultZoom: this.defaultZoom }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
     this._renderer = renderer;
     renderer.on('tileHover', (tile) => this._zone.run(() => this.tileHover.emit(tile)));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));

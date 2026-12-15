@@ -23,3 +23,15 @@
   color: #fff;
   font-size: 0.85rem;
 }
+
+.rxf--removal {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.rxf--removal-icon {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}

@@ -1,14 +1,27 @@
 import { AfterViewInit, Component, OnDestroy, OnInit, ChangeDetectionStrategy, NgZone, ViewChild, isDevMode } from '@angular/core';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { createArray } from '@core/functions/array.func';
-import { buildSeedOptions, SeedOption } from '@core/functions/seed-option.func';
-import { HarvestValue } from '@farming/index';
+import { SeedIcon, seedIcon } from '@core/functions/seed-icon.func';
+import { buildSeedOptions, seedLabel, SeedOption } from '@core/functions/seed-option.func';
+import { CropInstance, HarvestValue } from '@farming/index';
 import { buildWarehouseGain, buildWarehouseItems, WarehouseGain, WarehouseItem } from '@modules/warehouse/warehouse-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { createDemoFarm, createDevFarm, DemoFarm } from './demo-farm';
 
 /** How often the environment clock moves; short enough that each second of the countdown shows on time. */
 const CLOCK_TICK_MS = 250;
+/** Colour of the hovered plot while the remove tool is on. */
+const REMOVE_TINT = 0xff4d4d;
+
+/** A living plant the player clicked with the remove tool, waiting for an answer. */
+interface PendingRemoval {
+  x: number;
+  y: number;
+  crop: CropInstance;
+  label: string;
+  icon: SeedIcon;
+  ripe: boolean;
+}
 
 @Component({
     selector: 'app-garden',
@@ -25,6 +38,9 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   public isWarehouseOpen = false;
   public warehouseItems: WarehouseItem[] = [];
   public warehouseGain: WarehouseGain | null = null;
+  /** While on, a click removes the plant instead of tilling, planting or harvesting. */
+  public isRemoving = false;
+  public pendingRemoval: PendingRemoval | null = null;
   /** Dev tools are shown only in development builds. */
   public readonly isDev = isDevMode();
   /** Dev mode starts with an empty field that fills the screen. */
@@ -56,7 +72,8 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this._canvas?.renderer?.setSelectMode(this.devPlantMature);
+    this._canvas?.renderer?.setLabels(this.farm.labels);
+    this._updateSelectMode();
     this._showWeather();
   }
 
@@ -73,6 +90,7 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   public onSeedSelected(seed: SeedOption): void {
     this.selectedSeed = seed;
     this.isSeedPickerOpen = false;
+    this.onToggleRemove(false);
   }
 
   public onCloseSeedPicker(): void {
@@ -80,7 +98,7 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public onTileHover(tile: FarmViewEvents['tileHover']): void {
-    if (tile) this._canvas?.renderer?.setHoverTile(tile.x, tile.y);
+    if (tile) this._canvas?.renderer?.setHoverTile(tile.x, tile.y, this.isRemoving ? REMOVE_TINT : undefined);
     else this._canvas?.renderer?.clearHover();
   }
 
@@ -90,6 +108,10 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
     if (!plot) return;
+    if (this.isRemoving) {
+      this._removeAt(x, y);
+      return;
+    }
     if (this.isDev && this.devPlantMature && this._devPlantMature(x, y)) return;
     if (plot.state === 'untilled') {
       planting.till(x, y);
@@ -114,14 +136,26 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
     this._showGain(this.farm.planting.harvestAll());
   }
 
+  public onToggleRemove(enabled: boolean): void {
+    this.isRemoving = enabled;
+    this._updateSelectMode();
+  }
+
+  public onConfirmRemoval(): void {
+    const pending = this.pendingRemoval;
+    this.pendingRemoval = null;
+    // The question was about this very plant; never remove another one that took its place.
+    if (pending && this.farm.grid.get(pending.x, pending.y)?.crop === pending.crop) this.farm.planting.removeCrop(pending.x, pending.y);
+  }
+
   public onToggleDevPlantMature(enabled: boolean): void {
     this.devPlantMature = enabled;
-    this._canvas?.renderer?.setSelectMode(enabled);
+    this._updateSelectMode();
   }
 
   /** Dev only: a drag over several plots plants every free one in the rectangle. */
   public onTileSelect(rect: TileRect): void {
-    if (!this.isDev || !this.devPlantMature) return;
+    if (!this.isDev || !this.devPlantMature || this.isRemoving) return;
     let planted = false;
     for (let y = rect.y0; y <= rect.y1; y++) {
       for (let x = rect.x0; x <= rect.x1; x++) planted = this._devPlantMature(x, y, false) || planted;
@@ -159,6 +193,24 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
     this.farm.growth.endDay();
     this.env = envView(this.farm);
     this._showWeather();
+  }
+
+  /** A dead plant goes at once; any other one only after the player confirms. */
+  private _removeAt(x: number, y: number): void {
+    const { grid, registry, planting } = this.farm;
+    const crop = grid.get(x, y)?.crop;
+    if (!crop) return;
+    if (crop.withered) {
+      planting.removeCrop(x, y);
+      return;
+    }
+    const def = registry.get(crop.cropId)!;
+    this.pendingRemoval = { x, y, crop, label: seedLabel(def.displayName), icon: seedIcon(def), ripe: crop.stageIndex === def.stages.length - 1 };
+  }
+
+  /** Dragging selects plots for dev planting only; with the remove tool on it pans the camera. */
+  private _updateSelectMode(): void {
+    this._canvas?.renderer?.setSelectMode(this.devPlantMature && !this.isRemoving);
   }
 
   /** The harvest already added the items to the inventory; the warehouse only has to show them. */

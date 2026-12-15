@@ -17,6 +17,10 @@ const ORANGE = ['#b04a08', '#d9660c', '#f58414', '#ffa02e', '#ffc25e'];
 const PUMPKIN = ['#97390c', '#c4510f', '#e87018', '#f98d2b', '#ffb45a'];
 const BANANA = ['#a8690f', '#d79a1a', '#f6c927', '#ffe04a', '#fff08f'];
 const POTATO = ['#74482a', '#966238', '#b98049', '#d29d62', '#e8be86'];
+const COCONUT = ['#4a2412', '#6b361a', '#8a4e26', '#a9683a', '#d09a70'];
+const COCONUT_MEAT = ['#b9b6ae', '#d3d0c8', '#e6e4dd', '#f4f3ee', '#ffffff'];
+const SUGARCANE = ['#2e1024', '#4a1c38', '#6a2f4f', '#8a4a6c', '#b0789a'];
+const RICE = ['#7a4a12', '#a86c1c', '#cf9430', '#e8b850', '#f8dc8c'];
 const LEAF = ['#1d5230', '#2c7436', '#429a3d', '#68bb48', '#9bda66'];
 const CABBAGE = ['#4c8a3a', '#70ad48', '#98cb60', '#bfe283', '#e2f4b4'];
 const WOOD = ['#3d1f1c', '#5c3222', '#7d482c', '#9c6238', '#b87d4c'];
@@ -136,6 +140,52 @@ const ICONS = {
       .add(fruit([20, 5], [16, 16], [4.5, 17]), BANANA)
       .dots(WOOD[0], [4, 16], [4, 17], [3, 17])
       .add(stroke([20.5, 6.5], [21, 5], [21.5, 3.5], () => 1.7), WOOD);
+  },
+  // A whole nut behind an open half: rim of white meat round the shaded hollow.
+  coconut_tree: () =>
+    new Icon()
+      .add(ellipse(19.5, 14.5, 10.4, 9, -0.25), COCONUT, { bias: -0.22 })
+      .line(COCONUT[1], [17, 10], [19, 10], [21, 9.5])
+      .line(COCONUT[1], [23, 13], [25, 12.5], [27, 12.5])
+      .line(COCONUT[1], [18, 14], [20, 14], [22, 13.5])
+      .line(COCONUT[4], [21, 11.5], [22.5, 11], [24, 11])
+      .line(COCONUT[1], [14, 11.5], [15, 11.2], [16, 11])
+      .line(COCONUT[3], [19, 16.5], [20, 16.5], [21.5, 16])
+      .line(COCONUT[0], [21, 18], [23, 17.5], [25, 17])
+      .line(COCONUT[3], [23, 15.5], [24, 15.5], [25.5, 15])
+      .add(ellipse(10.5, 19.5, 8, 7.6, 0.15), COCONUT)
+      .line(COCONUT[1], [6, 25], [8, 25.8], [10, 25.5])
+      .line(COCONUT[3], [12, 25], [13, 24.8], [14.5, 24])
+      .add(ellipse(10.5, 17.2, 6.4, 4.9, 0.1), COCONUT_MEAT, { outline: COCONUT[0], bias: 0.9, inside: true })
+      .add(ellipse(10.7, 17.6, 4.1, 2.8, 0.1), COCONUT_MEAT, { outline: null, bias: -0.35, inside: true }),
+  // An upright ear with a brown contour: pale awns on top, four pairs of grains leaning on the stalk.
+  rice_plant: () => {
+    const brown = { outline: RICE[0] };
+    const icon = new Icon().add(stroke([16, 10], [16, 20], [16, 29.5], () => 1), RICE, { ...brown, bias: -0.1 });
+    [[10.5, 4], [16, 2], [21.5, 4]].forEach(([x, y]) => icon.add(stroke([x, y + 8], [x, y + 4], [x, y], () => 0.8), RICE, { ...brown, bias: 0.8 }));
+    const grain = (side, y) => stroke([16 + side * 1.3, y + 3], [16 + side * 4, y + 1.6], [16 + side * 5, y - 2], (t) => 0.6 + 1.7 * sin(PI * min(1, 0.12 + t * 0.8)));
+    [24, 19.6, 15.2, 10.8].forEach((y) => icon.add(grain(-1, y), RICE, { ...brown, bias: 0.05 }).add(grain(1, y), RICE, { ...brown, bias: -0.1 }));
+    return icon.add(ellipse(16, 8, 1.8, 3.2), RICE, brown);
+  },
+  // Two jointed purple canes leaning on each other: a dark ring and a pale waxy band at every node, leaves on top.
+  sugarcane_plant: () => {
+    const icon = new Icon();
+    const canes = [
+      { a: [6, 30], c: [9, 18], b: [12, 4], nodes: [25, 18, 11] },
+      { a: [14, 30], c: [17, 18], b: [21, 5], nodes: [27, 20, 13] },
+    ];
+    canes.forEach(({ a, c, b, nodes }, i) => {
+      icon.add(stroke(a, c, b, () => 2.3), SUGARCANE, { bias: i === 0 ? 0 : -0.15 });
+      nodes.forEach((y) => {
+        const x = a[0] + ((b[0] - a[0]) * (a[1] - y)) / (a[1] - b[1]);
+        icon.line(SUGARCANE[0], [x - 3, y + 0.6], [x, y], [x + 3, y - 0.6]).line(SUGARCANE[4], [x - 3, y + 1.6], [x, y + 1], [x + 3, y + 0.4]);
+      });
+    });
+    return icon
+      .add(leafShape([13, 6], [20, 1.5], [29, 4.5], 1.7), LEAF)
+      .add(leafShape([12, 6], [6, 2.5], [2, 7], 1.5), LEAF, { bias: -0.2 })
+      .add(leafShape([21, 6], [26, 8], [29, 14], 1.4), LEAF, { bias: -0.3 })
+      .line(LEAF[4], [15, 5], [20, 3], [26, 4]);
   },
   tomato: () =>
     new Icon()

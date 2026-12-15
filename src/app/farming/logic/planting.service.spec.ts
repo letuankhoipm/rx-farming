@@ -378,6 +378,40 @@ describe('PlantingService', () => {
     });
   });
 
+  describe('removeCrop', () => {
+    for (const state of ['growing', 'ripe', 'withered']) {
+      it(`removes a ${state} crop without a harvest, spends energy and emits CropCleared`, () => {
+        const f = createFixture();
+        plantAt(f, 0, 0, 'carrot');
+        const crop = f.grid.get(0, 0)!.crop!;
+        if (state === 'ripe') crop.stageIndex = f.registry.get('carrot')!.stages.length - 1;
+        crop.withered = state === 'withered';
+        const energy = f.stats.energy;
+        expect(f.planting.removeCrop(0, 0).ok).toBeTrue();
+        expect(f.grid.get(0, 0)!.state).toBe('tilled');
+        expect(f.grid.get(0, 0)!.crop).toBeNull();
+        expect(f.inventory.count('carrot')).toBe(0);
+        expect(f.stats.energy).toBe(energy - PlantingConfig.clearEnergyCost);
+        expect(f.events.at(-1)).toEqual({ type: 'CropCleared', x: 0, y: 0, cropId: 'carrot' });
+      });
+    }
+
+    it('reports NO_CROP for plots without a crop', () => {
+      const f = createFixture();
+      expect(reasonOf(f.planting.removeCrop(0, 0))).toBe('NO_CROP');
+      f.planting.till(0, 0);
+      expect(reasonOf(f.planting.removeCrop(0, 0))).toBe('NO_CROP');
+    });
+
+    it('keeps the crop without enough energy', () => {
+      const f = createFixture();
+      plantAt(f, 0, 0, 'carrot');
+      f.stats.energy = 0;
+      expect(reasonOf(f.planting.removeCrop(0, 0))).toBe('INSUFFICIENT_ENERGY');
+      expect(f.grid.get(0, 0)!.crop).not.toBeNull();
+    });
+  });
+
   it('returns OUT_OF_BOUNDS for every action on invalid coordinates (edge 14)', () => {
     const f = createFixture({ width: 3, height: 2 });
     const bad: [number, number][] = [[-1, 0], [0, -1], [3, 0], [0, 2], [0.5, 0], [NaN, 0]];
@@ -386,6 +420,7 @@ describe('PlantingService', () => {
       expect(reasonOf(f.planting.plant(x, y, 'carrot_seed'))).toBe('OUT_OF_BOUNDS');
       expect(reasonOf(f.planting.harvest(x, y))).toBe('OUT_OF_BOUNDS');
       expect(reasonOf(f.planting.clearCrop(x, y))).toBe('OUT_OF_BOUNDS');
+      expect(reasonOf(f.planting.removeCrop(x, y))).toBe('OUT_OF_BOUNDS');
     }
   });
 });

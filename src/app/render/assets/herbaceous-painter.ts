@@ -5,7 +5,7 @@ import { BarkTones, LeafTones, PIXEL_OUTLINE } from './pixel-palette';
 
 /**
  * Pixel-art model of a herbaceous plant (banana-like): a soft pseudo-stem of stacked leaf sheaths, a crown of large
- * torn leaves, and fruit that hangs in bunches. Every function paints into a `PixelCanvas` of grid px (`k` grid px per
+ * torn leaves, and fruit that hangs in bunches; plus grasses (rice): a tuft of narrow blades and ears of grain. Every function paints into a `PixelCanvas` of grid px (`k` grid px per
  * logical px); `TreeTextureFactory` sizes the canvases from the tree geometry and turns them into textures.
  */
 
@@ -26,15 +26,43 @@ const STEM_FOOT_START = 0.88;
 const SHEATH_TILT = 0.35;
 const STEM_FIBRE_CHANCE = 0.18;
 
-const FROND_SPREAD = (100 * Math.PI) / 180;
-const FROND_ANGLE_JITTER = 0.12;
-const FROND_FAN = 0.7;
+/** Canes in a clump; one cane's width over the clump width; node spacing over the cane width. */
+const CANE_COUNT = 5;
+const CANE_WIDTH = 0.19;
+const CANE_NODE = 2.2;
+/** How far the canes fan out: foot offset over the top offset, and how much shorter the outer canes are. */
+const CANE_FOOT = 0.3;
+const CANE_SHORT = 0.3;
+/** Leaf scars hanging at a few nodes: chance per node, and dry tone over the cane colour. */
+const CANE_SHEATH_CHANCE = 0.35;
+
+/** Half the fan angle at droop 0; `droop` opens it further, down toward the stem, keeping the tips on the round outline. */
+const FROND_SPREAD = (105 * Math.PI) / 180;
+const FROND_DROOP_SPREAD = 0.45;
+const FROND_MAX_ANGLE = Math.PI * 0.94;
+const FROND_ANGLE_JITTER = 0.1;
+/** How far a frond arches up (over its reach) before it falls to its tip; sideways fronds arch the most. */
+const FROND_ARCH = 0.28;
 /** Widest half-blade over the crown width. */
 const FROND_HALF_WIDTH = 0.075;
 /** Fraction of a frond that is bare stalk before the blade. */
 const FROND_PETIOLE = 0.14;
 /** Where along the blade (0..1 past the stalk) it is widest. */
 const FROND_WIDEST = 0.3;
+/** Blade width left when the rounded tip starts closing, and the exponent that keeps the end blunt (higher = rounder). */
+const FROND_TIP_WIDTH = 0.5;
+const FROND_TIP_ROUND = 5;
+/** No tears on the last part of the blade, so the rounded end reads clean. */
+const FROND_TIP_CLEAN = 0.88;
+/**
+ * Feather fronds (coconut): logical px between two leaflets, leaflet thickness at its root, angle to the midrib at the
+ * stalk and at the tip, and how far leaflets sag. The outline tapers to a point 10% finer than a torn blade's.
+ */
+const LEAFLET_GAP_PX = 2.6;
+const LEAFLET_THICK_PX = 1.4;
+const LEAFLET_ANGLE = [1.15, 0.45];
+const LEAFLET_SAG = 0.22;
+const LEAFLET_TIP = 0.9;
 /** Logical px between two tears along the blade, and the share of each period that is cut. */
 const FROND_TEAR_PX = 3;
 const FROND_TEAR_GAP = 0.28;
@@ -68,6 +96,38 @@ const FRUIT_TIP = 0x2a1a08;
 /** Finger outline darkness: strong enough that each finger of a crowded hand reads on its own. */
 const FINGER_RIM = 0.72;
 
+/** Coconut husk: colour of its worn top, fibre dash length in logical px and how often one shows, outline darkness. */
+const HUSK_LIGHT = 0xf0c090;
+const HUSK_FIBRE_PX = 2;
+const HUSK_FIBRE_CHANCE = 0.3;
+const HUSK_RIM = 0.8;
+
+/** Grass tuft: widest half-blade over the tuft width, where along the blade that is, and its width at the root. */
+const BLADE_HALF_WIDTH = 0.05;
+const BLADE_WIDEST = 0.35;
+const BLADE_ROOT_WIDTH = 0.5;
+/** Blades leave the ground spread over this fraction of the tuft width. */
+const BLADE_ROOT_SPREAD = 0.11;
+/** Where a blade bends (fraction of its sideways reach) and how high (fraction of the tuft) an upright / a side one gets. */
+const BLADE_BEND = 0.42;
+const BLADE_UPRIGHT = 1;
+const BLADE_SIDE_RISE = 0.74;
+/** How far below the bend the tip of an outermost blade falls at droop 1. */
+const BLADE_DROOP = 0.75;
+/** Every other inner blade is a short one in front, so the foot of the tuft stays dense. */
+const BLADE_SHORT = 0.5;
+const BLADE_INNER = 0.6;
+const BLADE_JITTER = 0.12;
+
+/** Ear of grain: rows of kernels along the stalk (per unit of `fruit.length`), where they start (over the length), kernel length over the row spacing, radius over the ear width. */
+export const PANICLE_ROWS = 6;
+const PANICLE_TOP = 0.2;
+const PANICLE_GRAIN_LENGTH = 1.3;
+const PANICLE_GRAIN_RADIUS = 0.19;
+const PANICLE_STALK = 0x8a9a3a;
+const PANICLE_RIM = 0.58;
+const PANICLE_GRAIN_LIGHT = 0xfff0b8;
+
 /** How a bunch hangs: `tilt` in degrees clockwise, `bend` as a fraction of the bunch length (bowed away from the trunk). */
 export interface BunchPose {
   tilt: number;
@@ -77,6 +137,7 @@ export interface BunchPose {
 const UPRIGHT: BunchPose = { tilt: 0, bend: 0 };
 const RACHIS_SEGMENTS = 12;
 const EXTENT_SAMPLES = 16;
+const ARCH_SAMPLES = 48;
 
 export interface FrondCrown {
   /** Where the fronds leave the stem, in grid px. */
@@ -89,6 +150,12 @@ export interface FrondCrown {
   spread?: number;
   /** How high the fronds rise before they bend (1 = all the room above the origin). */
   lift?: number;
+  /** Blade width over the default (narrow grass-like leaves ≈ 0.35); default 1. */
+  blade?: number;
+  /** false: smooth, pointed blades without tears; default true. */
+  torn?: boolean;
+  /** true: each frond is a feather of separate leaflets; default false. */
+  leaflets?: boolean;
 }
 
 /** Pseudo-stem of stacked leaf sheaths: tapered, foot slightly flared, each sheath lit at its top and creased at its lower lip. */
@@ -117,15 +184,60 @@ export function paintPseudostem(px: PixelCanvas, k: number, bark: BarkTones, o: 
 }
 
 /**
- * Fan of long, torn leaves rising from `crown.origin` and arching over: outer fronds are drawn first (behind, a
- * shade darker), upright ones last. Each frond gets its own outline so overlapping leaves stay readable.
+ * Clump of jointed canes (sugarcane): `CANE_COUNT` canes rising from a tight foot and fanning out a little, the outer
+ * ones shorter and behind. Each cane is lit on the left, ringed dark at every node with a pale waxy band just below,
+ * and a few nodes carry a dry leaf scar. Each cane has its own outline so the clump reads cane by cane.
+ */
+export function paintCanes(px: PixelCanvas, k: number, bark: BarkTones, o: { cx: number; top: number; bottom: number; body: number; seed: number }): void {
+  const rand = createSeededRandom(o.seed);
+  const cane = Math.max(2 * k, o.body * CANE_WIDTH);
+  const node = Math.max(3 * k, Math.round(cane * CANE_NODE));
+  const reach = Math.max(0, o.body / 2 - cane / 2);
+  const ramp = [bark.crevice, bark.shadow, bark.mid, bark.light, bark.pale];
+  const dry = lerpColor(bark.pale, 0xc8b070, 0.6);
+  const offsets = Array.from({ length: CANE_COUNT }, (_, i) => -1 + (2 * i) / (CANE_COUNT - 1)).sort((a, b) => Math.abs(b) - Math.abs(a));
+  offsets.forEach((off) => {
+    const top = Math.round(o.top + (o.bottom - o.top) * CANE_SHORT * Math.abs(off) * (0.7 + 0.6 * rand()));
+    const topX = o.cx + off * reach;
+    const footX = o.cx + off * reach * CANE_FOOT;
+    const phase = Math.floor(rand() * node);
+    const layer = new PixelCanvas(px.width, px.height);
+    for (let y = top; y <= o.bottom; y++) {
+      const t = (y - top) / Math.max(1, o.bottom - top);
+      const x0 = topX + (footX - topX) * t;
+      const left = Math.round(x0 - cane / 2);
+      const right = Math.round(x0 + cane / 2);
+      const row = (y - top + phase) % node;
+      const index = Math.floor((y - top + phase) / node);
+      for (let x = left; x < right; x++) {
+        const u = (x - left + 0.5) / Math.max(1, right - left);
+        let tone = u < 0.3 ? 3 : u < 0.72 ? 2 : 1;
+        if (row < k) tone = 0;
+        else if (row < 2 * k) tone = 4;
+        layer.set(x, y, ramp[tone]);
+      }
+      // A dry leaf scar hangs off one side of some nodes.
+      if (row === 0 && y > top + node && hashUnit(o.seed, Math.round(off * 10), index) < CANE_SHEATH_CHANCE) {
+        const side = hashUnit(o.seed, index, Math.round(off * 10)) < 0.5 ? -1 : 1;
+        for (let d = 0; d < 2 * k; d++) layer.set(side < 0 ? left - 1 - d : right + d, y + d + 1, dry);
+      }
+    }
+    layer.outline(PIXEL_OUTLINE);
+    _over(px, layer);
+  });
+}
+
+/**
+ * Round fan of long, torn leaves: evenly spaced around `crown.origin`, each arching up and out with its blunt tip on an
+ * ellipse that fills the crown (up to the top and sides, down toward the stem as `droop` opens the fan). Outer fronds
+ * are drawn first (behind, a shade darker), upright ones last; each has its own outline so overlaps stay readable.
  */
 export function paintFronds(px: PixelCanvas, k: number, leaves: LeafTones, crown: FrondCrown): void {
   const rand = createSeededRandom(crown.seed);
   const { origin, count } = crown;
   const spread = crown.spread ?? FROND_SPREAD;
   const lift = crown.lift ?? 1;
-  const half = Math.max(2 * k, px.width * FROND_HALF_WIDTH);
+  const half = Math.max((crown.blade ?? 1) < 1 ? 1.5 * k : 2 * k, px.width * FROND_HALF_WIDTH * (crown.blade ?? 1));
   const margin = half + FROND_MARGIN_PX * k;
   const reachX = Math.max(k, px.width / 2 - margin);
   const reachUp = Math.max(k, origin.y - margin);
@@ -133,10 +245,10 @@ export function paintFronds(px: PixelCanvas, k: number, leaves: LeafTones, crown
   const clampX = (x: number) => Math.min(px.width - margin, Math.max(margin, x));
   const clampY = (y: number) => Math.min(px.height - k, Math.max(margin, y));
 
-  // Fronds crowd toward the sides (|x|^FROND_FAN), so the crown is wider than it is tall.
+  const open = Math.min(FROND_MAX_ANGLE, spread * (1 + FROND_DROOP_SPREAD * crown.droop));
   const angles = Array.from({ length: count }, (_, i) => {
     const x = count === 1 ? 0 : -1 + (2 * i) / (count - 1);
-    return Math.sign(x) * Math.abs(x) ** FROND_FAN * spread + (rand() - 0.5) * FROND_ANGLE_JITTER;
+    return x * open + (rand() - 0.5) * FROND_ANGLE_JITTER;
   });
   const outerFirst = [...angles].sort((a, b) => Math.abs(b) - Math.abs(a));
   const outline = lerpColor(leaves.deep, PIXEL_OUTLINE, 0.55);
@@ -144,15 +256,20 @@ export function paintFronds(px: PixelCanvas, k: number, leaves: LeafTones, crown
   outerFirst.forEach((angle, rank) => {
     const sin = Math.sin(angle);
     const cos = Math.cos(angle);
-    const control = { x: clampX(origin.x + sin * reachX * 0.6), y: clampY(origin.y - reachUp * lift * (0.35 + 0.65 * Math.max(0, cos) ** 2)) };
-    const tip = {
-      x: clampX(origin.x + Math.sign(sin) * reachX * Math.abs(sin) ** 0.6),
-      y: clampY(origin.y - reachUp * lift * cos * 0.95 + crown.droop * reachDown * Math.abs(sin) ** 1.5),
+    const reachY = cos >= 0 ? reachUp * lift : reachDown;
+    const tip = { x: clampX(origin.x + sin * reachX), y: clampY(origin.y - cos * reachY) };
+    const control = {
+      x: clampX(origin.x + sin * reachX * 0.55),
+      y: clampY(origin.y - cos * reachY * 0.55 - FROND_ARCH * reachUp * lift * Math.abs(sin)),
     };
     const back = rank < Math.floor(count / 2);
     const tones = back ? [leaves.deep, leaves.dark, leaves.mid] : [leaves.dark, leaves.mid, leaves.light];
+    if (crown.leaflets) {
+      _paintFeather(px, k, { from: origin, control, tip }, half, [...tones, back ? leaves.light : leaves.spec], outline);
+      return;
+    }
     const layer = new PixelCanvas(px.width, px.height);
-    const rib = _paintFrond(layer, k, { from: origin, control, tip }, half, tones, hashUnit(crown.seed, rank, 0));
+    const rib = _paintFrond(layer, k, { from: origin, control, tip }, half, tones, hashUnit(crown.seed, rank, 0), crown.torn ?? true);
     _fillHoles(layer);
     layer.outline(outline);
     const ribColor = back ? leaves.light : leaves.spec;
@@ -201,9 +318,98 @@ export function paintBunch(px: PixelCanvas, k: number, color: number, pose: Bunc
   }
 }
 
+/**
+ * Grass tuft (rice): narrow pointed blades rising from the ground at `crown.origin`. Inner blades stand upright, outer
+ * ones arch over and drop their tips (`droop`). Tall blades are drawn first, short front ones last; each is folded
+ * along its midrib (lit left half, shaded right half) and has its own outline.
+ */
+export function paintBlades(px: PixelCanvas, k: number, leaves: LeafTones, crown: FrondCrown): void {
+  const rand = createSeededRandom(crown.seed);
+  const { origin, count, droop } = crown;
+  const half = Math.max(1.5 * k, px.width * BLADE_HALF_WIDTH);
+  const reachX = Math.max(k, px.width / 2 - half);
+  const rise = Math.max(k, origin.y - k) * (crown.lift ?? 1);
+  const outline = lerpColor(leaves.deep, PIXEL_OUTLINE, 0.45);
+
+  const blades = Array.from({ length: count }, (_, i) => {
+    const even = count === 1 ? 0 : -1 + (2 * i) / (count - 1);
+    const x = Math.max(-1, Math.min(1, even + (rand() - 0.5) * BLADE_JITTER));
+    const side = Math.abs(x);
+    const short = i % 2 === 1 && side < BLADE_INNER;
+    const top = (BLADE_UPRIGHT + (BLADE_SIDE_RISE - BLADE_UPRIGHT) * side) * (short ? BLADE_SHORT : 1) * (1 - rand() * BLADE_JITTER);
+    return { x, side, short, top };
+  }).sort((a, b) => Number(a.short) - Number(b.short) || a.side - b.side);
+
+  blades.forEach(({ x, side, short, top }) => {
+    const from = { x: origin.x + x * px.width * BLADE_ROOT_SPREAD, y: origin.y };
+    const curve = {
+      from,
+      control: { x: from.x + x * reachX * BLADE_BEND, y: origin.y - rise * top },
+      tip: { x: origin.x + x * reachX * (short ? BLADE_INNER : 1), y: origin.y - rise * top * (1 - BLADE_DROOP * droop * side * side) },
+    };
+    const tones = short ? [leaves.dark, leaves.mid, leaves.light] : side < BLADE_INNER ? [leaves.deep, leaves.dark, leaves.mid] : [leaves.dark, leaves.mid, leaves.light];
+    const layer = new PixelCanvas(px.width, px.height);
+    _paintBlade(layer, curve, half, tones);
+    _fillHoles(layer);
+    layer.outline(outline);
+    _over(px, layer);
+  });
+}
+
+/**
+ * An ear of grain (rice) hanging from its neck at the top: a thin stalk with kernels on both sides, pointing to the
+ * tip, narrowing into a single end kernel. A leaning ear bows along an inverted parabola: it rises out of the plant,
+ * then falls toward the ground, keeping its length (`upright.height`) and grain size. Kernel tones come from `color`.
+ */
+export function paintPanicle(
+  px: PixelCanvas,
+  k: number,
+  color: number,
+  pose: BunchPose = UPRIGHT,
+  upright?: { width: number; height: number },
+  rows = PANICLE_ROWS,
+): void {
+  const w = upright?.width ?? px.width;
+  const h = upright?.height ?? px.height;
+  const cx = w / 2;
+  const place = _archPoser(w, h, pose, { x: px.width / 2, y: px.height / 2 });
+  const r = Math.max(k, w * PANICLE_GRAIN_RADIUS);
+  const spacing = (h * (1 - PANICLE_TOP)) / (rows + 1);
+  const length = spacing * PANICLE_GRAIN_LENGTH;
+
+  const stalk = new PixelCanvas(px.width, px.height);
+  const segments = RACHIS_SEGMENTS * 2;
+  for (let i = 0; i < segments; i++) {
+    const a = place({ x: cx, y: ((h - length) * i) / segments });
+    const b = place({ x: cx, y: ((h - length) * (i + 1)) / segments });
+    stalk.line(a.x, a.y, b.x, b.y, k + 1, k + 1, PANICLE_STALK);
+  }
+  stalk.outline(lerpColor(PANICLE_STALK, PIXEL_OUTLINE, 0.4));
+  _over(px, stalk);
+
+  _kernel(px, color, place({ x: cx, y: h - length }), place({ x: cx, y: h - 1 }), r);
+  for (let row = rows - 1; row >= 0; row--) {
+    const narrow = 1 - 0.3 * (row / Math.max(1, rows - 1));
+    [-1, 1].forEach((side) => {
+      // The two sides are staggered by half a row, like grains on a real ear.
+      const y = h * PANICLE_TOP + spacing * (row + (side > 0 ? 0.5 : 0));
+      const out = side * (w / 2 - r) * narrow;
+      _kernel(px, color, place({ x: cx + out * 0.25, y }), place({ x: cx + out, y: Math.min(h - 1, y + length) }), r);
+    });
+  }
+}
+
 /** Logical size of the texture that holds an upright `width` × `height` bunch in `pose`, centred (even sizes). */
 export function bunchExtent(width: number, height: number, pose: BunchPose): { width: number; height: number } {
-  const place = _poser(width, height, pose, { x: 0, y: 0 });
+  return _extent(width, height, _poser(width, height, pose, { x: 0, y: 0 }));
+}
+
+/** Same for an ear of grain, whose `height` is its length along the arch. */
+export function panicleExtent(width: number, height: number, pose: BunchPose): { width: number; height: number } {
+  return _extent(width, height, _archPoser(width, height, pose, { x: 0, y: 0 }));
+}
+
+function _extent(width: number, height: number, place: (p: Point) => Point): { width: number; height: number } {
   let x = 0;
   let y = 0;
   for (let i = 0; i <= EXTENT_SAMPLES; i++) {
@@ -241,6 +447,34 @@ function _poser(w: number, h: number, pose: BunchPose, centre: Point): (p: Point
 }
 
 /**
+ * Like `_poser`, but the spine is a true parabola of length `h`: `p.y` runs along the curve and `p.x` across it, so
+ * nothing is sheared however strong the bow. `bend` is the rise of the arch over its chord; the chord's middle lands
+ * on `centre`.
+ */
+function _archPoser(w: number, h: number, pose: BunchPose, centre: Point): (p: Point) => Point {
+  const angle = (pose.tilt * Math.PI) / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const bow = -Math.sign(pose.tilt) * pose.bend;
+  // Curve of unit chord, (x, y) = (4·bow·t(1-t), t), measured in `ARCH_SAMPLES` pieces.
+  const lengths = [0];
+  for (let i = 1; i <= ARCH_SAMPLES; i++) lengths.push(lengths[i - 1] + Math.hypot(1, 4 * bow * (1 - (2 * i - 1) / ARCH_SAMPLES)) / ARCH_SAMPLES);
+  const chord = h / lengths[ARCH_SAMPLES];
+  return (p) => {
+    const along = Math.min(lengths[ARCH_SAMPLES], Math.max(0, p.y / chord));
+    let i = 1;
+    while (i < ARCH_SAMPLES && lengths[i] < along) i++;
+    const t = (i - 1 + (along - lengths[i - 1]) / (lengths[i] - lengths[i - 1])) / ARCH_SAMPLES;
+    const slope = 4 * bow * (1 - 2 * t);
+    const norm = Math.hypot(1, slope);
+    const across = (p.x - w / 2) / norm;
+    const x = chord * 4 * bow * t * (1 - t) + across;
+    const y = chord * (t - 0.5) - across * slope;
+    return { x: centre.x + x * cos - y * sin, y: centre.y + x * sin + y * cos };
+  };
+}
+
+/**
  * Banana heart: a purple teardrop, round at the top and pointed at the bottom (bending a little), lit on the left,
  * with the edges of its overlapping bracts drawn as darker chevrons. Laid out upright, then placed with the bunch pose.
  */
@@ -264,6 +498,37 @@ function _heart(px: PixelCanvas, place: (p: Point) => Point, top: Point, bottom:
   _fillHoles(layer);
   layer.outline(lerpColor(BUNCH_HEART, PIXEL_OUTLINE, 0.65));
   _over(px, layer);
+}
+
+/**
+ * A whole coconut: a wide nut with a pale worn top, a shaded lower right and short fibre dashes running across the
+ * husk. Every tone comes from `color`, so green and ripening nuts get the same husk.
+ */
+export function paintCoconut(px: PixelCanvas, k: number, color: number): void {
+  const tones = [
+    lerpColor(color, PIXEL_OUTLINE, 0.5),
+    lerpColor(color, PIXEL_OUTLINE, 0.25),
+    color,
+    lerpColor(color, HUSK_LIGHT, 0.28),
+    lerpColor(color, HUSK_LIGHT, 0.6),
+  ];
+  const rx = px.width / 2;
+  const ry = px.height / 2;
+  const dash = HUSK_FIBRE_PX * k;
+  for (let y = 0; y < px.height; y++) {
+    for (let x = 0; x < px.width; x++) {
+      const nx = (x + 0.5 - rx) / rx;
+      const ny = (y + 0.5 - ry) / ry;
+      if (nx * nx + ny * ny > 1) continue;
+      const lit = -(nx * 0.45 + ny * 0.9);
+      const base = lit > 0.66 ? 4 : lit > 0.3 ? 3 : lit > -0.45 ? 2 : 1;
+      // Dashes shift from row to row, so they read as fibres instead of columns.
+      const roll = hashUnit(y, Math.floor((x + hashUnit(y, 1, 0) * dash) / dash), 7);
+      const fibre = roll < HUSK_FIBRE_CHANCE ? -1 : roll > 1 - HUSK_FIBRE_CHANCE / 2 ? 1 : 0;
+      px.set(x, y, tones[Math.max(0, Math.min(tones.length - 1, base + fibre))]);
+    }
+  }
+  px.outline(lerpColor(color, PIXEL_OUTLINE, HUSK_RIM));
 }
 
 /** A fallen hand: three fingers lying on their side, stalk end to the left. */
@@ -312,7 +577,7 @@ function _length(c: Curve): number {
 }
 
 /** One frond: a thin stalk widening into a blade with tears on both edges; returns the midrib pixels. */
-function _paintFrond(layer: PixelCanvas, k: number, curve: Curve, half: number, tones: number[], phase: number): Point[] {
+function _paintFrond(layer: PixelCanvas, k: number, curve: Curve, half: number, tones: number[], phase: number, torn: boolean): Point[] {
   const length = _length(curve);
   const steps = Math.max(8, Math.ceil(length * 2));
   const period = FROND_TEAR_PX * k;
@@ -330,10 +595,14 @@ function _paintFrond(layer: PixelCanvas, k: number, curve: Curve, half: number, 
       continue;
     }
     const u = (t - FROND_PETIOLE) / (1 - FROND_PETIOLE);
-    const width = half * (u < FROND_WIDEST ? 0.55 + 0.45 * (u / FROND_WIDEST) : Math.max(0, 1 - ((u - FROND_WIDEST) / (1 - FROND_WIDEST)) ** 2.2));
+    const s = (u - FROND_WIDEST) / (1 - FROND_WIDEST);
+    // Past its widest point a torn (banana) blade narrows a little, then closes in a blunt, rounded end; a whole
+    // (sugarcane) blade tapers smoothly to a sharp point.
+    const tail = torn ? (1 - (1 - FROND_TIP_WIDTH) * s) * Math.sqrt(Math.max(0, 1 - s ** FROND_TIP_ROUND)) : 1 - s;
+    const width = half * (u < FROND_WIDEST ? 0.55 + 0.45 * (u / FROND_WIDEST) : tail);
     [-1, 1].forEach((side) => {
       const cut = ((along + (side + 1) * period * 0.37 + phase * period) / period) % 1;
-      const reach = u > 0.08 && cut < FROND_TEAR_GAP ? width * FROND_TEAR_DEPTH : width;
+      const reach = torn && u > 0.08 && u < FROND_TIP_CLEAN && cut < FROND_TEAR_GAP ? width * FROND_TEAR_DEPTH : width;
       const upper = normal.y * side < 0;
       for (let d = 0; d <= reach; d += 0.5) {
         const inner = d < reach * 0.45;
@@ -343,6 +612,81 @@ function _paintFrond(layer: PixelCanvas, k: number, curve: Curve, half: number, 
     });
   }
   return rib;
+}
+
+/**
+ * One palm frond: a midrib with a row of narrow pointed leaflets on each side, leaning toward the tip. The contour goes
+ * round every leaflet (drawn one px wider underneath), so the gaps between them stay dark and each one reads on its own.
+ */
+function _paintFeather(px: PixelCanvas, k: number, curve: Curve, half: number, tones: number[], outline: number): void {
+  const length = _length(curve);
+  const leaflets: { a: Point; b: Point; tone: number }[] = [];
+  const pairs = Math.max(4, Math.round((length * (1 - FROND_PETIOLE)) / (LEAFLET_GAP_PX * k)));
+  for (let i = 0; i < pairs; i++) {
+    const u = i / pairs;
+    const a = _at(curve, FROND_PETIOLE + (1 - FROND_PETIOLE) * u);
+    const tan = _tangent(curve, FROND_PETIOLE + (1 - FROND_PETIOLE) * u);
+    const s = Math.max(0, (u - FROND_WIDEST) / (1 - FROND_WIDEST));
+    const tail = (1 - (1 - FROND_TIP_WIDTH * LEAFLET_TIP) * s) * Math.sqrt(1 - s ** (FROND_TIP_ROUND * LEAFLET_TIP));
+    const reach = half * (u < FROND_WIDEST ? 0.6 + 0.4 * (u / FROND_WIDEST) : tail);
+    const angle = LEAFLET_ANGLE[0] + (LEAFLET_ANGLE[1] - LEAFLET_ANGLE[0]) * u;
+    const size = reach / Math.sin(LEAFLET_ANGLE[0]);
+    [-1, 1].forEach((side) => {
+      const x = tan.x * Math.cos(angle) - tan.y * side * Math.sin(angle);
+      const y = tan.y * Math.cos(angle) + tan.x * side * Math.sin(angle);
+      const upper = tan.x * side < 0;
+      leaflets.push({ a, b: { x: a.x + x * size, y: a.y + (y + LEAFLET_SAG) * size }, tone: upper ? tones[2] : tones[1] });
+    });
+  }
+  const thick = Math.max(1, Math.round(LEAFLET_THICK_PX * k));
+  const steps = Math.max(8, Math.ceil(length * 2));
+  const rib = Array.from({ length: steps + 1 }, (_, i) => _at(curve, i / steps));
+
+  leaflets.forEach(({ a, b }) => px.line(a.x, a.y, b.x, b.y, thick + 2, 3, outline));
+  rib.forEach((p) => px.line(p.x, p.y, p.x, p.y, k + 2, k + 2, outline));
+  leaflets.forEach(({ a, b, tone }) => px.line(a.x, a.y, b.x, b.y, thick, 1, tone));
+  rib.forEach((p) => px.line(p.x, p.y, p.x, p.y, 1, 1, tones[3]));
+}
+
+/** One grass blade: narrow at the root, widest low down, then tapering to a sharp tip; `tones` = shaded half, lit half, midrib. */
+function _paintBlade(layer: PixelCanvas, curve: Curve, half: number, tones: number[]): void {
+  const steps = Math.max(8, Math.ceil(_length(curve) * 2));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const p = _at(curve, t);
+    const tan = _tangent(curve, t);
+    // The normal always points left (or up on a flat stretch), toward the light.
+    const flip = tan.y < 0 ? 1 : -1;
+    const normal = { x: tan.y * flip, y: -tan.x * flip };
+    const width = half * (t < BLADE_WIDEST ? BLADE_ROOT_WIDTH + (1 - BLADE_ROOT_WIDTH) * (t / BLADE_WIDEST) : 1 - ((t - BLADE_WIDEST) / (1 - BLADE_WIDEST)) ** 1.15);
+    for (let d = -width; d <= width; d += 0.5) {
+      const tone = d > width * 0.45 ? tones[2] : d > -width * 0.2 ? tones[1] : tones[0];
+      layer.set(Math.round(p.x + normal.x * d), Math.round(p.y + normal.y * d), tone);
+    }
+  }
+}
+
+/** One grain: a plump teardrop from its base to its pointed tip, lit on the upper left. */
+function _kernel(px: PixelCanvas, color: number, from: Point, to: Point, r: number): void {
+  const light = lerpColor(color, PANICLE_GRAIN_LIGHT, 0.5);
+  const shadow = lerpColor(color, PIXEL_OUTLINE, 0.22);
+  const layer = new PixelCanvas(px.width, px.height);
+  const steps = Math.max(4, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) * 1.5));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const radius = Math.max(0.6, r * Math.sin(Math.PI * Math.min(1, 0.2 + 0.75 * t)));
+    layer.fillEllipse(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, radius, radius, shadow);
+  }
+  // Lit by a second, shifted pass so a grain reads the same whichever way it points.
+  for (const [tone, shift, size, end] of [[color, 0.2, 0.85, 1], [light, 0.35, 0.4, 0.7]]) {
+    for (let i = 0; i <= steps * end; i++) {
+      const t = i / steps;
+      const radius = Math.max(0.5, r * size * Math.sin(Math.PI * Math.min(1, 0.2 + 0.75 * t)));
+      layer.fillEllipse(from.x + (to.x - from.x) * t - r * shift, from.y + (to.y - from.y) * t - r * shift, radius, radius, tone);
+    }
+  }
+  layer.outline(lerpColor(color, PIXEL_OUTLINE, PANICLE_RIM));
+  _over(px, layer);
 }
 
 /** One banana finger along a curve: thick body, thinner tip with a dark end, lit on the upper left. */

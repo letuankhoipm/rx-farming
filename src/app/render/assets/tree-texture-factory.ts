@@ -4,7 +4,7 @@ import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
 import { BarkTones, barkTones, GRASS_BLADE_TONES, LeafTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
-import { BunchPose, bunchExtent, paintBunch, paintFallenBunch, paintFronds, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
+import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, paintPanicle, paintPseudostem, PANICLE_ROWS, panicleExtent, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
 import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant } from '../util/tree-variant.func';
@@ -115,18 +115,31 @@ const SEED_RANGE = 1_000_000_007;
 
 /** Leaves per growth state for the `fronds` canopy (capped by the data's `fronds.count`). */
 const FRONDS_BY_STATE: Record<Exclude<TreeTextureState, 'withered'>, number> = { sapling: 3, young: 5, mature: Number.POSITIVE_INFINITY };
+/** Same for the `blades` canopy: a young tuft is already dense. */
+const BLADES_BY_STATE: Record<Exclude<TreeTextureState, 'withered'>, number> = { sapling: 4, young: 8, mature: Number.POSITIVE_INFINITY };
+/** Dry blades slump: fraction of the withered box they still reach up to. */
+const WITHERED_BLADES_LIFT = 0.85;
 /** The frond fan never starts higher than this fraction of the crown (so the leaves have room to rise). */
 const HERB_MIN_ORIGIN = 0.3;
 /** Leaf outline darkness of the bush canopy. */
 const BUSH_OUTLINE_AMOUNT = 0.55;
 const HERB_WITHERED_TOP = 0.32;
 const HERB_WITHERED_LEAVES = 4;
-const HERB_WITHERED_SPREAD = (140 * Math.PI) / 180;
+const HERB_WITHERED_SPREAD = (88 * Math.PI) / 180;
+/** A dead cane clump is wider than a dead pseudo-stem (over the texture width), and keeps its narrow, whole leaves. */
+const WITHERED_CANE_CLUMP = 0.34;
+const WITHERED_CANE_BLADE = 0.4;
 /** Hanging banana bunch and fallen hand, relative to the fruit size. */
 const BUNCH_WIDTH = 1.2;
 const BUNCH_HEIGHT = 2.3;
 const FALLEN_BUNCH_WIDTH = 1.4;
 const FALLEN_BUNCH_HEIGHT = 0.75;
+/** Ear of grain, relative to the fruit size, and how a fallen one lies. */
+const PANICLE_WIDTH = 1.15;
+const PANICLE_HEIGHT = 2.8;
+const FALLEN_PANICLE: BunchPose = { tilt: 90, bend: 0.08 };
+/** Coconut width over its height; a fallen one looks the same. */
+const COCONUT_WIDTH = 1.15;
 const CRESCENT_WIDTH = 1.5;
 const CRESCENT_HEIGHT = 1.1;
 const MIN_CRESCENT_PX = 6;
@@ -198,14 +211,15 @@ export class TreeTextureFactory {
     if (visual.fruit) {
       const { fruitId, ripeness, shape, scale } = visual.fruit;
       const size = (level: Ripeness) => Math.max(MIN_APPLE_PX, Math.round(this._config.tree.unitPx * this._config.tree.appleSizeByRipeness[level] * scale));
-      const [draw, fallen] = this._fruitPainters(shape);
+      const [draw, fallen] = this._fruitPainters(shape, visual.fruit.length);
       RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level), draw(ripeness[level], level, size(level))));
       add(fruitKey(fruitId, 'fallen'), fallen(ripeness.ripe, size('ripe')));
-      // Bunches are drawn already leaning (and bowed by `fruit.bend`) for every slot tilt, so sprites never rotate.
-      if (shape === 'bunch') {
+      // Bunches and ears are drawn already leaning (and bowed by `fruit.bend`) for every slot tilt, so sprites never rotate.
+      if (shape === 'bunch' || shape === 'panicle') {
+        const lean = shape === 'bunch' ? this._bunch.bind(this) : this._panicle.bind(this, visual.fruit.length);
         const tilts = [...new Set(visual.fruit.slots.map((slot) => Math.round(slot.tilt ?? 0)))].filter((tilt) => tilt !== 0);
         tilts.forEach((tilt) =>
-          RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level, tilt), this._bunch(ripeness[level], level, size(level), { tilt, bend: visual.fruit!.bend }))),
+          RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level, tilt), lean(ripeness[level], level, size(level), { tilt, bend: visual.fruit!.bend }))),
         );
       }
     }
@@ -215,6 +229,8 @@ export class TreeTextureFactory {
     switch (visual.trunk.style) {
       case 'stem':
         return this._pseudostem(visual, geometry, rand);
+      case 'cane':
+        return this._canes(visual, geometry, rand);
       case 'vine':
         return this._vine(visual, geometry.trunk);
       default:
@@ -226,6 +242,8 @@ export class TreeTextureFactory {
     switch (visual.canopy.shape) {
       case 'fronds':
         return this._frondCrown(visual, state, geometry, rand);
+      case 'blades':
+        return this._bladeTuft(visual, state, geometry.canopy, rand);
       case 'bush':
         return this._bush(visual, state, geometry.canopy, rand);
       default:
@@ -234,9 +252,12 @@ export class TreeTextureFactory {
   }
 
   private _witheredTexture(visual: TreeVisualDefinition, box: TextureSize, rand: () => number): Texture {
+    if (visual.canopy.shape === 'blades') return this._witheredTuft(visual, box, rand);
     switch (visual.trunk.style) {
       case 'stem':
-        return this._witheredHerb(box, rand);
+        return this._witheredHerb(box, rand, false, visual.canopy.fronds.leaflets);
+      case 'cane':
+        return this._witheredHerb(box, rand, true);
       case 'vine':
         return this._witheredBush(box, rand);
       default:
@@ -305,7 +326,7 @@ export class TreeTextureFactory {
   }
 
   /** Hanging and fallen fruit texture painters for a fruit shape. */
-  private _fruitPainters(shape: FruitShape): [(color: number, ripeness: Ripeness, d: number) => Texture, (color: number, d: number) => Texture] {
+  private _fruitPainters(shape: FruitShape, length?: number): [(color: number, ripeness: Ripeness, d: number) => Texture, (color: number, d: number) => Texture] {
     switch (shape) {
       case 'crescent':
         return [this._crescent.bind(this), this._fallenCrescent.bind(this)];
@@ -313,6 +334,10 @@ export class TreeTextureFactory {
         return [this._pear.bind(this), this._fallenPear.bind(this)];
       case 'bunch':
         return [this._bunch.bind(this), this._fallenBunch.bind(this)];
+      case 'panicle':
+        return [this._panicle.bind(this, length), (color, d) => this._panicle(length, color, 'ripe', d, FALLEN_PANICLE)];
+      case 'coconut':
+        return [(color, _ripeness, d) => this._coconut(color, d), this._coconut.bind(this)];
       default:
         return [this._apple.bind(this), this._fallenApple.bind(this)];
     }
@@ -341,29 +366,88 @@ export class TreeTextureFactory {
         origin: { x: px.width / 2, y: Math.min(px.height - k, Math.max(px.height * HERB_MIN_ORIGIN, stemTop * k)) },
         count: Math.min(visual.canopy.fronds.count, FRONDS_BY_STATE[state]),
         droop: visual.canopy.fronds.droop,
+        blade: visual.canopy.fronds.blade,
+        torn: visual.canopy.fronds.torn,
+        leaflets: visual.canopy.fronds.leaflets,
         seed,
       }),
     );
   }
 
+  /** Clump of jointed canes (see `paintCanes`) in tones from `trunk.color`, with grass round the foot. */
+  private _canes(visual: TreeVisualDefinition, geometry: TreeGeometry, rand: () => number): Texture {
+    const bark = stemTones(visual.trunk.color);
+    const seed = Math.floor(rand() * SEED_RANGE);
+    const body = Math.max(MIN_TRUNK_PX, geometry.trunk.width);
+    return this._pixelTexture(evenRound(body) + GRASS_MARGIN_PX * 2, geometry.trunk.height, (px, k) => {
+      paintCanes(px, k, bark, { cx: px.width / 2, top: 0, bottom: px.height - 1, body: body * k, seed });
+      this._grassTufts(px, k, seed);
+    });
+  }
+
+  /** Tuft of grass blades rising from the bottom of the canopy texture. */
+  private _bladeTuft(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, size: TextureSize, rand: () => number): Texture {
+    const seed = Math.floor(rand() * SEED_RANGE);
+    const { count, droop } = visual.canopy.fronds;
+    return this._pixelTexture(size.width, size.height, (px, k) =>
+      paintBlades(px, k, leafTones(visual.canopy.baseColor), { origin: { x: px.width / 2, y: px.height - 1 }, count: Math.min(count, BLADES_BY_STATE[state]), droop, seed }),
+    );
+  }
+
+  /** Dry, slumped blades. */
+  private _witheredTuft(visual: TreeVisualDefinition, box: TextureSize, rand: () => number): Texture {
+    const seed = Math.floor(rand() * SEED_RANGE);
+    const count = Math.min(visual.canopy.fronds.count, BLADES_BY_STATE.young);
+    return this._pixelTexture(box.width, box.height, (px, k) => {
+      paintBlades(px, k, leafTones(DRY_LEAF), { origin: { x: px.width / 2, y: px.height - 1 }, count, droop: 1, seed, lift: WITHERED_BLADES_LIFT });
+      this._grassTufts(px, k, seed);
+    });
+  }
+
   /** Dead pseudo-stem with a few dry leaves hanging down from its top. */
-  private _witheredHerb(box: TextureSize, rand: () => number): Texture {
+  /** Dead pseudo-stem (or, with `canes`, a dead cane clump) with a few dry leaves hanging from its top. */
+  private _witheredHerb(box: TextureSize, rand: () => number, canes = false, leaflets = false): Texture {
     const seed = Math.floor(rand() * SEED_RANGE);
     return this._pixelTexture(box.width, box.height, (px, k) => {
       const top = Math.round(px.height * HERB_WITHERED_TOP);
       const stem = new PixelCanvas(px.width, px.height);
-      paintPseudostem(stem, k, barkTones(WITHERED_BARK), { cx: px.width / 2, top, bottom: px.height - 1, body: Math.max(MIN_TRUNK_PX * k, px.width * 0.16), seed });
-      stem.outline(PIXEL_OUTLINE);
-      paintFronds(px, k, leafTones(DRY_LEAF), { origin: { x: px.width / 2, y: top + k }, count: HERB_WITHERED_LEAVES, droop: 1, seed, spread: HERB_WITHERED_SPREAD, lift: 0.3 });
+      const body = Math.max(MIN_TRUNK_PX * k, px.width * (canes ? WITHERED_CANE_CLUMP : 0.16));
+      if (canes) {
+        paintCanes(stem, k, barkTones(WITHERED_BARK), { cx: px.width / 2, top, bottom: px.height - 1, body, seed });
+      } else {
+        paintPseudostem(stem, k, barkTones(WITHERED_BARK), { cx: px.width / 2, top, bottom: px.height - 1, body, seed });
+        stem.outline(PIXEL_OUTLINE);
+      }
+      paintFronds(px, k, leafTones(DRY_LEAF), {
+        origin: { x: px.width / 2, y: top + k },
+        count: HERB_WITHERED_LEAVES,
+        droop: 1,
+        seed,
+        spread: HERB_WITHERED_SPREAD,
+        lift: 0.3,
+        leaflets,
+        ...(canes ? { blade: WITHERED_CANE_BLADE, torn: false } : {}),
+      });
       px.underlay(stem);
       this._grassTufts(px, k, seed);
     });
+  }
+
+  private _coconut(color: number, d: number): Texture {
+    return this._pixelTexture(evenRound(d * COCONUT_WIDTH), d, (px, k) => paintCoconut(px, k, color));
   }
 
   private _bunch(color: number, _ripeness: Ripeness, d: number, pose: BunchPose = { tilt: 0, bend: 0 }): Texture {
     const upright = { width: Math.round(d * BUNCH_WIDTH), height: Math.round(d * BUNCH_HEIGHT) };
     const size = pose.tilt === 0 ? upright : bunchExtent(upright.width, upright.height, pose);
     return this._pixelTexture(size.width, size.height, (px, k) => paintBunch(px, k, color, pose, { width: upright.width * k, height: upright.height * k }));
+  }
+
+  private _panicle(length = 1, color: number, _ripeness: Ripeness, d: number, pose: BunchPose = { tilt: 0, bend: 0 }): Texture {
+    const upright = { width: evenRound(d * PANICLE_WIDTH), height: Math.round(d * PANICLE_HEIGHT * length) };
+    const rows = Math.max(2, Math.round(PANICLE_ROWS * length));
+    const size = pose.tilt === 0 ? upright : panicleExtent(upright.width, upright.height, pose);
+    return this._pixelTexture(size.width, size.height, (px, k) => paintPanicle(px, k, color, pose, { width: upright.width * k, height: upright.height * k }, rows));
   }
 
   private _fallenBunch(color: number, d: number): Texture {

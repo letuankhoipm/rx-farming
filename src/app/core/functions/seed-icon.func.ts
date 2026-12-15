@@ -53,7 +53,7 @@ export function seedIcon(crop: Readonly<CropDefinition>): SeedIcon {
   const shape = visual.canopy.shape;
   return {
     image,
-    form: shape === 'fronds' ? 'fronds' : shape === 'bush' ? 'bush' : 'tree',
+    form: shape === 'fronds' || shape === 'blades' ? 'fronds' : shape === 'bush' ? 'bush' : 'tree',
     trunk: cssColor(visual.trunk.color),
     ...palette(visual.canopy.baseColor),
     fruit: visual.fruit ? cssColor(visual.fruit.ripeness.ripe) : null,

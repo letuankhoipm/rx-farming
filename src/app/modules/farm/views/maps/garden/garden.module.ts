@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { GardenComponent } from './garden.component';
 import { RouterModule, Routes } from '@angular/router';
 import { CroplandModule } from '@core/components/cropland/cropland.module';
+import { ConfirmModalModule } from '@components/confirm-modal/confirm-modal.module';
 import { EnvControlModule } from '@components/env-control/env-control.module';
 import { ToolbarModule } from '@components/toolbar/toolbar.module';
 import { FarmCanvasModule } from '@components/farm-canvas/farm-canvas.module';
 import { WarehouseModule } from '@modules/warehouse/warehouse.module';
+import { SeedIconModule } from '@components/seed-icon/seed-icon.module';
 import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker-modal.module';
 
 const routes: Routes = [
@@ -23,8 +25,10 @@ const routes: Routes = [
     CroplandModule,
     RouterModule.forChild(routes),
     ToolbarModule,
+    ConfirmModalModule,
     EnvControlModule,
     FarmCanvasModule,
+    SeedIconModule,
     SeedPickerModalModule,
     WarehouseModule,
   ],

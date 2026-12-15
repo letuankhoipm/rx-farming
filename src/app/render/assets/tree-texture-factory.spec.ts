@@ -163,6 +163,33 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(withered.instructions).toBeGreaterThan(0);
   });
 
+  it('draws sugarcane as a cane clump wider than the banana stem, and withers it to dry canes', () => {
+    const cane = visualOf('sugarcane_plant');
+    const banana = visualOf('banana_tree');
+    const drawn = generate(cane);
+    const trunk = drawn.get(treeTrunkKey(cane.keyPrefix, 'mature'))!;
+    const withered = drawn.get(treeTrunkKey(cane.keyPrefix, 'withered'))!;
+
+    expect(trunk.height).toBe(treeGeometry(cane, 'mature', tile).trunk.height);
+    expect(trunk.width).toBeGreaterThan(generate(banana).get(treeTrunkKey(banana.keyPrefix, 'mature'))!.width);
+    expect(trunk.instructions).toBeGreaterThan(0);
+    expect(withered).toEqual(jasmine.objectContaining(treeGeometry(cane, 'withered', tile).box));
+    expect(withered.instructions).toBeGreaterThan(0);
+  });
+
+  it('draws sugarcane plumes standing upright (panicles turned near a half turn), one texture per slot tilt', () => {
+    const cane = visualOf('sugarcane_plant');
+    const drawn = generate(cane);
+    const tilts = cane.fruit!.slots.map((s) => s.tilt ?? 0);
+    tilts.forEach((tilt) => {
+      expect(Math.abs(tilt)).withContext(`${tilt}`).toBeGreaterThanOrEqual(150);
+      expect(drawn.has(fruitKey('sugarcane', 'ripe', tilt))).withContext(`${tilt}`).toBeTrue();
+    });
+    // Upright, the plume is taller than wide, like the hanging ear it is turned from.
+    const upright = drawn.get(fruitKey('sugarcane', 'ripe', tilts[0]))!;
+    expect(upright.height).toBeGreaterThan(upright.width);
+  });
+
   it('draws pears taller than wide, and a fallen pear lying wider than tall', () => {
     const drawn = generate(visualOf('pear_tree'));
     const ripe = drawn.get(fruitKey('pear', 'ripe'))!;
@@ -170,6 +197,46 @@ describe('TreeTextureFactory (species traits)', () => {
 
     expect(ripe.height).toBeGreaterThan(ripe.width);
     expect(fallen.width).toBeGreaterThan(fallen.height);
+  });
+
+  it('draws coconuts wider than tall, with husk fibres a plain round fruit lacks', () => {
+    const drawn = generate(visualOf('coconut_tree'));
+    const ripe = drawn.get(fruitKey('coconut', 'ripe'))!;
+    const apple = generate(visualOf('apple_tree')).get(fruitKey('apple', 'ripe'))!;
+
+    expect(ripe.width).toBeGreaterThan(ripe.height);
+    expect(ripe.instructions).toBeGreaterThan(apple.instructions);
+    expect(drawn.has(fruitKey('coconut', 'fallen'))).toBeTrue();
+  });
+
+  it('draws the rice plant as a tuft of blades that fills out as it grows and slumps when withered', () => {
+    const visual = visualOf('rice_plant');
+    const drawn = generate(visual);
+    const geometry = treeGeometry(visual, 'mature', tile);
+    const blades = (state: string) => drawn.get(treeCanopyKey(visual.keyPrefix, state as never))!.instructions;
+
+    expect(drawn.get(treeCanopyKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(geometry.canopy));
+    // The tuft hides the short stem almost down to the ground.
+    expect(-geometry.canopyBase.y).toBeLessThanOrEqual(2);
+    expect(blades('sapling')).toBeLessThan(blades('young'));
+    expect(blades('young')).toBeLessThan(blades('mature'));
+    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'withered'))).toEqual(jasmine.objectContaining(treeGeometry(visual, 'withered', tile).box));
+  });
+
+  it('draws ears of rice taller than wide, one arched texture per slot tilt, and a fallen ear lying flat', () => {
+    const drawn = generate(visualOf('rice_plant'));
+    const upright = drawn.get(fruitKey('rice', 'ripe'))!;
+    const fallen = drawn.get(fruitKey('rice', 'fallen'))!;
+
+    expect(upright.height).toBeGreaterThan(upright.width * 2);
+    expect(fallen.width).toBeGreaterThan(fallen.height);
+    visualOf('rice_plant').fruit!.slots.forEach((slot) =>
+      (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
+        const ear = drawn.get(fruitKey('rice', level, slot.tilt))!;
+        expect(ear).withContext(`${level} ${slot.tilt}`).toBeDefined();
+        expect(ear.width).toBeGreaterThan(ear.height);
+      }),
+    );
   });
 
   it('draws the tomato plant as a thin vine under a low bush that fills out as it grows', () => {

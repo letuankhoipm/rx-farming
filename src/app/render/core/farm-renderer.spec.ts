@@ -103,6 +103,23 @@ describe('FarmRenderer', () => {
     renderer.destroy();
   });
 
+  it('writes the labels, also when they are set before init, and replaces them', async () => {
+    const farm = createFixture({ width: 6, height: 6 });
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null });
+    renderer.setLabels([{ x: 1, y: 1, text: 'Carrot' }]);
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    const texts = () => (renderer as any)._labelLayer.children.map((label: any) => label.text);
+    expect(texts()).toEqual(['Carrot']);
+    renderer.setLabels([{ x: 1, y: 1, text: 'Rice' }, { x: 2, y: 2, text: 'Apple' }]);
+    expect(texts()).toEqual(['Rice', 'Apple']);
+    renderer.destroy();
+  });
+
   it('exposes the gallery toggle without throwing', async () => {
     const { renderer } = await start();
     renderer.showGallery(true);

@@ -1,0 +1,26 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div
+    class="modal d-block rxf--confirm"
+    tabindex="-1"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="rxf-confirm-title"
+    aria-describedby="rxf-confirm-body"
+    (click)="cancelled.emit()"
+  >
+    <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-confirm-title">{{ title }}</h5>
+          <button type="button" class="btn-close" aria-label="Close" (click)="cancelled.emit()"></button>
+        </div>
+        <div class="modal-body" id="rxf-confirm-body"><ng-content></ng-content></div>
+        <div class="modal-footer">
+          <button #cancelButton type="button" class="btn btn-light" (click)="cancelled.emit()">Cancel</button>
+          <button type="button" class="btn btn-danger" (click)="confirmed.emit()">{{ confirmLabel }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -44,7 +44,7 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
 ## 3. Vị trí buồng quả
 
 - Lá mọc ra từ **đỉnh thân**. Đỉnh thân nằm cách đáy texture tán một khoảng bằng `round(trunk.height * max(0.25, fronds.drape))` px.
-- Các buồng **chụm đầu vào nhau ở đỉnh thân** rồi toả xuống dưới. Mỗi slot có tham số `tilt` (đơn vị độ, từ -90 đến 90, dương là nghiêng theo chiều kim đồng hồ quanh tâm buồng):
+- Các buồng **chụm đầu vào nhau ở đỉnh thân** rồi toả xuống dưới. Mỗi slot có tham số `tilt` (đơn vị độ, từ -180 đến 180, dương là nghiêng theo chiều kim đồng hồ quanh tâm buồng; gần ±180 thì quả treo bị lộn ngược thành dựng đứng trên cuống, như bông cờ mía):
   - Góc nghiêng **được vẽ sẵn trong texture**, sprite không bị xoay. Với quả `bunch`, factory sinh thêm một texture cho mỗi giá trị `tilt` khác 0 (làm tròn), khoá `fruitKey(fruitId, ripeness, tilt)` = `fruit_<id>_<ripeness>_t<tilt>`. Texture nghiêng rộng hơn texture thẳng để chứa trọn buồng (`bunchExtent`). Nếu thiếu texture nghiêng (ví dụ atlas không có), sprite dùng texture thẳng.
   - Buồng bên trái `tilt` dương, buồng bên phải `tilt` âm, nên đầu buồng ngả vào thân.
   - Buồng trong nghiêng ít, buồng ngoài nghiêng nhiều hơn và nằm sau buồng trong (sprite có `y` lớn hơn được vẽ đè lên).
@@ -57,7 +57,7 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
   - Chọn **điểm đầu buồng** T, nằm sát đỉnh thân (cách tâm thân vài px, ngay dưới đỉnh thân).
   - Đỉnh thân nằm dưới tâm tán `canopy.height/2 - round(trunk.height*max(0.25, drape))` px.
   - Với nửa chiều cao buồng `b` (px) và góc θ: tâm buồng = `(T.x - b·sinθ, T.y + b·cosθ)`. Chia cho `unitPx` để ra `x`, `y`.
-- `tilt` chỉ được vẽ nghiêng sẵn cho quả `bunch`. Các dáng quả khác bỏ qua `tilt`.
+- `tilt` chỉ được vẽ nghiêng sẵn cho quả `bunch` và `panicle`. Các dáng quả khác bỏ qua `tilt`.
 
 ## 4. Số buồng mỗi cây (`fruitSet`)
 
@@ -83,7 +83,12 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
 
 - Đây là module pixel-art riêng cho cây thân thảo. `TreeTextureFactory` gọi sang module này cho thân kiểu `stem`, tán kiểu `fronds`, cây héo kiểu `stem` và quả dạng `bunch`. Bảng màu dùng chung nằm ở `pixel-palette.ts`.
   - `paintPseudostem`: các bẹ lá xếp chồng và nghiêng chéo, mép trên của mỗi bẹ sáng, mép dưới có nếp tối; thân thon dần lên ngọn, gốc hơi loe. Texture thân rộng hơn thân một chút để vẽ gốc loe và cỏ.
-  - `paintFronds`: lá dồn về hai bên nên tán rộng hơn cao. Lá phía sau vẽ trước và tối hơn một tông. Mỗi lá gồm cuống, phiến lá có vết xé hai bên mép, gân giữa màu sáng, và viền riêng.
+  - `paintFronds`: các lá chia đều góc quanh đỉnh thân và xoè thành **hình tròn**. Đầu lá nằm trên một elip lấp đầy tán: lên tới đỉnh và hai mép tán, xuống phía thân theo `drape`.
+    - `droop` mở rộng quạt lá xuống phía dưới (`FROND_DROOP_SPREAD`), đầu lá vẫn nằm trên đường tròn.
+    - Mỗi lá vồng lên (`FROND_ARCH`) rồi mới rủ xuống đầu lá.
+    - Lá phía sau vẽ trước và tối hơn một tông.
+    - Mỗi lá gồm cuống, phiến lá có vết xé hai bên mép, gân giữa màu sáng, và viền riêng.
+    - **Đuôi lá bầu tròn**: phiến thu hẹp còn khoảng một nửa (`FROND_TIP_WIDTH`) rồi khép lại thành chóp tròn (`FROND_TIP_ROUND`). Đoạn cuối của lá không có vết xé (`FROND_TIP_CLEAN`).
   - `paintBunch`: theo ảnh buồng chuối thật:
     - 4 nải xếp chồng, nải dưới đè lên nải trên và hẹp dần xuống dưới.
     - Mỗi nải có 4 trái chĩa lên, cong hình chữ C, viền tối để tách từng trái.
@@ -91,6 +96,25 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
     - Nhận `BunchPose` `{tilt, bend}`: vẽ trong khung buồng thẳng rồi ánh xạ từng điểm qua phép uốn cong và xoay, nên viền pixel vẫn sắc nét.
     - Trục buồng xanh chạy xuống dưới các nải, mang **bắp chuối tím ở dưới cùng** (`BUNCH_HEART_*`): hình giọt nước tròn trên nhọn dưới, đầu hơi cong, các lớp bẹ vẽ thành vạch hình chữ V tối hơn.
     - Màu trái lấy từ `ripeness`; màu bắp chuối và cuống là hằng số `BUNCH_*`.
+  - `fronds.blade` và `fronds.torn` (chỉ mía dùng, cả hai là tuỳ chọn và chỉ có trong định nghĩa khi dữ liệu ghi ra):
+    - `blade` (0.2..2, mặc định 1): độ rộng phiến lá so với lá chuối. Lá mía dùng 0.35.
+    - `torn: false`: phiến lá nguyên, không có vết xé, thon đều tới đầu lá nhọn thay vì đầu bầu.
+  - `paintCanes` (kiểu thân `trunk.style: "cane"`, dùng cho `sugarcane_plant`): bụi `CANE_COUNT` (5) thân có đốt mọc từ một gốc hẹp rồi toả nhẹ lên trên. Thân ngoài thấp hơn và nằm sau.
+    - Mỗi thân sáng ở bên trái. Mỗi đốt có một vòng tối, ngay dưới là một dải phấn sáng; một vài đốt có bẹ lá khô.
+    - Mỗi thân có viền riêng để đọc được từng thân. Mọi tông màu suy ra từ `trunk.color` qua `stemTones` (mía tím `#6a2f4f`, mía xanh hoặc vàng chỉ cần đổi mã màu).
+    - Độ rộng mỗi thân, khoảng cách đốt và độ toả nằm trong các hằng số `CANE_*`. Texture thân rộng bằng `trunk.width` cộng phần cỏ ở gốc.
+    - Cây héo là bụi thân khô cùng vài lá khô mảnh (`_witheredHerb(box, rand, true)`).
+  - Mía dùng lại `paintPanicle` làm **bông cờ** **dựng đứng** (màu trắng tím nhạt, `scale` 0.8, `bend` 0.05). `tilt` ±172 cho cặp bông giữa và ±160 cho cặp bông ngoài, nên cổ bông ở dưới và đầu bông chĩa lên, hơi ngả ra ngoài. Bông nhô lên khỏi tán lá (`y` khoảng -0.54..-0.8). Bông cờ báo cây đã thu hoạch được: sau khi chặt, cây mọc lại không có bông cho tới lần chín sau.
+  - `fronds.leaflets: true` (chỉ dừa dùng): lá xẻ lông chim, vẽ bằng `_paintFeather` thay cho phiến lá xé.
+    - Hai hàng lá con nhọn, tách rời nhau dọc gân giữa; khe giữa các lá con là màu viền tối. Lá con nghiêng dần về đầu lá và hơi rủ xuống.
+    - Đầu lá nhọn hơn lá xé 10% (`LEAFLET_TIP`). Khoảng cách, độ dày, góc và độ rủ nằm trong các hằng số `LEAFLET_*`.
+    - Áp dụng cho mọi giai đoạn, cả cây héo. Khi bật thì bỏ qua `torn`.
+  - `paintCoconut` (dáng quả `coconut`, dùng cho `coconut_plant`): trái dừa nguyên, rộng hơn cao, đỉnh vỏ sáng, có các sợi xơ ngang. Mọi tông màu suy ra từ `ripeness`. Dáng này bỏ qua `tilt` và `bend`; quả rơi dùng cùng hình.
+  - `paintBlades` (dáng tán `blades`, dùng cho `rice_plant`): khóm lá mảnh, nhọn, mọc từ **gốc** (đáy texture tán), không có thân cao.
+    - Dùng lại `fronds.count` (sapling tối đa 4 lá, young 8) và `fronds.droop` (đầu lá ngoài rủ thấp hơn). Đặt `fronds.drape` = 0.9 để khóm lá che gần hết thân ngắn.
+    - Lá giữa đứng và cao, lá ngoài cong ra hai bên, xen kẽ lá ngắn ở phía trước. Nửa trái lá sáng, nửa phải tối.
+    - Cây héo của tán `blades` là khóm lá khô xẹp xuống (`_witheredTuft`), không có thân giả khô.
+  - `paintPanicle` (dáng quả `panicle`): bông lúa có cuống trần ở đầu và hạt xếp hai bên, hạt sáng ở phía trên trái. Nhận `BunchPose` như buồng chuối. `tilt` lớn (60 đến 80) cùng `bend` khoảng 0.28 làm bông vươn từ giữa khóm lên rồi cong rủ ra ngoài. Quả rơi là một bông nằm ngang.
   - `paintFallenBunch`: quả rơi là một nải nằm ngang.
 - Kiểu dáng nằm trong các hằng số của module (`FROND_*`, `BUNCH_*`, `SHEATH_*`), không nằm trong dữ liệu loài. Chỉnh hằng số sẽ đổi kiểu dáng của **mọi** cây thân thảo.
 - Biến thể ±15% (`tree.shapeVariants`) tự áp dụng cho tán. Buồng quả không bám theo cành, nên chỉ co giãn theo tán.

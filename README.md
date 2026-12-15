@@ -56,7 +56,7 @@ src/app/
 
 `src/app/farming/` is plain TypeScript with no Angular, DOM or clock dependencies, so it can be tested and reused anywhere.
 
-- **Actions** (`PlantingService`): `till`, `plant`, `harvest`, `clearCrop`. Each returns `{ ok: true, value }` or `{ ok: false, reason }`.
+- **Actions** (`PlantingService`): `till`, `plant`, `harvest`, `clearCrop` (withered only), `removeCrop` (any crop). Each returns `{ ok: true, value }` or `{ ok: false, reason }`.
 - **Time** (`GrowthService.endDay()`): advances the calendar one day, grows watered crops, withers neglected or out-of-season ones and resets watering.
 - **Watering** (`WateringService.waterAll()`): waters every living crop for free. The player cannot water by hand.
 - **Environment** (`EnvironmentService.advance(ms)`): weather, time of day and the automatic watering countdown (`WATER_INTERVAL_MS` in `config/environment.config.ts`), which rain pauses while it waters 3 times as often. A day with rain is worth 3 days of growth. It holds no timer; the host drives it.

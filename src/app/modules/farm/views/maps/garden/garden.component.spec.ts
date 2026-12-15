@@ -41,13 +41,13 @@ describe('GardenComponent', () => {
     expect(component.selectedSeed).toBe(seed);
   });
 
-  it('starts in dev mode with an empty field that covers the window and the plant-mature switch on', () => {
+  it('starts in dev mode with crop samples on a field that covers the window and the plant-mature switch on', () => {
     expect(component.isDev).toBeTrue();
     const { width, height, plots } = component.farm.grid;
     const cover = gridToCover({ width: innerWidth, height: innerHeight }, RenderConfig);
     expect(width).toBeGreaterThanOrEqual(cover.width);
     expect(height).toBeGreaterThanOrEqual(cover.height);
-    expect(plots.every((plot) => !plot.crop)).toBeTrue();
+    expect(plots.some((plot) => plot.crop)).toBeTrue();
     expect(component.devPlantMature).toBeTrue();
   });
 
@@ -72,6 +72,8 @@ describe('GardenComponent', () => {
   });
 
   it('harvests every ripe crop with one press and sums the gain, then finds nothing ripe', () => {
+    // Without the crop samples, so that only one kind is ripe.
+    for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
     component.onToggleDevPlantMature(true);
     component.onTileSelect({ x0: 0, y0: 0, x1: 3, y1: 2 });
 
@@ -85,6 +87,61 @@ describe('GardenComponent', () => {
     component.onHarvestAll();
     expect(component.warehouseGain!.entries).toEqual([]);
     expect(component.warehouseCount).toBe(entries[0].quantity);
+  });
+
+  describe('remove tool', () => {
+    const click = (x: number, y = 0) => component.onTileClick({ x, y, button: 0 } as any);
+    const cropAt = (x: number) => component.farm.grid.get(x, 0)!.crop;
+
+    beforeEach(() => {
+      click(0);
+      component.onToggleRemove(true);
+    });
+
+    it('removes a withered plant at once', () => {
+      cropAt(0)!.withered = true;
+      click(0);
+      expect(component.pendingRemoval).toBeNull();
+      expect(cropAt(0)).toBeNull();
+    });
+
+    it('asks before removing a ripe plant and gives no harvest', () => {
+      click(0);
+      expect(component.pendingRemoval!.ripe).toBeTrue();
+      expect(cropAt(0)).not.toBeNull();
+      component.onConfirmRemoval();
+      expect(component.pendingRemoval).toBeNull();
+      expect(cropAt(0)).toBeNull();
+      expect(component.warehouseCount).toBe(0);
+    });
+
+    it('asks before removing a growing plant', () => {
+      cropAt(0)!.stageIndex = 0;
+      click(0);
+      expect(component.pendingRemoval!.ripe).toBeFalse();
+      expect(cropAt(0)).not.toBeNull();
+    });
+
+    it('does not remove another plant that took the place of the one asked about', () => {
+      click(0);
+      const plot = component.farm.grid.get(0, 0)!;
+      plot.crop = { ...plot.crop! };
+      component.onConfirmRemoval();
+      expect(cropAt(0)).not.toBeNull();
+    });
+
+    it('does nothing on an empty plot and ignores dragging', () => {
+      click(1);
+      component.onTileSelect({ x0: 1, y0: 0, x1: 2, y1: 0 });
+      expect(component.farm.grid.get(1, 0)!.state).toBe('untilled');
+      expect(component.pendingRemoval).toBeNull();
+    });
+
+    it('turns off when a seed is chosen', () => {
+      component.onOpenSeedPicker();
+      component.onSeedSelected(component.availableSeeds[0]);
+      expect(component.isRemoving).toBeFalse();
+    });
   });
 
   describe('environment clock', () => {
@@ -218,10 +275,12 @@ describe('GardenComponent', () => {
     });
 
     it('ignores a dragged rectangle while the switch is off', () => {
+      const planted = () => component.farm.grid.plots.filter((plot) => plot.crop).length;
+      const before = planted();
       component.onToggleDevPlantMature(false);
       component.onTileSelect({ x0: 0, y0: 0, x1: 3, y1: 2 });
 
-      expect(component.farm.grid.plots.every((plot) => !plot.crop)).toBeTrue();
+      expect(planted()).toBe(before);
     });
 
     it('does nothing special while the switch is off, and leaves planted plots to the normal click', () => {

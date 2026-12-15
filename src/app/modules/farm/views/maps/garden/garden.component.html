@@ -3,6 +3,7 @@
     [grid]="farm.grid"
     [registry]="farm.registry"
     [bus]="farm.bus"
+    [defaultZoom]="farm.zoom"
     (tileHover)="onTileHover($event)"
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
@@ -31,7 +32,32 @@
   [wateringInterval]="env.wateringInterval"
 ></env-control>
 
-<app-toolbar [warehouseCount]="warehouseCount" ($seeding)="onOpenSeedPicker()" ($harvesting)="onHarvestAll()" ($warehouse)="isWarehouseOpen = true"></app-toolbar>
+<app-toolbar
+  [warehouseCount]="warehouseCount"
+  [removing]="isRemoving"
+  ($seeding)="onOpenSeedPicker()"
+  ($harvesting)="onHarvestAll()"
+  ($remove)="onToggleRemove($event)"
+  ($warehouse)="isWarehouseOpen = true"
+></app-toolbar>
+
+<app-confirm-modal
+  [open]="!!pendingRemoval"
+  title="Remove this plant?"
+  confirmLabel="Remove"
+  (confirmed)="onConfirmRemoval()"
+  (cancelled)="pendingRemoval = null"
+>
+  @if (pendingRemoval; as removal) {
+    <div class="rxf--removal">
+      <app-seed-icon class="rxf--removal-icon" [icon]="removal.icon"></app-seed-icon>
+      <p class="mb-0">
+        <strong>{{ removal.label }}</strong> is {{ removal.ripe ? 'ripe and ready to harvest' : 'still growing' }}. Removing it gives no
+        harvest and cannot be undone.
+      </p>
+    </div>
+  }
+</app-confirm-modal>
 
 <app-warehouse [open]="isWarehouseOpen" [items]="warehouseItems" [gain]="warehouseGain" (closed)="isWarehouseOpen = false"></app-warehouse>
 

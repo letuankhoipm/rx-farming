@@ -1,6 +1,7 @@
-import { barkTones, leafTones, stemTones } from './pixel-palette';
+import { lerpColor } from '../util/color.func';
+import { barkTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
 import { PixelCanvas } from './pixel-canvas';
-import { bunchExtent, paintBunch, paintFallenBunch, paintFronds, paintPseudostem } from './herbaceous-painter';
+import { bunchExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintPanicle, paintPseudostem } from './herbaceous-painter';
 
 function count(px: PixelCanvas, test: (color: number, x: number, y: number) => boolean = () => true): number {
   let n = 0;
@@ -84,8 +85,167 @@ describe('herbaceous painter', () => {
       expect(count(crown(9, 0), (_, _x, y) => y > 95)).toBeLessThan(count(px, (_, _x, y) => y > 95));
     });
 
+    it('splits a feather frond into separate leaflets, where a torn blade stays in one piece', () => {
+      // The contour runs round every leaflet, so it takes up far more of the frond than the rim of a single blade.
+      const contourShare = (leaflets: boolean) => {
+        const px = new PixelCanvas(160, 120);
+        paintFronds(px, k, leaves, { origin: { x: 80, y: 115 }, count: 1, droop: 0, seed: 3, leaflets });
+        const contour = lerpColor(leaves.deep, PIXEL_OUTLINE, 0.55);
+        return count(px, (color) => color === contour) / count(px);
+      };
+
+      expect(contourShare(true)).toBeGreaterThan(contourShare(false) * 1.5);
+    });
+
     it('lights the midribs of the front fronds', () => {
       expect(count(crown(9), (color) => color === leaves.spec)).toBeGreaterThan(0);
+    });
+
+    const shaped = (blade?: number, torn?: boolean) => {
+      const px = new PixelCanvas(160, 120);
+      paintFronds(px, k, leaves, { origin: { x: 80, y: 90 }, count: 9, droop: 0.7, seed: 3, blade, torn });
+      return count(px);
+    };
+
+    it('draws narrower blades with a smaller blade factor (sugarcane-like leaves)', () => {
+      expect(shaped(0.35)).toBeLessThan(shaped(1) * 0.7);
+      expect(shaped(1)).toBe(shaped());
+    });
+
+    it('draws whole, untorn blades when torn is false: no notches, so the contour is a smaller share of the leaf', () => {
+      const contourShare = (torn: boolean) => {
+        const px = new PixelCanvas(160, 120);
+        paintFronds(px, k, leaves, { origin: { x: 80, y: 115 }, count: 1, droop: 0, seed: 3, torn });
+        const rim = lerpColor(leaves.deep, PIXEL_OUTLINE, 0.55);
+        return count(px, (c) => c === rim) / count(px);
+      };
+      expect(contourShare(false)).toBeLessThan(contourShare(true));
+    });
+  });
+
+  describe('paintCanes', () => {
+    const stem = stemTones(0x6a2f4f);
+    const clump = () => {
+      const px = new PixelCanvas(60, 120);
+      paintCanes(px, k, stem, { cx: 30, top: 0, bottom: 119, body: 48, seed: 5 });
+      return px;
+    };
+
+    it('draws a clump of several canes that fan out toward the top', () => {
+      const px = clump();
+      // Each cane has its own contour, so a row across the clump crosses a dark edge between every two canes.
+      expect(count(px, (c, _x, y) => y === 60 && c === PIXEL_OUTLINE)).toBeGreaterThanOrEqual(6);
+      const span = (y: number) => {
+        const xs = Array.from({ length: px.width }, (_, x) => x).filter((x) => px.filled(x, y));
+        return xs[xs.length - 1] - xs[0];
+      };
+      expect(span(50)).toBeGreaterThan(span(118));
+    });
+
+    it('rings every cane at its nodes and lights a waxy band below each node', () => {
+      const px = clump();
+      expect(count(px, (c) => c === stem.crevice)).toBeGreaterThan(20);
+      expect(count(px, (c) => c === stem.pale)).toBeGreaterThan(20);
+      expect(count(px, (c) => c === stem.light)).toBeGreaterThan(0);
+    });
+
+    it('keeps the outer canes shorter than the middle one', () => {
+      const px = clump();
+      const topOf = (x0: number, x1: number) => {
+        for (let y = 0; y < px.height; y++) for (let x = x0; x < x1; x++) if (px.filled(x, y)) return y;
+        return px.height;
+      };
+      expect(topOf(26, 34)).toBeLessThan(topOf(0, 12));
+      expect(topOf(26, 34)).toBeLessThan(topOf(48, 60));
+    });
+  });
+
+  describe('paintBlades', () => {
+    const tuft = (droop: number, blades = 13) => {
+      const px = new PixelCanvas(128, 130);
+      paintBlades(px, k, leaves, { origin: { x: 64, y: 129 }, count: blades, droop, seed: 5 });
+      return px;
+    };
+    const edgeTop = (px: PixelCanvas) => {
+      for (let y = 0; y < px.height; y++) for (let x = 0; x < 10; x++) if (px.filled(x, y)) return y;
+      return px.height;
+    };
+
+    it('rises from a narrow foot to the top and spreads to both sides', () => {
+      const px = tuft(0.75);
+
+      expect(rowWidth(px, 128)).toBeGreaterThan(0);
+      expect(rowWidth(px, 128)).toBeLessThan(64);
+      expect(count(px, (_c, _x, y) => y < 20)).toBeGreaterThan(0);
+      expect(count(px, (_c, x) => x < 10)).toBeGreaterThan(0);
+      expect(count(px, (_c, x) => x >= 118)).toBeGreaterThan(0);
+    });
+
+    it('drops the tips of the outer blades with droop', () => {
+      expect(edgeTop(tuft(1))).toBeGreaterThan(edgeTop(tuft(0)));
+    });
+
+    it('draws a single upright blade when asked for one', () => {
+      const px = tuft(0.5, 1);
+
+      expect(count(px)).toBeGreaterThan(0);
+      expect(count(px, (_c, x) => x < 40 || x > 88)).toBe(0);
+    });
+  });
+
+  describe('paintPanicle', () => {
+    const ripe = 0xe0a43a;
+    const ear = (tilt: number, bend = 0.28) => {
+      const size = bunchExtent(26, 64, { tilt, bend });
+      const px = new PixelCanvas(size.width, size.height);
+      paintPanicle(px, k, ripe, { tilt, bend }, { width: 26, height: 64 });
+      return px;
+    };
+    const grainX = (px: PixelCanvas) => {
+      let sum = 0;
+      const n = count(px, (c, x) => c === ripe && (sum += x) >= 0);
+      return sum / n - px.width / 2;
+    };
+
+    it('hangs kernels in the fruit colour below a bare stalk', () => {
+      const px = new PixelCanvas(26, 64);
+      paintPanicle(px, k, ripe);
+
+      expect(count(px, (c) => c === ripe)).toBeGreaterThan(100);
+      expect(count(px, (_c, _x, y) => y < 6)).toBeGreaterThan(0);
+      expect(count(px, (c, _x, y) => y < 6 && c === ripe)).toBe(0);
+    });
+
+    it('reaches away from the stem: a clockwise lean points the grain left, the mirrored one right', () => {
+      expect(grainX(ear(80))).toBeLessThan(0);
+      expect(grainX(ear(-80))).toBeGreaterThan(0);
+    });
+  });
+
+  describe('paintCoconut', () => {
+    const paint = (color: number) => {
+      const px = new PixelCanvas(28, 24);
+      paintCoconut(px, 2, color);
+      return px;
+    };
+    const tones = (px: PixelCanvas) => {
+      const found = new Set<number>();
+      for (let y = 0; y < px.height; y++) for (let x = 0; x < px.width; x++) if (px.filled(x, y)) found.add(px.get(x, y));
+      return found;
+    };
+
+    it('fills an oval nut with clear corners, the husk colour and several fibre tones', () => {
+      const px = paint(0x8a4e26);
+
+      expect(px.filled(0, 0)).toBeFalse();
+      expect(px.filled(14, 12)).toBeTrue();
+      expect(tones(px).has(0x8a4e26)).toBeTrue();
+      expect(tones(px).size).toBeGreaterThanOrEqual(5);
+    });
+
+    it('derives every tone from the ripeness colour and draws the same nut each time', () => {
+      expect([...tones(paint(0x7fae3e))].some((c) => tones(paint(0x8a4e26)).has(c))).toBeFalse();
+      expect([...tones(paint(0x8a4e26))]).toEqual([...tones(paint(0x8a4e26))]);
     });
   });
 

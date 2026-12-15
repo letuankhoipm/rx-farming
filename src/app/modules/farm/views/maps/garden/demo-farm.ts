@@ -14,7 +14,8 @@ import {
   SimpleEventBus,
   WateringService,
 } from '@farming/index';
-import { gridToCover, RenderConfig } from '@render/index';
+import { RenderConfig, TileLabel } from '@render/index';
+import { layoutCropSamples, sampleCrop } from './crop-samples';
 
 const GRID_WIDTH = 24;
 const GRID_HEIGHT = 16;
@@ -67,10 +68,22 @@ function plantExampleTrees(farm: {
 const DEMO_TREE_ORIGIN = { x: 10, y: 8 };
 const DEMO_TREE_SPACING = 2;
 
-/** Dev mode: an empty field that fills the whole screen, also after the window is enlarged. */
+/**
+ * Dev mode: a field that fills the whole screen, also after the window is enlarged, with a sample of every crop at
+ * every stage in the middle.
+ */
 export function createDevFarm() {
   const view = { width: Math.max(screen.width, innerWidth), height: Math.max(screen.height, innerHeight) };
-  return createDemoFarm(gridToCover(view, RenderConfig), false);
+  const crops = new CropRegistry([...DEFAULT_CROPS]).all();
+  const { samples, labels, size, zoom } = layoutCropSamples(crops, { width: innerWidth, height: innerHeight }, view);
+  const farm: DemoFarm = { ...createDemoFarm({ width: size, height: size }, false), labels, zoom };
+  for (const sample of samples) {
+    const plot = farm.grid.get(sample.x, sample.y)!;
+    plot.state = 'planted';
+    plot.crop = sampleCrop(sample, farm.calendar.currentDay);
+    farm.growth.setFruit(plot.crop);
+  }
+  return farm;
 }
 
 /** In-memory farm for the grass-land screen until saves and a real inventory exist. */
@@ -102,7 +115,9 @@ export function createDemoFarm(size: { width: number; height: number } = { width
     plantExampleTrees({ grid, registry, inventory, planting, watering, environment });
     plantDemoTrees(grid, registry, inventory, planting, growth);
   }
-  return { grid, registry, inventory, calendar, bus, planting, growth, environment };
+  /** Names shown on the ground. */
+  const labels: TileLabel[] = [];
+  return { grid, registry, inventory, calendar, bus, planting, growth, environment, labels, zoom: RenderConfig.defaultZoom };
 }
 
 /** Test trees for the RXF-004 graphics: one per growth stage, placed side by side near the middle of the field. */

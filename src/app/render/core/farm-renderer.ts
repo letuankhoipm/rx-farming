@@ -1,5 +1,5 @@
 import { EventBus, PlantingEventName, PlantingEventOf, Weather } from '@farming/index';
-import { Application, Container, Graphics, Matrix, Sprite, Texture, Ticker } from 'pixi.js';
+import { Application, Container, Graphics, Matrix, Sprite, Text, Texture, Ticker } from 'pixi.js';
 import { AtlasLoader, DEFAULT_MANIFEST_URL } from '../assets/atlas-loader';
 import { PlaceholderTextureFactory } from '../assets/placeholder-texture-factory';
 import { TextureProvider } from '../assets/texture-provider';
@@ -14,7 +14,7 @@ import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
 import { WeatherRenderer } from '../layers/weather-renderer';
 import { createProjection, Projection } from '../util/projection.func';
 import { CameraController, Size } from './camera-controller';
-import { FarmViewEvents, ReadonlyFarmState, TileRect } from './farm-state';
+import { FarmViewEvents, ReadonlyFarmState, TileLabel, TileRect } from './farm-state';
 import { InputAdapter } from './input-adapter';
 import { prefersReducedMotion, TweenManager } from './tween-manager';
 
@@ -26,6 +26,8 @@ export interface FarmRendererOptions {
   /** Dev flags (RXF-003 G3 / G10). */
   devFlags?: { gallery?: boolean; perfOverlay?: boolean };
 }
+
+const LABEL_STYLE = { fontSize: 16, fontWeight: 'bold', fill: 0xffffff, stroke: { color: 0x141824, width: 4 } } as const;
 
 type ViewHandlers = { [K in keyof FarmViewEvents]: Set<(payload: FarmViewEvents[K]) => void> };
 
@@ -63,7 +65,9 @@ export class FarmRenderer {
   private readonly _unsubscribers: (() => void)[] = [];
   private readonly _atlas: AtlasLoader;
 
+  private _labels: readonly TileLabel[] = [];
   private _world!: Container;
+  private _labelLayer!: Container;
   private _overlay!: Container;
   private _projection!: Projection;
   private _gallery: Container | null = null;
@@ -177,6 +181,7 @@ export class FarmRenderer {
     this._soil.clear();
     this._effects.clear();
     this._ground.build();
+    this._buildLabels();
     this.syncAll();
     this._camera.reset();
   }
@@ -203,6 +208,12 @@ export class FarmRenderer {
     this._weather = weather;
     this._rainWaters = rainWaters;
     this._sky?.setWeather(weather);
+  }
+
+  /** Writes names on the ground, each ending at its tile. May be set before `init` finishes. */
+  public setLabels(labels: readonly TileLabel[]): void {
+    this._labels = labels;
+    if (this._ready) this._buildLabels();
   }
 
   /** Highlights a rectangle of tiles (the drag in progress); `null` clears it. */
@@ -284,10 +295,12 @@ export class FarmRenderer {
     const groundDecor = layer();
     const soil = layer();
     const crop = layer();
+    const labels = (this._labelLayer = layer());
+    labels.eventMode = 'none';
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, soil, crop, effects, overlay);
+    this._world.addChild(ground, groundDecor, soil, crop, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     app.stage.addChild(this._world, sky);
@@ -311,6 +324,7 @@ export class FarmRenderer {
     this._effects = new EffectsRenderer(effects, ctx);
     this._sky = new WeatherRenderer(sky, ctx);
     this._sky.setWeather(this._weather);
+    this._buildLabels();
 
     this._camera = new CameraController(this._world, this.config, () => this._projection, () => this._view);
     this._input = new InputAdapter(
@@ -327,6 +341,16 @@ export class FarmRenderer {
     );
     this._input.setSelectMode(this._selectMode);
     this._input.attach(app.screen);
+  }
+
+  private _buildLabels(): void {
+    this._labelLayer.removeChildren().forEach((label) => label.destroy());
+    for (const { x, y, text } of this._labels) {
+      const label = new Text({ text, style: LABEL_STYLE, anchor: { x: 1, y: 0.5 } });
+      const point = this._projection.standPoint(x, y);
+      label.position.set(point.x + this.config.tileSize / 2, point.y);
+      this._labelLayer.addChild(label);
+    }
   }
 
   private _wire(app: Application): void {

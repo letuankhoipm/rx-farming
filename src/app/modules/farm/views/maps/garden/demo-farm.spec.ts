@@ -2,11 +2,13 @@ import { buildSeedOptions } from '@core/functions/seed-option.func';
 import { createDemoFarm, createDevFarm } from './demo-farm';
 
 describe('createDemoFarm', () => {
-  it('starts dev mode with an empty field, without the example trees', () => {
-    const { grid } = createDevFarm();
+  it('starts dev mode with a sample of every crop at every stage, also withered', () => {
+    const { grid, registry, labels } = createDevFarm();
 
-    expect(grid.plots.length).toBeGreaterThan(0);
-    expect(grid.plots.every((plot) => !plot.crop)).toBeTrue();
+    const looks = grid.plots.filter((p) => p.crop).map(({ crop }) => `${crop!.cropId} ${crop!.withered ? 'withered' : crop!.stageIndex}`);
+    const expected = registry.all().flatMap((crop) => [...crop.stages.keys(), 'withered'].map((stage) => `${crop.id} ${stage}`));
+    expect(looks.sort()).toEqual(expected.sort());
+    expect(labels.length).toBe(registry.all().length);
   });
 
   it('starts with a fully grown example orange tree', () => {

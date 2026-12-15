@@ -116,6 +116,119 @@ describe('crop prototypes', () => {
     expect(seasonal!.winter).toEqual({ bare: false });
   });
 
+  it('ships the coconut tree on the herbaceous_plant model: a tall brown stem, a wide frond crown and coconuts at its top', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('coconut_tree')!;
+    const { keyPrefix, trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('coconut_sapling');
+    expect(crop.harvestItemId).toBe('coconut');
+    expect(keyPrefix).toBe('tree_coconut');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_coconut_sapling', 'tree_coconut_young', 'tree_coconut_mature']);
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(trunk).toEqual({ width: 0.3, height: 3, color: 0x8a7a4a, style: 'stem' });
+    expect(canopy.shape).toBe('fronds');
+    expect(canopy.fronds).toEqual({ count: 11, droop: 0.75, drape: 0.43, leaflets: true });
+    expect(canopy.sizeByState.mature).toEqual({ width: 4.3, height: 4.9 });
+    expect(canopy.baseColor).toBe(0x4f9a38);
+    expect(fruit!.fruitId).toBe('coconut');
+    expect(fruit!.shape).toBe('coconut');
+    expect(fruit!.scale).toBe(1.5);
+    expect(fruit!.ripeness.ripe).toBe(0x8a4e26);
+    expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    // Only bunches use `tilt`, so the nuts carry none; they crowd round the stem top instead of hanging free.
+    fruit!.slots.forEach((s) => {
+      expect(s.tilt).toBeUndefined();
+      expect(Math.abs(s.x)).toBeLessThan(0.5);
+    });
+  });
+
+  it('sets 3 to 8 coconuts, one per visible nut', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('coconut_tree')!;
+
+    expect(crop.fruitSet).toEqual({
+      min: 3,
+      max: 8,
+      perFruit: 1,
+      season: { spring: 0, summer: 1, autumn: 0, winter: -1 },
+      weather: { sunny: 0, cloudy: 0, rainy: 1, stormy: -1, snowy: -1 },
+    });
+    expect(crop.yield).toEqual({ min: 3, max: 8 });
+    expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
+  });
+
+  it('ships the rice plant on the herbaceous_plant model: a low tuft of blades with golden ears arching out of it', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
+    const { keyPrefix, trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('rice_seed');
+    expect(crop.harvestItemId).toBe('rice');
+    expect(keyPrefix).toBe('tree_rice');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_rice_sapling', 'tree_rice_young', 'tree_rice_mature']);
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(trunk).toEqual({ width: 0.2, height: 0.6, color: 0x7fae3c, style: 'stem' });
+    expect(canopy.shape).toBe('blades');
+    expect(canopy.fronds).toEqual(jasmine.objectContaining({ count: 13, droop: 0.75, drape: 0.9 }));
+    expect(canopy.sizeByState.mature).toEqual({ width: 2, height: 2.1 });
+    expect(canopy.baseColor).toBe(0x5cae35);
+    expect(fruit!.fruitId).toBe('rice');
+    expect(fruit!.shape).toBe('panicle');
+    expect(fruit!.ripeness.ripe).toBe(0xe0a43a);
+    expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    // Every ear starts at the stalks and arches outward: left ones clockwise, right ones counter-clockwise.
+    fruit!.slots.forEach((s) => expect(Math.sign(s.tilt ?? 0)).toBe(-Math.sign(s.x)));
+  });
+
+  it('sets 1 to 4 ears of 10 rice each', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
+
+    expect(crop.fruitSet).toEqual({
+      min: 1,
+      max: 4,
+      perFruit: 10,
+      season: { spring: 0, summer: 1, autumn: 0, winter: -1 },
+      weather: { sunny: 0, cloudy: 0, rainy: 1, stormy: -1, snowy: -1 },
+    });
+    expect(crop.yield).toEqual({ min: 10, max: 40 });
+    expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
+  });
+
+  it('ships sugarcane on the herbaceous_plant model: a clump of purple canes, narrow whole leaves and plumes at the top', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('sugarcane_plant')!;
+    const { keyPrefix, trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('sugarcane_seed');
+    expect(crop.harvestItemId).toBe('sugarcane');
+    expect(keyPrefix).toBe('tree_sugarcane');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_sugarcane_sapling', 'tree_sugarcane_young', 'tree_sugarcane_mature']);
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(trunk).toEqual({ width: 0.6, height: 2.4, color: 0x6a2f4f, style: 'cane' });
+    expect(trunk.height).toBeGreaterThanOrEqual(trunk.width * 3);
+    expect(canopy.shape).toBe('fronds');
+    expect(canopy.fronds).toEqual({ count: 13, droop: 0.9, drape: 0.5, blade: 0.35, torn: false });
+    expect(canopy.sizeByState.mature).toEqual({ width: 2.8, height: 3.6 });
+    expect(canopy.baseColor).toBe(0x5aa03a);
+    expect(fruit!.fruitId).toBe('sugarcane');
+    expect(fruit!.shape).toBe('panicle');
+    expect(fruit!.ripeness.ripe).toBe(0xeadcea);
+    expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    // The plumes rise from the cane tops and arch outward: left ones clockwise, right ones counter-clockwise.
+    fruit!.slots.forEach((s) => expect(Math.sign(s.tilt ?? 0)).toBe(-Math.sign(s.x)));
+  });
+
+  it('sets 1 to 4 flowering canes of 3 sugarcane each, more in a sunny summer', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('sugarcane_plant')!;
+
+    expect(crop.fruitSet).toEqual({
+      min: 1,
+      max: 4,
+      perFruit: 3,
+      season: { spring: 0, summer: 1, autumn: 0, winter: -1 },
+      weather: { sunny: 1, cloudy: 0, rainy: 0, stormy: -1, snowy: -1 },
+    });
+    expect(crop.yield).toEqual({ min: 3, max: 12 });
+    expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
+  });
+
   it('ships herbaceous_plant as a reusable model: stem, fronds, evergreen, no blossom', () => {
     const problems: string[] = [];
     const resolved = resolveCropPrototype({ id: 'test_herb', prototype: 'herbaceous_plant' } as CropDataEntry, DEFAULT_CROP_PROTOTYPES, (m) => problems.push(m)) as unknown as Record<string, unknown>;
