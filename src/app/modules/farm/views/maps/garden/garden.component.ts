@@ -3,7 +3,7 @@ import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.compone
 import { createArray } from '@core/functions/array.func';
 import { SeedIcon, seedIcon } from '@core/functions/seed-icon.func';
 import { buildSeedOptions, seedLabel, SeedOption } from '@core/functions/seed-option.func';
-import { CropInstance, HarvestValue } from '@farming/index';
+import { calendarDate, CropInstance, HarvestValue } from '@farming/index';
 import { buildWarehouseGain, buildWarehouseItems, WarehouseGain, WarehouseItem } from '@modules/warehouse/warehouse-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { createDemoFarm, createDevFarm, DemoFarm } from './demo-farm';
@@ -270,7 +270,7 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 }
 
-function envView({ environment }: DemoFarm) {
+function envView({ environment, calendar }: DemoFarm) {
   const { weather, isRaining, timeOfDay, wateringCountdown, wateringInterval } = environment;
-  return { weather, isRaining, timeOfDay, wateringCountdown, wateringInterval };
+  return { date: calendarDate(calendar.currentDay), weather, isRaining, timeOfDay, wateringCountdown, wateringInterval };
 }

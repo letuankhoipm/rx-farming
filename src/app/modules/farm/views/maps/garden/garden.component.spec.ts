@@ -178,6 +178,12 @@ describe('GardenComponent', () => {
     });
   });
 
+  it('moves the date on with every day that ends', () => {
+    expect(component.env.date).toEqual({ day: 1, year: 1 });
+    component.onNextDay();
+    expect(component.env.date).toEqual({ day: 2, year: 1 });
+  });
+
   describe('environment clock', () => {
     let now: number;
 

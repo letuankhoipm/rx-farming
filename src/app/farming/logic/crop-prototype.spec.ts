@@ -181,10 +181,10 @@ describe('crop prototypes', () => {
     expect(keyPrefix).toBe('tree_rice');
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_rice_sapling', 'tree_rice_young', 'tree_rice_mature']);
     expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
-    expect(trunk).toEqual({ width: 0.2, height: 0.6, color: 0x7fae3c, style: 'stem' });
+    expect(trunk).toEqual({ width: 0.14, height: 0.42, color: 0x7fae3c, style: 'stem' });
     expect(canopy.shape).toBe('blades');
     expect(canopy.fronds).toEqual(jasmine.objectContaining({ count: 13, droop: 0.75, drape: 0.9 }));
-    expect(canopy.sizeByState.mature).toEqual({ width: 2, height: 2.1 });
+    expect(canopy.sizeByState.mature).toEqual({ width: 1.4, height: 1.47 });
     expect(canopy.baseColor).toBe(0x5cae35);
     expect(fruit!.fruitId).toBe('rice');
     expect(fruit!.shape).toBe('stalk');
@@ -193,7 +193,7 @@ describe('crop prototypes', () => {
     // Stalks share one root at the foot of the tuft and lean to the side they stand on, as evenly left as right.
     fruit!.slots.forEach((s) => {
       expect(Math.abs(s.x)).toBeLessThan(0.15);
-      expect(s.y).toBe(1);
+      expect(s.y).toBe(0.7);
       expect(Math.sign(s.tilt ?? 0)).toBe(Math.sign(s.x));
     });
     expect(fruit!.slots.slice(1).reduce((sum, s) => sum + (s.tilt ?? 0), 0)).toBe(0);

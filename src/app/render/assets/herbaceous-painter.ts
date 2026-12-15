@@ -129,25 +129,27 @@ const PANICLE_RIM = 0.58;
 const PANICLE_GRAIN_LIGHT = 0xfff0b8;
 
 /** Grain stalk (rice): share of its length, along the curve, that is bare stalk and that is ear. */
-export const STALK_RATIO = 0.7;
+export const STALK_RATIO = 0.335;
 export const PANICLE_RATIO = 1 - STALK_RATIO;
-/** Bare stalk length over the fruit size at scale 1, and the factor that tunes it. */
-const STALK_LENGTH = 4.25;
+/** Whole length (stalk and ear) over the fruit size, and the factor that tunes it. */
+const STALK_LENGTH = 5.46;
 export const STALK_LENGTH_SCALE = 1.4;
 /** The slightest lean of a stalk, so the middle one still nods (degrees). */
 const STALK_MIN_LEAN = 2;
 /** Direction of the ear's tip, in degrees from straight up: this much, plus so many per degree of lean at the root, up to a limit. */
-const STALK_NOD = 5;
-const STALK_NOD_PER_LEAN = 11;
-const STALK_NOD_MAX = 158;
+const STALK_NOD = 11;
+const STALK_NOD_PER_LEAN = 12;
+const STALK_NOD_MAX = 136;
 /** Upper tangent of the parabola over its lower one: below 1 the stalk stays upright at the root and bends most near the ear. */
-const STALK_TOP_HEAVY = 0.36;
+const STALK_TOP_HEAVY = 0.6;
 /** Seeded variation of each stalk's length and lean (±). */
 const STALK_JITTER = 0.06;
 /** Stalk thickness in logical px at the root and under the ear; the ear's width over the fruit size. */
-const STALK_ROOT_PX = 2;
+const STALK_ROOT_PX = 1.5;
 const STALK_NECK_PX = 1;
 const STALK_EAR_WIDTH = 0.95;
+/** Distance between two rows of grain over the ear's width: a longer ear carries more grains, not bigger ones. */
+const STALK_ROW_SPACING = 0.39;
 const STALK_SAMPLES = 160;
 
 /** How a bunch hangs: `tilt` in degrees clockwise, `bend` as a fraction of the bunch length (bowed away from the trunk). */
@@ -400,16 +402,16 @@ export function paintPanicle(px: PixelCanvas, k: number, color: number, pose: Bu
   _grains(px, k, color, w, h - top, (across, along) => place({ x: cx + across, y: top + along }));
 }
 
-const _grainLength = (ear: number): number => (ear / (PANICLE_ROWS + 1)) * PANICLE_GRAIN_LENGTH;
+const _grainLength = (ear: number, rows = PANICLE_ROWS): number => (ear / (rows + 1)) * PANICLE_GRAIN_LENGTH;
 
 /** The kernels of an ear `w` wide and `ear` long; `place` maps (across the ear, along it from its neck) into the canvas. */
-function _grains(px: PixelCanvas, k: number, color: number, w: number, ear: number, place: (across: number, along: number) => Point): void {
+function _grains(px: PixelCanvas, k: number, color: number, w: number, ear: number, place: (across: number, along: number) => Point, rows = PANICLE_ROWS): void {
   const r = Math.max(k, w * PANICLE_GRAIN_RADIUS);
-  const spacing = ear / (PANICLE_ROWS + 1);
-  const length = _grainLength(ear);
+  const spacing = ear / (rows + 1);
+  const length = _grainLength(ear, rows);
   _kernel(px, color, place(0, ear - length), place(0, ear - 1), r);
-  for (let row = PANICLE_ROWS - 1; row >= 0; row--) {
-    const narrow = 1 - 0.3 * (row / (PANICLE_ROWS - 1));
+  for (let row = rows - 1; row >= 0; row--) {
+    const narrow = 1 - 0.3 * (row / (rows - 1));
     [-1, 1].forEach((side) => {
       // The two sides are staggered by half a row, like grains on a real ear.
       const along = spacing * (row + (side > 0 ? 0.5 : 0));
@@ -437,7 +439,7 @@ export interface GrainStalk {
 export function grainStalk(size: number, lean: number): GrainStalk {
   const side = lean < 0 ? -1 : 1;
   const vary = (salt: number) => 1 + (hashUnit(lean + 90, salt, 0) * 2 - 1) * STALK_JITTER;
-  const total = Math.round(((size * STALK_LENGTH * STALK_LENGTH_SCALE) / STALK_RATIO) * vary(1));
+  const total = Math.round(size * STALK_LENGTH * STALK_LENGTH_SCALE * vary(1));
   const stalk = Math.round(total * STALK_RATIO);
   const angle = Math.max(STALK_MIN_LEAN, Math.abs(lean) * vary(2));
   const heading = (degrees: number) => ({ x: side * Math.sin((degrees * Math.PI) / 180), y: -Math.cos((degrees * Math.PI) / 180) });
@@ -490,7 +492,8 @@ export function paintGrainStalk(px: PixelCanvas, k: number, color: number, stem:
   };
   // The bare stalk runs on under the grains, up to the last kernel.
   const neck = shape.stalk * k;
-  const end = neck + shape.ear * k - _grainLength(shape.ear * k);
+  const rows = Math.max(2, Math.round(shape.ear / (shape.earWidth * STALK_ROW_SPACING)) - 1);
+  const end = neck + shape.ear * k - _grainLength(shape.ear * k, rows);
   const steps = STALK_SAMPLES * k;
   for (let i = 0; i <= steps; i++) {
     const s = (end * i) / steps;
@@ -500,7 +503,7 @@ export function paintGrainStalk(px: PixelCanvas, k: number, color: number, stem:
     const y = Math.round(p.y);
     for (let d = 0; d < thick; d++) px.set(x + d, y, d === 0 ? stem.light : d === thick - 1 ? stem.crevice : stem.mid);
   }
-  _grains(px, k, color, shape.earWidth * k, shape.ear * k, (across, along) => place(across, neck + along));
+  _grains(px, k, color, shape.earWidth * k, shape.ear * k, (across, along) => place(across, neck + along), rows);
 }
 
 /** Logical size of the texture that holds an upright `width` × `height` bunch in `pose`, centred (even sizes). */

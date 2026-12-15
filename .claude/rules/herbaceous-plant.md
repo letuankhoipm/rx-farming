@@ -116,9 +116,9 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
     - Cây héo của tán `blades` là khóm lá khô xẹp xuống (`_witheredTuft`), không có thân giả khô.
   - `paintPanicle` (dáng quả `panicle`, dùng cho bông cờ mía và bông lúa rơi): cuống ngắn và hạt xếp hai bên. Nhận `BunchPose` như buồng chuối.
   - `paintGrainStalk` (dáng quả `stalk`, dùng cho `rice_plant`): mỗi "quả" là **cả một cây lúa**, gồm thân và bông, mọc từ gốc.
-    - Độ dài đo theo đường cong, chia thân : bông = `STALK_RATIO` : `PANICLE_RATIO` (7 : 3), tính bằng số nguyên px. Chỉnh độ dài thân bằng `STALK_LENGTH_SCALE` (1.4).
-    - Đường cong là một cung parabol: gần gốc đứng, gần bông cong mạnh nhất. Thân càng nghiêng thì bông càng cúi (`STALK_NOD*`), nên cả khóm tạo thành hình vòm. Độ dài và góc của mỗi thân lệch ngẫu nhiên ±6% (`STALK_JITTER`).
-    - **Tâm texture là gốc thân**: mọi slot đặt ở gốc khóm (`y` = 1, `x` lệch 1 đến 4 px), `tilt` là góc nghiêng ở gốc và **cùng dấu với `x`** (ngược với buồng chuối). Lúa dùng 2, ±13, ±6.
+    - Độ dài đo theo đường cong, chia thân : bông = `STALK_RATIO` : `PANICLE_RATIO` (0.335 : 0.665, khoảng 1 : 2), tính bằng số nguyên px. Chỉnh tổng chiều dài bằng `STALK_LENGTH_SCALE` (1.4). Bông dài hơn thì thêm hàng hạt (`STALK_ROW_SPACING`), hạt không to ra.
+    - Đường cong là một cung parabol: gần gốc đứng, càng gần ngọn bông càng cong. Thân càng nghiêng thì bông càng cúi (`STALK_NOD*`), nên cả khóm tạo thành hình vòm. Độ dài và góc của mỗi thân lệch ngẫu nhiên ±6% (`STALK_JITTER`).
+    - **Tâm texture là gốc thân**: mọi slot đặt ở gốc khóm (`y` = nửa chiều cao tán, lúa là 0.7; `x` lệch tối đa 3 px), `tilt` là góc nghiêng ở gốc và **cùng dấu với `x`** (ngược với buồng chuối). Lúa dùng 2, ±13, ±6.
     - Số thân là `fruitSet.min`/`max` (lúa 3 đến 5, nên giữ trong khoảng 3 đến 7). Slot được lấy **theo thứ tự trong dữ liệu** (không ngẫu nhiên): ghi thân giữa trước, rồi từng cặp trái phải, để khóm luôn cân.
   - `paintFallenBunch`: quả rơi là một nải nằm ngang.
 - Kiểu dáng nằm trong các hằng số của module (`FROND_*`, `BUNCH_*`, `SHEATH_*`), không nằm trong dữ liệu loài. Chỉnh hằng số sẽ đổi kiểu dáng của **mọi** cây thân thảo.

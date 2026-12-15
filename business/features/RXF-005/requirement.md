@@ -14,8 +14,9 @@ Replaces manual watering (RXF-001 §5.3) with an automatic one, and adds a HUD f
 
 ## 3. `env-control` HUD
 
-Fixed at the top right. Display only; data comes in through inputs (`weather`, `timeOfDay`, `wateringCountdown`, `wateringInterval`, `wateringPaused`).
+Fixed at the top right. Display only; data comes in through inputs (`date`, `weather`, `timeOfDay`, `wateringCountdown`, `wateringInterval`, `wateringPaused`).
 
+- **Date:** `Day 1, I A.D`, `Days 2, I A.D`: day of the year in Arabic numerals, year in Roman numerals. The game starts in year I; a year is four seasons (112 days), then the day starts over at 1. It moves on when the day ends ("Next day").
 - **Weather:** pixel icon and label (sunny, cloudy, rainy, stormy, snowy; a sunny sky at night reads "Clear").
 - **Day / night:** sun or moon icon and the in-game clock; the panel is light by day and dark by night.
 - **Watering countdown:** number and bar; turns red and blinks at 10 seconds or less.

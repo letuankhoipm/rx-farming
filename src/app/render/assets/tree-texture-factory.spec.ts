@@ -236,8 +236,9 @@ describe('TreeTextureFactory (species traits)', () => {
       (['unripe', 'ripening', 'ripe'] as const).forEach((level) => expect(drawn.has(fruitKey('rice', level, slot.tilt))).withContext(`${level} ${slot.tilt}`).toBeTrue());
       const stalk = drawn.get(fruitKey('rice', 'ripe', slot.tilt))!;
       expect(stalk).toEqual(jasmine.objectContaining(grainStalkExtent(size, slot.tilt!)));
-      // The stalks stand well above the leaves.
-      expect(stalk.height / 2).toBeGreaterThan(treeGeometry(visual, 'mature', tile).canopy.height);
+      // The middle stalk stands well above the leaves; the outer ones arch over at about the height of the leaf tips.
+      const leaves = treeGeometry(visual, 'mature', tile).canopy.height;
+      expect(stalk.height / 2).toBeGreaterThan(leaves * (Math.abs(slot.tilt!) < 5 ? 1.3 : 0.9));
     });
   });
 

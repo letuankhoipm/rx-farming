@@ -235,29 +235,30 @@ describe('herbaceous painter', () => {
       return sum;
     };
 
-    it('splits the length 7 : 3 between stalk and ear, in whole px measured along the curve', () => {
+    it('splits the length one third to two thirds between stalk and ear, in whole px measured along the curve', () => {
       expect(STALK_RATIO + PANICLE_RATIO).toBe(1);
       leans.forEach((lean) => {
         const s = grainStalk(12, lean);
         const total = s.stalk + s.ear;
 
         expect([s.stalk % 1, s.ear % 1]).toEqual([0, 0]);
-        expect(s.stalk).toBe(Math.round(total * 0.7));
+        expect(s.stalk).toBe(Math.round(total * 0.335));
         expect(length(s, 0, s.stalk)).withContext(`stalk ${lean}`).toBeCloseTo(s.stalk, 0);
         expect(length(s, s.stalk, total)).withContext(`ear ${lean}`).toBeCloseTo(s.ear, 0);
       });
     });
 
-    it('grows every stalk out of one root, upright there, and bends it more and more toward the ear', () => {
+    it('grows every stalk out of one root, upright there, and bends it more and more toward the tip', () => {
       const heading = (p: { dx: number; dy: number }) => Math.atan2(Math.abs(p.dx), -p.dy);
       leans.forEach((lean) => {
         const s = grainStalk(12, lean);
-        const [root, middle, neck] = [0, s.stalk / 2, s.stalk].map((at) => s.at(at));
+        const total = s.stalk + s.ear;
+        const [root, middle, tip] = [0, total / 2, total].map((at) => s.at(at));
 
         expect([root.x, root.y]).toEqual([0, 0]);
         expect(heading(root)).toBeLessThan(0.3);
         expect(heading(middle)).toBeGreaterThan(heading(root));
-        expect(heading(neck) - heading(middle)).toBeGreaterThan(heading(middle) - heading(root));
+        expect(heading(tip) - heading(middle)).toBeGreaterThan(heading(middle) - heading(root));
         expect(Math.sign(s.at(s.stalk).x)).toBe(Math.sign(lean));
       });
     });
@@ -275,6 +276,15 @@ describe('herbaceous painter', () => {
       // The outermost ear points down at its tip.
       const outer = grainStalk(12, 13);
       expect(outer.at(outer.stalk + outer.ear).dy).toBeGreaterThan(0);
+    });
+
+    it('carries more grains on a long ear instead of bigger ones', () => {
+      const size = grainStalkExtent(12, 2);
+      const px = new PixelCanvas(size.width * k, size.height * k);
+      paintGrainStalk(px, k, 0xe0a43a, stemTones(0x7fae3c), 12, 2);
+      const widths = Array.from({ length: px.height }, (_, y) => rowWidth(px, y));
+
+      expect(Math.max(...widths)).toBeLessThanOrEqual(Math.ceil(grainStalk(12, 2).earWidth * k * 1.3));
     });
 
     it('paints an unbroken stalk from the texture centre up to the grains, inside its texture', () => {
