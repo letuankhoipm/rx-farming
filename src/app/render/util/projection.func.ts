@@ -9,7 +9,7 @@ export interface Projection {
   readonly mode: ViewMode;
   /** Size of the projected farm; its top-left is the origin. */
   readonly bounds: { width: number; height: number };
-  /** Transform applied to the ground-plane layers (ground, decor, soil, overlay). */
+  /** Transform applied to the hover / selection overlay; ground art is drawn for the view mode instead. */
   readonly matrix: MatrixTuple;
   /** Flat tile-space px (`tile * tileSize`) → projected px. */
   toScreen(wx: number, wy: number): Point;

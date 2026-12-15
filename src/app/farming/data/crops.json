@@ -128,6 +128,38 @@
     }
   },
   {
+    "id": "pear_tree",
+    "displayName": "crop.pear_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "pear_sapling",
+    "harvestItemId": "pear",
+    "visual": {
+      "keyPrefix": "tree_pear",
+      "trunk": { "width": 0.38 },
+      "canopy": { "sizeByState": { "mature": { "width": 2.9, "height": 3.4 } }, "baseColor": "#47923a" },
+      "fruit": {
+        "fruitId": "pear",
+        "shape": "pear",
+        "scale": 1.1,
+        "maxVisible": 10,
+        "slots": [
+          { "x": -0.95, "y": 0.35 },
+          { "x": -0.55, "y": -0.1 },
+          { "x": 0, "y": -0.6 },
+          { "x": 0.5, "y": -0.2 },
+          { "x": 0.95, "y": 0.25 },
+          { "x": 0.55, "y": 0.75 },
+          { "x": -0.4, "y": 0.65 },
+          { "x": 0.1, "y": 0.2 },
+          { "x": -0.85, "y": -0.65 },
+          { "x": 0.65, "y": -0.9 },
+          { "x": -0.1, "y": 1.05 }
+        ],
+        "ripeness": { "unripe": "#76a845", "ripening": "#a6bf3e", "ripe": "#b8c23a" }
+      }
+    }
+  },
+  {
     "id": "banana_tree",
     "displayName": "crop.banana_tree",
     "prototype": "banana_plant",

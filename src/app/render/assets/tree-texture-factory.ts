@@ -1,8 +1,10 @@
-import { Ripeness, RIPENESS_LEVELS, TREE_TEXTURE_STATES, TreeTextureState, TreeVisualDefinition } from '@farming/index';
+import { FruitShape, Ripeness, RIPENESS_LEVELS, TREE_TEXTURE_STATES, TreeTextureState, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
+import { BarkTones, barkTones, GRASS_BLADE_TONES, LeafTones, leafTones, PIXEL_OUTLINE } from './pixel-palette';
+import { paintBunch, paintFallenBunch, paintFronds, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
 import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant } from '../util/tree-variant.func';
@@ -15,12 +17,6 @@ type AddTexture = (key: string, texture: Texture) => void;
 const SHADE_AMOUNT = 0.28;
 const LIGHT_AMOUNT = 0.3;
 /** Pixel-art palette anchors: contour, and the colours foliage / bark are blended toward for highlights and shadows. */
-const PIXEL_OUTLINE = 0x141824;
-const PIXEL_LEAF_LIGHT = 0xffe97a;
-const PIXEL_LEAF_SHADOW = 0x0a2a30;
-const PIXEL_TRUNK_LIGHT = 0xe0a070;
-const PIXEL_TRUNK_SHADOW = 0x2a1420;
-const BARK_PALE = 0xf2e2c4;
 const WITHERED_BARK = 0x6e5f4d;
 const DRY_LEAF = 0x9a8350;
 const APPLE_STEM = 0x5a3a1c;
@@ -31,6 +27,10 @@ const MIN_APPLE_PX = 4;
 /** Below this radius a fruit gets a softer outline so the few inner pixels still read as its colour. */
 const SMALL_FRUIT_RADIUS = 3;
 const FALLEN_FLATTEN = 0.7;
+/** Pear sprite height over its width, and its neck lobe relative to the belly radius. */
+const PEAR_HEIGHT = 1.35;
+const PEAR_NECK_WIDTH = 0.55;
+const PEAR_NECK_HEIGHT = 0.72;
 const FULL_TURN = Math.PI * 2;
 
 /** Canopy clumps per state: ring of `outer` clumps along the silhouette plus `inner` ones; radius as a fraction of min(w, h). */
@@ -84,7 +84,6 @@ const TRUNK_LEAN = 0.12;
 const LEAN_START = 0.35;
 const BARK_RIDGE_CHANCE = 0.3;
 const BARK_GRAIN_CHANCE = 0.2;
-const GRASS_TONES = [0x3f7f2e, 0x5fa33a, 0x9cc858];
 const GRASS_SPACING = 2.5;
 const BARK_RUN_PX = 4;
 /** Pale, weathered bark patches on the lit side of a mature trunk (noise threshold, higher = fewer). */
@@ -114,18 +113,20 @@ const WITHERED_LIMBS = [-0.85, -0.3, 0.3, 0.85];
 const VARIANT_SEED_STEP = 101;
 const SEED_RANGE = 1_000_000_007;
 
-const STEM_TAPER_PX = 2;
-const STEM_RINGS = 6;
-const STEM_STREAKS = 4;
-const STEM_STREAK = 0x6b5a2e;
 /** Leaves per growth state for the `fronds` canopy (capped by the data's `fronds.count`). */
 const FRONDS_BY_STATE: Record<Exclude<TreeTextureState, 'withered'>, number> = { sapling: 3, young: 5, mature: Number.POSITIVE_INFINITY };
-const FROND_SPREAD = (80 * Math.PI) / 180;
-const FROND_WIDTH_FRACTION = 0.14;
-const FROND_OUTLINE_AMOUNT = 0.55;
-/** Fan origin as a fraction of the canopy texture height (counted from the top). */
-const FROND_ORIGIN_HEIGHT = 0.8;
-const FROND_REACH = 0.94;
+/** The frond fan never starts higher than this fraction of the crown (so the leaves have room to rise). */
+const HERB_MIN_ORIGIN = 0.3;
+/** Leaf outline darkness of the bush canopy. */
+const BUSH_OUTLINE_AMOUNT = 0.55;
+const HERB_WITHERED_TOP = 0.32;
+const HERB_WITHERED_LEAVES = 4;
+const HERB_WITHERED_SPREAD = (140 * Math.PI) / 180;
+/** Hanging banana bunch and fallen hand, relative to the fruit size. */
+const BUNCH_WIDTH = 1.25;
+const BUNCH_HEIGHT = 1.1;
+const FALLEN_BUNCH_WIDTH = 1.4;
+const FALLEN_BUNCH_HEIGHT = 0.75;
 const CRESCENT_WIDTH = 1.5;
 const CRESCENT_HEIGHT = 1.1;
 const MIN_CRESCENT_PX = 6;
@@ -197,16 +198,16 @@ export class TreeTextureFactory {
     if (visual.fruit) {
       const { fruitId, ripeness, shape, scale } = visual.fruit;
       const size = (level: Ripeness) => Math.max(MIN_APPLE_PX, Math.round(this._config.tree.unitPx * this._config.tree.appleSizeByRipeness[level] * scale));
-      const draw = shape === 'crescent' ? this._crescent.bind(this) : this._apple.bind(this);
+      const [draw, fallen] = this._fruitPainters(shape);
       RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level), draw(ripeness[level], level, size(level))));
-      add(fruitKey(fruitId, 'fallen'), shape === 'crescent' ? this._fallenCrescent(ripeness.ripe, size('ripe')) : this._fallenApple(ripeness.ripe, size('ripe')));
+      add(fruitKey(fruitId, 'fallen'), fallen(ripeness.ripe, size('ripe')));
     }
   }
 
   private _trunkTexture(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, geometry: TreeGeometry, rand: () => number): Texture {
     switch (visual.trunk.style) {
       case 'stem':
-        return this._stem(visual, geometry.trunk, rand);
+        return this._pseudostem(visual, geometry, rand);
       case 'vine':
         return this._vine(visual, geometry.trunk);
       default:
@@ -217,7 +218,7 @@ export class TreeTextureFactory {
   private _canopyTexture(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, geometry: TreeGeometry, rand: () => number): Texture {
     switch (visual.canopy.shape) {
       case 'fronds':
-        return this._fronds(visual, state, geometry.canopy);
+        return this._frondCrown(visual, state, geometry, rand);
       case 'bush':
         return this._bush(visual, state, geometry.canopy, rand);
       default:
@@ -228,7 +229,7 @@ export class TreeTextureFactory {
   private _witheredTexture(visual: TreeVisualDefinition, box: TextureSize, rand: () => number): Texture {
     switch (visual.trunk.style) {
       case 'stem':
-        return this._witheredStem(box, rand);
+        return this._witheredHerb(box, rand);
       case 'vine':
         return this._witheredBush(box, rand);
       default:
@@ -258,7 +259,7 @@ export class TreeTextureFactory {
     const { width: w, height: h } = size;
     const base = visual.canopy.baseColor;
     const shade = lerpColor(base, 0x000000, SHADE_AMOUNT);
-    const outline = lerpColor(base, 0x000000, FROND_OUTLINE_AMOUNT);
+    const outline = lerpColor(base, 0x000000, BUSH_OUTLINE_AMOUNT);
     const light = lerpColor(base, 0xffffff, LIGHT_AMOUNT);
     const dome = { x: w / 2, y: h * BUSH_CENTRE_HEIGHT, rx: w * BUSH_DOME.x, ry: h * BUSH_DOME.y };
     const rx = Math.max(2, w * BUSH_LEAF_FRACTION);
@@ -296,84 +297,68 @@ export class TreeTextureFactory {
     });
   }
 
-  /** Smooth, slightly tapered pseudo-stem with growth rings and a shaded side (banana-like). */
-  private _stem(visual: TreeVisualDefinition, size: { width: number; height: number }, rand: () => number): Texture {
-    const { width: w, height: h } = size;
-    const color = visual.trunk.color;
-    const dark = lerpColor(color, 0x000000, SHADE_AMOUNT);
-    const light = lerpColor(color, 0xffffff, LIGHT_AMOUNT);
-    const topInset = Math.min(Math.floor(w / 4), STEM_TAPER_PX);
-    const ringGap = Math.max(3, Math.round(h / STEM_RINGS));
-    return this._draw(w, h, (g) => {
-      g.poly([topInset, 0, w - topInset, 0, w, h, 0, h]).fill(color);
-      g.poly([w - Math.max(1, Math.round(w * 0.3)), 0, w - topInset, 0, w, h, w - Math.max(1, Math.round(w * 0.3)), h]).fill(dark);
-      g.rect(Math.max(1, Math.round(w * 0.2)), 0, 1, h).fill(light);
-      for (let y = ringGap; y < h - 1; y += ringGap) g.rect(0, y, w, 1).fill(dark);
-      for (let i = 0; i < STEM_STREAKS; i++) {
-        g.rect(Math.floor(rand() * Math.max(1, w - 2)), Math.floor(rand() * Math.max(1, h - 3)), 1, 2).fill(STEM_STREAK);
-      }
+  /** Hanging and fallen fruit texture painters for a fruit shape. */
+  private _fruitPainters(shape: FruitShape): [(color: number, ripeness: Ripeness, d: number) => Texture, (color: number, d: number) => Texture] {
+    switch (shape) {
+      case 'crescent':
+        return [this._crescent.bind(this), this._fallenCrescent.bind(this)];
+      case 'pear':
+        return [this._pear.bind(this), this._fallenPear.bind(this)];
+      case 'bunch':
+        return [this._bunch.bind(this), this._fallenBunch.bind(this)];
+      default:
+        return [this._apple.bind(this), this._fallenApple.bind(this)];
+    }
+  }
+
+  /** Herbaceous pseudo-stem (see `herbaceous-painter.ts`), a little wider than the stem for its flared foot and the grass. */
+  private _pseudostem(visual: TreeVisualDefinition, geometry: TreeGeometry, rand: () => number): Texture {
+    const bark = barkTones(visual.trunk.color);
+    const seed = Math.floor(rand() * SEED_RANGE);
+    const body = Math.max(MIN_TRUNK_PX, geometry.trunk.width);
+    const width = evenRound(body * (1 + PSEUDOSTEM_FOOT_FLARE * 2)) + GRASS_MARGIN_PX * 2;
+    return this._pixelTexture(width, geometry.trunk.height, (px, k) => {
+      paintPseudostem(px, k, bark, { cx: px.width / 2, top: 0, bottom: px.height - 1, body: body * k, seed });
+      px.outline(PIXEL_OUTLINE);
+      this._grassTufts(px, k, seed);
     });
   }
 
-  /**
-   * Fan of long arching leaves rising from the stem top and drooping at the tips. The fan origin is near the
-   * texture bottom so the canopy anchor lands on the stem top.
-   */
-  private _fronds(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, size: { width: number; height: number }): Texture {
-    const { width: w, height: h } = size;
-    const base = visual.canopy.baseColor;
-    const shade = lerpColor(base, 0x000000, SHADE_AMOUNT);
-    const light = lerpColor(base, 0xffffff, LIGHT_AMOUNT);
-    const { count, droop } = visual.canopy.fronds;
-    const fronds = Math.min(count, FRONDS_BY_STATE[state]);
-    const bladeWidth = Math.max(2, Math.round(w * FROND_WIDTH_FRACTION));
-    const origin = { x: w / 2, y: h * FROND_ORIGIN_HEIGHT };
-    const reachX = (w / 2) * FROND_REACH;
-    const reachY = origin.y * FROND_REACH;
-    const outline = lerpColor(base, 0x000000, FROND_OUTLINE_AMOUNT);
-    const clamp = (value: number, max: number) => Math.min(Math.max(value, bladeWidth / 2 + 1), max - bladeWidth / 2 - 1);
+  /** Crown of torn leaves fanning out from the stem top, which sits `overlap` above the canopy texture bottom. */
+  private _frondCrown(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, geometry: TreeGeometry, rand: () => number): Texture {
+    const { width, height } = geometry.canopy;
+    const seed = Math.floor(rand() * SEED_RANGE);
+    const stemTop = height - geometry.trunk.height - geometry.canopyBase.y;
+    return this._pixelTexture(width, height, (px, k) =>
+      paintFronds(px, k, leafTones(visual.canopy.baseColor), {
+        origin: { x: px.width / 2, y: Math.min(px.height - k, Math.max(px.height * HERB_MIN_ORIGIN, stemTop * k)) },
+        count: Math.min(visual.canopy.fronds.count, FRONDS_BY_STATE[state]),
+        droop: visual.canopy.fronds.droop,
+        seed,
+      }),
+    );
+  }
 
-    const angles = Array.from({ length: fronds }, (_, i) => (fronds === 1 ? 0 : (-1 + (2 * i) / (fronds - 1)) * FROND_SPREAD));
-    const outerFirst = [...angles].sort((a, b) => Math.abs(b) - Math.abs(a));
-
-    return this._draw(w, h, (g) => {
-      outerFirst.forEach((angle) => {
-        const sin = Math.sin(angle);
-        const cos = Math.cos(angle);
-        const control = { x: clamp(origin.x + sin * reachX * 0.5, w), y: clamp(origin.y - cos * reachY * 0.75, h) };
-        const tip = {
-          x: clamp(origin.x + sin * reachX, w),
-          y: clamp(control.y + droop * reachY * (0.25 + 0.6 * Math.abs(sin)), h),
-        };
-        const stroke = (dy: number, width: number, color: number) =>
-          g
-            .moveTo(origin.x, origin.y + dy)
-            .quadraticCurveTo(control.x, control.y + dy, tip.x, tip.y + dy)
-            .stroke({ width, color, cap: 'round', join: 'round' });
-        stroke(0, bladeWidth + 2, outline);
-        stroke(1, bladeWidth, shade);
-        stroke(0, bladeWidth - 1, base);
-        stroke(-Math.max(1, bladeWidth / 4), Math.max(1, bladeWidth / 4), light);
-      });
+  /** Dead pseudo-stem with a few dry leaves hanging down from its top. */
+  private _witheredHerb(box: TextureSize, rand: () => number): Texture {
+    const seed = Math.floor(rand() * SEED_RANGE);
+    return this._pixelTexture(box.width, box.height, (px, k) => {
+      const top = Math.round(px.height * HERB_WITHERED_TOP);
+      const stem = new PixelCanvas(px.width, px.height);
+      paintPseudostem(stem, k, barkTones(WITHERED_BARK), { cx: px.width / 2, top, bottom: px.height - 1, body: Math.max(MIN_TRUNK_PX * k, px.width * 0.16), seed });
+      stem.outline(PIXEL_OUTLINE);
+      paintFronds(px, k, leafTones(DRY_LEAF), { origin: { x: px.width / 2, y: top + k }, count: HERB_WITHERED_LEAVES, droop: 1, seed, spread: HERB_WITHERED_SPREAD, lift: 0.3 });
+      px.underlay(stem);
+      this._grassTufts(px, k, seed);
     });
   }
 
-  /** Dead pseudo-stem with a few brown, hanging leaves. */
-  private _witheredStem(box: { width: number; height: number }, rand: () => number): Texture {
-    const { width: w, height: h } = box;
-    const stemW = Math.max(2, Math.round(w * 0.14));
-    const topY = h * 0.35;
-    return this._draw(w, h, (g) => {
-      g.rect(w / 2 - stemW / 2, topY, stemW, h - topY).fill(WITHERED_BARK);
-      const leaves = 3 + Math.floor(rand() * 2);
-      for (let i = 0; i < leaves; i++) {
-        const side = i % 2 === 0 ? -1 : 1;
-        const reach = w * (0.28 + rand() * 0.18);
-        g.moveTo(w / 2, topY)
-          .quadraticCurveTo(w / 2 + side * reach * 0.6, topY - h * 0.08, w / 2 + side * reach, topY + h * (0.15 + rand() * 0.15))
-          .stroke({ width: Math.max(1, stemW / 2), color: DRY_LEAF, cap: 'round' });
-      }
-    });
+  private _bunch(color: number, _ripeness: Ripeness, d: number): Texture {
+    return this._pixelTexture(Math.round(d * BUNCH_WIDTH), Math.round(d * BUNCH_HEIGHT), (px, k) => paintBunch(px, k, color));
+  }
+
+  private _fallenBunch(color: number, d: number): Texture {
+    return this._pixelTexture(Math.round(d * FALLEN_BUNCH_WIDTH), Math.max(3, Math.round(d * FALLEN_BUNCH_HEIGHT)), (px, k) => paintFallenBunch(px, k, color));
   }
 
   /** Curved finger fruit (banana): a thick arc, stem end up, with a dark tip. */
@@ -582,7 +567,7 @@ export class TreeTextureFactory {
       const lean = rand() < 0.5 ? -1 : 1;
       for (let dy = 0; dy < tall; dy++) {
         const shift = tall > 2 && dy >= tall * 0.6 ? lean : 0;
-        const tone = dy === tall - 1 ? GRASS_TONES[2] : dy < tall / 3 ? GRASS_TONES[0] : GRASS_TONES[1];
+        const tone = dy === tall - 1 ? GRASS_BLADE_TONES[2] : dy < tall / 3 ? GRASS_BLADE_TONES[0] : GRASS_BLADE_TONES[1];
         px.set(x + shift, px.height - 1 - dy, tone);
       }
     }
@@ -786,61 +771,65 @@ export class TreeTextureFactory {
     return this._pixelTexture(d, h, (px, k) => this._fruitBody(px, px.width / 2, px.height / 2, px.width / 2, px.height / 2, color, k));
   }
 
-  private _fruitBody(px: PixelCanvas, cx: number, cy: number, rx: number, ry: number, color: number, k: number): void {
+  /** Pear: a narrow neck on a round belly, stem leaning right, a glint on the neck and on the belly. */
+  private _pear(color: number, ripeness: Ripeness, d: number): Texture {
+    return this._pixelTexture(d, Math.round(d * PEAR_HEIGHT), (px, k) => {
+      const w = px.width;
+      const stem = k + 1;
+      const belly = (w - k) / 2;
+      const bellyY = px.height - belly - 0.5;
+      const neck = { cx: w / 2, cy: stem + belly * PEAR_NECK_HEIGHT, rx: belly * PEAR_NECK_WIDTH, ry: belly * PEAR_NECK_HEIGHT };
+      this._fruitBody(px, w / 2, bellyY, belly, belly * 0.95, color, k, neck);
+      const stemX = Math.floor(w / 2 - k / 2);
+      for (let y = 0; y < stem; y++) for (let x = 0; x < Math.max(1, k - 1); x++) px.set(stemX + x + (y < k / 2 ? Math.ceil(k / 2) : 0), y, APPLE_STEM);
+      if (ripeness === 'ripe') for (let x = 1; x <= 2 * k; x++) px.set(stemX + Math.ceil(k / 2) + x, Math.min(k - 1, Math.floor(x / k)), APPLE_LEAF);
+    });
+  }
+
+  /** A fallen pear lies on its side, neck to the left. */
+  private _fallenPear(color: number, d: number): Texture {
+    const h = Math.max(3, Math.round(d * FALLEN_FLATTEN));
+    return this._pixelTexture(Math.round(d * PEAR_HEIGHT), h, (px, k) => {
+      const ry = px.height / 2;
+      const rx = ry / FALLEN_FLATTEN;
+      const cx = px.width - rx - 0.5;
+      const neck = { cx: rx * PEAR_NECK_HEIGHT + k / 2, cy: ry, rx: rx * PEAR_NECK_HEIGHT, ry: ry * PEAR_NECK_WIDTH };
+      this._fruitBody(px, cx, ry, rx, ry, color, k, neck);
+    });
+  }
+
+  /** `neck` adds a second, smaller lobe (pear); it is shaded and outlined together with the body. */
+  private _fruitBody(px: PixelCanvas, cx: number, cy: number, rx: number, ry: number, color: number, k: number, neck?: FruitLobe): void {
     const small = Math.min(rx, ry) < SMALL_FRUIT_RADIUS * k;
     const shadow = lerpColor(color, PIXEL_OUTLINE, small ? 0.25 : 0.35);
     const light = lerpColor(color, APPLE_HIGHLIGHT, 0.35);
-    px.fillEllipse(cx, cy, rx, ry, (nx, ny) => {
+    const shade = (nx: number, ny: number) => {
       const lit = -(nx * 0.6 + ny * 0.8);
       return lit < -0.3 ? shadow : lit > 0.55 ? light : color;
-    });
+    };
+    if (neck) px.fillEllipse(neck.cx, neck.cy, neck.rx, neck.ry, shade);
+    px.fillEllipse(cx, cy, rx, ry, shade);
     const rim = lerpColor(color, PIXEL_OUTLINE, small ? 0.5 : 0.7);
     px.outline(rim);
     // Keep the dark rim on the shaded lower right only; the lit upper left stays the fruit colour.
-    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-        if (px.get(x, y) === rim && x + 0.5 - cx + (y + 0.5 - cy) < -Math.min(rx, ry) * 0.3) px.set(x, y, color);
+    const centre = neck ? { x: (cx + neck.cx) / 2, y: (cy + neck.cy) / 2 } : { x: cx, y: cy };
+    const reach = neck ? Math.min(rx, ry) * 0.1 : Math.min(rx, ry) * 0.3;
+    for (let y = 0; y < px.height; y++) {
+      for (let x = 0; x < px.width; x++) {
+        if (px.get(x, y) === rim && x + 0.5 - centre.x + (y + 0.5 - centre.y) < -reach) px.set(x, y, color);
       }
     }
-    px.set(Math.round(cx - rx * 0.4), Math.round(cy - ry * 0.4), lerpColor(color, APPLE_HIGHLIGHT, 0.8));
+    const glint = lerpColor(color, APPLE_HIGHLIGHT, 0.8);
+    px.set(Math.round(cx - rx * 0.4), Math.round(cy - ry * 0.4), glint);
+    if (neck) px.set(Math.round(neck.cx - neck.rx * 0.3), Math.round(neck.cy - neck.ry * 0.2), glint);
   }
 }
 
-interface LeafTones {
-  deep: number;
-  dark: number;
-  mid: number;
-  light: number;
-  spec: number;
-}
-
-interface BarkTones {
-  pale: number;
-  crevice: number;
-  shadow: number;
-  mid: number;
-  light: number;
-}
-
-/** Four stepped foliage tones plus a specular accent, all derived from the species' canopy colour. */
-function leafTones(base: number): LeafTones {
-  return {
-    deep: lerpColor(base, PIXEL_LEAF_SHADOW, 0.62),
-    dark: lerpColor(base, PIXEL_LEAF_SHADOW, 0.3),
-    mid: base,
-    light: lerpColor(base, PIXEL_LEAF_LIGHT, 0.4),
-    spec: lerpColor(base, PIXEL_LEAF_LIGHT, 0.7),
-  };
-}
-
-function barkTones(color: number): BarkTones {
-  return {
-    pale: lerpColor(color, BARK_PALE, 0.72),
-    crevice: lerpColor(color, PIXEL_OUTLINE, 0.65),
-    shadow: lerpColor(color, PIXEL_TRUNK_SHADOW, 0.55),
-    mid: color,
-    light: lerpColor(color, PIXEL_TRUNK_LIGHT, 0.45),
-  };
+interface FruitLobe {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
 }
 
 function evenRound(value: number): number {

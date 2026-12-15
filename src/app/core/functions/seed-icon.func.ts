@@ -1,4 +1,4 @@
-import { CropDefinition } from '@farming/index';
+import { CropDefinition, FruitShape } from '@farming/index';
 import { hslToHex, lerpColor } from '@render/util/color.func';
 import { hashString } from '@render/util/seeded-random.func';
 
@@ -6,6 +6,8 @@ export type SeedIconForm = 'sprout' | 'tree' | 'fronds' | 'bush';
 
 /** Everything an icon needs, derived from crop data so a new crop gets an icon with no extra work. */
 export interface SeedIcon {
+  /** Pixel-art picture, named after the crop id; the fields below draw the stand-in when the file is missing. */
+  image: string;
   form: SeedIconForm;
   /** CSS colours (`#rrggbb`). */
   trunk: string;
@@ -14,9 +16,10 @@ export interface SeedIcon {
   leafDark: string;
   /** Ripe fruit colour, or null when the plant shows no fruit. */
   fruit: string | null;
-  fruitShape: 'round' | 'crescent';
+  fruitShape: FruitShape;
 }
 
+const IMAGE_FOLDER = '/assets/icons/crops';
 const SHADE = 0.28;
 const LIGHT = 0.3;
 const SPROUT_STEM = 0x3f8a2a;
@@ -34,9 +37,11 @@ const palette = (leaf: number) => ({
 /** Icon for a crop: trees and plants mirror their in-game look, plain crops get the generic sprout used on the field. */
 export function seedIcon(crop: Readonly<CropDefinition>): SeedIcon {
   const visual = crop.visual;
+  const image = `${IMAGE_FOLDER}/${crop.id}.png`;
   if (!visual) {
     const hue = hashString(crop.id) % HUE_DEGREES;
     return {
+      image,
       form: 'sprout',
       trunk: cssColor(SPROUT_STEM),
       ...palette(hslToHex(hue, 0.6, 0.5)),
@@ -47,6 +52,7 @@ export function seedIcon(crop: Readonly<CropDefinition>): SeedIcon {
 
   const shape = visual.canopy.shape;
   return {
+    image,
     form: shape === 'fronds' ? 'fronds' : shape === 'bush' ? 'bush' : 'tree',
     trunk: cssColor(visual.trunk.color),
     ...palette(visual.canopy.baseColor),

@@ -28,6 +28,11 @@ export function soilTextureKey(mask: number): string {
   return `soil_tilled_${mask}`;
 }
 
+/** The watered look of the same bed, drawn over it (faded in and out). */
+export function wetSoilTextureKey(mask: number): string {
+  return `soil_wet_${mask}`;
+}
+
 /** The tile itself plus its in-bounds orthogonal neighbours: the only tiles a state change can affect. */
 export function affectedTiles(x: number, y: number, width: number, height: number): { x: number; y: number }[] {
   return [

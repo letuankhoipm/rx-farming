@@ -1,0 +1,230 @@
+// Draws the pixel-art crop icons shown in the seed picker.
+// Run: node scripts/generate-crop-icons.mjs → src/assets/icons/crops/<cropId>.png (32×32, transparent).
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SIZE = 32;
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '../src/assets/icons/crops');
+const OUTLINE = '#2a0f24';
+
+// Ramps run from darkest to lightest.
+const RED = ['#7a0f2b', '#a81a2e', '#d4262c', '#ee3b33', '#ff6f57'];
+const TOMATO = ['#8f1d1a', '#bd2a1f', '#e23b26', '#f75c38', '#ff8d62'];
+const PEAR = ['#6d7a1c', '#93a02a', '#b9c43a', '#d6dc55', '#eef08a'];
+const ORANGE = ['#b04a08', '#d9660c', '#f58414', '#ffa02e', '#ffc25e'];
+const PUMPKIN = ['#97390c', '#c4510f', '#e87018', '#f98d2b', '#ffb45a'];
+const BANANA = ['#a8690f', '#d79a1a', '#f6c927', '#ffe04a', '#fff08f'];
+const POTATO = ['#74482a', '#966238', '#b98049', '#d29d62', '#e8be86'];
+const LEAF = ['#1d5230', '#2c7436', '#429a3d', '#68bb48', '#9bda66'];
+const CABBAGE = ['#4c8a3a', '#70ad48', '#98cb60', '#bfe283', '#e2f4b4'];
+const WOOD = ['#3d1f1c', '#5c3222', '#7d482c', '#9c6238', '#b87d4c'];
+
+// Shapes are signed distance functions: negative inside, in pixels.
+const { hypot, min, max, sin, cos, sqrt, floor, PI } = Math;
+const ellipse = (cx, cy, rx, ry, rot = 0) => (x, y) => {
+  const dx = x - cx, dy = y - cy;
+  const u = dx * cos(rot) + dy * sin(rot), v = dy * cos(rot) - dx * sin(rot);
+  return (hypot(u / rx, v / ry) - 1) * min(rx, ry);
+};
+/** Thick quadratic curve through control point `c`; `radius` is a function of t in 0..1. */
+const stroke = (a, c, b, radius) => {
+  const dots = Array.from({ length: 41 }, (_, i) => {
+    const t = i / 40, s = 1 - t;
+    return [s * s * a[0] + 2 * s * t * c[0] + t * t * b[0], s * s * a[1] + 2 * s * t * c[1] + t * t * b[1], radius(t)];
+  });
+  return (x, y) => dots.reduce((d, [px, py, r]) => min(d, hypot(x - px, y - py) - r), Infinity);
+};
+const leafShape = (a, c, b, width) => stroke(a, c, b, (t) => 0.4 + width * sin(PI * min(1, t * 0.9 + 0.08)));
+const union = (...fs) => (x, y) => min(...fs.map((f) => f(x, y)));
+const smooth = (k, ...fs) => (x, y) =>
+  fs.map((f) => f(x, y)).reduce((a, b) => {
+    const h = max(k - Math.abs(a - b), 0) / k;
+    return min(a, b) - (h * h * k) / 4;
+  });
+
+class Icon {
+  px = new Map();
+  set(x, y, color) {
+    if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) this.px.set(y * SIZE + x, color);
+    return this;
+  }
+  dots(color, ...points) {
+    points.forEach(([x, y]) => this.set(x, y, color));
+    return this;
+  }
+  /**
+   * Fills `shape` lit from the top left and draws a one-pixel outline around it. `inside` keeps the pixels within
+   * what is already drawn, so a detail never breaks the silhouette.
+   */
+  add(shape, ramp, { outline = OUTLINE, bias = 0, inside = false } = {}) {
+    const at = (x, y) => shape(x + 0.5, y + 0.5);
+    let deepest = 0;
+    for (let i = 0; i < SIZE * SIZE; i++) deepest = min(deepest, at(i % SIZE, floor(i / SIZE)));
+    const r = -deepest;
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        const d = at(x, y);
+        const under = this.px.get(y * SIZE + x);
+        if (inside && (!under || under === OUTLINE)) continue;
+        if (d >= 0) {
+          const edge = min(at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)) < 0;
+          if (edge && outline) this.set(x, y, outline);
+          continue;
+        }
+        const gx = at(x + 1, y) - at(x - 1, y), gy = at(x, y + 1) - at(x, y - 1), len = hypot(gx, gy) || 1;
+        const tilt = max(0, 1 + d / r);
+        const light = (-0.5 * gx * tilt - 0.62 * gy * tilt) / len + 0.6 * sqrt(max(0, 1 - tilt * tilt));
+        this.set(x, y, ramp[max(0, min(4, floor((light + 0.62 + bias) * 3.1)))]);
+      }
+    }
+    return this;
+  }
+  /** Paints a thin line only over pixels that are already filled. */
+  line(color, a, c, b) {
+    const f = stroke(a, c, b, () => 0.55);
+    for (const i of [...this.px.keys()]) {
+      if (this.px.get(i) !== OUTLINE && f((i % SIZE) + 0.5, floor(i / SIZE) + 0.5) < 0) this.px.set(i, color);
+    }
+    return this;
+  }
+  shine(x, y) {
+    return this.dots('#ffffff', [x, y], [x + 1, y], [x, y + 1]).dots('#ffe3d6', [x + 2, y], [x, y + 2]);
+  }
+}
+
+const calyx = (cx, cy, s = 1) =>
+  union(
+    ...[[-6, 0.5], [-3.6, 3.6], [0.6, 4.6], [4.4, 3], [6, 0]].map(([dx, dy]) =>
+      stroke([cx, cy], [cx + dx * 0.5 * s, cy + (dy * 0.5 - 0.9) * s], [cx + dx * s, cy + dy * s], (t) => (1.5 - t) * s),
+    ),
+  );
+
+const ICONS = {
+  apple_tree: () =>
+    new Icon()
+      .add(smooth(3, ellipse(12, 17.6, 6.8, 7.2), ellipse(20, 17.6, 6.8, 7.2), ellipse(12.9, 23, 4.8, 5.6), ellipse(19.1, 23, 4.8, 5.6)), RED)
+      .add(stroke([16, 12], [15.5, 8], [17, 4.5], () => 0.9), WOOD)
+      .add(leafShape([17.5, 9], [20, 4], [26.5, 4.5], 2.2), LEAF)
+      .line(LEAF[1], [19, 8], [21, 5.5], [25, 5])
+      .shine(8, 14),
+  pear_tree: () =>
+    new Icon()
+      .add(smooth(7, ellipse(15.5, 12, 4.4, 5), ellipse(15.5, 21.5, 8.6, 7.6)), PEAR)
+      .dots(PEAR[1], [14, 24], [18, 21], [20, 24], [16, 27], [11, 22], [17, 17])
+      .add(stroke([15.5, 8], [15.5, 5], [17.5, 3], () => 0.9), WOOD)
+      .add(leafShape([17.5, 7.5], [20, 2.5], [26.5, 4.5], 2.1), LEAF)
+      .line(LEAF[1], [19, 6.5], [21, 4.5], [25, 5])
+      .shine(10, 17),
+  orange_tree: () =>
+    new Icon()
+      .add(ellipse(16, 18.5, 10.2, 9.8), ORANGE)
+      .dots(ORANGE[1], [13, 22], [17, 24], [21, 20], [19, 16], [14, 18], [22, 24], [10, 20], [17, 20])
+      .add(leafShape([16, 9.5], [12, 4], [6.5, 6.5], 1.9), LEAF)
+      .add(leafShape([16, 9.5], [19, 3], [26, 5], 2.2), LEAF)
+      .line(LEAF[1], [18, 8], [20, 5.5], [24, 5])
+      .add(ellipse(16, 10, 1.2, 1), WOOD)
+      .shine(10, 14),
+  banana_tree: () => {
+    const fruit = (a, c, b) => stroke(a, c, b, (t) => 0.9 + 2.9 * sin(PI * min(1, t * 0.86 + 0.1)) ** 0.7);
+    return new Icon()
+      .add(fruit([22, 5], [26, 18], [17.5, 27]), BANANA, { bias: -0.25 })
+      .dots(WOOD[0], [16, 27], [17, 27], [16, 28])
+      .add(fruit([21, 5], [21, 19], [9, 24]), BANANA, { bias: -0.08 })
+      .dots(WOOD[0], [8, 23], [8, 24], [9, 24])
+      .add(fruit([20, 5], [16, 16], [4.5, 17]), BANANA)
+      .dots(WOOD[0], [4, 16], [4, 17], [3, 17])
+      .add(stroke([20.5, 6.5], [21, 5], [21.5, 3.5], () => 1.7), WOOD);
+  },
+  tomato: () =>
+    new Icon()
+      .add(smooth(3, ellipse(11.5, 18.5, 7.6, 7.8), ellipse(20.5, 18.5, 7.6, 7.8), ellipse(16, 20, 9, 7.6)), TOMATO)
+      .add(calyx(16, 10.5), LEAF)
+      .add(stroke([16, 10], [16, 7.5], [18, 5.5], () => 0.9), LEAF)
+      .shine(8, 16),
+  tomato_plant: () =>
+    new Icon()
+      .add(stroke([4, 5], [17, 3], [17, 19], () => 0.9), LEAF)
+      .add(leafShape([14, 6], [19, 2.5], [27, 5], 2.1), LEAF)
+      .line(LEAF[1], [17, 5.5], [20, 4], [25, 5])
+      .add(leafShape([9, 5], [4, 7], [3.5, 13], 2), LEAF)
+      .add(ellipse(22.5, 15, 5.2, 4.8), TOMATO)
+      .add(calyx(22, 11, 0.5), LEAF)
+      .add(ellipse(10, 18.5, 5.4, 5), TOMATO)
+      .add(calyx(10.5, 14.2, 0.5), LEAF)
+      .add(ellipse(19, 24.5, 5.4, 5), TOMATO)
+      .add(calyx(19, 20.2, 0.5), LEAF)
+      .dots('#ffffff', [7, 17], [16, 23], [20, 14]),
+  carrot: () =>
+    new Icon()
+      .add(leafShape([20, 12], [17, 7], [17.5, 2.5], 1.5), LEAF)
+      .add(leafShape([20.5, 12], [26, 14], [29.5, 13.5], 1.5), LEAF)
+      .add(leafShape([20, 12], [22, 7], [27.5, 4], 2), LEAF)
+      .add(stroke([19, 13.5], [13, 20], [4.5, 28], (t) => 5 * (1 - t) ** 0.75 + 0.5), ORANGE)
+      .line(ORANGE[0], [14, 12], [15.5, 13], [16.5, 14.5])
+      .line(ORANGE[0], [20, 20], [18.5, 19.5], [17.5, 18])
+      .line(ORANGE[0], [10, 18], [11.5, 18.5], [12.5, 20])
+      .line(ORANGE[0], [13, 25], [12, 24.5], [11, 23.5])
+      .dots('#ffffff', [15, 11], [16, 11]),
+  potato: () =>
+    new Icon()
+      .add(smooth(6, ellipse(12, 19, 8, 7.4, 0.3), ellipse(20, 14.5, 8, 7, -0.5)), POTATO)
+      .dots(POTATO[0], [11, 18], [12, 18], [18, 13], [19, 13], [16, 21], [17, 21], [23, 17], [8, 22], [13, 24])
+      .dots(POTATO[4], [11, 19], [12, 19], [18, 14], [19, 14], [16, 22], [17, 22])
+      .dots(POTATO[1], [15, 16], [21, 19], [9, 15], [24, 12]),
+  pumpkin: () => {
+    const rib = { outline: PUMPKIN[0], inside: true };
+    return new Icon()
+      .add(union(ellipse(7.8, 19, 5.2, 7.2), ellipse(24.2, 19, 5.2, 7.2), ellipse(12, 19, 5.4, 8.4), ellipse(20, 19, 5.4, 8.4), ellipse(16, 19.4, 4.4, 8.8)), PUMPKIN)
+      .add(ellipse(7.8, 19, 5.1, 7.1), PUMPKIN, { outline: null })
+      .add(ellipse(24.2, 19, 5.1, 7.1), PUMPKIN, { outline: null, bias: -0.3 })
+      .add(ellipse(11.6, 19, 4.6, 8.1), PUMPKIN, { outline: null, bias: 0.05 })
+      .add(ellipse(20.4, 19, 4.6, 8.1), PUMPKIN, { outline: null, bias: -0.15 })
+      .line(PUMPKIN[0], [8.5, 12.5], [5.8, 19], [8.5, 25.5])
+      .line(PUMPKIN[0], [23.5, 12.5], [26.2, 19], [23.5, 25.5])
+      .add(ellipse(16, 19.4, 3.8, 8.2), PUMPKIN, rib)
+      .add(leafShape([17, 10], [22, 5], [27, 8], 2), LEAF)
+      .add(stroke([16, 11], [16, 7], [13, 4.5], (t) => 1.9 - 0.5 * t), LEAF)
+      .dots('#ffffff', [6, 15], [14, 14], [14, 15]);
+  },
+  cabbage: () =>
+    new Icon()
+      .add(ellipse(8.5, 19.5, 6.2, 8, -0.35), CABBAGE, { bias: -0.35 })
+      .add(ellipse(23.5, 19.5, 6.2, 8, 0.35), CABBAGE, { bias: -0.5 })
+      .line(CABBAGE[3], [10, 27], [5, 22], [6, 14])
+      .line(CABBAGE[3], [22, 27], [27, 22], [26, 14])
+      .add(ellipse(16, 17, 9.4, 10), CABBAGE, { bias: 0.1 })
+      .add(ellipse(12.5, 19.5, 7.2, 8.6, -0.35), CABBAGE, { outline: CABBAGE[0], bias: 0.1, inside: true })
+      .line('#f3fbd8', [15, 27], [12, 21], [9, 14])
+      .line('#f3fbd8', [12.5, 22], [9, 21], [7, 19])
+      .line('#f3fbd8', [12, 20], [14, 18], [14, 15])
+      .line(CABBAGE[1], [13, 8], [20, 10], [22, 19])
+      .line(CABBAGE[1], [17, 13], [20, 17], [19, 25]),
+};
+
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n >>> 0;
+});
+const chunk = (type, data) => {
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE((body.reduce((c, b) => crcTable[(c ^ b) & 255] ^ (c >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0, body.length + 4);
+  return out;
+};
+const png = (icon) => {
+  const raw = Buffer.alloc(SIZE * (SIZE * 4 + 1));
+  icon.px.forEach((color, i) => raw.writeUInt32BE(parseInt(color.slice(1), 16) * 256 + 255, i * 4 + floor(i / SIZE) + 1));
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(SIZE, 0);
+  head.writeUInt32BE(SIZE, 4);
+  head.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+};
+
+mkdirSync(OUT, { recursive: true });
+for (const [cropId, draw] of Object.entries(ICONS)) writeFileSync(join(OUT, `${cropId}.png`), png(draw()));
+console.log(`${Object.keys(ICONS).length} icons → ${OUT}`);

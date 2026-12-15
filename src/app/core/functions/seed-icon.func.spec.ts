@@ -10,6 +10,13 @@ describe('seed-icon.func', () => {
     expect(cssColor(0x0000ff)).toBe('#0000ff');
   });
 
+  it('points every crop at its own picture', () => {
+    const images = registry.all().map((crop) => seedIcon(crop).image);
+
+    expect(iconOf('pear_tree').image).toBe('/assets/icons/crops/pear_tree.png');
+    expect(new Set(images).size).toBe(images.length);
+  });
+
   it('gives round-canopy fruit trees the tree form with their fruit colour', () => {
     const icon = iconOf('apple_tree');
 
@@ -20,11 +27,11 @@ describe('seed-icon.func', () => {
     expect(icon.fruitShape).toBe('round');
   });
 
-  it('gives the banana the fronds form with crescent fruit', () => {
+  it('gives the banana the fronds form with bunched fruit', () => {
     const icon = iconOf('banana_tree');
 
     expect(icon.form).toBe('fronds');
-    expect(icon.fruitShape).toBe('crescent');
+    expect(icon.fruitShape).toBe('bunch');
     expect(icon.fruit).toBe('#ffe135');
   });
 

@@ -1,48 +1,10 @@
-<div class="rxf--toolbar position-fixed bg-light w-100">
-  <div class="containter">
-    <div class="row">
-      <div class="col-12 text-center py-4">
-        <div class="container">
-          <div class="row">
-            <div class="col-2">
-              <button (click)="onWatering()" class="btn btn-secondary btn-tool">
-                <i class="fas fa-tint"></i>
-                WATERING
-              </button>
-            </div>
-            <div class="col-2">
-              <button (click)="onSeeding()" class="btn btn-secondary btn-tool">
-                <i class="fas fa-apple-whole"></i>
-                SEEDING
-              </button>
-            </div>
-            <div class="col-2">
-              <button class="btn btn-secondary btn-tool">
-                <i class="fas fa-feather"></i>
-                HARVESTING
-              </button>
-            </div>
-            <div class="col-2">
-              <button class="btn btn-secondary btn-tool">
-                <i class="fas fa-store"></i>
-                STORE
-              </button>
-            </div>
-            <div class="col-2">
-              <button class="btn btn-secondary btn-tool">
-                <i class="fas fa-warehouse"></i>
-                WAREHOUSE
-              </button>
-            </div>
-            <div class="col-2">
-              <button class="btn btn-secondary btn-tool">
-                <i class="fas fa-pen"></i>
-                CURSOR
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+<div class="rxf--toolbar position-fixed bg-light w-100 py-4">
+  <div class="container rxf--toolbar-grid">
+    <button type="button" (click)="onWatering()" class="btn btn-secondary btn-tool">WATERING</button>
+    <button type="button" (click)="onSeeding()" class="btn btn-secondary btn-tool">SEEDING</button>
+    <button type="button" class="btn btn-secondary btn-tool">HARVESTING</button>
+    <button type="button" class="btn btn-secondary btn-tool">STORE</button>
+    <button type="button" class="btn btn-secondary btn-tool">WAREHOUSE</button>
+    <button type="button" class="btn btn-secondary btn-tool">CURSOR</button>
   </div>
 </div>

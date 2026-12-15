@@ -38,6 +38,11 @@ export function decorKey(spec: Pick<DecorSpec, 'kind' | 'variant'>): string {
   return `grass_decor_${spec.kind}_${spec.variant}`;
 }
 
+/** Earth bank under the field's front edges: `left` along the last row, `right` along the last column. */
+export function bankTextureKey(side: 'left' | 'right'): string {
+  return `ground_bank_${side}`;
+}
+
 export function tileKey(x: number, y: number): string {
   return `${x},${y}`;
 }

@@ -1,32 +1,21 @@
 import { CropDefinition } from '@farming/index';
 import { Graphics, Rectangle, Renderer, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
-import { SOIL_MASK_COUNT, soilTextureKey } from '../util/autotile.func';
+import { SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
 import { hslToHex } from '../util/color.func';
 import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
-import { createSeededRandom, hashString } from '../util/seeded-random.func';
+import { bankTextureKey } from '../util/decor.func';
+import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
 
-const GRASS_BASE = 0x5fae3c;
-const GRASS_DARK = 0x4e9630;
-const GRASS_LIGHT = 0x78c451;
-const TUFT_COLORS = [0x3f8a2a, 0x2f7a22, 0x4e9a36];
-const FLOWER_COLORS = [0xff6b81, 0xfff06b, 0xf5f5f5];
-const SOIL_BASE = 0x6b4423;
-const SOIL_FURROW = 0x5a3a1c;
-const SOIL_EDGE = 0x3e2713;
-const WET_COLOR = 0x2b2a3a;
-const WET_ALPHA = 0.35;
 const STEM_COLOR = 0x3f8a2a;
 const SEED_MOUND = 0x6b4a2b;
 const WITHERED_COLOR = hslToHex(35, 0.25, 0.35);
 const FX_COLORS = [0xfff06b, 0xffffff, 0xffc94d];
 const FALLBACK_COLOR = 0xff00ff;
-const GRASS_DETAIL_COUNT = 10;
-const FURROW_SPACING = 8;
-const EDGE_WIDTH = 3;
-const DECOR_SIZE_DIVISOR = 4;
 const FX_SIZE_DIVISOR = 5;
 const CROP_HUE_STEP = 40;
 
@@ -46,13 +35,7 @@ export class PlaceholderTextureFactory {
     const textures = new Map<string, Texture>();
     const add = (key: string, texture: Texture) => textures.set(key, texture);
 
-    for (let i = 0; i < this._config.grassVariants; i++) add(`grass_${i}`, this._grass(i));
-    for (let i = 0; i < this._config.tuftVariants; i++) add(`grass_decor_tuft_${i}`, this._tuft(i));
-    for (let i = 0; i < this._config.flowerVariants; i++) add(`grass_decor_flower_${i}`, this._flower(i));
-
-    add('soil_untilled', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill(SOIL_BASE)));
-    for (let mask = 0; mask < SOIL_MASK_COUNT; mask++) add(soilTextureKey(mask), this._soil(mask));
-    add('soil_wet_overlay', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill({ color: WET_COLOR, alpha: WET_ALPHA })));
+    this._addGround(add);
 
     const trees = new TreeTextureFactory((width, height, paint, resolution) => this._draw(width, height, paint, resolution), this._config);
     let hasTrees = false;
@@ -93,46 +76,28 @@ export class PlaceholderTextureFactory {
     return texture;
   }
 
-  private _grass(variant: number): Texture {
-    const rand = createSeededRandom(hashString('grass') + variant);
-    const s = this._size;
-    return this._draw(s, s, (g) => {
-      g.rect(0, 0, s, s).fill(GRASS_BASE);
-      for (let i = 0; i < GRASS_DETAIL_COUNT; i++) {
-        const color = rand() < 0.5 ? GRASS_DARK : GRASS_LIGHT;
-        g.rect(Math.floor(rand() * (s - 3)), Math.floor(rand() * (s - 3)), 1 + Math.floor(rand() * 2), 1 + Math.floor(rand() * 3)).fill(color);
-      }
-    });
+  /** Pixel-art texture on the same texel grid as the trees (`tree.pixelDetail` texels per logical px). */
+  private _pixel(width: number, height: number, paint: (px: PixelCanvas, k: number) => void): Texture {
+    const k = Math.max(1, Math.round(this._config.tree.pixelDetail));
+    const px = new PixelCanvas(width * k, height * k);
+    paint(px, k);
+    return this._draw(width, height, (g) => px.paint(g, 1 / k), k);
   }
 
-  private _tuft(variant: number): Texture {
-    const size = Math.round(this._size / DECOR_SIZE_DIVISOR);
-    const color = TUFT_COLORS[variant % TUFT_COLORS.length];
-    return this._draw(size, size, (g) => {
-      g.poly([0, size, size * 0.2, 0, size * 0.4, size]).fill(color);
-      g.poly([size * 0.3, size, size * 0.55, size * 0.1, size * 0.8, size]).fill(color);
-    });
-  }
-
-  private _flower(variant: number): Texture {
-    const size = Math.round(this._size / DECOR_SIZE_DIVISOR);
-    const color = FLOWER_COLORS[variant % FLOWER_COLORS.length];
-    return this._draw(size, size, (g) => {
-      g.rect(size / 2 - 0.5, size / 2, 1, size / 2).fill(STEM_COLOR);
-      g.circle(size / 2, size / 3, size / 3).fill(color);
-    });
-  }
-
-  private _soil(mask: number): Texture {
-    const s = this._size;
-    return this._draw(s, s, (g) => {
-      g.rect(0, 0, s, s).fill(SOIL_BASE);
-      for (let y = FURROW_SPACING / 2; y < s; y += FURROW_SPACING) g.rect(0, y, s, 2).fill(SOIL_FURROW);
-      if (!(mask & 1)) g.rect(0, 0, s, EDGE_WIDTH).fill(SOIL_EDGE);
-      if (!(mask & 2)) g.rect(s - EDGE_WIDTH, 0, EDGE_WIDTH, s).fill(SOIL_EDGE);
-      if (!(mask & 4)) g.rect(0, s - EDGE_WIDTH, s, EDGE_WIDTH).fill(SOIL_EDGE);
-      if (!(mask & 8)) g.rect(0, 0, EDGE_WIDTH, s).fill(SOIL_EDGE);
-    });
+  private _addGround(add: (key: string, texture: Texture) => void): void {
+    const frame: TileFrame = { mode: this._config.viewMode, size: this._size, squash: this._config.isoSquash };
+    const { width, height } = tileTextureSize(frame);
+    for (let i = 0; i < this._config.grassVariants; i++) add(`grass_${i}`, this._pixel(width, height, (px, k) => paintGrassTile(px, k, frame, i)));
+    for (let i = 0; i < this._config.tuftVariants; i++) add(`grass_decor_tuft_${i}`, this._pixel(DECOR_WIDTH, DECOR_HEIGHT, (px, k) => paintTuft(px, k, i)));
+    for (let i = 0; i < this._config.flowerVariants; i++) add(`grass_decor_flower_${i}`, this._pixel(DECOR_WIDTH, DECOR_HEIGHT, (px, k) => paintFlower(px, k, i)));
+    if (frame.mode === 'isometric') {
+      const bankHeight = Math.ceil(this._size * this._config.isoSquash) + BANK_HEIGHT;
+      (['left', 'right'] as const).forEach((side) => add(bankTextureKey(side), this._pixel(this._size, bankHeight, (px, k) => paintBank(px, k, frame, side === 'left'))));
+    }
+    for (let mask = 0; mask < SOIL_MASK_COUNT; mask++) {
+      add(soilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, false)));
+      add(wetSoilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, true)));
+    }
   }
 
   private _addCrop(definition: Readonly<CropDefinition>, add: (key: string, texture: Texture) => void): void {

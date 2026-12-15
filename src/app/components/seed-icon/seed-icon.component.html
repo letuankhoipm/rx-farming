@@ -1,1 +1,11 @@
-<img class="rxf--seed-icon" src="/assets/icons/apple.png" alt="" aria-hidden="true" />
+@if (icon.image !== failedImage) {
+  <img class="rxf--seed-icon" [src]="icon.image" alt="" aria-hidden="true" (error)="failedImage = icon.image" />
+} @else {
+  <svg class="rxf--seed-icon" viewBox="0 0 32 32" aria-hidden="true">
+    <g stroke="#2a0f24" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M16 12V5" [attr.stroke]="icon.trunk" stroke-width="2.5" />
+      <path d="M16 10Q19 3 27 5Q24 12 16 10Z" [attr.fill]="icon.leaf" />
+      <circle cx="16" cy="19" r="9" [attr.fill]="icon.fruit ?? icon.leafLight" />
+    </g>
+  </svg>
+}

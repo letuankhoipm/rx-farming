@@ -19,11 +19,11 @@ export type TreeTrunkStyle = 'woody' | 'stem' | 'vine';
 /** `round`/`oval`: blobby leaf mass; `fronds`: long arching leaves from the stem top (banana, palms); `bush`: low dome of many small leaves (tomato, berries). */
 export type TreeCanopyShape = 'round' | 'oval' | 'fronds' | 'bush';
 /** `round`: apple-like; `crescent`: curved finger fruit such as a banana. */
-export type FruitShape = 'round' | 'crescent';
+export type FruitShape = 'round' | 'crescent' | 'pear' | 'bunch';
 
 export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'vine'];
 export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'fronds', 'bush'];
-export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent'];
+export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch'];
 
 /** Frond fan used by the `fronds` canopy; `droop` 0 = stiff and upright, 1 = hanging limp. */
 export interface FrondSettings {

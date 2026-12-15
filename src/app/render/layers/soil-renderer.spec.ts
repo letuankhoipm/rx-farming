@@ -56,6 +56,17 @@ describe('SoilRenderer', () => {
     expect(t.soil.activeSoilSprites).toBe(1);
   });
 
+  it('a wet tile follows its bed when a neighbour is tilled', () => {
+    const t = setup();
+    t.till(1, 1);
+    t.farm.grid.get(1, 1)!.watered = true;
+    t.soil.syncAll();
+    const get = spyOn(t.textures, 'get').and.callThrough();
+    t.till(2, 1);
+    t.soil.reconcileWithNeighbours(2, 1, 'till');
+    expect(get).toHaveBeenCalledWith('soil_wet_2');
+  });
+
   it('wet overlay toggles with plot.watered and fades out at day end', () => {
     const t = setup();
     t.till(1, 1);

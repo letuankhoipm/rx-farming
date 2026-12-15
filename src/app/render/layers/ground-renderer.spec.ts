@@ -49,6 +49,17 @@ describe('GroundRenderer', () => {
     expect(t.renderer.decorCount).toBe(0);
   });
 
+  it('isometric: adds a bank under every front-edge tile and stands grass at the projected tile centre', () => {
+    const kit = createLayerKit({ width: 4, height: 3, renderConfig: { viewMode: 'isometric' } });
+    const ground = kit.layer();
+    new GroundRenderer(ground, kit.layer(), kit.ctx).build();
+    const banks = 4 + 3;
+    expect(ground.children.length).toBe(4 * 3 + banks);
+    const size = kit.ctx.config.tileSize;
+    const center = kit.ctx.projection.toScreen(size / 2, size / 2);
+    expect({ x: ground.children[banks].x, y: ground.children[banks].y }).toEqual(center);
+  });
+
   it('optionally adds a border', () => {
     const kit = createLayerKit({ width: 4, height: 4, renderConfig: { gridBorder: true } });
     const ground = kit.layer();

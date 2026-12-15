@@ -1,0 +1,48 @@
+import { lerpColor } from '../util/color.func';
+
+/** Shared colours and tone ramps of the pixel-art plant textures (light from the upper left). */
+export const PIXEL_OUTLINE = 0x141824;
+export const PIXEL_LEAF_LIGHT = 0xffe97a;
+export const PIXEL_LEAF_SHADOW = 0x0a2a30;
+export const PIXEL_TRUNK_LIGHT = 0xe0a070;
+export const PIXEL_TRUNK_SHADOW = 0x2a1420;
+export const BARK_PALE = 0xf2e2c4;
+/** Grass blades at trunk feet and bed edges: root, middle, tip. */
+export const GRASS_BLADE_TONES = [0x3f7f2e, 0x5fa33a, 0x9cc858];
+
+export interface LeafTones {
+  deep: number;
+  dark: number;
+  mid: number;
+  light: number;
+  spec: number;
+}
+
+export interface BarkTones {
+  pale: number;
+  crevice: number;
+  shadow: number;
+  mid: number;
+  light: number;
+}
+
+/** Four stepped foliage tones plus a specular accent, all derived from the species' canopy colour. */
+export function leafTones(base: number): LeafTones {
+  return {
+    deep: lerpColor(base, PIXEL_LEAF_SHADOW, 0.62),
+    dark: lerpColor(base, PIXEL_LEAF_SHADOW, 0.3),
+    mid: base,
+    light: lerpColor(base, PIXEL_LEAF_LIGHT, 0.4),
+    spec: lerpColor(base, PIXEL_LEAF_LIGHT, 0.7),
+  };
+}
+
+export function barkTones(color: number): BarkTones {
+  return {
+    pale: lerpColor(color, BARK_PALE, 0.72),
+    crevice: lerpColor(color, PIXEL_OUTLINE, 0.65),
+    shadow: lerpColor(color, PIXEL_TRUNK_SHADOW, 0.55),
+    mid: color,
+    light: lerpColor(color, PIXEL_TRUNK_LIGHT, 0.45),
+  };
+}

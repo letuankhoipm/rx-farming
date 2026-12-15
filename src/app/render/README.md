@@ -29,8 +29,11 @@ In Angular use `<app-farm-canvas [grid] [registry] [bus] (tileClick) (tileHover)
 
 ## View mode (2.5D)
 
-`RenderConfig.viewMode` is `'isometric'` by default: ground, decor, soil and the hover frame are skewed onto a 2:1
-diamond plane (`isoSquash`), while crops and effects stay upright at the projected tile centre and sort by `x + y`.
+`RenderConfig.viewMode` is `'isometric'` by default: tiles are 2:1 diamonds (`isoSquash`), and crops and effects stand at
+the projected tile centre, sorted by `x + y`. Ground art (`assets/ground-painter.ts`) is drawn for the view mode, on the
+trees' texel grid (`tree.pixelDetail`), and is never skewed; only the hover / selection overlay is. Atlas frames for
+`grass_*`, `soil_tilled_*`, `soil_wet_*` and `ground_bank_*` must therefore be diamond art of the same size as the
+generated ones (see `tileTextureSize`).
 Set `viewMode: 'flat'` for the original top-down view. The maths lives in `util/projection.func.ts`; hit-testing and
 the camera use the same projection.
 

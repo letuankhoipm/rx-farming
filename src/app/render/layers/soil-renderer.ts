@@ -1,5 +1,5 @@
 import { Container, Sprite } from 'pixi.js';
-import { affectedTiles, computeSoilMask, soilTextureKey } from '../util/autotile.func';
+import { affectedTiles, computeSoilMask, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
 import { tileKey } from '../util/decor.func';
 import { ObjectPool } from '../util/object-pool';
 import { Easings } from '../core/tween-manager';
@@ -15,7 +15,7 @@ interface SoilEntry {
 
 const NO_MASK = -1;
 
-/** Tilled/watered soil. At most two sprites per tile (soil + wet overlay), both pooled and created lazily. */
+/** Tilled/watered soil. At most two sprites per tile (soil + its watered look on top), both pooled and created lazily. */
 export class SoilRenderer {
   private readonly _entries = new Map<string, SoilEntry>();
   private readonly _soilPool: ObjectPool<Sprite>;
@@ -61,7 +61,7 @@ export class SoilRenderer {
   }
 
   public reconcile(x: number, y: number, hint?: SoilHint): void {
-    const { state, config, textures, tweens } = this._ctx;
+    const { state, config, textures, tweens, projection } = this._ctx;
     const key = tileKey(x, y);
     const plot = state.getPlot(x, y);
     const hasSoil = !!plot && plot.state !== 'untilled';
@@ -74,13 +74,12 @@ export class SoilRenderer {
     entry ??= { soil: null, wet: null, mask: NO_MASK };
     this._entries.set(key, entry);
 
-    const centerX = (x + 0.5) * config.tileSize;
-    const centerY = (y + 0.5) * config.tileSize;
+    const center = projection.toScreen((x + 0.5) * config.tileSize, (y + 0.5) * config.tileSize);
     const mask = computeSoilMask(x, y, state.width, state.height, (nx, ny) => state.getPlot(nx, ny)?.state !== 'untilled');
 
     if (!entry.soil) {
       entry.soil = this._soilPool.acquire();
-      entry.soil.position.set(centerX, centerY);
+      entry.soil.position.set(center.x, center.y);
       this._layer.addChild(entry.soil);
       if (hint === 'till') {
         const sprite = entry.soil;
@@ -93,6 +92,7 @@ export class SoilRenderer {
     }
     if (entry.mask !== mask) {
       entry.soil.texture = textures.get(soilTextureKey(mask));
+      if (entry.wet) entry.wet.texture = textures.get(wetSoilTextureKey(mask));
       entry.mask = mask;
     }
 
@@ -101,8 +101,8 @@ export class SoilRenderer {
       const fadingOut = !!entry.wet && tweens.isActive(`wet:${key}`);
       if (!entry.wet) {
         entry.wet = this._wetPool.acquire();
-        entry.wet.texture = textures.get('soil_wet_overlay');
-        entry.wet.position.set(centerX, centerY);
+        entry.wet.texture = textures.get(wetSoilTextureKey(mask));
+        entry.wet.position.set(center.x, center.y);
         this._layer.addChild(entry.wet);
         const wet = entry.wet;
         tweens.start(`wet:${key}`, hint === 'water' ? config.animation.waterFadeMs : 0, (v) => (wet.alpha = v * config.wetOverlayAlpha));

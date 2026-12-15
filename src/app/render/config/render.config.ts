@@ -116,7 +116,7 @@ export const RenderConfig: RenderConfigValues = {
   defaultZoom: 1,
   pixelArt: true,
   worldSeed: 1337,
-  grassVariants: 4,
+  grassVariants: 8,
   tuftVariants: 3,
   flowerVariants: 3,
   tuftChance: 0.08,

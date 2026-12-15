@@ -60,7 +60,7 @@ export class FarmRenderer {
   private readonly _atlas: AtlasLoader;
 
   private _world!: Container;
-  private _planeLayers: Container[] = [];
+  private _overlay!: Container;
   private _projection!: Projection;
   private _gallery: Container | null = null;
   private _hover: Sprite | null = null;
@@ -270,12 +270,11 @@ export class FarmRenderer {
     const soil = layer();
     const crop = layer();
     const effects = layer();
-    const overlay = layer();
+    const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
     this._world.addChild(ground, groundDecor, soil, crop, effects, overlay);
     app.stage.addChild(this._world);
-    // Ground-plane layers are skewed by the projection; crops and effects stay upright.
-    this._planeLayers = [ground, groundDecor, soil, overlay];
+    // Only the hover / selection overlay is skewed by the projection: ground art is already drawn for the view mode.
     this._applyPlaneMatrix();
 
     this._hover = new Sprite(this._textures.get('ui_hover_tile'));
@@ -359,7 +358,7 @@ export class FarmRenderer {
 
   private _applyPlaneMatrix(): void {
     const [a, b, c, d, tx, ty] = this._projection.matrix;
-    this._planeLayers.forEach((layer) => layer.setFromMatrix(new Matrix(a, b, c, d, tx, ty)));
+    this._overlay.setFromMatrix(new Matrix(a, b, c, d, tx, ty));
   }
 
   private _resolution(): number {

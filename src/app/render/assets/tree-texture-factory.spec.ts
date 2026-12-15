@@ -82,12 +82,15 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(result.has(treeCanopyKey(visual.keyPrefix, 'mature', 1))).toBeFalse();
   });
 
-  it('sizes the banana parts from its geometry', () => {
+  it('sizes the banana parts from its geometry, the stem texture a little wider for its flared foot and grass', () => {
     const visual = visualOf('banana_tree');
     const drawn = generate(visual);
     const geometry = treeGeometry(visual, 'mature', tile);
+    const trunk = drawn.get(treeTrunkKey(visual.keyPrefix, 'mature'))!;
 
-    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(geometry.trunk));
+    expect(trunk.height).toBe(geometry.trunk.height);
+    expect(trunk.width).toBeGreaterThan(geometry.trunk.width);
+    expect(trunk.width).toBeLessThan(geometry.trunk.width * 2);
     expect(drawn.get(treeCanopyKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(geometry.canopy));
   });
 
@@ -118,14 +121,40 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(few.get(key)!.instructions).toBeLessThan(many.get(key)!.instructions);
   });
 
-  it('draws banana fruit as a crescent wider than tall and apples as a round fruit', () => {
+  it('draws banana fruit as hanging bunches and a fallen hand lying flat, and apples as a round fruit', () => {
+    const banana = generate(visualOf('banana_tree'));
+    const bunch = banana.get(fruitKey('banana', 'ripe'))!;
+    const fallen = banana.get(fruitKey('banana', 'fallen'))!;
+    const round = generate(visualOf('apple_tree')).get(fruitKey('apple', 'ripe'))!;
+
+    expect(bunch.width).toBeGreaterThan(round.width);
+    expect(bunch.instructions).toBeGreaterThan(0);
+    expect(fallen.width).toBeGreaterThan(fallen.height);
+    expect(round.width).toBe(round.height);
+  });
+
+  it('still draws a crescent fruit, wider than tall, when the data asks for it', () => {
     const banana = visualOf('banana_tree');
-    const apple = visualOf('apple_tree');
-    const crescent = generate(banana).get(fruitKey('banana', 'ripe'))!;
-    const round = generate(apple).get(fruitKey('apple', 'ripe'))!;
+    const crescent = generate({ ...banana, fruit: { ...banana.fruit!, shape: 'crescent' } }).get(fruitKey('banana', 'ripe'))!;
 
     expect(crescent.width).toBeGreaterThan(crescent.height);
-    expect(round.width).toBe(round.height);
+  });
+
+  it('draws a withered herbaceous plant as a dead stem with hanging dry leaves', () => {
+    const visual = visualOf('banana_tree');
+    const withered = generate(visual).get(treeTrunkKey(visual.keyPrefix, 'withered'))!;
+
+    expect(withered).toEqual(jasmine.objectContaining(treeGeometry(visual, 'withered', tile).box));
+    expect(withered.instructions).toBeGreaterThan(0);
+  });
+
+  it('draws pears taller than wide, and a fallen pear lying wider than tall', () => {
+    const drawn = generate(visualOf('pear_tree'));
+    const ripe = drawn.get(fruitKey('pear', 'ripe'))!;
+    const fallen = drawn.get(fruitKey('pear', 'fallen'))!;
+
+    expect(ripe.height).toBeGreaterThan(ripe.width);
+    expect(fallen.width).toBeGreaterThan(fallen.height);
   });
 
   it('draws the tomato plant as a thin vine under a low bush that fills out as it grows', () => {
@@ -144,7 +173,7 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(drawn.has(fruitKey('tomato', 'fallen'))).toBeTrue();
   });
 
-  it('draws the pixel-art apple tree at pixelDetail resolution and keeps the vector banana parts at 1', () => {
+  it('draws the pixel-art apple and banana trees at pixelDetail resolution', () => {
     const resolutions = (visual: TreeVisualDefinition) => {
       const seen = new Map<string, number>();
       let last = 1;
@@ -159,7 +188,7 @@ describe('TreeTextureFactory (species traits)', () => {
     const banana = visualOf('banana_tree');
 
     expect(new Set(resolutions(apple).values())).toEqual(new Set([RenderConfig.tree.pixelDetail]));
-    expect(resolutions(banana).get(treeCanopyKey(banana.keyPrefix, 'mature'))).toBe(1);
+    expect(new Set(resolutions(banana).values())).toEqual(new Set([RenderConfig.tree.pixelDetail]));
   });
 
   it('keeps the apple tree on the woody trunk and blob canopy', () => {

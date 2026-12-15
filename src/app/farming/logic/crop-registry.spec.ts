@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'banana_tree', 'tomato_plant']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'banana_tree', 'tomato_plant']);
   });
 
   it('looks crops up by id and by seed item', () => {
@@ -191,6 +191,11 @@ describe('CropRegistry', () => {
           c.visual!.canopy.shape = 'bush';
         }),
       ).toEqual([]);
+    });
+
+    it('accepts the pear and bunch fruit shapes', () => {
+      expect(visualProblems((c) => (c.visual!.fruit!.shape = 'pear'))).toEqual([]);
+      expect(visualProblems((c) => (c.visual!.fruit!.shape = 'bunch'))).toEqual([]);
     });
 
     it('accepts the stem, fronds and crescent traits', () => {

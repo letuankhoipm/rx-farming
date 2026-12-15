@@ -2,6 +2,20 @@
   bottom: 19px;
 }
 
+.rxf--toolbar-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @media (max-width: 991.98px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .btn-tool {
-  width: 200px;
+  padding-inline: 0.25rem;
+
+  @media (max-width: 575.98px) {
+    font-size: clamp(0.7rem, 3.4vw, 0.8rem);
+  }
 }

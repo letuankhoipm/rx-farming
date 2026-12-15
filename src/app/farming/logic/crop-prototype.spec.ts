@@ -63,6 +63,23 @@ describe('crop prototypes', () => {
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_orange_sapling', 'tree_orange_young', 'tree_orange_mature']);
   });
 
+  it('ships the pear tree from the fruit_tree prototype with pear-shaped fruit and a tall canopy', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('pear_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('pear_sapling');
+    expect(crop.harvestItemId).toBe('pear');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_pear_sapling', 'tree_pear_young', 'tree_pear_mature']);
+    expect(trunk.style).toBe('woody');
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect(canopy.sizeByState.mature.height).toBeGreaterThan(canopy.sizeByState.mature.width);
+    expect(fruit!.fruitId).toBe('pear');
+    expect(fruit!.shape).toBe('pear');
+    expect(fruit!.maxVisible).toBe(10);
+    expect(fruit!.slots.length).toBeGreaterThanOrEqual(fruit!.maxVisible);
+    expect(fruit!.ripeness.ripe).toBe(0xb8c23a);
+  });
+
   it('ships the banana tree from the fruit_tree prototype', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('banana_tree')!;
 
@@ -74,22 +91,39 @@ describe('crop prototypes', () => {
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_banana_sapling', 'tree_banana_young', 'tree_banana_mature']);
   });
 
-  it('overrides the banana tree to a stem, fronds and crescent fruit that grows year-round', () => {
+  it('builds the banana tree on the herbaceous_plant model: a tall pseudo-stem, fronds and bunches, year-round', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('banana_tree')!;
     const { trunk, canopy, fruit, seasonal } = crop.visual!;
 
     expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
     expect(trunk.style).toBe('stem');
-    expect(trunk.height).toBeGreaterThan(1);
+    expect(trunk.height).toBe(2.2);
+    expect(trunk.width).toBe(0.3);
+    expect(trunk.color).toBe(0x8a5a30);
     expect(canopy.shape).toBe('fronds');
-    expect(canopy.fronds).toEqual({ count: 7, droop: 0.7 });
-    expect(canopy.baseColor).toBe(0x3f9e46);
+    expect(canopy.fronds).toEqual({ count: 9, droop: 0.75 });
+    expect(canopy.sizeByState.mature).toEqual({ width: 2.6, height: 3.6 });
+    expect(canopy.baseColor).toBe(0x3e9a3a);
     expect(canopy.variantColors).toEqual([0xffffff, 0xf0ffd0]);
-    expect(fruit!.shape).toBe('crescent');
+    expect(fruit!.shape).toBe('bunch');
+    expect(fruit!.scale).toBe(2);
+    expect(fruit!.maxVisible).toBe(4);
     expect(fruit!.slots.length).toBe(fruit!.maxVisible);
     expect(seasonal!.spring).toEqual({ blossom: false });
     expect(seasonal!.autumn).toEqual({ tint: 0xffffff });
     expect(seasonal!.winter).toEqual({ bare: false });
+  });
+
+  it('ships herbaceous_plant as a reusable model: stem, fronds, evergreen, no blossom', () => {
+    const problems: string[] = [];
+    const resolved = resolveCropPrototype({ id: 'test_herb', prototype: 'herbaceous_plant' } as CropDataEntry, DEFAULT_CROP_PROTOTYPES, (m) => problems.push(m)) as unknown as Record<string, unknown>;
+    const visual = resolved['visual'] as { trunk: { style: string }; canopy: { shape: string }; seasonal: unknown };
+
+    expect(problems).toEqual([]);
+    expect(resolved['seasons']).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(visual.trunk.style).toBe('stem');
+    expect(visual.canopy.shape).toBe('fronds');
+    expect(visual.seasonal).toEqual({ spring: { blossom: false }, autumn: { tint: '#ffffff' }, winter: { bare: false } });
   });
 
   it('defaults trunk.style to woody, canopy fronds and fruit.shape to round', () => {

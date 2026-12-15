@@ -29,7 +29,7 @@ Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chu�
 | `canopy.shape` | `round` (mặc định) | `oval` cho tán cao và hẹp (lê, bơ) |
 | `canopy.sizeByState.mature` | 3.45 × 3.12 | Cây cùng cỡ: width 3.0–3.6, height 2.8–3.3. Prototype là 1.5 × 2 |
 | `canopy.hangingBoughs` | `true` | **Chỉ dùng cho cây có cành rũ** (mặc định `false`). Phải đi kèm `woody` + `round`, nếu không thì bị bỏ qua |
-| `fruit.shape` | `round` (mặc định) | `crescent` chỉ dành cho quả dạng nải/cong |
+| `fruit.shape` | `round` (mặc định) | `pear` cho quả thắt eo (lê, ổi dáng lê); `crescent` cho một quả cong đơn lẻ; `bunch` (buồng) dành cho cây thân thảo, xem herbaceous-plant.md |
 | `fruit.scale` | 1.13 | Quả nhỏ (anh đào) 0.7–0.9, quả to (bưởi, xoài) 1.2–1.4 |
 | `fruit.maxVisible` | 14 | Số slot phải ≥ `maxVisible` |
 
@@ -50,10 +50,15 @@ Nếu chỉ đổi kích thước `mature`, hãy kiểm tra lại `sapling`, `yo
 - Kích thước cây tính theo `RenderConfig.tree.unitPx` (32), **không theo `tileSize`** (64).
 - Mỗi loài có `tree.shapeVariants` (6) biến thể; tán và cành rũ thay đổi ±`tree.shapeJitter` (15%). Biến thể 0 là hình gốc. Mỗi cây chọn biến thể theo vị trí ô đất và ngày trồng. Quy tắc này tự áp dụng cho mọi loài mới.
 - Màu lá theo loài: đổi `canopy.baseColor` khi cần (ví dụ cam: lá đậm hơn). Màu quả chỉ lấy từ `ripeness`.
+- **Dáng quả mới** (khi `round`/`pear`/`crescent` không khớp hình mẫu) là ngoại lệ duy nhất được thêm code. Cần:
+  1. Thêm giá trị vào `FruitShape` và `FRUIT_SHAPES` (`farming/model/tree-visual.ts`).
+  2. Thêm hàm vẽ quả treo và quả rơi trong `tree-texture-factory.ts`, dùng chung `_fruitBody` (có thể thêm `neck` cho thuỳ phụ) để giữ cùng kiểu đổ bóng và viền.
+  3. Thêm test kích thước quả trong `tree-texture-factory.spec.ts` và test validation trong `crop-registry.spec.ts`.
+- Khi người dùng đưa ảnh quả mẫu: lấy màu chín gần màu chủ đạo của ảnh, màu ương và màu xanh nhạt dần về xanh lá. Xem quả phóng to cả 4 trạng thái (unripe, ripening, ripe, fallen) trước khi chốt.
 
 ## 5. Kiểm tra và test
 
-1. Thêm entry vào `crops.json`. Nếu đổi giá trị đã khẳng định trong spec, cập nhật `farming/logic/crop-prototype.spec.ts` (và `crop-registry.spec.ts` nếu đụng tới validation).
+1. Thêm entry vào `crops.json`. Thêm id mới vào danh sách ở test `loads the default crops` (`crop-registry.spec.ts`) và viết một test cho loài mới trong `crop-prototype.spec.ts`. Nếu đổi giá trị đã khẳng định trong spec, cập nhật `farming/logic/crop-prototype.spec.ts` (và `crop-registry.spec.ts` nếu đụng tới validation).
 2. Nếu đổi prototype hoặc kích thước, cập nhật `render/util/tree-geometry.func.spec.ts` và `render/assets/tree-texture-factory.spec.ts`.
 3. Chạy `npx ng test --watch=false --browsers=ChromeHeadless --code-coverage`. Kết quả phải xanh, và `src/app/farming/**` phải giữ ≥ 90% coverage.
    - Test `PlantingService plant plants a seed on a tilled tile` đang fail từ trước và không liên quan.
@@ -62,23 +67,25 @@ Nếu chỉ đổi kích thước `mature`, hãy kiểm tra lại `sapling`, `yo
 
 ## 6. Mẫu entry
 
+Cây lê thật (`pear_tree` trong `crops.json`) là ví dụ cho cây tán cao, không có cành rũ, quả dáng `pear`. Mẫu dưới đây là khung để chép:
+
 ```json
 {
-  "id": "pear_tree",
-  "displayName": "crop.pear_tree",
+  "id": "plum_tree",
+  "displayName": "crop.plum_tree",
   "prototype": "fruit_tree",
-  "seedItemId": "pear_sapling",
-  "harvestItemId": "pear",
+  "seedItemId": "plum_sapling",
+  "harvestItemId": "plum",
   "visual": {
-    "keyPrefix": "tree_pear",
+    "keyPrefix": "tree_plum",
     "trunk": { "width": 0.38 },
     "canopy": { "shape": "oval", "sizeByState": { "mature": { "width": 3.0, "height": 3.3 } } },
     "fruit": {
-      "fruitId": "pear",
-      "scale": 1.05,
+      "fruitId": "plum",
+      "scale": 0.85,
       "maxVisible": 10,
       "slots": [ "…10 slot trên tán, theo mục 3…" ],
-      "ripeness": { "unripe": "#8fbf4a", "ripening": "#c9d455", "ripe": "#e3c74a" }
+      "ripeness": { "unripe": "#8fbf4a", "ripening": "#b0476a", "ripe": "#6a2a5e" }
     }
   }
 }
