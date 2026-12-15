@@ -7,8 +7,8 @@ describe('EnvControlComponent', () => {
   const DAY = { hour: 9, minute: 5, isNight: false };
   const NIGHT = { hour: 22, minute: 30, isNight: true };
 
-  const render = (inputs: Partial<Pick<EnvControlComponent, 'weather' | 'timeOfDay' | 'wateringCountdown' | 'wateringPaused'>> = {}): HTMLElement => {
-    const all = { weather: 'sunny', timeOfDay: DAY, wateringCountdown: 60, wateringInterval: 60, ...inputs };
+  const render = (inputs: Partial<Pick<EnvControlComponent, 'date' | 'weather' | 'timeOfDay' | 'wateringCountdown' | 'wateringPaused'>> = {}): HTMLElement => {
+    const all = { date: { day: 1, year: 1 }, weather: 'sunny', timeOfDay: DAY, wateringCountdown: 60, wateringInterval: 60, ...inputs };
     Object.entries(all).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     fixture.detectChanges();
     return fixture.nativeElement;
@@ -18,6 +18,13 @@ describe('EnvControlComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ declarations: [EnvControlComponent] }).compileComponents();
     fixture = TestBed.createComponent(EnvControlComponent);
+  });
+
+  it('shows the date: Arabic day, Roman year, plural from the second day on', () => {
+    const label = (day: number, year: number) => render({ date: { day, year } }).querySelector('.env-control__date')!.textContent;
+    expect(label(1, 1)).toBe('Day 1, I A.D');
+    expect(label(2, 1)).toBe('Days 2, I A.D');
+    expect(label(112, 4)).toBe('Days 112, IV A.D');
   });
 
   it('shows an icon and a label for every weather', () => {

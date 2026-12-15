@@ -8,6 +8,7 @@ import { createTextureGallery } from '../dev/texture-gallery';
 import { PerfOverlay } from '../dev/perf-overlay';
 import { CropHint, CropRenderer } from '../layers/crop-renderer';
 import { EffectsRenderer } from '../layers/effects-renderer';
+import { FloodRenderer } from '../layers/flood-renderer';
 import { GroundRenderer } from '../layers/ground-renderer';
 import { RenderContext } from '../layers/render-context';
 import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
@@ -76,6 +77,7 @@ export class FarmRenderer {
   private _textures!: TextureProvider<Texture>;
   private _ground!: GroundRenderer;
   private _soil!: SoilRenderer;
+  private _flood!: FloodRenderer;
   private _crops!: CropRenderer;
   private _effects!: EffectsRenderer;
   private _sky!: WeatherRenderer;
@@ -87,6 +89,7 @@ export class FarmRenderer {
   private readonly _tick = (ticker: Ticker) => {
     this._elapsedMs += ticker.deltaMS;
     this._tweens.update(ticker.deltaMS);
+    this._flood.update(this._elapsedMs);
     this._crops.updateIdle(this._elapsedMs);
     this._sky.update(ticker.deltaMS, this._view);
   };
@@ -167,6 +170,7 @@ export class FarmRenderer {
       for (let x = 0; x < this._state.width; x++) this._ground.reconcile(x, y);
     }
     this._soil.syncAll();
+    this._flood.syncAll();
     this._crops.syncAll();
   }
 
@@ -179,6 +183,7 @@ export class FarmRenderer {
     this._applyPlaneMatrix();
     this._crops.clear();
     this._soil.clear();
+    this._flood.clear();
     this._effects.clear();
     this._ground.build();
     this._buildLabels();
@@ -274,6 +279,7 @@ export class FarmRenderer {
     this._tweens.destroy();
     this._crops.destroy();
     this._soil.destroy();
+    this._flood.destroy();
     this._effects.destroy();
     this._sky.destroy();
     this._ground.clear();
@@ -294,13 +300,14 @@ export class FarmRenderer {
     const ground = layer();
     const groundDecor = layer();
     const soil = layer();
+    const flood = layer();
     const crop = layer();
     const labels = (this._labelLayer = layer());
     labels.eventMode = 'none';
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, soil, crop, labels, effects, overlay);
+    this._world.addChild(ground, groundDecor, soil, flood, crop, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     app.stage.addChild(this._world, sky);
@@ -320,6 +327,7 @@ export class FarmRenderer {
     this._ground = new GroundRenderer(ground, groundDecor, ctx);
     this._ground.build();
     this._soil = new SoilRenderer(soil, ctx);
+    this._flood = new FloodRenderer(flood, ctx);
     this._crops = new CropRenderer(crop, ctx);
     this._effects = new EffectsRenderer(effects, ctx);
     this._sky = new WeatherRenderer(sky, ctx);
@@ -390,6 +398,7 @@ export class FarmRenderer {
   /** Reads the tile from state and brings every layer in line, then plays the event's animation. */
   private _reconcile(x: number, y: number, hints: { soil?: SoilHint; crop?: CropHint }): void {
     this._soil.reconcileWithNeighbours(x, y, hints.soil);
+    this._flood.reconcile(x, y);
     this._ground.reconcile(x, y);
     this._crops.reconcile(x, y, hints.crop);
   }

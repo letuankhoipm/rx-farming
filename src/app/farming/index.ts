@@ -4,6 +4,7 @@ import cropsData from './data/crops.json';
 export * from './config/environment.config';
 export * from './config/planting.config';
 export * from './events/planting-events';
+export * from './logic/calendar-date';
 export * from './logic/crop-prototype';
 export * from './logic/crop-registry';
 export * from './logic/environment.service';

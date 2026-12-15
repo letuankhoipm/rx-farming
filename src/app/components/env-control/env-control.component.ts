@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { TimeOfDay, Weather } from '@farming/index';
+import { toRoman } from '@core/functions/roman.func';
+import { CalendarDate, TimeOfDay, Weather } from '@farming/index';
 
 const ICON_FOLDER = '/assets/icons/env';
 const URGENT_SECONDS = 10;
@@ -22,7 +23,7 @@ const CLEAR_NIGHT = icon('clear', 'Clear');
 const DAY = icon('day', 'Day');
 const NIGHT = icon('night', 'Night');
 
-/** HUD with the weather, the time of day and the countdown to the next automatic watering. Display only. */
+/** HUD with the date, the weather, the time of day and the countdown to the next automatic watering. Display only. */
 @Component({
   selector: 'env-control',
   templateUrl: './env-control.component.html',
@@ -32,6 +33,7 @@ const NIGHT = icon('night', 'Night');
   host: { id: 'env-control', role: 'group', 'aria-label': 'Environment', '[class.env-control--night]': 'timeOfDay.isNight' },
 })
 export class EnvControlComponent {
+  @Input({ required: true }) date!: CalendarDate;
   @Input({ required: true }) weather!: Weather;
   @Input({ required: true }) timeOfDay!: TimeOfDay;
   /** Seconds until the next watering. */
@@ -43,6 +45,12 @@ export class EnvControlComponent {
   @Input() wateringPaused = false;
 
   public readonly waterIcon = icon('water', 'Next watering');
+
+  /** "Day 1, I A.D", "Days 2, I A.D": the day in Arabic numerals, the year in Roman ones. */
+  public get dateLabel(): string {
+    const { day, year } = this.date;
+    return `${day === 1 ? 'Day' : 'Days'} ${day}, ${toRoman(year)} A.D`;
+  }
 
   /** A cloudless sky has no sun at night. */
   public get weatherIcon(): EnvIcon {

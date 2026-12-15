@@ -63,6 +63,22 @@ describe('crop prototypes', () => {
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_orange_sapling', 'tree_orange_young', 'tree_orange_mature']);
   });
 
+  it('gives the orange tree a wide round crown on a slim, smooth trunk, with fruit spread over the crown', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const { trunk, canopy, fruit } = registry.get('orange_tree')!.visual!;
+    const { width, height } = canopy.sizeByState.mature;
+
+    expect(trunk.style).toBe('woody');
+    expect(trunk.smooth).toBeTrue();
+    expect(trunk.width).toBeLessThan(registry.get('apple_tree')!.visual!.trunk.width);
+    expect(canopy.shape).toBe('round');
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect({ width, height }).toEqual({ width: 3.5, height: 3.3 });
+    expect(fruit!.maxVisible).toBe(10);
+    expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
+  });
+
   it('ships the pear tree from the fruit_tree prototype with pear-shaped fruit and a tall canopy', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('pear_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;
@@ -156,7 +172,7 @@ describe('crop prototypes', () => {
     expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
   });
 
-  it('ships the rice plant on the herbaceous_plant model: a low tuft of blades with golden ears arching out of it', () => {
+  it('ships the rice plant on the herbaceous_plant model: a low tuft of blades with 3 to 5 grain stalks fanning out of one root', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
     const { keyPrefix, trunk, canopy, fruit } = crop.visual!;
 
@@ -165,19 +181,22 @@ describe('crop prototypes', () => {
     expect(keyPrefix).toBe('tree_rice');
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_rice_sapling', 'tree_rice_young', 'tree_rice_mature']);
     expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
-    expect(trunk).toEqual({ width: 0.2, height: 0.6, color: 0x7fae3c, style: 'stem' });
+    expect(trunk).toEqual({ width: 0.14, height: 0.42, color: 0x7fae3c, style: 'stem' });
     expect(canopy.shape).toBe('blades');
     expect(canopy.fronds).toEqual(jasmine.objectContaining({ count: 13, droop: 0.75, drape: 0.9 }));
-    expect(canopy.sizeByState.mature).toEqual({ width: 2, height: 2.1 });
+    expect(canopy.sizeByState.mature).toEqual({ width: 1.4, height: 1.47 });
     expect(canopy.baseColor).toBe(0x5cae35);
     expect(fruit!.fruitId).toBe('rice');
-    expect(fruit!.shape).toBe('panicle');
-    expect(fruit!.length).toBe(1.8);
-    expect(fruit!.bend).toBe(0.45);
+    expect(fruit!.shape).toBe('stalk');
     expect(fruit!.ripeness.ripe).toBe(0xe0a43a);
     expect(fruit!.slots.length).toBe(fruit!.maxVisible);
-    // Every ear starts at the stalks and arches outward: left ones clockwise, right ones counter-clockwise.
-    fruit!.slots.forEach((s) => expect(Math.sign(s.tilt ?? 0)).toBe(-Math.sign(s.x)));
+    // Stalks share one root at the foot of the tuft and lean to the side they stand on, as evenly left as right.
+    fruit!.slots.forEach((s) => {
+      expect(Math.abs(s.x)).toBeLessThan(0.15);
+      expect(s.y).toBe(0.7);
+      expect(Math.sign(s.tilt ?? 0)).toBe(Math.sign(s.x));
+    });
+    expect(fruit!.slots.slice(1).reduce((sum, s) => sum + (s.tilt ?? 0), 0)).toBe(0);
   });
 
   it('harvests rice once: the plant is gone afterwards and must be sown again', () => {
@@ -186,17 +205,17 @@ describe('crop prototypes', () => {
     expect(crop.regrow!.maxHarvests).toBe(1);
   });
 
-  it('sets 1 to 4 ears of 10 rice each', () => {
+  it('sets 3 to 5 stalks of 6 rice each', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
 
     expect(crop.fruitSet).toEqual({
-      min: 1,
-      max: 4,
-      perFruit: 10,
+      min: 3,
+      max: 5,
+      perFruit: 6,
       season: { spring: 0, summer: 1, autumn: 0, winter: -1 },
       weather: { sunny: 0, cloudy: 0, rainy: 1, stormy: -1, snowy: -1 },
     });
-    expect(crop.yield).toEqual({ min: 10, max: 40 });
+    expect(crop.yield).toEqual({ min: 18, max: 30 });
     expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
   });
 

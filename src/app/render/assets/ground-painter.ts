@@ -53,6 +53,28 @@ const BED_BANK = 2.5;
 const EDGE_STEPS = 12;
 const EDGE_BLADES = 9;
 
+/** Paddy water, from the deep middle to the sunlit crests. */
+const WATER_DEEP = 0x2c6a86;
+const WATER_MID = 0x3a86a2;
+const WATER_LIGHT = 0x5aaabc;
+const WATER_GLINT = 0xd6f3f2;
+const WATER_SHORE = 0x3b2f2c;
+const WATER_SEED = 1511;
+const POOL_CORNER = 14;
+const POOL_RAGGED = 2.5;
+/** Width of the shaded (back) or lit (front) strip along the shore, in logical px. */
+const POOL_EDGE = 1;
+/** Waves across the tile, how far noise bends them, and how high a crest is lit. */
+const WATER_WAVES = 3;
+const WATER_BEND = 2.6;
+const WATER_CREST = 0.82;
+const WATER_TROUGH = -0.35;
+/** Rings spreading from the plant's foot: how many at once and how far they reach (logical px) before they fade. */
+const WATER_RINGS = 2;
+const WATER_RING_REACH = 20;
+const WATER_GLINTS = 13;
+const WATER_GLINT_LENGTH = 8;
+
 /** Height of the earth bank under the field's front edges, in logical px. */
 export const BANK_HEIGHT = 12;
 const BANK_TURF = 3;
@@ -135,6 +157,50 @@ export function paintSoilTile(px: PixelCanvas, k: number, frame: TileFrame, mask
   };
   fringe(MASK_SOUTH, (t) => [t, 1 - BED_INSET / frame.size]);
   fringe(MASK_EAST, (t) => [1 - BED_INSET / frame.size, t]);
+}
+
+/**
+ * Water standing on a flooded plot: exactly `cover` of the tile's area, in the middle of the bed, so a mud bank stays
+ * around it. A smaller pool is the same shape scaled down. `t` (0..1) is the moment in a seamless loop of drifting waves, glints and rings round the plant's foot.
+ */
+export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cover: number, t: number): void {
+  const turn = Math.PI * 2;
+  const side = Math.sqrt(cover);
+  const texels: { x: number; y: number; u: number; v: number; inset: number }[] = [];
+  forEachTileTexel(px, k, frame, (x, y, u, v) => {
+    if (u >= 0 && v >= 0 && u < 1 && v < 1) texels.push({ x, y, u, v, inset: poolInset((u - 0.5) / side + 0.5, (v - 0.5) / side + 0.5, frame.size) * side });
+  });
+  // The shore is the contour that leaves the wanted share of the tile inside it.
+  texels.sort((a, b) => b.inset - a.inset);
+  const water = texels.slice(0, Math.round(texels.length * cover));
+  if (!water.length) return;
+  const shore = water[water.length - 1].inset;
+
+  for (const { x, y, u, v, inset } of water) {
+    const depth = inset - shore;
+    const front = u + v > 1;
+    if (depth < POOL_EDGE) {
+      px.set(x, y, front ? WATER_LIGHT : WATER_SHORE);
+      continue;
+    }
+    const bend = patchNoise(u * 4, v * 4, (i, j) => hashUnit(WATER_SEED, i, j)) * WATER_BEND;
+    const crest = Math.sin(turn * ((u + v) * 0.5 * WATER_WAVES + bend * 0.5 - t));
+    const ring = ringAt(Math.hypot(u - 0.5, v - 0.5) * frame.size, t);
+    px.set(x, y, ring || crest > WATER_CREST ? WATER_LIGHT : crest < WATER_TROUGH ? WATER_DEEP : WATER_MID);
+  }
+
+  // Glints: short level dashes that open, drift a little and close again, each in its own time.
+  const inside = new Set(water.filter(({ inset }) => inset - shore > POOL_EDGE * 2).map(({ x, y }) => y * px.width + x));
+  const rand = createSeededRandom(WATER_SEED);
+  for (let i = 0; i < WATER_GLINTS * side; i++) {
+    const root = toTexel(px, k, frame, 0.5 + (rand() - 0.5) * side * 0.84, 0.5 + (rand() - 0.5) * side * 0.84);
+    const open = Math.sin(turn * (t + rand()));
+    const half = Math.round((open * WATER_GLINT_LENGTH * (0.6 + rand() * 0.4) * k) / 2);
+    const drift = Math.round(open * k);
+    for (let dx = -half; dx <= half; dx++) {
+      if (inside.has(root.y * px.width + root.x + dx + drift)) px.set(root.x + dx + drift, root.y, Math.abs(dx) > half * 0.6 ? WATER_LIGHT : WATER_GLINT);
+    }
+  }
 }
 
 /** Earth bank below one tile of the field's front edge: `left` faces the light, the right one is in shade. Isometric only. */
@@ -223,6 +289,23 @@ function bedInset(u: number, v: number, size: number, mask: number): { depth: nu
   const down = Math.min(north, south);
   const rounded = across < BED_CORNER && down < BED_CORNER ? BED_CORNER - Math.hypot(BED_CORNER - across, BED_CORNER - down) : far;
   return { depth: Math.min(across, down, rounded), front: Math.min(south, east) < Math.min(north, west) };
+}
+
+/** Distance (logical px) from the tile's edge to a point inside it (negative outside), with round corners and an uneven line: the pool's contours. */
+function poolInset(u: number, v: number, size: number): number {
+  const across = Math.min(u, 1 - u) * size;
+  const down = Math.min(v, 1 - v) * size;
+  const inset = across < POOL_CORNER && down < POOL_CORNER ? POOL_CORNER - Math.hypot(POOL_CORNER - across, POOL_CORNER - down) : Math.min(across, down);
+  return inset - wave(wrap(Math.atan2(v - 0.5, u - 0.5) / (Math.PI * 2)), WATER_SEED + 1) * POOL_RAGGED;
+}
+
+/** Whether a point `distance` px from the plant's foot lies on a spreading ring at moment `t`. */
+function ringAt(distance: number, t: number): boolean {
+  for (let i = 0; i < WATER_RINGS; i++) {
+    const age = wrap(t + i / WATER_RINGS);
+    if (Math.abs(distance - age * WATER_RING_REACH) < 0.8 * (1 - age)) return true;
+  }
+  return false;
 }
 
 function forEachTileTexel(px: PixelCanvas, k: number, { mode, size, squash }: TileFrame, visit: (x: number, y: number, u: number, v: number) => void): void {

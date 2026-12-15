@@ -26,6 +26,7 @@ Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chu�
 |---|---|---|
 | `trunk.style` | `woody` (mặc định) | Cây thân gỗ giữ `woody` |
 | `trunk.width` / `height` | 0.4 / 0.8 (đơn vị: tile) | Cây to: width 0.35–0.45 |
+| `trunk.smooth` | không khai báo (thân có hốc và mắt gỗ) | `true` cho thân trơn, không có hốc và mắt gỗ (cam). Chỉ áp dụng cho `woody`, gồm cả cây héo |
 | `canopy.shape` | `round` (mặc định) | `oval` cho tán cao và hẹp (lê, bơ) |
 | `canopy.sizeByState.mature` | 3.45 × 3.12 | Cây cùng cỡ: width 3.0–3.6, height 2.8–3.3. Prototype là 1.5 × 2 |
 | `canopy.hangingBoughs` | `true` | **Chỉ dùng cho cây có cành rũ** (mặc định `false`). Phải đi kèm `woody` + `round`, nếu không thì bị bỏ qua |

@@ -1,14 +1,14 @@
 import { CropDefinition } from '@farming/index';
 import { Graphics, Rectangle, Renderer, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
-import { SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
+import { FLOOD_LEVELS, floodTextureKey, SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
 import { hslToHex } from '../util/color.func';
 import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
 import { bankTextureKey } from '../util/decor.func';
 import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
 import { precipitationKey, PrecipitationKind } from '../util/weather.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
 
@@ -44,6 +44,7 @@ export class PlaceholderTextureFactory {
     const add = (key: string, texture: Texture) => textures.set(key, texture);
 
     this._addGround(add);
+    if (definitions.some((definition) => definition.visual?.flooded)) this._addFlood(add);
 
     const trees = new TreeTextureFactory((width, height, paint, resolution) => this._draw(width, height, paint, resolution), this._config);
     let hasTrees = false;
@@ -131,6 +132,15 @@ export class PlaceholderTextureFactory {
       add(soilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, false)));
       add(wetSoilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, true)));
     }
+  }
+
+  private _addFlood(add: (key: string, texture: Texture) => void): void {
+    const frame: TileFrame = { mode: this._config.viewMode, size: this._size, squash: this._config.isoSquash };
+    const { width, height } = tileTextureSize(frame);
+    const { cover, frames } = this._config.flood;
+    FLOOD_LEVELS.forEach((level) => {
+      for (let i = 0; i < frames; i++) add(floodTextureKey(level, i), this._pixel(width, height, (px, k) => paintFloodTile(px, k, frame, cover[level], i / frames)));
+    });
   }
 
   private _addCrop(definition: Readonly<CropDefinition>, add: (key: string, texture: Texture) => void): void {

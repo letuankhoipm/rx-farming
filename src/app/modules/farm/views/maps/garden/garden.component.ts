@@ -3,7 +3,7 @@ import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.compone
 import { createArray } from '@core/functions/array.func';
 import { SeedIcon, seedIcon } from '@core/functions/seed-icon.func';
 import { buildSeedOptions, seedLabel, SeedOption } from '@core/functions/seed-option.func';
-import { CropInstance, HarvestValue } from '@farming/index';
+import { calendarDate, CropInstance, HarvestValue } from '@farming/index';
 import { buildWarehouseGain, buildWarehouseItems, WarehouseGain, WarehouseItem } from '@modules/warehouse/warehouse-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { createDemoFarm, createDevFarm, DemoFarm } from './demo-farm';
@@ -43,10 +43,12 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   public pendingRemoval: PendingRemoval | null = null;
   /** Dev tools are shown only in development builds. */
   public readonly isDev = isDevMode();
-  /** Dev mode starts with an empty field that fills the screen. */
+  /** Dev mode starts with the crop samples on a field that fills the screen. */
   public readonly farm = this.isDev ? createDevFarm() : createDemoFarm();
-  /** Dev only: a click, or a drag over several plots, plants the chosen seed already fully grown. On by default. */
-  public devPlantMature = this.isDev;
+  /** Dev only: a click, or a drag over several plots, plants the chosen seed already fully grown. */
+  public devPlantMature = false;
+  /** No tool in hand: a click changes nothing and a drag moves the view. Dev mode starts this way, to look at the samples. */
+  public isCursor = this.isDev;
 
   /** What the `env-control` HUD shows. */
   public env = envView(this.farm);
@@ -90,6 +92,7 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   public onSeedSelected(seed: SeedOption): void {
     this.selectedSeed = seed;
     this.isSeedPickerOpen = false;
+    this.isCursor = false;
     this.onToggleRemove(false);
   }
 
@@ -112,6 +115,7 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
       this._removeAt(x, y);
       return;
     }
+    if (this.isCursor) return;
     if (this.isDev && this.devPlantMature && this._devPlantMature(x, y)) return;
     if (plot.state === 'untilled') {
       planting.till(x, y);
@@ -141,6 +145,14 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
     this._updateSelectMode();
   }
 
+  /** Puts every tool away, the chosen seed included. */
+  public onSelectCursor(): void {
+    this.selectedSeed = null;
+    this.devPlantMature = false;
+    this.isCursor = true;
+    this.onToggleRemove(false);
+  }
+
   public onConfirmRemoval(): void {
     const pending = this.pendingRemoval;
     this.pendingRemoval = null;
@@ -150,6 +162,8 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
 
   public onToggleDevPlantMature(enabled: boolean): void {
     this.devPlantMature = enabled;
+    // Without a seed to plant, switching off leaves no tool in hand.
+    this.isCursor = !enabled && !this.selectedSeed;
     this._updateSelectMode();
   }
 
@@ -256,7 +270,7 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 }
 
-function envView({ environment }: DemoFarm) {
+function envView({ environment, calendar }: DemoFarm) {
   const { weather, isRaining, timeOfDay, wateringCountdown, wateringInterval } = environment;
-  return { weather, isRaining, timeOfDay, wateringCountdown, wateringInterval };
+  return { date: calendarDate(calendar.currentDay), weather, isRaining, timeOfDay, wateringCountdown, wateringInterval };
 }

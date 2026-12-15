@@ -59,6 +59,18 @@ describe('ToolbarComponent', () => {
     expect(emitted).toEqual([true, false]);
   });
 
+  it('puts the tools away with CURSOR and shows when it is on', () => {
+    let emitted = false;
+    component.$cursor.subscribe((v) => (emitted = v));
+    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('CURSOR'))!;
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    button.click();
+    expect(emitted).toBeTrue();
+    fixture.componentRef.setInput('cursor', true);
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+  });
+
   describe('number keys', () => {
     let clicked: string[];
     const press = (code: string, init: KeyboardEventInit = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { code, ...init }));

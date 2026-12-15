@@ -18,12 +18,12 @@ export const RIPENESS_LEVELS: readonly Ripeness[] = ['unripe', 'ripening', 'ripe
 export type TreeTrunkStyle = 'woody' | 'stem' | 'vine' | 'cane';
 /** `round`/`oval`: blobby leaf mass; `fronds`: long arching leaves from the stem top (banana, palms); `blades`: tuft of narrow pointed leaves from the ground (rice, grasses); `bush`: low dome of many small leaves (tomato, berries). */
 export type TreeCanopyShape = 'round' | 'oval' | 'fronds' | 'bush' | 'blades';
-/** `round`: apple-like; `crescent`: curved finger fruit such as a banana; `coconut`: wide nut in a fibrous husk; `panicle`: arching ear of grain (rice). */
-export type FruitShape = 'round' | 'crescent' | 'pear' | 'bunch' | 'coconut' | 'panicle';
+/** `round`: apple-like; `crescent`: curved finger fruit such as a banana; `coconut`: wide nut in a fibrous husk; `panicle`: ear of grain or plume; `stalk`: a whole grain stalk (rice), bending out of the root with its ear on top. */
+export type FruitShape = 'round' | 'crescent' | 'pear' | 'bunch' | 'coconut' | 'panicle' | 'stalk';
 
 export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'vine', 'cane'];
 export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'fronds', 'bush', 'blades'];
-export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch', 'coconut', 'panicle'];
+export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch', 'coconut', 'panicle', 'stalk'];
 
 /**
  * Leaf fan used by the `fronds` and `blades` canopies; `droop` 0 = stiff and upright, 1 = hanging limp. `drape` is how far the crown
@@ -69,7 +69,12 @@ export interface TreeVisualDefinition {
   /** Stage index → look, length === `stages.length`, last = `mature`. */
   stageStates: TreeStageState[];
   /** Mature trunk size; other states scale by their box ratio. */
-  trunk: TreeSize & { color: number; style: TreeTrunkStyle };
+  trunk: TreeSize & {
+    color: number;
+    style: TreeTrunkStyle;
+    /** Woody trunk only. true: clean bark without the hollow and knot; absent = gnarled. */
+    smooth?: boolean;
+  };
   canopy: {
     /** Overall bounding box of the tree per texture state. */
     sizeByState: Record<TreeTextureState, TreeSize>;
@@ -92,13 +97,13 @@ export interface TreeVisualDefinition {
     scale: number;
     /** How much a leaning fruit (slot `tilt`, `bunch` and `panicle` shapes) bows away from the trunk, as a fraction of its length (0..0.5). */
     bend: number;
-    /** Ear length multiplier of the `panicle` shape, adding rows of grain rather than bigger ones; absent = 1. */
-    length?: number;
     /** Empty → the renderer's default slot set. */
     slots: FruitSlot[];
     ripeness: Record<Ripeness, number>;
   };
   seasonal?: Partial<Record<Season, SeasonVisual>>;
+  /** true: the plot stands under rippling water while the crop lives (paddy rice); absent = dry bed. */
+  flooded?: boolean;
 }
 
 type RawColor = number | string;
@@ -108,7 +113,7 @@ export interface RawTreeVisualDefinition {
   kind: string;
   keyPrefix?: string;
   stageStates: string[];
-  trunk: { width: number; height: number; color: RawColor; style?: string };
+  trunk: { width: number; height: number; color: RawColor; style?: string; smooth?: boolean };
   canopy: {
     sizeByState: Record<string, TreeSize>;
     baseColor: RawColor;
@@ -124,9 +129,9 @@ export interface RawTreeVisualDefinition {
     maxVisible?: number;
     scale?: number;
     bend?: number;
-    length?: number;
     slots?: FruitSlot[];
     ripeness: Record<string, RawColor>;
   };
   seasonal?: Record<string, { tint?: RawColor; blossom?: boolean; bare?: boolean }>;
+  flooded?: boolean;
 }

@@ -57,7 +57,7 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
   - Chọn **điểm đầu buồng** T, nằm sát đỉnh thân (cách tâm thân vài px, ngay dưới đỉnh thân).
   - Đỉnh thân nằm dưới tâm tán `canopy.height/2 - round(trunk.height*max(0.25, drape))` px.
   - Với nửa chiều cao buồng `b` (px) và góc θ: tâm buồng = `(T.x - b·sinθ, T.y + b·cosθ)`. Chia cho `unitPx` để ra `x`, `y`.
-- `tilt` chỉ được vẽ nghiêng sẵn cho quả `bunch` và `panicle`. Các dáng quả khác bỏ qua `tilt`.
+- `tilt` chỉ được vẽ nghiêng sẵn cho quả `bunch`, `panicle` và `stalk`. Các dáng quả khác bỏ qua `tilt`.
 
 ## 4. Số buồng mỗi cây (`fruitSet`)
 
@@ -114,7 +114,16 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
     - Dùng lại `fronds.count` (sapling tối đa 4 lá, young 8) và `fronds.droop` (đầu lá ngoài rủ thấp hơn). Đặt `fronds.drape` = 0.9 để khóm lá che gần hết thân ngắn.
     - Lá giữa đứng và cao, lá ngoài cong ra hai bên, xen kẽ lá ngắn ở phía trước. Nửa trái lá sáng, nửa phải tối.
     - Cây héo của tán `blades` là khóm lá khô xẹp xuống (`_witheredTuft`), không có thân giả khô.
-  - `paintPanicle` (dáng quả `panicle`): bông lúa có cuống trần ở đầu và hạt xếp hai bên, hạt sáng ở phía trên trái. Nhận `BunchPose` như buồng chuối. Bông nghiêng chạy theo một cung parabol ngược có độ dài cố định: với `tilt` 48 đến 70 và `bend` 0.45, bông vươn từ giữa khóm lên rồi rủ xuống gần gốc. `fruit.length` (tuỳ chọn, mặc định 1) nhân chiều dài bông bằng cách thêm hàng hạt, không phóng to hạt; lúa dùng 1.8. Tâm slot là trung điểm của dây cung nối hai đầu bông. Quả rơi là một bông nằm ngang.
+  - `paintPanicle` (dáng quả `panicle`, dùng cho bông cờ mía và bông lúa rơi): cuống ngắn và hạt xếp hai bên. Nhận `BunchPose` như buồng chuối.
+  - `paintGrainStalk` (dáng quả `stalk`, dùng cho `rice_plant`): mỗi "quả" là **cả một cây lúa**, gồm thân và bông, mọc từ gốc.
+    - Độ dài đo theo đường cong, chia thân : bông = `STALK_RATIO` : `PANICLE_RATIO` (0.335 : 0.665, khoảng 1 : 2), tính bằng số nguyên px. Chỉnh tổng chiều dài bằng `STALK_LENGTH_SCALE` (1.4). Bông dài hơn thì thêm hàng hạt (`STALK_ROW_SPACING`), hạt không to ra.
+    - Đường cong là một cung parabol: gần gốc đứng, càng gần ngọn bông càng cong. Thân càng nghiêng thì bông càng cúi (`STALK_NOD*`), nên cả khóm tạo thành hình vòm. Độ dài và góc của mỗi thân lệch ngẫu nhiên ±6% (`STALK_JITTER`).
+    - **Tâm texture là gốc thân**: mọi slot đặt ở gốc khóm (`y` = nửa chiều cao tán, lúa là 0.7; `x` lệch tối đa 3 px), `tilt` là góc nghiêng ở gốc và **cùng dấu với `x`** (ngược với buồng chuối). Lúa dùng 2, ±13, ±6.
+    - Số thân là `fruitSet.min`/`max` (lúa 3 đến 5, nên giữ trong khoảng 3 đến 7). Slot được lấy **theo thứ tự trong dữ liệu** (không ngẫu nhiên): ghi thân giữa trước, rồi từng cặp trái phải, để khóm luôn cân.
+  - **Ô đất ngập nước** (`visual.flooded: true`, chỉ lúa dùng): khi cây còn sống, ô đất ngập nước có hoạt ảnh gợn sóng. Không khai báo thì đất khô như thường.
+    - Phần **diện tích** ô bị ngập nằm ở `RenderConfig.flood.cover`: `growing` 75% khi cây đang lớn, `ripe` 10% (vũng quanh gốc) khi thu hoạch được. Phần còn lại là bờ đất.
+    - Nước lan ra khi gieo, rút về vũng nhỏ khi cây chín, và cạn khi cây héo, bị dọn hoặc gặt xong.
+    - Vẽ bằng `paintFloodTile` (`ground-painter.ts`) thành `flood.frames` khung lặp cho mỗi mức nước, hiển thị bằng `FloodRenderer` (`render/layers/`) nằm giữa lớp đất và lớp cây. Khi tắt hoạt ảnh, nước đứng yên.
   - `paintFallenBunch`: quả rơi là một nải nằm ngang.
 - Kiểu dáng nằm trong các hằng số của module (`FROND_*`, `BUNCH_*`, `SHEATH_*`), không nằm trong dữ liệu loài. Chỉnh hằng số sẽ đổi kiểu dáng của **mọi** cây thân thảo.
 - Biến thể ±15% (`tree.shapeVariants`) tự áp dụng cho tán. Buồng quả không bám theo cành, nên chỉ co giãn theo tán.

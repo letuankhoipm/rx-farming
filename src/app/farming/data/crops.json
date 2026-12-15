@@ -121,8 +121,30 @@
     "harvestItemId": "orange",
     "visual": {
       "keyPrefix": "tree_orange",
+      "trunk": { "width": 0.22, "smooth": true },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.75, "height": 1.1 },
+          "young": { "width": 2.04, "height": 2.27 },
+          "mature": { "width": 3.5, "height": 3.3 },
+          "withered": { "width": 1.5, "height": 2 }
+        }
+      },
       "fruit": {
         "fruitId": "orange",
+        "maxVisible": 10,
+        "slots": [
+          { "x": -1.2, "y": 0.35 },
+          { "x": -0.7, "y": -0.05 },
+          { "x": -0.3, "y": -0.75 },
+          { "x": 0.45, "y": -0.6 },
+          { "x": 1.05, "y": -0.3 },
+          { "x": 0.2, "y": -0.05 },
+          { "x": 1.2, "y": 0.4 },
+          { "x": 0.65, "y": 0.5 },
+          { "x": -0.1, "y": 0.5 },
+          { "x": -1.05, "y": -0.45 }
+        ],
         "ripeness": { "unripe": "#9acd32", "ripening": "#ffb347", "ripe": "#ff8c00" }
       }
     }

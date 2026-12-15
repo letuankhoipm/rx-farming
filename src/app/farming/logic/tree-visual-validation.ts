@@ -97,6 +97,8 @@ export function normalizeTreeVisual(
   if (!TREE_CANOPY_SHAPES.includes(shape)) fail(`canopy.shape must be one of ${TREE_CANOPY_SHAPES.join(', ')}`);
   const trunkStyle = (raw.trunk?.style ?? 'woody') as TreeTrunkStyle;
   if (!TREE_TRUNK_STYLES.includes(trunkStyle)) fail(`trunk.style must be one of ${TREE_TRUNK_STYLES.join(', ')}`);
+  const smooth = raw.trunk?.smooth;
+  if (smooth !== undefined && typeof smooth !== 'boolean') fail('trunk.smooth must be true or false');
   const fronds = normalizeFronds(raw.canopy?.fronds, fail);
   const hangingBoughs = raw.canopy?.hangingBoughs ?? false;
   if (typeof hangingBoughs !== 'boolean') fail('canopy.hangingBoughs must be true or false');
@@ -110,6 +112,7 @@ export function normalizeTreeVisual(
       height: raw.trunk?.height ?? 0,
       color: color(raw.trunk?.color, 'trunk.color'),
       style: TREE_TRUNK_STYLES.includes(trunkStyle) ? trunkStyle : 'woody',
+      ...(typeof smooth === 'boolean' ? { smooth } : {}),
     },
     canopy: {
       sizeByState,
@@ -124,6 +127,10 @@ export function normalizeTreeVisual(
 
   if (raw.fruit) result.fruit = normalizeFruit(raw.fruit, color, fail);
   if (raw.seasonal) result.seasonal = normalizeSeasonal(raw.seasonal, color, fail);
+  if (raw.flooded !== undefined) {
+    if (typeof raw.flooded !== 'boolean') fail('flooded must be true or false');
+    result.flooded = raw.flooded === true;
+  }
   return result;
 }
 
@@ -168,8 +175,6 @@ function normalizeFruit(
   if (!(typeof scale === 'number' && scale > 0)) fail('fruit.scale must be a number > 0');
   const bend = raw.bend ?? 0;
   if (!(typeof bend === 'number' && bend >= 0 && bend <= MAX_FRUIT_BEND)) fail(`fruit.bend must be between 0 and ${MAX_FRUIT_BEND}`);
-  const length = raw.length;
-  if (length !== undefined && !isPositive(length)) fail('fruit.length must be a number > 0');
 
   const slots: FruitSlot[] = raw.slots ?? [];
   if (!slots.every((s) => isUnit(s?.x) && isUnit(s?.y))) fail('fruit.slots entries need x/y between -2 and 2');
@@ -180,7 +185,7 @@ function normalizeFruit(
 
   const ripeness = {} as Record<Ripeness, number>;
   for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level], `fruit.ripeness.${level}`);
-  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, ...(length !== undefined && { length }), slots, ripeness };
+  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, slots, ripeness };
 }
 
 function normalizeSeasonal(

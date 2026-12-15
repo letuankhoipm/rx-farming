@@ -119,14 +119,38 @@ const BLADE_SHORT = 0.5;
 const BLADE_INNER = 0.6;
 const BLADE_JITTER = 0.12;
 
-/** Ear of grain: rows of kernels along the stalk (per unit of `fruit.length`), where they start (over the length), kernel length over the row spacing, radius over the ear width. */
-export const PANICLE_ROWS = 6;
+/** Ear of grain: rows of kernels along the stalk, where they start (over the length), kernel length over the row spacing, radius over the ear width. */
+const PANICLE_ROWS = 6;
 const PANICLE_TOP = 0.2;
 const PANICLE_GRAIN_LENGTH = 1.3;
 const PANICLE_GRAIN_RADIUS = 0.19;
 const PANICLE_STALK = 0x8a9a3a;
 const PANICLE_RIM = 0.58;
 const PANICLE_GRAIN_LIGHT = 0xfff0b8;
+
+/** Grain stalk (rice): share of its length, along the curve, that is bare stalk and that is ear. */
+export const STALK_RATIO = 0.335;
+export const PANICLE_RATIO = 1 - STALK_RATIO;
+/** Whole length (stalk and ear) over the fruit size, and the factor that tunes it. */
+const STALK_LENGTH = 5.46;
+export const STALK_LENGTH_SCALE = 1.4;
+/** The slightest lean of a stalk, so the middle one still nods (degrees). */
+const STALK_MIN_LEAN = 2;
+/** Direction of the ear's tip, in degrees from straight up: this much, plus so many per degree of lean at the root, up to a limit. */
+const STALK_NOD = 11;
+const STALK_NOD_PER_LEAN = 12;
+const STALK_NOD_MAX = 136;
+/** Upper tangent of the parabola over its lower one: below 1 the stalk stays upright at the root and bends most near the ear. */
+const STALK_TOP_HEAVY = 0.6;
+/** Seeded variation of each stalk's length and lean (±). */
+const STALK_JITTER = 0.06;
+/** Stalk thickness in logical px at the root and under the ear; the ear's width over the fruit size. */
+const STALK_ROOT_PX = 1.5;
+const STALK_NECK_PX = 1;
+const STALK_EAR_WIDTH = 0.95;
+/** Distance between two rows of grain over the ear's width: a longer ear carries more grains, not bigger ones. */
+const STALK_ROW_SPACING = 0.39;
+const STALK_SAMPLES = 160;
 
 /** How a bunch hangs: `tilt` in degrees clockwise, `bend` as a fraction of the bunch length (bowed away from the trunk). */
 export interface BunchPose {
@@ -137,7 +161,6 @@ export interface BunchPose {
 const UPRIGHT: BunchPose = { tilt: 0, bend: 0 };
 const RACHIS_SEGMENTS = 12;
 const EXTENT_SAMPLES = 16;
-const ARCH_SAMPLES = 48;
 
 export interface FrondCrown {
   /** Where the fronds leave the stem, in grid px. */
@@ -357,61 +380,135 @@ export function paintBlades(px: PixelCanvas, k: number, leaves: LeafTones, crown
 }
 
 /**
- * An ear of grain (rice) hanging from its neck at the top: a thin stalk with kernels on both sides, pointing to the
- * tip, narrowing into a single end kernel. A leaning ear bows along an inverted parabola: it rises out of the plant,
- * then falls toward the ground, keeping its length (`upright.height`) and grain size. Kernel tones come from `color`.
+ * An ear of grain hanging from its neck at the top: a thin stalk with kernels on both sides, pointing to the tip,
+ * narrowing into a single end kernel. `pose` works as for a bunch. Kernel tones come from `color`.
  */
-export function paintPanicle(
-  px: PixelCanvas,
-  k: number,
-  color: number,
-  pose: BunchPose = UPRIGHT,
-  upright?: { width: number; height: number },
-  rows = PANICLE_ROWS,
-): void {
+export function paintPanicle(px: PixelCanvas, k: number, color: number, pose: BunchPose = UPRIGHT, upright?: { width: number; height: number }): void {
   const w = upright?.width ?? px.width;
   const h = upright?.height ?? px.height;
   const cx = w / 2;
-  const place = _archPoser(w, h, pose, { x: px.width / 2, y: px.height / 2 });
-  const r = Math.max(k, w * PANICLE_GRAIN_RADIUS);
-  // A longer ear keeps its bare stalk as short as that of a plain one.
-  const top = (PANICLE_TOP * PANICLE_ROWS) / Math.max(rows, PANICLE_ROWS);
-  const spacing = (h * (1 - top)) / (rows + 1);
-  const length = spacing * PANICLE_GRAIN_LENGTH;
+  const top = h * PANICLE_TOP;
+  const place = _poser(w, h, pose, { x: px.width / 2, y: px.height / 2 });
 
   const stalk = new PixelCanvas(px.width, px.height);
-  const segments = RACHIS_SEGMENTS * 2;
-  for (let i = 0; i < segments; i++) {
-    const a = place({ x: cx, y: ((h - length) * i) / segments });
-    const b = place({ x: cx, y: ((h - length) * (i + 1)) / segments });
+  const end = h - _grainLength(h - top);
+  for (let i = 0; i < RACHIS_SEGMENTS; i++) {
+    const a = place({ x: cx, y: (end * i) / RACHIS_SEGMENTS });
+    const b = place({ x: cx, y: (end * (i + 1)) / RACHIS_SEGMENTS });
     stalk.line(a.x, a.y, b.x, b.y, k + 1, k + 1, PANICLE_STALK);
   }
   stalk.outline(lerpColor(PANICLE_STALK, PIXEL_OUTLINE, 0.4));
   _over(px, stalk);
+  _grains(px, k, color, w, h - top, (across, along) => place({ x: cx + across, y: top + along }));
+}
 
-  _kernel(px, color, place({ x: cx, y: h - length }), place({ x: cx, y: h - 1 }), r);
+const _grainLength = (ear: number, rows = PANICLE_ROWS): number => (ear / (rows + 1)) * PANICLE_GRAIN_LENGTH;
+
+/** The kernels of an ear `w` wide and `ear` long; `place` maps (across the ear, along it from its neck) into the canvas. */
+function _grains(px: PixelCanvas, k: number, color: number, w: number, ear: number, place: (across: number, along: number) => Point, rows = PANICLE_ROWS): void {
+  const r = Math.max(k, w * PANICLE_GRAIN_RADIUS);
+  const spacing = ear / (rows + 1);
+  const length = _grainLength(ear, rows);
+  _kernel(px, color, place(0, ear - length), place(0, ear - 1), r);
   for (let row = rows - 1; row >= 0; row--) {
-    const narrow = 1 - 0.3 * (row / Math.max(1, rows - 1));
+    const narrow = 1 - 0.3 * (row / (rows - 1));
     [-1, 1].forEach((side) => {
       // The two sides are staggered by half a row, like grains on a real ear.
-      const y = h * top + spacing * (row + (side > 0 ? 0.5 : 0));
+      const along = spacing * (row + (side > 0 ? 0.5 : 0));
       const out = side * (w / 2 - r) * narrow;
-      _kernel(px, color, place({ x: cx + out * 0.25, y }), place({ x: cx + out, y: Math.min(h - 1, y + length) }), r);
+      _kernel(px, color, place(out * 0.25, along), place(out, Math.min(ear - 1, along + length)), r);
     });
   }
 }
 
+/** A grain stalk rooted at (0, 0), y down: `stalk` + `ear` = its length along the curve, exactly. */
+export interface GrainStalk {
+  stalk: number;
+  ear: number;
+  earWidth: number;
+  /** Point and unit direction at `s` px along the curve from the root. */
+  at(s: number): { x: number; y: number; dx: number; dy: number };
+}
+
+/**
+ * Lays out one grain stalk for a fruit size of `size` px, leaving the root `lean` degrees off vertical (positive =
+ * right). It is one parabola arc: upright at the root, bending ever more toward the ear, whose weight pulls its tip
+ * over. The more a stalk leans, the further it bows, so a fan of them from one root makes a dome. The length is split
+ * `STALK_RATIO` : `PANICLE_RATIO` along the curve, in whole px.
+ */
+export function grainStalk(size: number, lean: number): GrainStalk {
+  const side = lean < 0 ? -1 : 1;
+  const vary = (salt: number) => 1 + (hashUnit(lean + 90, salt, 0) * 2 - 1) * STALK_JITTER;
+  const total = Math.round(size * STALK_LENGTH * STALK_LENGTH_SCALE * vary(1));
+  const stalk = Math.round(total * STALK_RATIO);
+  const angle = Math.max(STALK_MIN_LEAN, Math.abs(lean) * vary(2));
+  const heading = (degrees: number) => ({ x: side * Math.sin((degrees * Math.PI) / 180), y: -Math.cos((degrees * Math.PI) / 180) });
+  const up = heading(angle);
+  const over = heading(Math.min(STALK_NOD_MAX, STALK_NOD + STALK_NOD_PER_LEAN * angle));
+  // A quadratic curve is a parabola arc tangent to both headings; it is measured once, then scaled to the wanted length.
+  const unit: Curve = { from: { x: 0, y: 0 }, control: up, tip: { x: up.x + over.x * STALK_TOP_HEAVY, y: up.y + over.y * STALK_TOP_HEAVY } };
+  const lengths = [0];
+  let last = unit.from;
+  for (let i = 1; i <= STALK_SAMPLES; i++) {
+    const p = _at(unit, i / STALK_SAMPLES);
+    lengths.push(lengths[i - 1] + Math.hypot(p.x - last.x, p.y - last.y));
+    last = p;
+  }
+  const scale = total / lengths[STALK_SAMPLES];
+  const at = (s: number) => {
+    const wanted = Math.min(total, Math.max(0, s)) / scale;
+    let i = 1;
+    while (i < STALK_SAMPLES && lengths[i] < wanted) i++;
+    const t = (i - 1 + Math.min(1, (wanted - lengths[i - 1]) / (lengths[i] - lengths[i - 1]))) / STALK_SAMPLES;
+    const p = _at(unit, t);
+    const tangent = _tangent(unit, t);
+    return { x: p.x * scale, y: p.y * scale, dx: tangent.x, dy: tangent.y };
+  };
+  return { stalk, ear: total - stalk, earWidth: size * STALK_EAR_WIDTH, at };
+}
+
+/** Logical size of the texture of a grain stalk: its root lands on the centre, so the sprite stands and sways on it. */
+export function grainStalkExtent(size: number, lean: number): { width: number; height: number } {
+  const shape = grainStalk(size, lean);
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i <= EXTENT_SAMPLES; i++) {
+    const p = shape.at(((shape.stalk + shape.ear) * i) / EXTENT_SAMPLES);
+    x = Math.max(x, Math.abs(p.x));
+    y = Math.max(y, Math.abs(p.y));
+  }
+  const margin = shape.earWidth / 2 + 2;
+  return { width: 2 * Math.ceil(x + margin), height: 2 * Math.ceil(y + margin) };
+}
+
+/** Paints a grain stalk with its root at the canvas centre: a tapering green stalk (lit left, dark right), then the ear. */
+export function paintGrainStalk(px: PixelCanvas, k: number, color: number, stem: BarkTones, size: number, lean: number): void {
+  const shape = grainStalk(size, lean);
+  const root = { x: px.width / 2, y: px.height / 2 };
+  // `across` runs to the right of the stalk's direction of growth.
+  const place = (across: number, along: number): Point => {
+    const p = shape.at(along / k);
+    return { x: root.x + p.x * k - p.dy * across, y: root.y + p.y * k + p.dx * across };
+  };
+  // The bare stalk runs on under the grains, up to the last kernel.
+  const neck = shape.stalk * k;
+  const rows = Math.max(2, Math.round(shape.ear / (shape.earWidth * STALK_ROW_SPACING)) - 1);
+  const end = neck + shape.ear * k - _grainLength(shape.ear * k, rows);
+  const steps = STALK_SAMPLES * k;
+  for (let i = 0; i <= steps; i++) {
+    const s = (end * i) / steps;
+    const thick = Math.max(1, Math.round((STALK_ROOT_PX + (STALK_NECK_PX - STALK_ROOT_PX) * Math.min(1, s / neck)) * k));
+    const p = place(0, s);
+    const x = Math.round(p.x - thick / 2);
+    const y = Math.round(p.y);
+    for (let d = 0; d < thick; d++) px.set(x + d, y, d === 0 ? stem.light : d === thick - 1 ? stem.crevice : stem.mid);
+  }
+  _grains(px, k, color, shape.earWidth * k, shape.ear * k, (across, along) => place(across, neck + along), rows);
+}
+
 /** Logical size of the texture that holds an upright `width` × `height` bunch in `pose`, centred (even sizes). */
 export function bunchExtent(width: number, height: number, pose: BunchPose): { width: number; height: number } {
-  return _extent(width, height, _poser(width, height, pose, { x: 0, y: 0 }));
-}
-
-/** Same for an ear of grain, whose `height` is its length along the arch. */
-export function panicleExtent(width: number, height: number, pose: BunchPose): { width: number; height: number } {
-  return _extent(width, height, _archPoser(width, height, pose, { x: 0, y: 0 }));
-}
-
-function _extent(width: number, height: number, place: (p: Point) => Point): { width: number; height: number } {
+  const place = _poser(width, height, pose, { x: 0, y: 0 });
   let x = 0;
   let y = 0;
   for (let i = 0; i <= EXTENT_SAMPLES; i++) {
@@ -444,34 +541,6 @@ function _poser(w: number, h: number, pose: BunchPose, centre: Point): (p: Point
     const s = Math.min(1, Math.max(0, p.y / h));
     const x = p.x - w / 2 + bulge * 4 * s * (1 - s);
     const y = p.y - h / 2;
-    return { x: centre.x + x * cos - y * sin, y: centre.y + x * sin + y * cos };
-  };
-}
-
-/**
- * Like `_poser`, but the spine is a true parabola of length `h`: `p.y` runs along the curve and `p.x` across it, so
- * nothing is sheared however strong the bow. `bend` is the rise of the arch over its chord; the chord's middle lands
- * on `centre`.
- */
-function _archPoser(w: number, h: number, pose: BunchPose, centre: Point): (p: Point) => Point {
-  const angle = (pose.tilt * Math.PI) / 180;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const bow = -Math.sign(pose.tilt) * pose.bend;
-  // Curve of unit chord, (x, y) = (4·bow·t(1-t), t), measured in `ARCH_SAMPLES` pieces.
-  const lengths = [0];
-  for (let i = 1; i <= ARCH_SAMPLES; i++) lengths.push(lengths[i - 1] + Math.hypot(1, 4 * bow * (1 - (2 * i - 1) / ARCH_SAMPLES)) / ARCH_SAMPLES);
-  const chord = h / lengths[ARCH_SAMPLES];
-  return (p) => {
-    const along = Math.min(lengths[ARCH_SAMPLES], Math.max(0, p.y / chord));
-    let i = 1;
-    while (i < ARCH_SAMPLES && lengths[i] < along) i++;
-    const t = (i - 1 + (along - lengths[i - 1]) / (lengths[i] - lengths[i - 1])) / ARCH_SAMPLES;
-    const slope = 4 * bow * (1 - 2 * t);
-    const norm = Math.hypot(1, slope);
-    const across = (p.x - w / 2) / norm;
-    const x = chord * 4 * bow * t * (1 - t) + across;
-    const y = chord * (t - 0.5) - across * slope;
     return { x: centre.x + x * cos - y * sin, y: centre.y + x * sin + y * cos };
   };
 }

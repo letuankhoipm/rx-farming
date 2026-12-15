@@ -245,6 +245,20 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.canopy.fronds = { torn: 'no' as never })).join()).toContain('canopy.fronds.torn must be true or false');
     });
 
+    it('keeps visual.flooded absent unless authored and rejects a value that is not true or false', () => {
+      const registry = new CropRegistry(DEFAULT_CROP_DATA);
+      expect('flooded' in registry.get('banana_tree')!.visual!).toBeFalse();
+      expect(registry.all().filter((crop) => crop.visual?.flooded).map((crop) => crop.id)).toEqual(['rice_plant']);
+      expect(visualProblems((c) => ((c.visual as { flooded?: unknown }).flooded = 'yes')).join()).toContain('flooded');
+    });
+
+    it('keeps trunk.smooth absent unless authored and rejects a value that is not true or false', () => {
+      const registry = new CropRegistry(DEFAULT_CROP_DATA);
+      expect('smooth' in registry.get('apple_tree')!.visual!.trunk).toBeFalse();
+      expect(registry.get('orange_tree')!.visual!.trunk.smooth).toBeTrue();
+      expect(visualProblems((c) => ((c.visual!.trunk as { smooth?: unknown }).smooth = 'yes')).join()).toContain('trunk.smooth');
+    });
+
     it('accepts the vine trunk and bush canopy traits', () => {
       expect(
         visualProblems((c) => {
@@ -275,15 +289,10 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'bunch'))).toEqual([]);
     });
 
-    it('accepts an optional positive fruit length and leaves it out when the data gives none', () => {
-      expect(visualProblems((c) => (c.visual!.fruit!.length = 1.8))).toEqual([]);
-      expect(visualProblems((c) => (c.visual!.fruit!.length = 0)).join()).toContain('fruit.length must be a number > 0');
-      expect(new CropRegistry(DEFAULT_CROP_DATA).get('apple_tree')!.visual!.fruit!.length).toBeUndefined();
-    });
-
-    it('accepts the blades canopy and the panicle fruit shape', () => {
+    it('accepts the blades canopy and the panicle and stalk fruit shapes', () => {
       expect(visualProblems((c) => (c.visual!.canopy.shape = 'blades'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'panicle'))).toEqual([]);
+      expect(visualProblems((c) => (c.visual!.fruit!.shape = 'stalk'))).toEqual([]);
     });
 
     it('accepts the stem, fronds and crescent traits', () => {
