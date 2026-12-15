@@ -245,6 +245,13 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.canopy.fronds = { torn: 'no' as never })).join()).toContain('canopy.fronds.torn must be true or false');
     });
 
+    it('keeps visual.flooded absent unless authored and rejects a value that is not true or false', () => {
+      const registry = new CropRegistry(DEFAULT_CROP_DATA);
+      expect('flooded' in registry.get('banana_tree')!.visual!).toBeFalse();
+      expect(registry.all().filter((crop) => crop.visual?.flooded).map((crop) => crop.id)).toEqual(['rice_plant']);
+      expect(visualProblems((c) => ((c.visual as { flooded?: unknown }).flooded = 'yes')).join()).toContain('flooded');
+    });
+
     it('keeps trunk.smooth absent unless authored and rejects a value that is not true or false', () => {
       const registry = new CropRegistry(DEFAULT_CROP_DATA);
       expect('smooth' in registry.get('apple_tree')!.visual!.trunk).toBeFalse();

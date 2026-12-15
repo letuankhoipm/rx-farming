@@ -1,4 +1,5 @@
 import { Weather } from '@farming/index';
+import { FloodLevel } from '../util/autotile.func';
 import { ViewMode } from '../util/projection.func';
 import { PrecipitationKind } from '../util/weather.func';
 
@@ -62,8 +63,23 @@ export interface RenderConfigValues {
     dayEndFadeMs: number;
   };
   wetOverlayAlpha: number;
+  flood: FloodRenderConfig;
   weather: WeatherRenderConfig;
   tree: TreeRenderConfig;
+}
+
+/** Standing water on the plots of crops with `visual.flooded`. */
+export interface FloodRenderConfig {
+  /** Fraction of the tile's area under water while the crop grows and once it can be harvested; the rest is mud bank. */
+  cover: Record<FloodLevel, number>;
+  /** Ripple frames in the loop, and how long each stays. */
+  frames: number;
+  frameMs: number;
+  /** Below 1 the furrows show through the water. */
+  alpha: number;
+  /** Time for the water to spread, recede or drain, and the size (over its full one) at which it appears and vanishes. */
+  fillMs: number;
+  startScale: number;
 }
 
 export interface WeatherRenderConfig {
@@ -188,6 +204,7 @@ export const RenderConfig: RenderConfigValues = {
     tillStartScale: 0.9,
     dayEndFadeMs: 200,
   },
+  flood: { cover: { growing: 0.75, ripe: 0.1 }, frames: 12, frameMs: 130, alpha: 0.88, fillMs: 900, startScale: 0.5 },
   weather: {
     fadeMs: 1000,
     maxParticles: 2000,
@@ -240,6 +257,7 @@ export function createRenderConfig(overrides: Partial<RenderConfigValues> = {}):
     ...RenderConfig,
     ...overrides,
     animation: { ...RenderConfig.animation, ...overrides.animation },
+    flood: { ...RenderConfig.flood, ...overrides.flood },
     weather: { ...RenderConfig.weather, ...overrides.weather },
     tree: { ...RenderConfig.tree, ...overrides.tree },
   };

@@ -1,6 +1,6 @@
 import { RenderConfig } from '../config/render.config';
 import { MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '../util/autotile.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 
 describe('ground painter', () => {
@@ -62,6 +62,34 @@ describe('ground painter', () => {
       expect(wet.map((c) => c < 0)).toEqual(dry.map((c) => c < 0));
       expect(wet).not.toEqual(dry);
     }
+  });
+
+  it('floods three quarters of the tile while the crop grows and a tenth once it is ripe, from the middle, with soil all round', () => {
+    const { cover } = RenderConfig.flood;
+    const flood = (frame: TileFrame, share: number) => tile(frame, (px) => paintFloodTile(px, k, frame, share, 0));
+
+    expect(cover).toEqual({ growing: 0.75, ripe: 0.1 });
+    [iso, flat].forEach((frame) => {
+      const ground = (frame.size * k) ** 2 * (frame.mode === 'isometric' ? 2 * frame.squash : 1);
+      [cover.growing, cover.ripe].forEach((share) => expect(count(flood(frame, share)) / ground).withContext(`${frame.mode} ${share}`).toBeCloseTo(share, 2));
+    });
+    const bare = (px: PixelCanvas, edge: number) => [[edge, 0.5], [1 - edge, 0.5], [0.5, edge], [0.5, 1 - edge]].forEach(([u, v]) => expect(filledAt(px, u, v)).toBeFalse());
+    bare(flood(iso, cover.growing), 0.02);
+    bare(flood(iso, cover.ripe), 0.3);
+    expect(filledAt(flood(iso, cover.ripe), 0.5, 0.5)).toBeTrue();
+    expect(count(flood(iso, 0))).toBe(0);
+  });
+
+  it('ripples inside an unmoving shore and loops without a jump', () => {
+    const at = (t: number) => pixels(tile(iso, (px) => paintFloodTile(px, k, iso, RenderConfig.flood.cover.growing, t)));
+    const changed = (a: number[], b: number[]) => a.filter((c, i) => c !== b[i]).length;
+    const { frames } = RenderConfig.flood;
+    const steps = Array.from({ length: frames }, (_, i) => at(i / frames));
+
+    steps.forEach((step) => expect(step.map((c) => c < 0)).toEqual(steps[0].map((c) => c < 0)));
+    const moves = steps.map((step, i) => changed(step, steps[(i + 1) % frames]));
+    expect(Math.min(...moves)).toBeGreaterThan(0);
+    expect(moves[frames - 1]).toBeLessThan(Math.max(...moves.slice(0, -1)) * 1.3);
   });
 
   it('draws the bank along the slope of the front edge', () => {

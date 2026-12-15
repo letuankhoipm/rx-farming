@@ -161,6 +161,7 @@
       "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -1 }
     },
     "visual": {
+      "flooded": true,
       "trunk": { "width": 0.14, "height": 0.42, "color": "#7fae3c" },
       "canopy": {
         "sizeByState": {

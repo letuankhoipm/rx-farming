@@ -127,6 +127,10 @@ export function normalizeTreeVisual(
 
   if (raw.fruit) result.fruit = normalizeFruit(raw.fruit, color, fail);
   if (raw.seasonal) result.seasonal = normalizeSeasonal(raw.seasonal, color, fail);
+  if (raw.flooded !== undefined) {
+    if (typeof raw.flooded !== 'boolean') fail('flooded must be true or false');
+    result.flooded = raw.flooded === true;
+  }
   return result;
 }
 

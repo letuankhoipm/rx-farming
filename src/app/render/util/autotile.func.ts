@@ -33,6 +33,15 @@ export function wetSoilTextureKey(mask: number): string {
   return `soil_wet_${mask}`;
 }
 
+/** How much water stands on a flooded plot: deep while the crop grows, a puddle once it can be harvested. */
+export type FloodLevel = 'growing' | 'ripe';
+export const FLOOD_LEVELS: readonly FloodLevel[] = ['growing', 'ripe'];
+
+/** One frame of the rippling water on a flooded plot (`RenderConfig.flood.frames` of them loop). */
+export function floodTextureKey(level: FloodLevel, frame: number): string {
+  return `water_flood_${level}_${frame}`;
+}
+
 /** The tile itself plus its in-bounds orthogonal neighbours: the only tiles a state change can affect. */
 export function affectedTiles(x: number, y: number, width: number, height: number): { x: number; y: number }[] {
   return [

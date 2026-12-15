@@ -102,6 +102,8 @@ export interface TreeVisualDefinition {
     ripeness: Record<Ripeness, number>;
   };
   seasonal?: Partial<Record<Season, SeasonVisual>>;
+  /** true: the plot stands under rippling water while the crop lives (paddy rice); absent = dry bed. */
+  flooded?: boolean;
 }
 
 type RawColor = number | string;
@@ -131,4 +133,5 @@ export interface RawTreeVisualDefinition {
     ripeness: Record<string, RawColor>;
   };
   seasonal?: Record<string, { tint?: RawColor; blossom?: boolean; bare?: boolean }>;
+  flooded?: boolean;
 }
