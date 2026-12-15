@@ -1,37 +1,23 @@
-$ink: hsl(var(--bk-border));
-$shadow: hsl(var(--bk-shadow-color));
+@use '../../../styles/crop-card';
 
 .rxf--seed-picker {
   z-index: 1060;
 }
 
 .rxf--seed-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0 4px 4px 0; // room for the card shadows
-  list-style: none;
+  @include crop-card.grid;
 }
 
 .rxf--seed-picker-item {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: var(--bk-border-width) solid $ink;
-  background: hsl(var(--bk-card));
-  color: hsl(var(--bk-foreground));
-  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 $shadow;
+  @include crop-card.card;
+
   transition:
     transform var(--bk-dur-snap) var(--bk-ease-snap),
     box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
 
   &:hover {
     transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 $shadow;
+    box-shadow: 6px 6px 0 crop-card.$shadow;
   }
 
   &:focus-visible {
@@ -54,34 +40,15 @@ $shadow: hsl(var(--bk-shadow-color));
 }
 
 .rxf--seed-picker-picture {
-  display: flex;
-  justify-content: center;
-  padding: 1.25rem 0 0.5rem;
-  background: hsl(90 48% 88%);
+  @include crop-card.picture;
 }
 
 .rxf--seed-picker-label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem;
-  border-top: var(--bk-border-width) solid $ink;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
+  @include crop-card.label;
 }
 
 .rxf--seed-picker-count {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 0.1rem 0.45rem;
-  border: solid $ink;
-  border-width: 0 0 2px 2px;
-  background: hsl(var(--bk-accent));
-  font-size: 0.8rem;
-  font-weight: 700;
+  @include crop-card.count;
 }
 
 @media (prefers-reduced-motion: reduce) {

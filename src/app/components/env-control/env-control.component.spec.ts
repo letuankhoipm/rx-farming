@@ -7,7 +7,7 @@ describe('EnvControlComponent', () => {
   const DAY = { hour: 9, minute: 5, isNight: false };
   const NIGHT = { hour: 22, minute: 30, isNight: true };
 
-  const render = (inputs: Partial<Pick<EnvControlComponent, 'weather' | 'timeOfDay' | 'wateringCountdown'>> = {}): HTMLElement => {
+  const render = (inputs: Partial<Pick<EnvControlComponent, 'weather' | 'timeOfDay' | 'wateringCountdown' | 'wateringPaused'>> = {}): HTMLElement => {
     const all = { weather: 'sunny', timeOfDay: DAY, wateringCountdown: 60, wateringInterval: 60, ...inputs };
     Object.entries(all).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     fixture.detectChanges();
@@ -57,5 +57,12 @@ describe('EnvControlComponent', () => {
   it('warns during the last 10 seconds only', () => {
     expect(render({ wateringCountdown: 11 }).querySelector('.env-control__watering--urgent')).toBeNull();
     expect(render({ wateringCountdown: 10 }).querySelector('.env-control__watering--urgent')).not.toBeNull();
+  });
+
+  it('reads Paused and never blinks while the rain waters', () => {
+    const el = render({ weather: 'rainy', wateringCountdown: 5, wateringPaused: true });
+    expect(el.querySelector('[role=timer]')!.textContent).toBe('Paused');
+    expect(el.querySelector('.env-control__watering--urgent')).toBeNull();
+    expect(el.querySelector('.env-control__watering--paused')).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { Season } from '../model/types';
+import { Season, Weather } from '../model/types';
 
 export type { EventBus } from '../events/planting-events';
 
@@ -21,6 +21,11 @@ export interface Calendar {
   readonly currentSeason: Season;
   /** Moves to the next day, rolling the season when the season length is reached. */
   advanceDay(): void;
+}
+
+/** Current weather (`EnvironmentService` provides it). */
+export interface WeatherSource {
+  readonly weather: Weather;
 }
 
 export interface Rng {

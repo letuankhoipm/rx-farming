@@ -1,8 +1,9 @@
 import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
 import { CropDefinition, CropInstance, GrowthModifier, Plot } from '../model/types';
-import { Calendar, GameClock } from '../ports/ports';
+import { Calendar, GameClock, Rng, WeatherSource } from '../ports/ports';
 import { CropRegistry } from './crop-registry';
+import { rollFruitSet } from './fruit-set';
 
 export interface GrowthServiceDeps {
   grid: PlotGrid;
@@ -12,6 +13,10 @@ export interface GrowthServiceDeps {
   bus: EventBus;
   /** Extension hook (§12): applied in order between "is watered" and "advance". */
   growthModifiers?: readonly GrowthModifier[];
+  /** Rolls the fruit clusters of `fruitSet` crops on ripening; without it they are rolled at harvest. */
+  rng?: Rng;
+  /** Weather at ripening shifts the fruit set; without it only the season does. */
+  weather?: WeatherSource;
 }
 
 /** Day rollover (§6.2). Growth advances in real-time between day boundaries. */
@@ -22,6 +27,8 @@ export class GrowthService {
   private readonly _clock: GameClock;
   private readonly _bus: EventBus;
   private readonly _growthModifiers: readonly GrowthModifier[];
+  private readonly _rng?: Rng;
+  private readonly _weather?: WeatherSource;
 
   constructor(deps: GrowthServiceDeps) {
     this._grid = deps.grid;
@@ -30,6 +37,19 @@ export class GrowthService {
     this._clock = deps.clock;
     this._bus = deps.bus;
     this._growthModifiers = deps.growthModifiers ?? [];
+    this._rng = deps.rng;
+    this._weather = deps.weather;
+  }
+
+  /**
+   * Sets the fruit clusters of a ripe `fruitSet` crop that has none yet, from the current season and weather. Growth
+   * does this on ripening; call it after moving a crop to its last stage by hand (dev tools, demo farms).
+   */
+  public setFruit(crop: CropInstance): void {
+    const definition = this._registry.get(crop.cropId);
+    if (!definition?.fruitSet || !this._rng || crop.withered || crop.fruitCount !== undefined) return;
+    if (crop.stageIndex !== definition.stages.length - 1) return;
+    crop.fruitCount = rollFruitSet(definition.fruitSet, this._calendar.currentSeason, this._weather?.weather, this._rng);
   }
 
   /**
@@ -48,8 +68,11 @@ export class GrowthService {
       const definition = this._registry.get(crop.cropId);
       if (!definition) continue;
 
-      // Skip mature crops
-      if (crop.stageIndex >= definition.stages.length - 1) continue;
+      // Mature crops do not grow; one loaded or placed without its fruit set gets it here.
+      if (crop.stageIndex >= definition.stages.length - 1) {
+        this.setFruit(crop);
+        continue;
+      }
 
       // Initialize real-time tracking
       if (!crop.plantedAtRealTime) {
@@ -81,6 +104,7 @@ export class GrowthService {
           crop.stageIndex++;
           crop.daysInStage = Math.floor(crop.stageProgress);
           delete crop.requiredDaysOverride;
+          this.setFruit(crop);
 
           this._bus.emit({
             type: 'CropStageAdvanced',
@@ -148,6 +172,7 @@ export class GrowthService {
         crop.stageIndex++;
         crop.daysInStage = 0;
         delete crop.requiredDaysOverride;
+        this.setFruit(crop);
         this._bus.emit({
           type: 'CropStageAdvanced',
           x: plot.x,

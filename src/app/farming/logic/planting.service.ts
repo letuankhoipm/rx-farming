@@ -2,8 +2,9 @@ import { PlantingConfig, PlantingConfigValues } from '../config/planting.config'
 import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
 import { ActionResult, CropInstance, fail, ok, Plot, YieldModifier } from '../model/types';
-import { Calendar, GameClock, Inventory, PlayerStats, Rng } from '../ports/ports';
+import { Calendar, GameClock, Inventory, PlayerStats, Rng, WeatherSource } from '../ports/ports';
 import { CropRegistry } from './crop-registry';
+import { rollFruitSet } from './fruit-set';
 
 export interface PlantingServiceDeps {
   grid: PlotGrid;
@@ -17,6 +18,8 @@ export interface PlantingServiceDeps {
   config?: PlantingConfigValues;
   /** Extension hook (§12): applied in order after the quantity is rolled. */
   yieldModifiers?: readonly YieldModifier[];
+  /** Weather for a fruit set rolled at harvest (a ripe crop that has none yet). */
+  weather?: WeatherSource;
 }
 
 export interface HarvestValue {
@@ -37,6 +40,7 @@ export class PlantingService {
   private readonly _bus: EventBus;
   private readonly _config: PlantingConfigValues;
   private readonly _yieldModifiers: readonly YieldModifier[];
+  private readonly _weather?: WeatherSource;
 
   constructor(deps: PlantingServiceDeps) {
     this._grid = deps.grid;
@@ -49,6 +53,7 @@ export class PlantingService {
     this._bus = deps.bus;
     this._config = deps.config ?? PlantingConfig;
     this._yieldModifiers = deps.yieldModifiers ?? [];
+    this._weather = deps.weather;
   }
 
   public till(x: number, y: number): ActionResult {
@@ -104,7 +109,10 @@ export class PlantingService {
     if (crop.withered || crop.stageIndex !== definition.stages.length - 1) return fail('NOT_MATURE');
 
     // The roll happens before the room check so the quantity is known; nothing else changes on failure.
-    const rolled = this._rng.int(definition.yield.min, definition.yield.max);
+    const fruitSet = definition.fruitSet;
+    const rolled = fruitSet
+      ? (crop.fruitCount ?? rollFruitSet(fruitSet, this._calendar.currentSeason, this._weather?.weather, this._rng)) * fruitSet.perFruit
+      : this._rng.int(definition.yield.min, definition.yield.max);
     const quantity = this._yieldModifiers.reduce((q, modify) => modify(q, crop, definition), rolled);
     if (!this._inventory.canAdd(definition.harvestItemId, quantity)) return fail('INVENTORY_FULL');
 
@@ -158,6 +166,7 @@ export class PlantingService {
     crop.daysInStage = 0;
     crop.consecutiveDryDays = 0;
     crop.requiredDaysOverride = daysToRegrow;
+    delete crop.fruitCount;
     crop.stageProgress = 0;
     crop.plantedAtRealTime = this._clock.now;
   }

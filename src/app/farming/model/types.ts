@@ -30,6 +30,23 @@ export interface CropDefinition {
   maxWitherDays: number;
   /** Presentation descriptor; absent → rendered as a normal crop. */
   visual?: TreeVisualDefinition;
+  /** Fruit clusters set on ripening (e.g. banana bunches); when present, harvest yields `fruitCount * perFruit` instead of `yield`. */
+  fruitSet?: FruitSetDefinition;
+}
+
+/**
+ * How many fruit clusters a crop sets when it reaches its last stage: a roll in [min, max], shifted by the season and
+ * the weather at that moment, then clamped back into [min, max].
+ */
+export interface FruitSetDefinition {
+  min: number;
+  max: number;
+  /** Harvested units per cluster. */
+  perFruit: number;
+  /** Clusters added (or removed, when negative) in a season; a missing season adds 0. */
+  season?: Partial<Record<Season, number>>;
+  /** Clusters added (or removed, when negative) in a weather; a missing weather adds 0. */
+  weather?: Partial<Record<Weather, number>>;
 }
 
 /** Crop definition as read from a data file; optional fields get defaults in `CropRegistry`. */
@@ -53,6 +70,8 @@ export type DeepPartial<T> = T extends readonly (infer U)[]
 export type CropDataEntry = DeepPartial<RawCropDefinition> & { prototype?: string };
 
 export type Weather = 'sunny' | 'cloudy' | 'rainy' | 'stormy' | 'snowy';
+
+export const WEATHERS: readonly Weather[] = ['sunny', 'cloudy', 'rainy', 'stormy', 'snowy'];
 
 export interface TimeOfDay {
   /** 0–23. */
@@ -80,6 +99,8 @@ export interface CropInstance {
   plantedAtRealTime?: number;
   /** Cumulative real-time growth progress in [0, 1) within the current stage (0 = just entered, 1 = ready to advance). */
   stageProgress?: number;
+  /** Fruit clusters set when the crop reached its last stage (crops with `fruitSet` only); cleared on regrow. */
+  fruitCount?: number;
 }
 
 export interface Plot {

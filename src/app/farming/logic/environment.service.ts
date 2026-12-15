@@ -31,6 +31,8 @@ export class EnvironmentService {
   private _minute: number;
   private _minutesToWeather: number;
   private _msToWatering: number;
+  /** 0 = due now: the first drops of a shower water at once. */
+  private _msToRainWatering = 0;
 
   constructor(deps: EnvironmentServiceDeps) {
     this._watering = deps.watering;
@@ -47,6 +49,11 @@ export class EnvironmentService {
 
   public get weather(): Weather {
     return this._weather;
+  }
+
+  /** Whether the weather waters the field right now, which pauses the automatic watering. */
+  public get isRaining(): boolean {
+    return this._config.rainWeathers.includes(this._weather);
   }
 
   public get timeOfDay(): TimeOfDay {
@@ -84,20 +91,29 @@ export class EnvironmentService {
     this._weather = this._rollWeather();
   }
 
-  /**
-   * Rain does not change the schedule: a round that falls due while it rains still runs and counts as one watering.
-   * Watering is free, so skipping it would gain nothing and would make the countdown end without any water.
-   */
+  /** The automatic countdown stands still while it rains and goes on from there afterwards. */
   private _advanceWatering(ms: number): void {
-    this._msToWatering -= ms;
-    if (this._msToWatering > 0) return;
+    const { waterIntervalMs, rainWateringRate } = this._config;
+    if (this.isRaining) {
+      this._msToRainWatering = this._countDown(this._msToRainWatering, ms, waterIntervalMs / rainWateringRate);
+    } else {
+      this._msToRainWatering = 0;
+      this._msToWatering = this._countDown(this._msToWatering, ms, waterIntervalMs);
+    }
+  }
+
+  /** Returns the time left until the next round, after watering if one fell due. */
+  private _countDown(left: number, ms: number, interval: number): number {
+    const next = left - ms;
+    if (next > 0) return next;
     // After a long gap several rounds are due at once; they would all leave the same state, so one is enough.
-    const { waterIntervalMs } = this._config;
-    this._msToWatering = waterIntervalMs - (-this._msToWatering % waterIntervalMs);
     this._watering.waterAll();
+    return interval - (-next % interval);
   }
 
   private _startDay(): void {
+    // The new day starts dry, so rain has to wet the soil again straight away.
+    this._msToRainWatering = 0;
     this._minute = this._config.dayStartMinute;
     this._minutesToWeather = this._config.weatherChangeMinutes;
     this._weather = this._rollWeather();

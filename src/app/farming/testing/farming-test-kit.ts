@@ -6,7 +6,7 @@ import { GrowthService } from '../logic/growth.service';
 import { PlantingService } from '../logic/planting.service';
 import { WateringService } from '../logic/watering.service';
 import { PlotGrid } from '../model/plot-grid';
-import { GrowthModifier, RawCropDefinition, Season, YieldModifier } from '../model/types';
+import { GrowthModifier, RawCropDefinition, Season, Weather, YieldModifier } from '../model/types';
 import { FrozenGameClock, InMemoryCalendar, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
 import DEFAULT_CROPS_JSON from '../data/crops.json';
 
@@ -61,6 +61,10 @@ export interface FixtureOptions {
   growthModifiers?: GrowthModifier[];
   yieldModifiers?: YieldModifier[];
   config?: PlantingConfigValues;
+  /** Weather the fruit sets see; change it through the fixture's `weather.weather`. */
+  weather?: Weather;
+  /** False builds growth without a generator, so fruit sets are rolled only at harvest. */
+  growthRolls?: boolean;
 }
 
 export function createFixture(options: FixtureOptions = {}) {
@@ -76,6 +80,9 @@ export function createFixture(options: FixtureOptions = {}) {
   });
   const clock = new FrozenGameClock(0);
   const rng = new SeededRng(options.seed ?? 7);
+  // A generator of its own, so ripening rolls never shift the harvest rolls.
+  const fruitRng = new SeededRng((options.seed ?? 7) + 1);
+  const weather: { weather: Weather } = { weather: options.weather ?? 'sunny' };
   const bus = new SimpleEventBus();
   const events: PlantingEvent[] = [];
   EVENT_NAMES.forEach((name) => bus.on(name, (event) => events.push(event)));
@@ -91,11 +98,21 @@ export function createFixture(options: FixtureOptions = {}) {
     bus,
     config: options.config ?? PlantingConfig,
     yieldModifiers: options.yieldModifiers,
+    weather,
   });
-  const growth = new GrowthService({ grid, registry, calendar, clock, bus, growthModifiers: options.growthModifiers });
+  const growth = new GrowthService({
+    grid,
+    registry,
+    calendar,
+    clock,
+    bus,
+    growthModifiers: options.growthModifiers,
+    rng: options.growthRolls === false ? undefined : fruitRng,
+    weather,
+  });
   const watering = new WateringService({ grid, bus });
 
-  return { grid, registry, inventory, stats, calendar, clock, rng, bus, events, planting, growth, watering };
+  return { grid, registry, inventory, stats, calendar, clock, rng, fruitRng, weather, bus, events, planting, growth, watering };
 }
 
 export type Fixture = ReturnType<typeof createFixture>;

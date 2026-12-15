@@ -205,3 +205,116 @@ describe('GrowthService.endDay', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('GrowthService fruit sets', () => {
+  const BANANA = 'banana_tree';
+  const lastStage = (f: ReturnType<typeof createFixture>) => f.registry.get(BANANA)!.stages.length - 1;
+
+  /** Waters and ends days until the banana at (0, 0) is ripe. */
+  function ripen(f: ReturnType<typeof createFixture>) {
+    for (let day = 0; day < 30 && f.grid.get(0, 0)!.crop!.stageIndex < lastStage(f); day++) waterAllAndEndDay(f);
+    return f.grid.get(0, 0)!.crop!;
+  }
+
+  it('rolls 1 to 4 bunches when a banana ripens at day end, and none before', () => {
+    const f = createFixture();
+    plantAt(f, 0, 0, BANANA);
+    waterAllAndEndDay(f);
+    expect(f.grid.get(0, 0)!.crop!.fruitCount).toBeUndefined();
+    const crop = ripen(f);
+    expect(crop.fruitCount).toBeGreaterThanOrEqual(1);
+    expect(crop.fruitCount).toBeLessThanOrEqual(4);
+  });
+
+  it('has the bunches set before CropStageAdvanced reaches the last stage, so the renderer shows them', () => {
+    const f = createFixture();
+    plantAt(f, 0, 0, BANANA);
+    const seen: (number | undefined)[] = [];
+    f.bus.on('CropStageAdvanced', (e) => {
+      if (e.newStageIndex === lastStage(f)) seen.push(f.grid.get(0, 0)!.crop!.fruitCount);
+    });
+    ripen(f);
+    expect(seen.length).toBe(1);
+    expect(seen[0]).toBeDefined();
+  });
+
+  it('rolls the bunches when a banana ripens in real time (tick)', () => {
+    const f = createFixture();
+    plantAt(f, 0, 0, BANANA);
+    f.watering.waterAll();
+    f.growth.tick();
+    f.clock.advance(f.clock.msPerGameDay * 100);
+    f.growth.tick();
+    const crop = f.grid.get(0, 0)!.crop!;
+    expect(crop.stageIndex).toBe(lastStage(f));
+    expect(crop.fruitCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('gives a ripe banana that has no bunches yet (an old save) its bunches on the next tick', () => {
+    const f = createFixture();
+    plantAt(f, 0, 0, BANANA);
+    const crop = f.grid.get(0, 0)!.crop!;
+    crop.stageIndex = lastStage(f);
+    f.growth.tick();
+    expect(crop.fruitCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('sets more bunches in a rainy summer than in a snowy winter', () => {
+    const count = (season: 'summer' | 'winter', weather: 'rainy' | 'snowy', seed: number) => {
+      const f = createFixture({ season, weather, seed });
+      plantAt(f, 0, 0, BANANA);
+      const crop = f.grid.get(0, 0)!.crop!;
+      crop.stageIndex = lastStage(f);
+      f.growth.setFruit(crop);
+      return crop.fruitCount!;
+    };
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(count('summer', 'rainy', seed)).toBeGreaterThanOrEqual(3);
+      expect(count('winter', 'snowy', seed)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('uses the weather at the moment of ripening', () => {
+    const f = createFixture({ season: 'summer', weather: 'stormy', seed: 4 });
+    const g = createFixture({ season: 'summer', weather: 'stormy', seed: 4 });
+    [f, g].forEach((fx) => plantAt(fx, 0, 0, BANANA));
+    g.weather.weather = 'rainy';
+    const a = ripen(f).fruitCount!;
+    const b = ripen(g).fruitCount!;
+    expect(b - a).toBe(Math.min(4, a + 2) - a);
+  });
+
+  it('leaves crops without a fruit set alone', () => {
+    const f = createFixture();
+    plantAt(f, 0, 0, 'carrot');
+    const crop = f.grid.get(0, 0)!.crop!;
+    crop.stageIndex = f.registry.get('carrot')!.stages.length - 1;
+    f.growth.setFruit(crop);
+    expect('fruitCount' in crop).toBeFalse();
+  });
+
+  it('does not roll for an unripe, withered or already set crop, nor without a generator', () => {
+    const f = createFixture();
+    plantAt(f, 0, 0, BANANA);
+    const crop = f.grid.get(0, 0)!.crop!;
+    f.growth.setFruit(crop);
+    expect(crop.fruitCount).toBeUndefined();
+
+    crop.stageIndex = lastStage(f);
+    crop.withered = true;
+    f.growth.setFruit(crop);
+    expect(crop.fruitCount).toBeUndefined();
+
+    crop.withered = false;
+    crop.fruitCount = 2;
+    f.growth.setFruit(crop);
+    expect(crop.fruitCount).toBe(2);
+
+    const n = createFixture({ growthRolls: false });
+    plantAt(n, 0, 0, BANANA);
+    const unrolled = n.grid.get(0, 0)!.crop!;
+    unrolled.stageIndex = lastStage(n);
+    n.growth.setFruit(unrolled);
+    expect(unrolled.fruitCount).toBeUndefined();
+  });
+});

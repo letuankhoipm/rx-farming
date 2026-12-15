@@ -1,5 +1,6 @@
 import { PlantingConfig } from '../config/planting.config';
-import { CropDataEntry, CropDefinition, SEASONS, Season } from '../model/types';
+import { CropDataEntry, CropDefinition, FruitSetDefinition, SEASONS, Season, WEATHERS } from '../model/types';
+import { MAX_FRUIT_SET_SHIFT } from './fruit-set';
 import { CropPrototypes, DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from './crop-prototype';
 import { normalizeTreeVisual } from './tree-visual-validation';
 
@@ -103,8 +104,33 @@ export class CropRegistry {
       const visual = normalizeTreeVisual(rawVisual, id, stages.length, problem);
       if (visual) normalized.visual = visual;
     }
+    if (input.fruitSet !== undefined) validateFruitSet(input.fruitSet, normalized.visual?.fruit?.maxVisible, problem);
     return normalized;
   }
+}
+
+function validateFruitSet(fruitSet: FruitSetDefinition, maxVisible: number | undefined, problem: (message: string) => void): void {
+  const { min, max, perFruit } = fruitSet;
+  if (!isNonNegativeInteger(min) || !isNonNegativeInteger(max) || min < 1) problem('fruitSet min/max must be integers >= 1');
+  else if (min > max) problem('fruitSet.min must be <= fruitSet.max');
+  else if (maxVisible !== undefined && max > maxVisible) problem(`fruitSet.max must be <= visual.fruit.maxVisible (${maxVisible})`);
+  if (!isNonNegativeInteger(perFruit) || perFruit < 1) problem('fruitSet.perFruit must be an integer >= 1');
+  const shifts = (field: 'season' | 'weather', names: readonly string[]) => {
+    const value: unknown = fruitSet[field];
+    if (value === undefined) return;
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      problem(`fruitSet.${field} must map a ${field} to a shift`);
+      return;
+    }
+    for (const [name, shift] of Object.entries(value)) {
+      if (!names.includes(name)) problem(`unknown ${field} "${name}" in fruitSet.${field}`);
+      else if (!Number.isInteger(shift) || Math.abs(shift) > MAX_FRUIT_SET_SHIFT) {
+        problem(`fruitSet.${field}.${name} must be an integer between -${MAX_FRUIT_SET_SHIFT} and ${MAX_FRUIT_SET_SHIFT}`);
+      }
+    }
+  };
+  shifts('season', SEASONS);
+  shifts('weather', WEATHERS);
 }
 
 function isNonNegativeInteger(value: unknown): value is number {

@@ -6,6 +6,7 @@ import { CroplandModule } from '@core/components/cropland/cropland.module';
 import { EnvControlModule } from '@components/env-control/env-control.module';
 import { ToolbarModule } from '@components/toolbar/toolbar.module';
 import { FarmCanvasModule } from '@components/farm-canvas/farm-canvas.module';
+import { WarehouseModule } from '@modules/warehouse/warehouse.module';
 import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker-modal.module';
 
 const routes: Routes = [
@@ -25,6 +26,7 @@ const routes: Routes = [
     EnvControlModule,
     FarmCanvasModule,
     SeedPickerModalModule,
+    WarehouseModule,
   ],
 })
 export class GardenModule {}

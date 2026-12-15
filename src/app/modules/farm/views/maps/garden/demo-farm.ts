@@ -39,10 +39,13 @@ function plantExampleTrees(farm: {
   inventory: InMemoryInventory;
   planting: PlantingService;
   watering: WateringService;
+  environment: EnvironmentService;
 }): void {
-  const { grid, registry, inventory, planting, watering } = farm;
+  const { grid, registry, inventory, planting, watering, environment } = farm;
   const clock = new RealTimeGameClock();
-  const growth = new GrowthService({ grid, registry, calendar: new InMemoryCalendar(), clock, bus: new SimpleEventBus() });
+  const calendar = new InMemoryCalendar();
+  const rng = new SeededRng(Date.now());
+  const growth = new GrowthService({ grid, registry, calendar, clock, bus: new SimpleEventBus(), rng, weather: environment });
 
   for (const { cropId, x, y } of EXAMPLE_TREES) {
     const crop = registry.get(cropId);
@@ -90,19 +93,20 @@ export function createDemoFarm(size: { width: number; height: number } = { width
     bus,
     config: PlantingConfig,
   });
-  const growth = new GrowthService({ grid, registry, calendar, clock, bus });
   const watering = new WateringService({ grid, bus });
   // Its own generator, so weather rolls do not shift the harvest rolls.
   const environment = new EnvironmentService({ watering, calendar, clock, rng: new SeededRng(Date.now()), bus });
+  // Fruit sets (banana bunches) are rolled on ripening, from the season and the weather of that moment.
+  const growth = new GrowthService({ grid, registry, calendar, clock, bus, rng: new SeededRng(Date.now() + 1), weather: environment });
   if (withExampleTrees) {
-    plantExampleTrees({ grid, registry, inventory, planting, watering });
-    plantDemoTrees(grid, registry, inventory, planting);
+    plantExampleTrees({ grid, registry, inventory, planting, watering, environment });
+    plantDemoTrees(grid, registry, inventory, planting, growth);
   }
   return { grid, registry, inventory, calendar, bus, planting, growth, environment };
 }
 
 /** Test trees for the RXF-004 graphics: one per growth stage, placed side by side near the middle of the field. */
-function plantDemoTrees(grid: PlotGrid, registry: CropRegistry, inventory: InMemoryInventory, planting: PlantingService): void {
+function plantDemoTrees(grid: PlotGrid, registry: CropRegistry, inventory: InMemoryInventory, planting: PlantingService, growth: GrowthService): void {
   const tree = registry.all().find((crop) => crop.visual?.kind === 'tree');
   if (!tree) return;
   tree.stages.forEach((_, stageIndex) => {
@@ -111,7 +115,9 @@ function plantDemoTrees(grid: PlotGrid, registry: CropRegistry, inventory: InMem
     inventory.add(tree.seedItemId, 1);
     if (!planting.till(x, DEMO_TREE_ORIGIN.y).ok || !planting.plant(x, DEMO_TREE_ORIGIN.y, tree.seedItemId).ok) return;
     // Demo only: jump straight to the stage instead of waiting for days to pass.
-    grid.get(x, DEMO_TREE_ORIGIN.y)!.crop!.stageIndex = stageIndex;
+    const crop = grid.get(x, DEMO_TREE_ORIGIN.y)!.crop!;
+    crop.stageIndex = stageIndex;
+    growth.setFruit(crop);
   });
 }
 

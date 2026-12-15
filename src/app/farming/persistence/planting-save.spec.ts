@@ -72,6 +72,28 @@ describe('planting save', () => {
     expect(logger.error).toHaveBeenCalledTimes(3);
   });
 
+  it('keeps a valid fruitCount, and drops an invalid one without clearing the crop', () => {
+    const base = { cropId: 'banana_tree', stageIndex: 2, daysInStage: 0, consecutiveDryDays: 0, withered: false, plantedOnDay: 1, harvestsDone: 0 };
+    const report = load(
+      blob([
+        { x: 0, y: 0, state: 'planted', watered: false, crop: { ...base, fruitCount: 3 } },
+        { x: 1, y: 0, state: 'planted', watered: false, crop: { ...base, fruitCount: -1 } },
+        { x: 2, y: 0, state: 'planted', watered: false, crop: { ...base, fruitCount: 'many' } },
+      ]),
+      grid,
+      registry,
+      logger,
+    );
+
+    expect(grid.get(0, 0)!.crop!.fruitCount).toBe(3);
+    for (const x of [1, 2]) {
+      expect(grid.get(x, 0)!.crop).not.toBeNull();
+      expect('fruitCount' in grid.get(x, 0)!.crop!).toBeFalse();
+    }
+    expect(report.repairs.length).toBe(2);
+    expect(logger.warn).toHaveBeenCalledTimes(2);
+  });
+
   it('repairs state/crop mismatches and impossible flags', () => {
     const crop = { cropId: 'carrot', stageIndex: 0, daysInStage: 0, consecutiveDryDays: 0, withered: false, plantedOnDay: 1, harvestsDone: 0 };
     const report = load(

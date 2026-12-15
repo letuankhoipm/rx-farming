@@ -1,4 +1,6 @@
+import { Weather } from '@farming/index';
 import { ViewMode } from '../util/projection.func';
+import { PrecipitationKind } from '../util/weather.func';
 
 export interface RenderConfigValues {
   /** `isometric` skews the ground plane for a 2.5D look (RXF-003 follow-up); `flat` is top-down. */
@@ -60,7 +62,34 @@ export interface RenderConfigValues {
     dayEndFadeMs: number;
   };
   wetOverlayAlpha: number;
+  weather: WeatherRenderConfig;
   tree: TreeRenderConfig;
+}
+
+export interface WeatherRenderConfig {
+  /** Time for one weather to fade out, and for the next to fade in. */
+  fadeMs: number;
+  maxParticles: number;
+  /** Look of each weather in which something falls from the sky; the others are dry. */
+  precipitation: Partial<Record<Weather, PrecipitationConfig>>;
+}
+
+export interface PrecipitationConfig {
+  kind: PrecipitationKind;
+  /** Particles per 100 × 100 px of the view. */
+  density: number;
+  /** Px per second. */
+  speed: number;
+  /** Height above its landing point at which a particle appears. */
+  fallPx: number;
+  /** Wind: sideways px per px of height. */
+  slant: number;
+  swayPx: number;
+  /** How long the splash stays on the ground; 0 = none. */
+  splashMs: number;
+  /** Colour laid over the view to dim the light. */
+  tint: number;
+  tintAlpha: number;
 }
 
 export interface TreeRenderConfig {
@@ -135,8 +164,8 @@ export const RenderConfig: RenderConfigValues = {
   dragThresholdPx: 5,
   zoomStep: 1.1,
   // Room for `waterDropsPerPlot` on every plot of a full 24 × 16 field.
-  maxEffectSprites: 1200,
-  waterDropsPerPlot: 3,
+  maxEffectSprites: 1600,
+  waterDropsPerPlot: 4,
   harvestSparkleMin: 3,
   harvestSparkleMax: 5,
   matureBobAmplitude: 0.02,
@@ -158,6 +187,15 @@ export const RenderConfig: RenderConfigValues = {
     tillMs: 120,
     tillStartScale: 0.9,
     dayEndFadeMs: 200,
+  },
+  weather: {
+    fadeMs: 1000,
+    maxParticles: 2000,
+    precipitation: {
+      rainy: { kind: 'rain', density: 3.5, speed: 620, fallPx: 260, slant: 0.2, swayPx: 0, splashMs: 140, tint: 0x24406a, tintAlpha: 0.16 },
+      stormy: { kind: 'storm', density: 8, speed: 950, fallPx: 340, slant: 0.5, swayPx: 0, splashMs: 110, tint: 0x141c3c, tintAlpha: 0.36 },
+      snowy: { kind: 'snow', density: 1.6, speed: 60, fallPx: 160, slant: 0.15, swayPx: 4, splashMs: 0, tint: 0xc8dcf0, tintAlpha: 0.14 },
+    },
   },
   tree: {
     treeStagePulseMs: 220,
@@ -202,6 +240,7 @@ export function createRenderConfig(overrides: Partial<RenderConfigValues> = {}):
     ...RenderConfig,
     ...overrides,
     animation: { ...RenderConfig.animation, ...overrides.animation },
+    weather: { ...RenderConfig.weather, ...overrides.weather },
     tree: { ...RenderConfig.tree, ...overrides.tree },
   };
 }

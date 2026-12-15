@@ -1,0 +1,77 @@
+@use '../../../styles/crop-card';
+
+.rxf--warehouse {
+  z-index: 1060;
+}
+
+.rxf--warehouse-grid {
+  @include crop-card.grid;
+}
+
+.rxf--warehouse-item {
+  @include crop-card.card;
+}
+
+.rxf--warehouse-picture {
+  @include crop-card.picture;
+}
+
+.rxf--warehouse-label {
+  @include crop-card.label;
+}
+
+.rxf--warehouse-count {
+  @include crop-card.count;
+}
+
+.rxf--warehouse-gains {
+  position: fixed;
+  bottom: 170px; // clears the toolbar, also when it wraps to two rows
+  left: 50%;
+  z-index: 1030;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.rxf--warehouse-gain {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.5rem;
+  border: var(--bk-border-width) solid hsl(var(--bk-border));
+  background: hsl(var(--bk-accent));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  animation: rxf-warehouse-gain 1.8s ease-out;
+}
+
+.rxf--warehouse-gain-icon {
+  width: 32px;
+  height: 32px;
+}
+
+@keyframes rxf-warehouse-gain {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  12%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--warehouse-gain {
+    animation-timing-function: steps(1);
+  }
+}

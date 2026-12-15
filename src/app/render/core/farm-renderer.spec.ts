@@ -51,6 +51,25 @@ describe('FarmRenderer', () => {
     renderer.destroy();
   });
 
+  it('the rain stands in for the watering drops, also when the weather is set before init', async () => {
+    const farm = createFixture({ width: 6, height: 6 });
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null });
+    renderer.setWeather('rainy', true);
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    const drops = spyOn((renderer as any)._effects, 'waterDrops');
+    farm.bus.emit({ type: 'PlotWatered', x: 1, y: 1 });
+    expect(drops).not.toHaveBeenCalled();
+    renderer.setWeather('sunny');
+    farm.bus.emit({ type: 'PlotWatered', x: 1, y: 1 });
+    expect(drops).toHaveBeenCalledTimes(1);
+    renderer.destroy();
+  });
+
   it('destroy releases every bus subscription and removes the canvas', async () => {
     const farm = createFixture({ width: 4, height: 4 });
     const offs: jasmine.Spy[] = [];

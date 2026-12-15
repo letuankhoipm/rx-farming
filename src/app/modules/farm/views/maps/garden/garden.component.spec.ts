@@ -51,6 +51,26 @@ describe('GardenComponent', () => {
     expect(component.devPlantMature).toBeTrue();
   });
 
+  it('adds what each harvest gives to the warehouse', () => {
+    const { grid, inventory } = component.farm;
+    const click = (x: number) => component.onTileClick({ x, y: 0, button: 0 } as any);
+    component.onToggleDevPlantMature(true);
+    click(0);
+    click(1);
+    const itemId = component.farm.registry.get(grid.get(0, 0)!.crop!.cropId)!.harvestItemId;
+    expect(component.warehouseItems).toEqual([]);
+
+    click(0);
+    const first = component.warehouseGain!.quantity;
+    expect(first).toBeGreaterThan(0);
+    expect(component.warehouseItems).toEqual([jasmine.objectContaining({ itemId, count: first })]);
+
+    click(1);
+    expect(component.warehouseGain!.id).toBe(2);
+    expect(component.warehouseCount).toBe(first + component.warehouseGain!.quantity);
+    expect(inventory.count(itemId)).toBe(component.warehouseCount);
+  });
+
   describe('environment clock', () => {
     let now: number;
 
@@ -58,6 +78,8 @@ describe('GardenComponent', () => {
       jasmine.clock().install();
       now = 0;
       spyOn(performance, 'now').and.callFake(() => now);
+      // The weather is random; rain would pause the countdown.
+      setWeather('sunny');
       // Restart the clock under the fake timers.
       component.ngOnDestroy();
       component.ngOnInit();
@@ -68,6 +90,7 @@ describe('GardenComponent', () => {
       jasmine.clock().uninstall();
     });
 
+    const setWeather = (weather: string) => ((component.farm.environment as any)._weather = weather);
     const pass = (ms: number): void => {
       for (let t = 0; t < ms; t += 250) {
         now += 250;
@@ -92,6 +115,17 @@ describe('GardenComponent', () => {
       pass(1_000);
       expect(component.env.wateringCountdown).toBe(60);
       expect(plot.watered).toBeTrue();
+    });
+
+    it('pauses the countdown while it rains, and the rain waters instead', () => {
+      const plot = plantOne();
+      pass(10_000);
+      setWeather('rainy');
+      pass(1_000);
+      expect(plot.watered).toBeTrue();
+      pass(30_000);
+      expect(component.env.isRaining).toBeTrue();
+      expect(component.env.wateringCountdown).toBe(50);
     });
 
     it('never waters on a click', () => {

@@ -1,6 +1,6 @@
 import { barkTones, leafTones, stemTones } from './pixel-palette';
 import { PixelCanvas } from './pixel-canvas';
-import { paintBunch, paintFallenBunch, paintFronds, paintPseudostem } from './herbaceous-painter';
+import { bunchExtent, paintBunch, paintFallenBunch, paintFronds, paintPseudostem } from './herbaceous-painter';
 
 function count(px: PixelCanvas, test: (color: number, x: number, y: number) => boolean = () => true): number {
   let n = 0;
@@ -111,6 +111,39 @@ describe('herbaceous painter', () => {
       expect(count(px, (c, _x, y) => y >= heartTop && c === 0xffe135)).toBe(0);
       expect(count(px, (c, _x, y) => y > 76 * 0.6 && y < heartTop && green(c))).toBeGreaterThan(0);
       expect(count(px, (_c, _x, y) => y >= 72)).toBeGreaterThan(0);
+    });
+
+    const posed = (tilt: number, bend: number) => {
+      const size = bunchExtent(40, 76, { tilt, bend });
+      const px = new PixelCanvas(size.width, size.height);
+      paintBunch(px, k, 0xffe135, { tilt, bend }, { width: 40, height: 76 });
+      const centroid = (test: (c: number) => boolean) => {
+        let sx = 0;
+        let n = 0;
+        for (let y = 0; y < px.height; y++) for (let x = 0; x < px.width; x++) if (test(px.get(x, y)) && ++n) sx += x;
+        return { x: sx / n - size.width / 2, n };
+      };
+      return { size, fruit: centroid((c) => c === 0xffe135), heart: centroid((c) => channels(c).r > channels(c).g + 30 && channels(c).b > channels(c).g) };
+    };
+
+    it('sizes a leaning bunch texture to hold the whole rotated bunch, even-sized and centred', () => {
+      expect(bunchExtent(40, 76, { tilt: 0, bend: 0 })).toEqual({ width: 42, height: 78 });
+      const leaning = bunchExtent(40, 76, { tilt: 35, bend: 0.1 });
+      expect(leaning.width).toBeGreaterThan(42);
+      expect([leaning.width % 2, leaning.height % 2]).toEqual([0, 0]);
+    });
+
+    it('draws the lean into the texture: a clockwise tilt swings the heart left of the hands, the mirrored tilt to the right', () => {
+      const left = posed(35, 0);
+      const right = posed(-35, 0);
+      expect(left.heart.n).toBeGreaterThan(20);
+      expect(left.heart.x).toBeLessThan(left.fruit.x);
+      expect(right.heart.x).toBeGreaterThan(right.fruit.x);
+    });
+
+    it('bows the middle of a leaning bunch away from the stem, so its ends curve inward', () => {
+      expect(posed(35, 0.1).fruit.x).toBeLessThan(posed(35, 0).fruit.x);
+      expect(posed(-35, 0.1).fruit.x).toBeGreaterThan(posed(-35, 0).fruit.x);
     });
 
     it('lays a fallen hand on its side', () => {

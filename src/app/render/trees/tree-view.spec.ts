@@ -2,7 +2,7 @@ import { Texture } from 'pixi.js';
 import { TextureProvider } from '../assets/texture-provider';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
-import { treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
+import { fruitKey, treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
 import { treeGeometry } from '../util/tree-geometry.func';
 import { treeShapeVariant, treeVariantIndex } from '../util/tree-variant.func';
 import { TreeView } from './tree-view';
@@ -127,17 +127,20 @@ describe('TreeView', () => {
     expect(view.fruitCount).toBe(0);
   });
 
-  it('leans each fruit by its slot tilt (degrees, clockwise), upright where the slot has none', () => {
+  it('uses the leaning fruit texture of a slot tilt when it exists, the upright one otherwise, and never rotates', () => {
     const t = setup();
     const fruit = t.visual.fruit!;
-    const slots = fruit.slots.map((s, i) => ({ ...s, tilt: i === 0 ? 30 : undefined }));
+    const slots = fruit.slots.map((s, i) => ({ ...s, tilt: i === 0 ? 30 : i === 1 ? -20 : undefined }));
+    t.textures.registerPlaceholder(fruitKey(fruit.fruitId, 'ripe', 30), Texture.WHITE);
+    const get = spyOn(t.textures, 'get').and.callThrough();
     const view = new TreeView(t.ctx, t.fruitPool);
     view.bind({ ...t.visual, fruit: { ...fruit, maxVisible: slots.length, slots } }, 1, 2);
     view.setState('fruiting', undefined, slots.length);
-    const rotations = (view.fruits.children as FruitSprite[]).map((f) => f.rotation);
+    const keys = get.calls.allArgs().map(([key]) => key).filter((k) => k.startsWith('fruit_'));
 
-    expect(rotations.filter((r) => Math.abs(r - Math.PI / 6) < 1e-9).length).toBe(1);
-    expect(rotations.filter((r) => r === 0).length).toBe(slots.length - 1);
+    expect(keys.filter((k) => k === fruitKey(fruit.fruitId, 'ripe', 30)).length).toBe(1);
+    expect(keys).not.toContain(fruitKey(fruit.fruitId, 'ripe', -20));
+    expect((view.fruits.children as FruitSprite[]).every((f) => f.rotation === 0)).toBeTrue();
   });
 
   it('shows 0..maxVisible apples and never more', () => {

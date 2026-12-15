@@ -2,6 +2,8 @@ import { AfterViewInit, Component, OnDestroy, OnInit, ChangeDetectionStrategy, N
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { createArray } from '@core/functions/array.func';
 import { buildSeedOptions, SeedOption } from '@core/functions/seed-option.func';
+import { PlantingEventOf } from '@farming/index';
+import { buildWarehouseGain, buildWarehouseItems, WarehouseGain, WarehouseItem } from '@modules/warehouse/warehouse-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { createDemoFarm, createDevFarm, DemoFarm } from './demo-farm';
 
@@ -20,6 +22,9 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   public isSeedPickerOpen = false;
   public availableSeeds: SeedOption[] = [];
   public selectedSeed: SeedOption | null = null;
+  public isWarehouseOpen = false;
+  public warehouseItems: WarehouseItem[] = [];
+  public warehouseGain: WarehouseGain | null = null;
   /** Dev tools are shown only in development builds. */
   public readonly isDev = isDevMode();
   /** Dev mode starts with an empty field that fills the screen. */
@@ -34,21 +39,30 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private _clockTimer: ReturnType<typeof setInterval> | null = null;
   private _lastTick = 0;
+  private _offHarvested: (() => void) | null = null;
 
   constructor(private readonly _zone: NgZone) {}
 
   ngOnInit(): void {
+    this._offHarvested = this.farm.bus.on('CropHarvested', (event) => this._onHarvested(event));
     document.addEventListener('visibilitychange', this._onVisibility);
     this._onVisibility();
   }
 
   ngOnDestroy(): void {
+    this._offHarvested?.();
     document.removeEventListener('visibilitychange', this._onVisibility);
     this._stopClock();
   }
 
   ngAfterViewInit(): void {
     this._canvas?.renderer?.setSelectMode(this.devPlantMature);
+    this._showWeather();
+  }
+
+  /** All produce in stock. */
+  public get warehouseCount(): number {
+    return this.warehouseItems.reduce((sum, item) => sum + item.count, 0);
   }
 
   public onOpenSeedPicker(): void {
@@ -127,7 +141,10 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
       inventory.remove(crop.seedItemId, 1);
       return false;
     }
-    grid.get(x, y)!.crop!.stageIndex = crop.stages.length - 1;
+    const planted = grid.get(x, y)!.crop!;
+    planted.stageIndex = crop.stages.length - 1;
+    // A crop that sets fruit clusters (banana bunches) rolls them now, as growth would on ripening.
+    this.farm.growth.setFruit(planted);
     if (sync) this._canvas?.renderer?.syncAll();
     return true;
   }
@@ -135,6 +152,14 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
   public onNextDay(): void {
     this.farm.growth.endDay();
     this.env = envView(this.farm);
+    this._showWeather();
+  }
+
+  /** The harvest already added the items to the inventory; the warehouse only has to show them. */
+  private _onHarvested(event: PlantingEventOf<'CropHarvested'>): void {
+    const { registry, inventory } = this.farm;
+    this.warehouseItems = buildWarehouseItems(registry, inventory);
+    this.warehouseGain = buildWarehouseGain((this.warehouseGain?.id ?? 0) + 1, event, registry);
   }
 
   /** A hidden tab pauses the game: the timer is released and the hidden time does not count. */
@@ -156,16 +181,22 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
     this._clockTimer = null;
   }
 
+  private _showWeather(): void {
+    const { weather, isRaining } = this.farm.environment;
+    this._canvas?.renderer?.setWeather(weather, isRaining);
+  }
+
   private _tickClock(): void {
     const now = performance.now();
     this.farm.environment.advance(now - this._lastTick);
     this._lastTick = now;
+    this._showWeather();
     const next = envView(this.farm);
     if (JSON.stringify(next) !== JSON.stringify(this.env)) this._zone.run(() => (this.env = next));
   }
 }
 
 function envView({ environment }: DemoFarm) {
-  const { weather, timeOfDay, wateringCountdown, wateringInterval } = environment;
-  return { weather, timeOfDay, wateringCountdown, wateringInterval };
+  const { weather, isRaining, timeOfDay, wateringCountdown, wateringInterval } = environment;
+  return { weather, isRaining, timeOfDay, wateringCountdown, wateringInterval };
 }

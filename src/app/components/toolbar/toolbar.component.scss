@@ -22,9 +22,22 @@
 }
 
 .btn-tool {
+  position: relative;
   padding-inline: 0.25rem;
 
   @media (max-width: 575.98px) {
     font-size: clamp(0.7rem, 3.4vw, 0.8rem);
   }
+}
+
+.rxf--tool-count {
+  position: absolute;
+  top: -14px;
+  right: -8px;
+  min-width: 26px;
+  padding: 0 6px;
+  border: 2px solid hsl(var(--bk-border));
+  background: hsl(var(--bk-accent));
+  font-size: 0.75rem;
+  line-height: 20px;
 }

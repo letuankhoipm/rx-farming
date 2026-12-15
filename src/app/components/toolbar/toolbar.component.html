@@ -3,7 +3,12 @@
     <button type="button" (click)="onSeeding()" class="btn btn-secondary btn-tool">SEEDING</button>
     <button type="button" class="btn btn-secondary btn-tool">HARVESTING</button>
     <button type="button" class="btn btn-secondary btn-tool">STORE</button>
-    <button type="button" class="btn btn-secondary btn-tool">WAREHOUSE</button>
+    <button type="button" (click)="onWarehouse()" class="btn btn-secondary btn-tool">
+      WAREHOUSE
+      @if (warehouseCount > 0) {
+        <span class="rxf--tool-count">{{ warehouseCount > 999 ? '999+' : warehouseCount }}</span>
+      }
+    </button>
     <button type="button" class="btn btn-secondary btn-tool">CURSOR</button>
   </div>
 </div>

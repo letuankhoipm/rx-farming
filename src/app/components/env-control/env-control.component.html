@@ -6,7 +6,7 @@
   <img class="env-control__icon" [src]="dayIcon.src" [alt]="dayIcon.label" [attr.aria-label]="dayIcon.label" />
   <span>{{ clock }}</span>
 </div>
-<div class="env-control__row env-control__watering" [class.env-control__watering--urgent]="isUrgent">
+<div class="env-control__row env-control__watering" [class.env-control__watering--urgent]="isUrgent" [class.env-control__watering--paused]="wateringPaused">
   <img class="env-control__icon" [src]="waterIcon.src" [alt]="waterIcon.label" [attr.aria-label]="waterIcon.label" />
   <span role="timer">{{ countdown }}</span>
   <div class="env-control__bar" aria-hidden="true">

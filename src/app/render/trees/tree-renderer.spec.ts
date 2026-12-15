@@ -53,6 +53,25 @@ describe('TreeRenderer (via CropRenderer)', () => {
       expect(t.crops.trees.activeViews).toBe(1);
     });
 
+    it('shows as many banana bunches as the tree set on ripening, also after a redraw or a season change', () => {
+      const t = createTreeKit();
+      wire(t);
+      plantAt(t.farm, 0, 0, 'banana_tree');
+      waterAllAndEndDay(t.farm, 10);
+      const crop = t.farm.grid.get(0, 0)!.crop!;
+      expect(crop.fruitCount).toBeGreaterThanOrEqual(1);
+
+      for (const bunches of [1, 2, 3, 4]) {
+        crop.fruitCount = bunches;
+        t.crops.syncAll();
+        expect(t.view(0, 0).fruitCount).withContext(`${bunches} bunches`).toBe(bunches);
+      }
+      crop.fruitCount = 2;
+      t.crops.syncAll();
+      t.crops.trees.setSeason('summer');
+      expect(t.view(0, 0).fruitCount).toBe(2);
+    });
+
     it('edge case 4: reaching maxHarvests clears the plot and removes the tree cleanly', () => {
       const raw = appleRaw();
       raw.regrow = { daysToRegrow: 1, maxHarvests: 1 };

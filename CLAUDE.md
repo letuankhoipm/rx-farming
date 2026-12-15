@@ -24,7 +24,7 @@ src/app/
   components/      shared UI (toolbar)
   core/            reusable components + functions (@core/*)
   layouts/         auth-layouts, game-layouts
-  modules/         feature modules (auth, farm/maps/...)
+  modules/         feature modules (auth, farm/maps/..., warehouse)
   farming/         framework-agnostic planting domain (see below)
 ```
 
@@ -48,8 +48,8 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 5. **Events:** logic emits `PlantingEvent`s on the bus and never imports UI/audio/quests.
 6. **Time:** growth advances only through `GrowthService.endDay()`, which calls `Calendar.advanceDay()` once. Plots are processed row-major (y, then x).
 7. **Serializable:** all state is plain JSON; saves go through `persistence/planting-save.ts` (versioned, repaired on load, never crash on bad data).
-8. **Decisions already made (RXF-001):** watering is automatic only (RXF-005): `EnvironmentService` runs `WateringService.waterAll()` every `WATER_INTERVAL_MS`, free of energy, rain or not, skipping withered crops, and there is no player watering action; regrow uses `daysToRegrow` via `requiredDaysOverride`; grid size and tillable flags are `PlotGrid` constructor params.
-9. **Out of scope until a new ticket:** fertilizer, pests, weather effects on crops (weather is display-only, RXF-005), UI screens/rendering, crafting. Extension hooks (`GrowthModifier`, `YieldModifier`) exist; do not implement features through them yet.
+8. **Decisions already made (RXF-001):** watering is automatic only (RXF-005): `EnvironmentService` runs `WateringService.waterAll()` every `WATER_INTERVAL_MS`, free of energy, skipping withered crops; rain (`rainWeathers`) pauses that countdown and waters `rainWateringRate` (3) times as often instead, and there is no player watering action; regrow uses `daysToRegrow` via `requiredDaysOverride`; grid size and tillable flags are `PlotGrid` constructor params.
+9. **Out of scope until a new ticket:** fertilizer, pests, weather effects on crops other than watering by rain (RXF-005), UI screens/rendering, crafting. Extension hooks (`GrowthModifier`, `YieldModifier`) exist; do not implement features through them yet.
 
 ## Testing
 

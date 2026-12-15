@@ -20,6 +20,49 @@ describe('CropRegistry', () => {
     expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'banana_tree', 'tomato_plant']);
   });
 
+  describe('fruitSet', () => {
+    const withSet = (fruitSet: unknown) => problemsFor((c) => (c.fruitSet = fruitSet as RawCropDefinition['fruitSet']));
+    const ok = { min: 1, max: 4, perFruit: 10, season: { summer: 1, winter: -1 }, weather: { rainy: 1, snowy: -1 } };
+
+    it('accepts a valid fruit set and keeps it on the definition', () => {
+      expect(withSet(ok)).toEqual([]);
+      const crop = valid();
+      crop.fruitSet = ok;
+      expect(new CropRegistry([crop]).get('berry')!.fruitSet).toEqual(ok);
+    });
+
+    it('gives the banana 1 to 4 bunches of 10 bananas', () => {
+      const banana = new CropRegistry(DEFAULT_CROP_DATA).get('banana_tree')!;
+      expect(banana.fruitSet).toEqual(jasmine.objectContaining({ min: 1, max: 4, perFruit: 10 }));
+      expect(banana.fruitSet!.max).toBeLessThanOrEqual(banana.visual!.fruit!.maxVisible);
+    });
+
+    it('rejects a min below 1, a non-integer count and min > max', () => {
+      expect(withSet({ ...ok, min: 0 }).join()).toContain('fruitSet min/max must be integers >= 1');
+      expect(withSet({ ...ok, max: 2.5 }).join()).toContain('fruitSet min/max must be integers >= 1');
+      expect(withSet({ ...ok, min: 3, max: 2 }).join()).toContain('fruitSet.min must be <= fruitSet.max');
+    });
+
+    it('rejects a perFruit that is not an integer >= 1', () => {
+      expect(withSet({ ...ok, perFruit: 0 }).join()).toContain('fruitSet.perFruit must be an integer >= 1');
+      expect(withSet({ ...ok, perFruit: undefined }).join()).toContain('perFruit');
+    });
+
+    it('rejects more clusters than the tree can show', () => {
+      const banana = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'banana_tree'))) as RawCropDefinition;
+      banana.fruitSet = { ...ok, max: 5 };
+      expect(() => new CropRegistry([banana])).toThrowError(/fruitSet.max must be <= visual.fruit.maxVisible \(4\)/);
+    });
+
+    it('rejects unknown seasons and weathers, and shifts outside -3..3 or not whole', () => {
+      expect(withSet({ ...ok, season: { monsoon: 1 } }).join()).toContain('unknown season "monsoon" in fruitSet.season');
+      expect(withSet({ ...ok, weather: { foggy: 1 } }).join()).toContain('unknown weather "foggy" in fruitSet.weather');
+      expect(withSet({ ...ok, season: { summer: 4 } }).join()).toContain('fruitSet.season.summer must be an integer between -3 and 3');
+      expect(withSet({ ...ok, weather: { rainy: 0.5 } }).join()).toContain('fruitSet.weather.rainy must be an integer');
+      expect(withSet({ ...ok, weather: [1] }).join()).toContain('fruitSet.weather must map a weather to a shift');
+    });
+  });
+
   it('looks crops up by id and by seed item', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
     expect(registry.get('carrot')?.seedItemId).toBe('carrot_seed');
@@ -201,6 +244,12 @@ describe('CropRegistry', () => {
         'fruit.slots tilt must be between -90 and 90 degrees',
       );
       expect(visualProblems((c) => (c.visual!.fruit!.slots = (c.visual!.fruit!.slots ?? []).map((s) => ({ ...s, tilt: 'left' as never })))).join()).toContain('tilt');
+    });
+
+    it('accepts a fruit bend within 0..0.5 and rejects anything else', () => {
+      expect(visualProblems((c) => (c.visual!.fruit!.bend = 0.1))).toEqual([]);
+      expect(visualProblems((c) => (c.visual!.fruit!.bend = 0.8)).join()).toContain('fruit.bend must be between 0 and 0.5');
+      expect(visualProblems((c) => (c.visual!.fruit!.bend = -0.1)).join()).toContain('fruit.bend');
     });
 
     it('accepts the pear and bunch fruit shapes', () => {

@@ -38,4 +38,17 @@ describe('ToolbarComponent', () => {
     button?.click();
     expect(emitted).toBeTrue();
   });
+
+  it('opens the warehouse and shows how many items are in stock', () => {
+    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('WAREHOUSE'))!;
+    expect(button.querySelector('.rxf--tool-count')).toBeNull();
+    fixture.componentRef.setInput('warehouseCount', 12);
+    fixture.detectChanges();
+    expect(button.querySelector('.rxf--tool-count')!.textContent).toBe('12');
+
+    let emitted = false;
+    component.$warehouse.subscribe((v) => (emitted = v));
+    button.click();
+    expect(emitted).toBeTrue();
+  });
 });

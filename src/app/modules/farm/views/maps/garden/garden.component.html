@@ -26,11 +26,14 @@
 <env-control
   [weather]="env.weather"
   [timeOfDay]="env.timeOfDay"
+  [wateringPaused]="env.isRaining"
   [wateringCountdown]="env.wateringCountdown"
   [wateringInterval]="env.wateringInterval"
 ></env-control>
 
-<app-toolbar ($seeding)="onOpenSeedPicker()"></app-toolbar>
+<app-toolbar [warehouseCount]="warehouseCount" ($seeding)="onOpenSeedPicker()" ($warehouse)="isWarehouseOpen = true"></app-toolbar>
+
+<app-warehouse [open]="isWarehouseOpen" [items]="warehouseItems" [gain]="warehouseGain" (closed)="isWarehouseOpen = false"></app-warehouse>
 
 <app-seed-picker-modal
   [open]="isSeedPickerOpen"

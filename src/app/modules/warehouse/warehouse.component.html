@@ -1,0 +1,46 @@
+<div class="rxf--warehouse-gains" aria-live="polite">
+  @for (entry of gain ? [gain] : []; track entry.id) {
+    <div class="rxf--warehouse-gain">
+      <app-seed-icon class="rxf--warehouse-gain-icon" [icon]="entry.icon"></app-seed-icon>
+      <span>+{{ entry.quantity }} {{ entry.label }}</span>
+    </div>
+  }
+</div>
+
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div
+    class="modal d-block rxf--warehouse"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rxf-warehouse-title"
+    (click)="close()"
+  >
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-warehouse-title">Warehouse</h5>
+          <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+        </div>
+        <div class="modal-body">
+          @if (items.length === 0) {
+            <p class="rxf--warehouse-empty text-muted text-center my-3">The warehouse is empty. Harvest a ripe crop to fill it.</p>
+          } @else {
+            <ul class="rxf--warehouse-grid">
+              @for (item of items; track item.itemId) {
+                <li class="rxf--warehouse-item">
+                  <span class="rxf--warehouse-picture">
+                    <app-seed-icon [icon]="item.icon"></app-seed-icon>
+                  </span>
+                  <span class="rxf--warehouse-label">{{ item.label }}</span>
+                  <span class="rxf--warehouse-count">x{{ item.count }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -5,6 +5,10 @@ export const WATER_INTERVAL_MS = 60_000;
 
 export interface EnvironmentConfigValues {
   waterIntervalMs: number;
+  /** Weathers that water the field themselves; the automatic watering is paused meanwhile. */
+  rainWeathers: readonly Weather[];
+  /** Rain waters this many times as often as the automatic watering. */
+  rainWateringRate: number;
   /** In-game minutes since midnight. A new day starts at `dayStartMinute`; night runs from `nightStartMinute` until then. */
   dayStartMinute: number;
   nightStartMinute: number;
@@ -16,6 +20,8 @@ export interface EnvironmentConfigValues {
 
 export const EnvironmentConfig: Readonly<EnvironmentConfigValues> = {
   waterIntervalMs: WATER_INTERVAL_MS,
+  rainWeathers: ['rainy', 'stormy'],
+  rainWateringRate: 3,
   dayStartMinute: 6 * 60,
   nightStartMinute: 18 * 60,
   weatherChangeMinutes: 6 * 60,

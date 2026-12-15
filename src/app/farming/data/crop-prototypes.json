@@ -77,6 +77,14 @@
   },
   "banana_plant": {
     "prototype": "herbaceous_plant",
+    "yield": { "min": 10, "max": 40 },
+    "fruitSet": {
+      "min": 1,
+      "max": 4,
+      "perFruit": 10,
+      "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -1 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -1 }
+    },
     "visual": {
       "trunk": { "height": 1.76 },
       "canopy": {

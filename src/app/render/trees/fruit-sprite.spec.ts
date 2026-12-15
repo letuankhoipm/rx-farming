@@ -109,17 +109,16 @@ describe('FruitSprite', () => {
     expect(t.fruit.rotation).toBe(0);
   });
 
-  it('rests and sways around its slot tilt, and drops the tilt on reset', () => {
+  it('picks the texture drawn already leaning by the slot tilt, never rotating, and drops the tilt on reset', () => {
     const t = setup();
-    const limit = (t.ctx.config.tree.idleSwayDegrees * Math.PI) / 180;
-    t.fruit.tilt = 0.5;
-    t.fruit.swayPhase = 1;
-    t.fruit.idleSway(true);
-    t.fruit.applySway(500);
-    expect(Math.abs(t.fruit.rotation - 0.5)).toBeLessThanOrEqual(limit);
-    t.fruit.idleSway(false);
-    expect(t.fruit.rotation).toBe(0.5);
+    const get = spyOn(t.textures, 'get').and.callThrough();
+    t.fruit.configure('banana', 'ripe', 35);
+    t.fruit.setRipeness('unripe');
+    expect(get.calls.allArgs().map(([key]) => key)).toEqual(['fruit_banana_ripe_t35', 'fruit_banana_unripe_t35']);
+    expect(t.fruit.rotation).toBe(0);
     t.fruit.resetState();
-    expect([t.fruit.tilt, t.fruit.rotation]).toEqual([0, 0]);
+    get.calls.reset();
+    t.fruit.configure('banana', 'ripe');
+    expect(get.calls.mostRecent().args[0]).toBe('fruit_banana_ripe');
   });
 });

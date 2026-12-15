@@ -1,4 +1,4 @@
-import { EventBus, PlantingEventName, PlantingEventOf } from '@farming/index';
+import { EventBus, PlantingEventName, PlantingEventOf, Weather } from '@farming/index';
 import { Application, Container, Graphics, Matrix, Sprite, Texture, Ticker } from 'pixi.js';
 import { AtlasLoader, DEFAULT_MANIFEST_URL } from '../assets/atlas-loader';
 import { PlaceholderTextureFactory } from '../assets/placeholder-texture-factory';
@@ -11,6 +11,7 @@ import { EffectsRenderer } from '../layers/effects-renderer';
 import { GroundRenderer } from '../layers/ground-renderer';
 import { RenderContext } from '../layers/render-context';
 import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
+import { WeatherRenderer } from '../layers/weather-renderer';
 import { createProjection, Projection } from '../util/projection.func';
 import { CameraController, Size } from './camera-controller';
 import { FarmViewEvents, ReadonlyFarmState, TileRect } from './farm-state';
@@ -52,6 +53,8 @@ export class FarmRenderer {
   private _destroyed = false;
   private _ready = false;
   private _selectMode = false;
+  private _weather: Weather = 'sunny';
+  private _rainWaters = false;
   private _elapsedMs = 0;
   private _view: Size = { width: 0, height: 0 };
 
@@ -71,6 +74,7 @@ export class FarmRenderer {
   private _soil!: SoilRenderer;
   private _crops!: CropRenderer;
   private _effects!: EffectsRenderer;
+  private _sky!: WeatherRenderer;
   private _camera!: CameraController;
   private _input!: InputAdapter;
   private _perf: PerfOverlay | null = null;
@@ -80,6 +84,7 @@ export class FarmRenderer {
     this._elapsedMs += ticker.deltaMS;
     this._tweens.update(ticker.deltaMS);
     this._crops.updateIdle(this._elapsedMs);
+    this._sky.update(ticker.deltaMS, this._view);
   };
   private readonly _onVisibility = () => {
     if (document.visibilityState === 'visible') this.syncAll();
@@ -193,6 +198,13 @@ export class FarmRenderer {
     this._input?.setSelectMode(enabled);
   }
 
+  /** Shows what falls from the sky. While `rainWaters`, the rain stands in for the drops of a watering round. May be set before `init` finishes. */
+  public setWeather(weather: Weather, rainWaters = false): void {
+    this._weather = weather;
+    this._rainWaters = rainWaters;
+    this._sky?.setWeather(weather);
+  }
+
   /** Highlights a rectangle of tiles (the drag in progress); `null` clears it. */
   public setSelection(rect: TileRect | null): void {
     const g = this._selection;
@@ -252,6 +264,7 @@ export class FarmRenderer {
     this._crops.destroy();
     this._soil.destroy();
     this._effects.destroy();
+    this._sky.destroy();
     this._ground.clear();
     this._hover?.destroy();
     this._textures.destroy((texture) => texture.destroy(true));
@@ -275,7 +288,9 @@ export class FarmRenderer {
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
     this._world.addChild(ground, groundDecor, soil, crop, effects, overlay);
-    app.stage.addChild(this._world);
+    const sky = layer();
+    sky.eventMode = 'none';
+    app.stage.addChild(this._world, sky);
     // Only the hover / selection overlay is skewed by the projection: ground art is already drawn for the view mode.
     this._applyPlaneMatrix();
 
@@ -294,6 +309,8 @@ export class FarmRenderer {
     this._soil = new SoilRenderer(soil, ctx);
     this._crops = new CropRenderer(crop, ctx);
     this._effects = new EffectsRenderer(effects, ctx);
+    this._sky = new WeatherRenderer(sky, ctx);
+    this._sky.setWeather(this._weather);
 
     this._camera = new CameraController(this._world, this.config, () => this._projection, () => this._view);
     this._input = new InputAdapter(
@@ -324,7 +341,7 @@ export class FarmRenderer {
     this._bind('CropPlanted', (e) => this._reconcile(e.x, e.y, { crop: 'plant' }));
     this._bind('PlotWatered', (e) => {
       this._reconcile(e.x, e.y, { soil: 'water' });
-      this._effects.waterDrops(e.x, e.y);
+      if (!this._rainWaters) this._effects.waterDrops(e.x, e.y);
     });
     this._bind('CropStageAdvanced', (e) => this._reconcile(e.x, e.y, { crop: 'stage' }));
     this._bind('CropWithered', (e) => this._reconcile(e.x, e.y, { crop: 'wither' }));

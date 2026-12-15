@@ -17,6 +17,8 @@ interface TreeEntry {
   key: string;
   /** Sway phase offset so neighbouring trees don't move in lock-step. */
   phase: number;
+  /** Fruit the crop set when it ripened (`CropInstance.fruitCount`); undefined shows `fruit.maxVisible`. */
+  fruits?: number;
 }
 
 const NO_TINT = 0xffffff;
@@ -87,8 +89,8 @@ export class TreeRenderer {
       view.position.set(stand.x, stand.y);
       view.zIndex = projection.depth(x, y);
       this._layer.addChild(view);
-      view.setState(state, season);
-      entry = { view, state, key, phase: hashUnit(this._ctx.config.worldSeed, x, y, SWAY_SALT) * FULL_TURN };
+      view.setState(state, season, crop.fruitCount);
+      entry = { view, state, key, phase: hashUnit(this._ctx.config.worldSeed, x, y, SWAY_SALT) * FULL_TURN, fruits: crop.fruitCount };
       this._entries.set(key, entry);
       if (hint === 'plant') this._plantPop(entry);
       return;
@@ -97,19 +99,20 @@ export class TreeRenderer {
     this._settle(entry);
     const previous = entry.state;
     entry.state = state;
+    entry.fruits = crop.fruitCount;
     const view = entry.view;
 
     if (hint === undefined) {
-      view.setState(state, season);
+      view.setState(state, season, entry.fruits);
     } else if (state === previous) {
       return;
     } else if (state === 'withered') {
       this._wither(entry, season);
     } else if (previous === 'fruiting') {
       view.detachFruits(this._harvestExit(), this._ctx.config.tree.appleStaggerMs);
-      view.setState(state, season);
+      view.setState(state, season, entry.fruits);
     } else {
-      view.setState(state, season);
+      view.setState(state, season, entry.fruits);
       if (textureStateOf(previous) !== textureStateOf(state)) this._pulse(entry);
       if (state === 'fruiting') view.popInFruits(this._ctx.config.tree.appleStaggerMs);
     }
@@ -172,7 +175,7 @@ export class TreeRenderer {
       this._settle(entry);
       const view = entry.view;
       const from = view.canopy.tint;
-      view.setState(entry.state, season);
+      view.setState(entry.state, season, entry.fruits);
       const to = view.canopy.tint;
       if (from !== to) tweens.start(`tree-season:${key}`, config.tree.seasonTintMs, (v) => view.setFoliageTint(lerpColor(from, to, v)));
     });

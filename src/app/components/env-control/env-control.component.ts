@@ -39,6 +39,9 @@ export class EnvControlComponent {
   /** Seconds between two waterings: the full length of the bar. */
   @Input({ required: true }) wateringInterval!: number;
 
+  /** It rains: the countdown stands still and the rain waters instead. */
+  @Input() wateringPaused = false;
+
   public readonly waterIcon = icon('water', 'Next watering');
 
   /** A cloudless sky has no sun at night. */
@@ -55,11 +58,12 @@ export class EnvControlComponent {
   }
 
   public get countdown(): string {
+    if (this.wateringPaused) return 'Paused';
     return `${Math.floor(this.wateringCountdown / 60)}:${pad(this.wateringCountdown % 60)}`;
   }
 
   public get isUrgent(): boolean {
-    return this.wateringCountdown <= URGENT_SECONDS;
+    return !this.wateringPaused && this.wateringCountdown <= URGENT_SECONDS;
   }
 
   public get remainingPercent(): number {

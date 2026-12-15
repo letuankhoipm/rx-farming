@@ -250,6 +250,62 @@ describe('PlantingService', () => {
     });
   });
 
+  describe('harvest of a fruit set (banana bunches)', () => {
+    const BANANA = 'banana_tree';
+    function ripeBanana(options: Parameters<typeof createFixture>[0] = {}) {
+      const f = createFixture(options);
+      plantAt(f, 0, 0, BANANA);
+      const crop = f.grid.get(0, 0)!.crop!;
+      crop.stageIndex = f.registry.get(BANANA)!.stages.length - 1;
+      return { f, crop };
+    }
+
+    it('yields 10 bananas per bunch the tree set', () => {
+      for (const bunches of [1, 2, 3, 4]) {
+        const { f, crop } = ripeBanana();
+        crop.fruitCount = bunches;
+        const result = f.planting.harvest(0, 0);
+        expect(result.ok && result.value.quantity).toBe(bunches * 10);
+        expect(f.inventory.count('banana')).toBe(bunches * 10);
+      }
+    });
+
+    it('rolls the bunches at harvest when the ripe tree has none yet, still 10 per bunch', () => {
+      const { f, crop } = ripeBanana({ growthRolls: false });
+      expect(crop.fruitCount).toBeUndefined();
+      const result = f.planting.harvest(0, 0);
+      const quantity = result.ok ? result.value.quantity : -1;
+      expect(quantity % 10).toBe(0);
+      expect(quantity).toBeGreaterThanOrEqual(10);
+      expect(quantity).toBeLessThanOrEqual(40);
+    });
+
+    it('applies yield modifiers after counting the bunches', () => {
+      const { f, crop } = ripeBanana({ yieldModifiers: [(q) => q + 1] });
+      crop.fruitCount = 2;
+      const result = f.planting.harvest(0, 0);
+      expect(result.ok && result.value.quantity).toBe(21);
+    });
+
+    it('drops the bunches on regrow, so the next ripening rolls again', () => {
+      const { f, crop } = ripeBanana();
+      crop.fruitCount = 3;
+      expect(f.planting.harvest(0, 0).ok).toBeTrue();
+      const regrown = f.grid.get(0, 0)!.crop!;
+      expect(regrown).toBe(crop);
+      expect('fruitCount' in regrown).toBeFalse();
+      waterAllAndEndDay(f, 10);
+      expect(regrown.fruitCount).toBeGreaterThanOrEqual(1);
+    });
+
+    it('keeps the bunches when the inventory is full, so a later harvest gives the same amount', () => {
+      const { f, crop } = ripeBanana({ maxPerItem: 15 });
+      crop.fruitCount = 2;
+      expect(reasonOf(f.planting.harvest(0, 0))).toBe('INVENTORY_FULL');
+      expect(crop.fruitCount).toBe(2);
+    });
+  });
+
   describe('clearCrop', () => {
     it('removes a withered crop, spends energy and emits CropCleared', () => {
       const f = createFixture();

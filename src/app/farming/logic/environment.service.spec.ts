@@ -18,7 +18,7 @@ describe('EnvironmentService', () => {
 
   describe('automatic watering', () => {
     it('waters the crops after exactly 60 seconds and restarts the countdown', () => {
-      const t = setup();
+      const t = setup(always('sunny'));
       plantAt(t.f, 0, 0, 'carrot');
       expect(WATER_INTERVAL_MS).toBe(60_000);
       expect(t.env.wateringCountdown).toBe(60);
@@ -35,30 +35,73 @@ describe('EnvironmentService', () => {
     });
 
     it('keeps a steady 60-second rhythm when ticks overshoot', () => {
-      const t = setup();
+      const t = setup(always('sunny'));
       for (let i = 0; i < 100; i++) t.env.advance(1_700); // 170 s
       expect(t.waterAll).toHaveBeenCalledTimes(2);
       expect(t.env.wateringCountdown).toBe(10);
     });
 
     it('waters once after a gap longer than several rounds', () => {
-      const t = setup();
+      const t = setup(always('sunny'));
       t.env.advance(185_000);
       expect(t.waterAll).toHaveBeenCalledTimes(1);
       expect(t.env.wateringCountdown).toBe(55);
     });
 
-    it('still waters on schedule while it rains', () => {
-      const t = setup(always('rainy'));
-      expect(t.env.weather).toBe('rainy');
-      t.env.advance(60_000);
+    it('ignores zero, negative and invalid time', () => {
+      const t = setup(always('sunny'));
+      [0, -5_000, NaN].forEach((ms) => t.env.advance(ms));
+      expect(t.env.wateringCountdown).toBe(60);
+    });
+  });
+
+  describe('rain', () => {
+    (['rainy', 'stormy'] as const).forEach((weather) => {
+      it(`${weather}: waters from the first moment and 3 times per automatic interval`, () => {
+        const t = setup(always(weather));
+        plantAt(t.f, 0, 0, 'carrot');
+        expect(t.env.isRaining).toBeTrue();
+        t.env.advance(250);
+        expect(t.waterAll).toHaveBeenCalledTimes(1);
+        expect(t.grid.get(0, 0)!.watered).toBeTrue();
+        for (let ms = 250; ms < WATER_INTERVAL_MS - 250; ms += 250) t.env.advance(250);
+        expect(t.waterAll).toHaveBeenCalledTimes(3);
+      });
+    });
+
+    it('snow and dry weather do not water the field', () => {
+      (['sunny', 'cloudy', 'snowy'] as const).forEach((weather) => {
+        const t = setup(always(weather));
+        expect(t.env.isRaining).toBeFalse();
+        t.env.advance(WATER_INTERVAL_MS - 1);
+        expect(t.waterAll).not.toHaveBeenCalled();
+      });
+    });
+
+    it('pauses the automatic countdown and resumes it where it stopped', () => {
+      const t = setup({ ...always('sunny'), weatherChangeMinutes: Number.POSITIVE_INFINITY });
+      const weather = (value: Weather) => ((t.env as unknown as { _weather: Weather })._weather = value);
+      t.env.advance(20_000);
+      expect(t.env.wateringCountdown).toBe(40);
+      weather('rainy');
+      t.env.advance(50_000);
+      expect(t.env.wateringCountdown).toBe(40);
+      t.waterAll.calls.reset();
+      weather('cloudy');
+      t.env.advance(39_000);
+      expect(t.waterAll).not.toHaveBeenCalled();
+      t.env.advance(1_000);
       expect(t.waterAll).toHaveBeenCalledTimes(1);
     });
 
-    it('ignores zero, negative and invalid time', () => {
-      const t = setup();
-      [0, -5_000, NaN].forEach((ms) => t.env.advance(ms));
-      expect(t.env.wateringCountdown).toBe(60);
+    it('wets the soil again at once when a new day also starts with rain', () => {
+      const t = setup(always('rainy'));
+      plantAt(t.f, 0, 0, 'carrot');
+      t.env.advance(250);
+      t.growth.endDay();
+      expect(t.grid.get(0, 0)!.watered).toBeFalse();
+      t.env.advance(250);
+      expect(t.grid.get(0, 0)!.watered).toBeTrue();
     });
   });
 

@@ -76,6 +76,12 @@ export function load(
         repair(problem.severity === 'warn' ? logger.warn : logger.error, `Plot ${at}: ${problem.message}; crop cleared`);
       } else {
         plot.crop = { ...saved.crop };
+        const fruitCount: unknown = plot.crop.fruitCount;
+        if (fruitCount !== undefined && !(Number.isInteger(fruitCount) && (fruitCount as number) >= 0)) {
+          // Only the fruit set is wrong: drop it and let growth roll it again.
+          delete plot.crop.fruitCount;
+          repair(logger.warn, `Plot ${at}: invalid fruitCount ${JSON.stringify(fruitCount)}; it will be rolled again`);
+        }
       }
     }
 

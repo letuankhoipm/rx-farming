@@ -121,6 +121,21 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(few.get(key)!.instructions).toBeLessThan(many.get(key)!.instructions);
   });
 
+  it('bakes one leaning bunch texture per distinct banana slot tilt, wider than the upright bunch, and none for round fruit', () => {
+    const banana = generate(visualOf('banana_tree'));
+    const upright = banana.get(fruitKey('banana', 'ripe'))!;
+    const tilts = [...new Set((visualOf('banana_tree').fruit!.slots ?? []).map((s) => Math.round(s.tilt ?? 0)).filter((t) => t !== 0))];
+    expect(tilts.length).toBeGreaterThan(0);
+    tilts.forEach((tilt) =>
+      (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
+        const leaning = banana.get(fruitKey('banana', level, tilt))!;
+        expect(leaning).withContext(`${level} ${tilt}`).toBeDefined();
+        expect(leaning.width).toBeGreaterThan(upright.width);
+      }),
+    );
+    expect([...generate(visualOf('apple_tree')).keys()].some((key) => /_t-?\d+$/.test(key))).toBeFalse();
+  });
+
   it('draws banana fruit as hanging bunches and a fallen hand lying flat, and apples as a round fruit', () => {
     const banana = generate(visualOf('banana_tree'));
     const bunch = banana.get(fruitKey('banana', 'ripe'))!;

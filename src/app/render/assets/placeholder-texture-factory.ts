@@ -7,6 +7,7 @@ import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
 import { bankTextureKey } from '../util/decor.func';
 import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
+import { precipitationKey, PrecipitationKind } from '../util/weather.func';
 import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
@@ -15,9 +16,13 @@ const STEM_COLOR = 0x3f8a2a;
 const SEED_MOUND = 0x6b4a2b;
 const WITHERED_COLOR = hslToHex(35, 0.25, 0.35);
 const FX_COLORS = [0xfff06b, 0xffffff, 0xffc94d];
-/** Falling water drop, one character per texel. */
+/** Falling water drop, one character per logical pixel: coarser than the plants so it reads while moving. */
 const DROP_ROWS = ['...oo...', '...oo...', '..obbo..', '..obbo..', '.obbbbo.', '.owbbbo.', 'obwbbbbo', 'obwbbbdo', 'obbbbbdo', '.obbddo.', '..oooo..'];
 const DROP_COLORS: Readonly<Record<string, number>> = { o: 0x1b3a6b, b: 0x4da6ff, w: 0xe8f6ff, d: 0x2f74c9 };
+const RAIN_HEAD = 0xd6ecff;
+const RAIN_TAIL = 0x7fb2e6;
+const SNOW_COLOR = 0xffffff;
+const STREAK_LENGTH: Readonly<Record<PrecipitationKind, number>> = { rain: 10, storm: 18, snow: 3 };
 const FALLBACK_COLOR = 0xff00ff;
 const FX_SIZE_DIVISOR = 5;
 const CROP_HUE_STEP = 40;
@@ -61,6 +66,7 @@ export class PlaceholderTextureFactory {
     });
 
     add('fx_water_drop', this._waterDrop());
+    this._addPrecipitation(add);
 
     add('ui_hover_tile', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill(0xffffff)));
     add('ui_dry_warning', this._draw(8, 10, (g) => g.poly([4, 0, 8, 6, 4, 10, 0, 6]).fill(0x4da6ff)));
@@ -89,11 +95,26 @@ export class PlaceholderTextureFactory {
     return this._draw(width, height, (g) => px.paint(g, 1 / k), k);
   }
 
+  /** Rain streaks lean the way they fall; like the water drop they use whole logical pixels to read while moving. */
+  private _addPrecipitation(add: (key: string, texture: Texture) => void): void {
+    Object.values(this._config.weather.precipitation).forEach(({ kind, slant }) => {
+      const length = STREAK_LENGTH[kind];
+      const width = Math.max(1, Math.round(length * slant));
+      const px = kind === 'snow' ? new PixelCanvas(3, 3) : new PixelCanvas(width, length);
+      if (kind === 'snow') [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]].forEach(([x, y]) => px.set(x, y, SNOW_COLOR));
+      else for (let y = 0; y < length; y++) px.set(Math.min(width - 1, Math.floor((length - 1 - y) * slant)), y, y < length * 0.6 ? RAIN_TAIL : RAIN_HEAD);
+      add(precipitationKey(kind), this._draw(px.width, px.height, (g) => px.paint(g)));
+    });
+    const splash = new PixelCanvas(7, 3);
+    [[0, 1], [6, 1], [1, 2], [5, 2], [3, 0]].forEach(([x, y]) => splash.set(x, y, RAIN_HEAD));
+    [[2, 2], [3, 2], [4, 2]].forEach(([x, y]) => splash.set(x, y, RAIN_TAIL));
+    add('fx_splash', this._draw(splash.width, splash.height, (g) => splash.paint(g)));
+  }
+
   private _waterDrop(): Texture {
-    const k = Math.max(1, Math.round(this._config.tree.pixelDetail));
     const px = new PixelCanvas(DROP_ROWS[0].length, DROP_ROWS.length);
     DROP_ROWS.forEach((row, y) => [...row].forEach((c, x) => c in DROP_COLORS && px.set(x, y, DROP_COLORS[c])));
-    return this._draw(Math.ceil(px.width / k), Math.ceil(px.height / k), (g) => px.paint(g, 1 / k), k);
+    return this._draw(px.width, px.height, (g) => px.paint(g));
   }
 
   private _addGround(add: (key: string, texture: Texture) => void): void {

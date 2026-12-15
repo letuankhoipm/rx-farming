@@ -80,6 +80,11 @@ $outline: #2a0f24;
   color: #ff8d7a;
 }
 
+// Rain waters instead: the bar keeps its place, greyed out.
+.env-control__watering--paused .env-control__bar-fill {
+  opacity: 0.45;
+}
+
 @keyframes env-control-blink {
   50% {
     opacity: 0.45;
