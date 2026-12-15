@@ -4,8 +4,8 @@ import { canopyCentre, TreeGeometry } from './tree-geometry.func';
 
 /**
  * Hanging boughs: side (-1 left, 1 right), start as a fraction of the half-width from the centre, how far out it
- * arches (same unit), length as a fraction of the visible trunk height, width of its leaf tufts as a multiple. All on
- * the right, so the tree is not mirrored. Each starts inside the crown, so the leaves hide where it leaves it.
+ * arches (same unit), length as a fraction of the visible trunk height, width of its leaf tufts as a multiple. Two on
+ * each side, the left ones a little shorter, so the tree is not mirrored. Each starts inside the crown, so the leaves hide where it leaves it.
  */
 export interface BoughShape {
   side: number;
@@ -18,6 +18,8 @@ export interface BoughShape {
 const BASE_BOUGHS: readonly BoughShape[] = [
   { side: 1, start: 0.5, reach: 0.72, length: 0.64, wide: 1 },
   { side: 1, start: 0.3, reach: 0.4, length: 0.42, wide: 1 },
+  { side: -1, start: 0.46, reach: 0.66, length: 0.55, wide: 1 },
+  { side: -1, start: 0.28, reach: 0.38, length: 0.36, wide: 1 },
 ];
 /** Rows of the bough texture above the trunk top (fraction of the canopy height), behind the crown, where the boughs start. */
 export const BOUGH_HEADROOM = 0.3;
