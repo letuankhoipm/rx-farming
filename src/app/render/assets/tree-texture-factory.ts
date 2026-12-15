@@ -4,7 +4,7 @@ import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
 import { BarkTones, barkTones, GRASS_BLADE_TONES, LeafTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
-import { paintBunch, paintFallenBunch, paintFronds, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
+import { BunchPose, bunchExtent, paintBunch, paintFallenBunch, paintFronds, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
 import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant } from '../util/tree-variant.func';
@@ -201,6 +201,13 @@ export class TreeTextureFactory {
       const [draw, fallen] = this._fruitPainters(shape);
       RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level), draw(ripeness[level], level, size(level))));
       add(fruitKey(fruitId, 'fallen'), fallen(ripeness.ripe, size('ripe')));
+      // Bunches are drawn already leaning (and bowed by `fruit.bend`) for every slot tilt, so sprites never rotate.
+      if (shape === 'bunch') {
+        const tilts = [...new Set(visual.fruit.slots.map((slot) => Math.round(slot.tilt ?? 0)))].filter((tilt) => tilt !== 0);
+        tilts.forEach((tilt) =>
+          RIPENESS_LEVELS.forEach((level) => add(fruitKey(fruitId, level, tilt), this._bunch(ripeness[level], level, size(level), { tilt, bend: visual.fruit!.bend }))),
+        );
+      }
     }
   }
 
@@ -353,8 +360,10 @@ export class TreeTextureFactory {
     });
   }
 
-  private _bunch(color: number, _ripeness: Ripeness, d: number): Texture {
-    return this._pixelTexture(Math.round(d * BUNCH_WIDTH), Math.round(d * BUNCH_HEIGHT), (px, k) => paintBunch(px, k, color));
+  private _bunch(color: number, _ripeness: Ripeness, d: number, pose: BunchPose = { tilt: 0, bend: 0 }): Texture {
+    const upright = { width: Math.round(d * BUNCH_WIDTH), height: Math.round(d * BUNCH_HEIGHT) };
+    const size = pose.tilt === 0 ? upright : bunchExtent(upright.width, upright.height, pose);
+    return this._pixelTexture(size.width, size.height, (px, k) => paintBunch(px, k, color, pose, { width: upright.width * k, height: upright.height * k }));
   }
 
   private _fallenBunch(color: number, d: number): Texture {

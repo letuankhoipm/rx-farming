@@ -91,6 +91,7 @@
       "fruit": {
         "shape": "bunch",
         "scale": 1.7,
+        "bend": 0.1,
         "maxVisible": 4,
         "slots": [
           { "x": -0.29, "y": 0.88, "tilt": 12 },

@@ -19,10 +19,10 @@ export class FruitSprite extends Sprite {
   public ripeness: Ripeness = 'ripe';
   /** Per-apple sway phase offset, set by the owner; sway itself is applied from the shared tick. */
   public swayPhase = 0;
-  /** Resting lean (radians) from the fruit slot; sway rocks around it. */
-  public tilt = 0;
 
   private _fruitId = '';
+  /** Slot tilt in degrees; picks a fruit texture drawn already leaning (no sprite rotation). */
+  private _tilt = 0;
   private _swaying = false;
   private readonly _tweenKey = `fruit:${nextId++}`;
   private _pending: (() => void) | null = null;
@@ -41,14 +41,15 @@ export class FruitSprite extends Sprite {
   }
 
   /** Binds the sprite to a fruit species and look. */
-  public configure(fruitId: string, ripeness: Ripeness): void {
+  public configure(fruitId: string, ripeness: Ripeness, tilt = 0): void {
     this._fruitId = fruitId;
+    this._tilt = tilt;
     this.setRipeness(ripeness);
   }
 
   public setRipeness(ripeness: Ripeness): void {
     this.ripeness = ripeness;
-    this.texture = this._textures.get(fruitKey(this._fruitId, ripeness));
+    this.texture = this._textures.get(fruitKey(this._fruitId, ripeness, this._tilt));
   }
 
   /** Scale 0 → overshoot → 1. */
@@ -86,7 +87,7 @@ export class FruitSprite extends Sprite {
 
   public idleSway(enabled: boolean): void {
     this._swaying = enabled;
-    if (!enabled) this.rotation = this.tilt;
+    if (!enabled) this.rotation = 0;
   }
 
   /** Called from the shared tick; the tween manager being disabled turns sway off. */
@@ -94,7 +95,7 @@ export class FruitSprite extends Sprite {
     if (!this._swaying) return;
     const { idleSwayDegrees, idleSwayPeriodMs } = this._config.tree;
     const angle = (timeMs / idleSwayPeriodMs) * FULL_TURN + this.swayPhase;
-    this.rotation = this.tilt + (Math.sin(angle) * idleSwayDegrees * Math.PI) / 180;
+    this.rotation = (Math.sin(angle) * idleSwayDegrees * Math.PI) / 180;
   }
 
   /** Completes a running animation (final state, then `onDone`). */
@@ -110,7 +111,7 @@ export class FruitSprite extends Sprite {
     this.alpha = 1;
     this.scale.set(1);
     this.rotation = 0;
-    this.tilt = 0;
+    this._tilt = 0;
     this.swayPhase = 0;
     this.visible = true;
     this.removeFromParent();

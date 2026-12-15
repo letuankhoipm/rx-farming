@@ -68,6 +68,16 @@ const FRUIT_TIP = 0x2a1a08;
 /** Finger outline darkness: strong enough that each finger of a crowded hand reads on its own. */
 const FINGER_RIM = 0.72;
 
+/** How a bunch hangs: `tilt` in degrees clockwise, `bend` as a fraction of the bunch length (bowed away from the trunk). */
+export interface BunchPose {
+  tilt: number;
+  bend: number;
+}
+
+const UPRIGHT: BunchPose = { tilt: 0, bend: 0 };
+const RACHIS_SEGMENTS = 12;
+const EXTENT_SAMPLES = 16;
+
 export interface FrondCrown {
   /** Where the fronds leave the stem, in grid px. */
   origin: Point;
@@ -156,55 +166,102 @@ export function paintFronds(px: PixelCanvas, k: number, leaves: LeafTones, crown
  * in front of the one above, the bunch narrowing downward), then the green rachis carrying the purple banana heart
  * (the flower bud of overlapping bracts) at the very bottom.
  */
-export function paintBunch(px: PixelCanvas, k: number, color: number): void {
-  const { width: w, height: h } = px;
+export function paintBunch(px: PixelCanvas, k: number, color: number, pose: BunchPose = UPRIGHT, upright?: { width: number; height: number }): void {
+  const w = upright?.width ?? px.width;
+  const h = upright?.height ?? px.height;
   const cx = w / 2;
   const top = h * BUNCH_TOP;
   const spacing = (h * BUNCH_FOOT - top) / BUNCH_TIERS;
   const reach = spacing * BUNCH_FINGER_LENGTH;
   const r = Math.max(k, w * BUNCH_FINGER_RADIUS);
   const heartTop = h * BUNCH_HEART_TOP;
+  const place = _poser(w, h, pose, { x: px.width / 2, y: px.height / 2 });
 
-  const rachis = new PixelCanvas(w, h);
-  rachis.line(cx, 0, cx, heartTop + k, Math.max(2, k * 1.5), Math.max(2, k * 1.5), BUNCH_STALK);
+  const rachis = new PixelCanvas(px.width, px.height);
+  const thick = Math.max(2, k * 1.5);
+  for (let i = 0; i < RACHIS_SEGMENTS; i++) {
+    const a = place({ x: cx, y: ((heartTop + k) * i) / RACHIS_SEGMENTS });
+    const b = place({ x: cx, y: ((heartTop + k) * (i + 1)) / RACHIS_SEGMENTS });
+    rachis.line(a.x, a.y, b.x, b.y, thick, thick, BUNCH_STALK);
+  }
   rachis.outline(lerpColor(BUNCH_STALK, PIXEL_OUTLINE, 0.6));
   _over(px, rachis);
-  _heart(px, k, { x: cx, y: heartTop }, h - 1, w * BUNCH_HEART_WIDTH);
+  _heart(px, place, { x: cx, y: heartTop }, h - 1, w * BUNCH_HEART_WIDTH, k);
 
   for (let tier = 0; tier < BUNCH_TIERS; tier++) {
     const ty = top + spacing * (tier + 1) + r;
     const narrow = 1 - BUNCH_TAPER * (tier / Math.max(1, BUNCH_TIERS - 1));
     BUNCH_FINGERS.forEach((o) => {
       // Each finger bows outward and its tip turns back in: the C-curve of a banana on the bunch.
-      const base = { x: cx + o * w * 0.16 * narrow, y: ty };
-      const control = { x: cx + o * (w / 2 - r) * narrow, y: ty - reach * 0.55 };
-      const tip = { x: cx + o * w * 0.27 * narrow, y: ty - reach };
+      const base = place({ x: cx + o * w * 0.16 * narrow, y: ty });
+      const control = place({ x: cx + o * (w / 2 - r) * narrow, y: ty - reach * 0.55 });
+      const tip = place({ x: cx + o * w * 0.27 * narrow, y: ty - reach });
       _finger(px, k, color, { from: base, control, tip }, r);
     });
   }
 }
 
+/** Logical size of the texture that holds an upright `width` × `height` bunch in `pose`, centred (even sizes). */
+export function bunchExtent(width: number, height: number, pose: BunchPose): { width: number; height: number } {
+  const place = _poser(width, height, pose, { x: 0, y: 0 });
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i <= EXTENT_SAMPLES; i++) {
+    const t = i / EXTENT_SAMPLES;
+    [
+      { x: 0, y: t * height },
+      { x: width, y: t * height },
+      { x: t * width, y: 0 },
+      { x: t * width, y: height },
+    ].forEach((p) => {
+      const q = place(p);
+      x = Math.max(x, Math.abs(q.x));
+      y = Math.max(y, Math.abs(q.y));
+    });
+  }
+  return { width: 2 * Math.ceil(x) + 2, height: 2 * Math.ceil(y) + 2 };
+}
+
+/**
+ * Maps a point of the upright bunch (`w` × `h`, origin at its top left) into the canvas: the spine bows by `bend` of
+ * the bunch length away from the trunk, so both ends lean back toward it (a left bunch, `tilt` > 0, bulges left), then
+ * the bunch turns `tilt` degrees clockwise about its centre, which lands on `centre`.
+ */
+function _poser(w: number, h: number, pose: BunchPose, centre: Point): (p: Point) => Point {
+  const angle = (pose.tilt * Math.PI) / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const bulge = -Math.sign(pose.tilt) * pose.bend * h;
+  return (p) => {
+    const s = Math.min(1, Math.max(0, p.y / h));
+    const x = p.x - w / 2 + bulge * 4 * s * (1 - s);
+    const y = p.y - h / 2;
+    return { x: centre.x + x * cos - y * sin, y: centre.y + x * sin + y * cos };
+  };
+}
+
 /**
  * Banana heart: a purple teardrop, round at the top and pointed at the bottom (bending a little), lit on the left,
- * with the edges of its overlapping bracts drawn as darker chevrons.
+ * with the edges of its overlapping bracts drawn as darker chevrons. Laid out upright, then placed with the bunch pose.
  */
-function _heart(px: PixelCanvas, k: number, top: Point, bottom: number, half: number): void {
+function _heart(px: PixelCanvas, place: (p: Point) => Point, top: Point, bottom: number, half: number, k: number): void {
   const layer = new PixelCanvas(px.width, px.height);
   const light = lerpColor(BUNCH_HEART, 0xffffff, 0.28);
   const dark = lerpColor(BUNCH_HEART, PIXEL_OUTLINE, 0.35);
   const length = Math.max(1, bottom - top.y);
   const scale = Math.max(3 * k, Math.round(length / 4));
-  for (let y = Math.round(top.y); y <= bottom; y++) {
+  for (let y = top.y; y <= bottom; y += 0.5) {
     const t = (y - top.y) / length;
     const width = half * (t < HEART_WIDEST ? Math.sqrt(t / HEART_WIDEST) : 1 - ((t - HEART_WIDEST) / (1 - HEART_WIDEST)) ** 1.6);
     const centre = top.x + half * HEART_BEND * t * t;
-    for (let x = Math.floor(centre - width); x <= Math.ceil(centre + width); x++) {
-      if (Math.abs(x + 0.5 - centre) > width) continue;
-      const u = (x + 0.5 - (centre - width)) / Math.max(1, 2 * width);
-      const edge = (y - Math.round(top.y) - Math.round(Math.abs(x + 0.5 - centre) * 0.7)) % scale === scale - 1;
-      layer.set(x, y, edge ? dark : u < 0.32 ? light : u > 0.7 ? dark : BUNCH_HEART);
+    for (let x = centre - width; x <= centre + width; x += 0.5) {
+      const u = (x - (centre - width)) / Math.max(1, 2 * width);
+      const edge = (Math.floor(y - top.y) - Math.round(Math.abs(x - centre) * 0.7)) % scale === scale - 1;
+      const q = place({ x, y });
+      layer.set(Math.round(q.x), Math.round(q.y), edge ? dark : u < 0.32 ? light : u > 0.7 ? dark : BUNCH_HEART);
     }
   }
+  _fillHoles(layer);
   layer.outline(lerpColor(BUNCH_HEART, PIXEL_OUTLINE, 0.65));
   _over(px, layer);
 }

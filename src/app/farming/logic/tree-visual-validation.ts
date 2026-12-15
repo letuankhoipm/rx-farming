@@ -26,6 +26,7 @@ const DEFAULT_FROND_COUNT = 7;
 const DEFAULT_FROND_DROOP = 0.5;
 const MAX_FRONDS = 16;
 const MAX_SLOT_TILT = 90;
+const MAX_FRUIT_BEND = 0.5;
 /** Frond crown reach down the stem when the data gives none: the usual crown overlap of the renderer's tree geometry. */
 const DEFAULT_FROND_DRAPE = 0.25;
 /** The crown may hang at most this far down the stem (keeps the stem foot visible). */
@@ -146,6 +147,8 @@ function normalizeFruit(
 
   const scale = raw.scale ?? 1;
   if (!(typeof scale === 'number' && scale > 0)) fail('fruit.scale must be a number > 0');
+  const bend = raw.bend ?? 0;
+  if (!(typeof bend === 'number' && bend >= 0 && bend <= MAX_FRUIT_BEND)) fail(`fruit.bend must be between 0 and ${MAX_FRUIT_BEND}`);
 
   const slots: FruitSlot[] = raw.slots ?? [];
   if (!slots.every((s) => isUnit(s?.x) && isUnit(s?.y))) fail('fruit.slots entries need x/y between -2 and 2');
@@ -156,7 +159,7 @@ function normalizeFruit(
 
   const ripeness = {} as Record<Ripeness, number>;
   for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level], `fruit.ripeness.${level}`);
-  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, slots, ripeness };
+  return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, slots, ripeness };
 }
 
 function normalizeSeasonal(

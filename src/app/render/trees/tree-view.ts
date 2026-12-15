@@ -5,7 +5,7 @@ import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
+import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
 import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../util/tree-variant.func';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
@@ -248,12 +248,12 @@ export class TreeView extends Container {
       }
       const slot = slots[slotIndex];
       const jitter = slotJitter(config.worldSeed, this._x, this._y, slotIndex, config.tree.slotJitter);
-      sprite.configure(fruit!.fruitId, 'ripe');
+      // A slot tilt uses the fruit drawn leaning at that angle, where the species has one (else it hangs upright).
+      const tilt = Math.round(slot.tilt ?? 0);
+      sprite.configure(fruit!.fruitId, 'ripe', tilt !== 0 && this._lookup.has(fruitKey(fruit!.fruitId, 'ripe', tilt)) ? tilt : 0);
       const at = variantSlotPosition({ x: slot.x + jitter.x, y: slot.y + jitter.y }, config.tree.unitPx, layout.base, layout.geometry, layout.shape, layout.boughs);
       sprite.position.set(at.x, at.y);
       sprite.zIndex = sprite.y;
-      sprite.tilt = ((slot.tilt ?? 0) * Math.PI) / 180;
-      if (!sprite.swaying) sprite.rotation = sprite.tilt;
       sprite.swayPhase = hashUnit(config.worldSeed, this._x, this._y, SWAY_SALT + slotIndex) * FULL_TURN;
     });
   }

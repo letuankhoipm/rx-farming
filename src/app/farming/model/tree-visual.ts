@@ -84,6 +84,8 @@ export interface TreeVisualDefinition {
     maxVisible: number;
     /** Multiplier on the renderer's fruit size per ripeness (1 = default). */
     scale: number;
+    /** How much a leaning fruit (slot `tilt`, `bunch` shape) bows away from the trunk, as a fraction of its length (0..0.5). */
+    bend: number;
     /** Empty → the renderer's default slot set. */
     slots: FruitSlot[];
     ripeness: Record<Ripeness, number>;
@@ -113,6 +115,7 @@ export interface RawTreeVisualDefinition {
     shape?: string;
     maxVisible?: number;
     scale?: number;
+    bend?: number;
     slots?: FruitSlot[];
     ripeness: Record<string, RawColor>;
   };

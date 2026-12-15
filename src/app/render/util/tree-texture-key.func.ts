@@ -3,7 +3,9 @@ import { Ripeness, Season, TreeTextureState } from '@farming/index';
 export const TREE_SHADOW_KEY = 'tree_shadow';
 
 export const blossomKey = (index: number): string => `tree_blossom_${index}`;
-export const fruitKey = (fruitId: string, ripeness: Ripeness | 'fallen'): string => `fruit_${fruitId}_${ripeness}`;
+/** `tilt` (degrees, from a fruit slot) picks a fruit drawn already leaning, e.g. a banana bunch; 0 keeps the plain key. */
+export const fruitKey = (fruitId: string, ripeness: Ripeness | 'fallen', tilt = 0): string =>
+  `fruit_${fruitId}_${ripeness}${Math.round(tilt) !== 0 ? `_t${Math.round(tilt)}` : ''}`;
 
 export const treeStateKey = (prefix: string, state: TreeTextureState): string => `${prefix}_${state}`;
 export const treeTrunkKey = (prefix: string, state: TreeTextureState): string => `${prefix}_trunk_${state}`;
