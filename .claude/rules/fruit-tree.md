@@ -1,0 +1,87 @@
+---
+paths:
+  - "src/app/farming/data/crops.json"
+  - "src/app/farming/data/crop-prototypes.json"
+  - "src/app/render/**"
+---
+
+# Quy tắc tạo cây ăn trái (mẫu: cây táo)
+
+Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chuẩn cho mọi cây ăn trái thân gỗ, tán tròn. Khi tạo cây mới tương tự (lê, đào, mận, cam, xoài...), làm theo các quy tắc dưới đây.
+
+## 1. Chỉ thêm dữ liệu, không sửa code
+
+- Cây mới là **một entry trong `crops.json`**, có `"prototype": "fruit_tree"`. Không thêm code, không hardcode crop id, giá hay số ngày trong logic hoặc renderer.
+- Chỉ ghi những gì khác prototype. Object được deep-merge, còn mảng (`slots`, `seasons`, `stages`) thì **thay toàn bộ**.
+- Bắt buộc phải có:
+  - `id` theo dạng `<loài>_tree`, và `displayName` = `crop.<id>`.
+  - `seedItemId` = `<loài>_sapling`, `harvestItemId` = `<loài>`.
+  - `visual.keyPrefix` = `tree_<loài>`. Prefix này là duy nhất; `spriteKey` các giai đoạn tự sinh thành `<keyPrefix>_<stage>`.
+  - `visual.fruit.fruitId` và `visual.fruit.ripeness` gồm `unripe`, `ripening`, `ripe` (màu hex `#rrggbb`).
+- Prototype `fruit_tree` (và `tree`) đã có sẵn: các mùa xuân, hạ, thu; giai đoạn sapling 3 ngày → young 5 ngày → mature; `regrow.daysToRegrow` 4; `yield` 3–6; `xpOnHarvest` 20; `requiredFarmingLevel` 4; `maxWitherDays` 5; hiệu ứng theo mùa (hoa mùa xuân, tint mùa thu, trụi lá mùa đông). Chỉ ghi đè khi loài thật sự khác.
+
+## 2. Thông số tham chiếu của cây táo
+
+| Thuộc tính | Giá trị táo | Ghi chú cho cây mới |
+|---|---|---|
+| `trunk.style` | `woody` (mặc định) | Cây thân gỗ giữ `woody` |
+| `trunk.width` / `height` | 0.4 / 0.8 (đơn vị: tile) | Cây to: width 0.35–0.45 |
+| `canopy.shape` | `round` (mặc định) | `oval` cho tán cao và hẹp (lê, bơ) |
+| `canopy.sizeByState.mature` | 3.45 × 3.12 | Cây cùng cỡ: width 3.0–3.6, height 2.8–3.3. Prototype là 1.5 × 2 |
+| `canopy.hangingBoughs` | `true` | **Chỉ dùng cho cây có cành rũ** (mặc định `false`). Phải đi kèm `woody` + `round`, nếu không thì bị bỏ qua |
+| `fruit.shape` | `round` (mặc định) | `crescent` chỉ dành cho quả dạng nải/cong |
+| `fruit.scale` | 1.13 | Quả nhỏ (anh đào) 0.7–0.9, quả to (bưởi, xoài) 1.2–1.4 |
+| `fruit.maxVisible` | 14 | Số slot phải ≥ `maxVisible` |
+
+Nếu chỉ đổi kích thước `mature`, hãy kiểm tra lại `sapling`, `young` và `withered` cho tỉ lệ còn hợp lý. Các giai đoạn này kế thừa từ prototype.
+
+## 3. Vị trí quả (`fruit.slots`)
+
+- Mỗi slot là `{x, y}` tính **từ tâm tán**, theo đơn vị `tree.unitPx` (32 px). `x` dương là bên phải, `y` dương là đi xuống. Validation giới hạn trong khoảng **−2..2**.
+- Táo có 14 slot: **10 quả trên tán + 4 quả trên cành rũ** (2 bên phải, 2 bên trái).
+  - Quả trên tán: rải đều, không trùng nhau (cách nhau ≥ 0.3), nằm trong ~85% bán kính tán. Có 1–2 quả gần đỉnh, nhiều quả hơn ở nửa dưới.
+  - Quả trên cành rũ (`y` khoảng 1.0–1.15): phải nằm **trong 10 px tính từ một cành rũ** và ở đoạn `t ≥ 0.3` của cành. Khi đó quả bám theo cành khi hình dạng cây được ngẫu nhiên hoá (`variantSlotPosition` trong `render/util/tree-variant.func.ts`). Nếu nằm xa cành hơn, quả sẽ bị co giãn theo tán và có thể lơ lửng.
+- Cây không có cành rũ: tất cả slot đều nằm trên tán và thường có `y` ≤ 0.8.
+
+## 4. Quy tắc vẽ (đã có trong renderer, không sửa khi thêm cây)
+
+- Pixel art sinh trong `render/assets/tree-texture-factory.ts`: viền `PIXEL_OUTLINE` 0x141824, ánh sáng từ trên trái, `pixelDetail` = 2, lá có 5 tông (deep / dark / mid / light / spec) suy ra từ `canopy.baseColor`.
+- Đỉnh tán nhọn theo `CROWN_POINT` (0.4). Cành rũ lấy từ `BASE_BOUGHS` trong `tree-variant.func.ts` (táo có 2 cành bên phải, 2 cành bên trái, nằm sau tán và đung đưa cùng tán).
+- Kích thước cây tính theo `RenderConfig.tree.unitPx` (32), **không theo `tileSize`** (64).
+- Mỗi loài có `tree.shapeVariants` (6) biến thể; tán và cành rũ thay đổi ±`tree.shapeJitter` (15%). Biến thể 0 là hình gốc. Mỗi cây chọn biến thể theo vị trí ô đất và ngày trồng. Quy tắc này tự áp dụng cho mọi loài mới.
+- Màu lá theo loài: đổi `canopy.baseColor` khi cần (ví dụ cam: lá đậm hơn). Màu quả chỉ lấy từ `ripeness`.
+
+## 5. Kiểm tra và test
+
+1. Thêm entry vào `crops.json`. Nếu đổi giá trị đã khẳng định trong spec, cập nhật `farming/logic/crop-prototype.spec.ts` (và `crop-registry.spec.ts` nếu đụng tới validation).
+2. Nếu đổi prototype hoặc kích thước, cập nhật `render/util/tree-geometry.func.spec.ts` và `render/assets/tree-texture-factory.spec.ts`.
+3. Chạy `npx ng test --watch=false --browsers=ChromeHeadless --code-coverage`. Kết quả phải xanh, và `src/app/farming/**` phải giữ ≥ 90% coverage.
+   - Test `PlantingService plant plants a seed on a tilled tile` đang fail từ trước và không liên quan.
+4. Kiểm tra hình thật: `npm start`, vào route grassland, bật **Dev: plant mature** rồi kéo chọn vài ô. Nhìn nhiều cây cùng lúc để thấy các biến thể. Quả phải nằm trên lá hoặc cành, không lơ lửng.
+5. Không commit `coverage/` hay `dist/`.
+
+## 6. Mẫu entry
+
+```json
+{
+  "id": "pear_tree",
+  "displayName": "crop.pear_tree",
+  "prototype": "fruit_tree",
+  "seedItemId": "pear_sapling",
+  "harvestItemId": "pear",
+  "visual": {
+    "keyPrefix": "tree_pear",
+    "trunk": { "width": 0.38 },
+    "canopy": { "shape": "oval", "sizeByState": { "mature": { "width": 3.0, "height": 3.3 } } },
+    "fruit": {
+      "fruitId": "pear",
+      "scale": 1.05,
+      "maxVisible": 10,
+      "slots": [ "…10 slot trên tán, theo mục 3…" ],
+      "ripeness": { "unripe": "#8fbf4a", "ripening": "#c9d455", "ripe": "#e3c74a" }
+    }
+  }
+}
+```
+
+Muốn có cành rũ như táo: thêm `"hangingBoughs": true` vào `canopy`, giữ `shape: "round"`, rồi thêm 4 slot quả nằm trên cành (mục 3).
