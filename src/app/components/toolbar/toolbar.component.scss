@@ -1,40 +1,82 @@
+@use '../../../styles/hud';
+
+// Button size and the whole-number scale of its 16×16 icon, so every art pixel stays square.
+:host {
+  --tool-size: 64px;
+  --tool-icon: 48px;
+  --tool-gap: 12px;
+}
+
 .rxf--toolbar {
-  bottom: 19px;
+  position: fixed;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  z-index: 1030;
+  display: flex;
+  justify-content: center;
+  // Only the panel takes clicks; the strip beside it belongs to the field.
+  pointer-events: none;
 }
 
-// The number on each tool is its position, which is also its shortcut key.
-.rxf--toolbar-grid {
-  counter-reset: tool;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.75rem;
+.rxf--toolbar-panel {
+  @include hud.hud-panel;
 
-  @media (max-width: 991.98px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  display: flex;
+  gap: var(--tool-gap);
+  max-width: 100%;
+  padding: 14px 16px 12px;
+  pointer-events: auto;
+  user-select: none;
 }
 
-.btn-tool {
+.rxf--tool {
+  --tool-bevel: inset 3px 3px 0 rgb(255 255 255 / 35%), inset -3px -3px 0 rgb(0 0 0 / 18%);
+
   position: relative;
-  padding-inline: 0.25rem;
-  counter-increment: tool;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tool-size);
+  height: var(--tool-size);
+  padding: 0;
+  font-family: hud.$hud-font;
+  box-shadow: var(--tool-bevel), var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
 
-  &::before {
-    content: counter(tool);
-    position: absolute;
-    top: -12px;
-    left: -8px;
-    width: 22px;
-    border: 2px solid hsl(var(--bk-border));
-    background: #fff;
-    color: #000;
-    font-size: 0.75rem;
-    line-height: 18px;
+  &:hover {
+    box-shadow: var(--tool-bevel), 6px 6px 0 hsl(var(--bk-shadow-color));
   }
 
-  @media (max-width: 575.98px) {
-    font-size: clamp(0.7rem, 3.4vw, 0.8rem);
+  &:active {
+    box-shadow: var(--tool-bevel), 0 0 0 hsl(var(--bk-shadow-color));
   }
+
+  &:focus-visible {
+    outline: 3px solid hud.$hud-outline;
+    outline-offset: 3px;
+  }
+}
+
+.rxf--tool-icon {
+  display: block;
+  width: var(--tool-icon);
+  height: var(--tool-icon);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+// The number is the tool's position, which is also its shortcut key.
+.rxf--tool-key {
+  position: absolute;
+  top: -12px;
+  left: -8px;
+  width: 22px;
+  border: 2px solid hud.$hud-outline;
+  background: #fff;
+  color: hud.$hud-outline;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .rxf--tool-count {
@@ -43,8 +85,32 @@
   right: -8px;
   min-width: 26px;
   padding: 0 6px;
-  border: 2px solid hsl(var(--bk-border));
+  border: 2px solid hud.$hud-outline;
   background: hsl(var(--bk-accent));
-  font-size: 0.75rem;
+  color: hud.$hud-outline;
+  font-size: 14px;
   line-height: 20px;
+}
+
+@media (max-width: 575.98px) {
+  :host {
+    --tool-size: 48px;
+    --tool-icon: 32px;
+    --tool-gap: 8px;
+  }
+
+  .rxf--toolbar-panel {
+    padding: 12px 10px 10px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  :host {
+    --tool-size: 40px;
+    --tool-gap: 6px;
+  }
+
+  .rxf--toolbar-panel {
+    padding-inline: 8px;
+  }
 }

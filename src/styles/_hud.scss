@@ -1,0 +1,18 @@
+// Look shared by the HUD panels: cream face, dark outline, bevel. `hud-resources` and `env-control` still keep their own
+// copies of these values; new HUD pieces use this partial.
+$hud-outline: #2a0f24;
+$hud-edge: #c79a5b;
+$hud-bg: #f6e7c1;
+$hud-text: #3d1f1c;
+$hud-font: 'Pixelify Sans', monospace;
+$hud-border-width: 3px;
+
+@mixin hud-panel {
+  border: $hud-border-width solid $hud-outline;
+  background: $hud-bg;
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 45%),
+    inset -3px -3px 0 $hud-edge;
+  color: $hud-text;
+  font-family: $hud-font;
+}

@@ -14,11 +14,12 @@
 
 .rxf--grab,
 .rxf--grab canvas {
-  cursor: grab;
+  // The glove of the toolbar's cursor tool; the native hand stays as fallback.
+  cursor: url('/assets/icons/cursor/glove-open.png') 16 16, grab;
 }
 
 // Every child inherits it, so nothing under the pointer flips it back while the drag runs.
 .rxf--grabbing,
 .rxf--grabbing * {
-  cursor: grabbing;
+  cursor: url('/assets/icons/cursor/glove-closed.png') 16 16, grabbing;
 }

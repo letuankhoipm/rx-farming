@@ -19,56 +19,106 @@ describe('ToolbarComponent', () => {
     fixture.detectChanges();
   });
 
+  const buttons = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('button'));
+  const byLabel = (label: string) => buttons().find((b) => b.getAttribute('aria-label') === label)!;
+  const LABELS = ['Seeding', 'Harvesting', 'Remove', 'Store', 'Warehouse', 'Cursor'];
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('has no watering button: crops are watered automatically', () => {
-    expect(fixture.nativeElement.textContent).not.toMatch(/water/i);
-    expect(fixture.nativeElement.querySelectorAll('button').length).toBe(6);
+  it('renders six buttons, one per tool, in order', () => {
+    expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual(LABELS);
   });
 
-  it('emits $seeding when the SEEDING button is clicked', () => {
+  it('has no watering button: crops are watered automatically', () => {
+    expect(fixture.nativeElement.textContent).not.toMatch(/water/i);
+  });
+
+  it('renders no visible text label in any button', () => {
+    for (const button of buttons()) {
+      const text = Array.from(button.children)
+        .filter((child) => !child.classList.contains('rxf--tool-key') && !child.classList.contains('rxf--tool-count'))
+        .map((child) => child.textContent?.trim())
+        .join('');
+      expect(text).toBe('');
+    }
+  });
+
+  it('gives each button its own icon with the expected asset path, decorative for screen readers', () => {
+    const sources = buttons().map((b) => b.querySelector('img')!.getAttribute('src'));
+    expect(sources).toEqual(
+      ['seeding', 'harvesting', 'remove', 'store', 'warehouse', 'cursor'].map((name) => `/assets/icons/toolbar/tool-${name}.svg`),
+    );
+    for (const img of Array.from<HTMLImageElement>(fixture.nativeElement.querySelectorAll('img'))) {
+      expect(img.getAttribute('alt')).toBe('');
+      expect(img.getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+
+  it('gives each button the right aria-label and title', () => {
+    expect(buttons().map((b) => b.title)).toEqual(LABELS);
+    expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual(LABELS);
+  });
+
+  it('shows the number badges 1-6', () => {
+    const badges = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.rxf--tool-key')).map((e) => e.textContent?.trim());
+    expect(badges).toEqual(['1', '2', '3', '4', '5', '6']);
+  });
+
+  it('marks the selected tool with the active class and aria-pressed="true"', () => {
+    expect(byLabel('Cursor').classList).not.toContain('rxf--tool-active');
+    expect(byLabel('Cursor').getAttribute('aria-pressed')).toBe('false');
+    fixture.componentRef.setInput('cursor', true);
+    fixture.detectChanges();
+    expect(byLabel('Cursor').classList).toContain('rxf--tool-active');
+    expect(byLabel('Cursor').getAttribute('aria-pressed')).toBe('true');
+    expect(byLabel('Remove').classList).not.toContain('rxf--tool-active');
+
+    fixture.componentRef.setInput('removing', true);
+    fixture.detectChanges();
+    expect(byLabel('Remove').classList).toContain('rxf--tool-active');
+    expect(byLabel('Remove').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps aria-pressed off the tools that are not switches', () => {
+    expect(byLabel('Seeding').hasAttribute('aria-pressed')).toBeFalse();
+  });
+
+  it('emits $seeding when the Seeding button is clicked', () => {
     let emitted: boolean | undefined;
     component.$seeding.subscribe((v) => (emitted = v));
-
-    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('SEEDING'),
-    );
-    button?.click();
+    byLabel('Seeding').click();
     expect(emitted).toBeTrue();
   });
 
-  it('emits $harvesting when the HARVESTING button is clicked', () => {
+  it('emits $harvesting when the Harvesting button is clicked', () => {
     let emitted = false;
     component.$harvesting.subscribe((v) => (emitted = v));
-    Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('HARVESTING'))!.click();
+    byLabel('Harvesting').click();
     expect(emitted).toBeTrue();
   });
 
   it('toggles the remove tool and shows whether it is on', () => {
     const emitted: boolean[] = [];
     component.$remove.subscribe((v) => emitted.push(v));
-    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('REMOVE'))!;
-    expect(button.getAttribute('aria-pressed')).toBe('false');
+    const button = byLabel('Remove');
     button.click();
     fixture.componentRef.setInput('removing', true);
     fixture.detectChanges();
-    expect(button.getAttribute('aria-pressed')).toBe('true');
     button.click();
     expect(emitted).toEqual([true, false]);
   });
 
-  it('puts the tools away with CURSOR and shows when it is on', () => {
+  it('puts the tools away with the Cursor button', () => {
     let emitted = false;
     component.$cursor.subscribe((v) => (emitted = v));
-    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('CURSOR'))!;
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    button.click();
+    byLabel('Cursor').click();
     expect(emitted).toBeTrue();
-    fixture.componentRef.setInput('cursor', true);
-    fixture.detectChanges();
-    expect(button.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('does nothing yet for the Store button', () => {
+    expect(() => byLabel('Store').click()).not.toThrow();
   });
 
   describe('number keys', () => {
@@ -108,7 +158,7 @@ describe('ToolbarComponent', () => {
   });
 
   it('opens the warehouse and shows how many items are in stock', () => {
-    const button = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find((b) => b.textContent?.includes('WAREHOUSE'))!;
+    const button = byLabel('Warehouse');
     expect(button.querySelector('.rxf--tool-count')).toBeNull();
     fixture.componentRef.setInput('warehouseCount', 12);
     fixture.detectChanges();

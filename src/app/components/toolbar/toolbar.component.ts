@@ -1,5 +1,30 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 
+export type ToolId = 'seeding' | 'harvesting' | 'remove' | 'store' | 'warehouse' | 'cursor';
+
+export interface ToolButton {
+  id: ToolId;
+  /** Accessible name and tooltip: the buttons show no text. */
+  label: string;
+  iconSrc: string;
+  /** Key that presses it; also the number badge. */
+  hotkey: number;
+  /** Stays on until switched off, so it reports `aria-pressed`. */
+  toggle?: boolean;
+}
+
+const ICON_FOLDER = '/assets/icons/toolbar';
+
+/** The tools in order: the position is the hotkey. */
+export const TOOLS: readonly ToolButton[] = [
+  { id: 'seeding', label: 'Seeding', iconSrc: `${ICON_FOLDER}/tool-seeding.svg`, hotkey: 1 },
+  { id: 'harvesting', label: 'Harvesting', iconSrc: `${ICON_FOLDER}/tool-harvesting.svg`, hotkey: 2 },
+  { id: 'remove', label: 'Remove', iconSrc: `${ICON_FOLDER}/tool-remove.svg`, hotkey: 3, toggle: true },
+  { id: 'store', label: 'Store', iconSrc: `${ICON_FOLDER}/tool-store.svg`, hotkey: 4 },
+  { id: 'warehouse', label: 'Warehouse', iconSrc: `${ICON_FOLDER}/tool-warehouse.svg`, hotkey: 5 },
+  { id: 'cursor', label: 'Cursor', iconSrc: `${ICON_FOLDER}/tool-cursor.svg`, hotkey: 6, toggle: true },
+];
+
 @Component({
     selector: 'app-toolbar',
     templateUrl: './toolbar.component.html',
@@ -23,6 +48,8 @@ export class ToolbarComponent implements OnInit {
   /** Asks to turn the remove tool on (`true`) or off. */
   @Output() $remove = new EventEmitter<boolean>();
 
+  public readonly tools = TOOLS;
+
   @ViewChildren('tool') private readonly _tools!: QueryList<ElementRef<HTMLButtonElement>>;
 
   /** Puts every tool away. */
@@ -38,6 +65,22 @@ export class ToolbarComponent implements OnInit {
     if (!this.shortcutsEnabled || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
     if (digit) this._tools.get(Number(digit) - 1)?.nativeElement.click();
+  }
+
+  public isActive(tool: ToolButton): boolean {
+    return (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
+  }
+
+  public run(id: ToolId): void {
+    switch (id) {
+      case 'seeding': return this.onSeeding();
+      case 'harvesting': return this.onHarvesting();
+      case 'remove': return this.onRemove();
+      case 'warehouse': return this.onWarehouse();
+      case 'cursor': return this.onCursor();
+      // TODO(spec): the store has no behavior yet.
+      case 'store': return;
+    }
   }
 
   public onSeeding(): void {
