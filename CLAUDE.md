@@ -26,6 +26,7 @@ src/app/
   layouts/         auth-layouts, game-layouts
   modules/         feature modules (auth, farm/maps/..., warehouse)
   farming/         framework-agnostic planting domain (see below)
+  state/           UI state: Angular Signal stores (@state/*, see below)
 ```
 
 ## Conventions
@@ -36,6 +37,14 @@ src/app/
 - **Imports:** use the path aliases in `tsconfig.json` (`@core/*`, `@farming/*`, `@modules/*`, `@components/*`, `@layouts/*`, ...) instead of deep relative paths across features.
 - **Assets:** images live in `src/assets/{backgrounds,characters,icons,maps,tree}`.
 - **Comments:** only for non-obvious intent; mark unresolved spec questions as `// TODO(spec): <question>`.
+
+## UI state (`src/app/state/`)
+
+- UI state lives in Angular Signal stores, not in component fields: `InventoryStore` (implements the `Inventory` port), `WarehouseStore` (seeds and produce, derived from it), `EnvironmentStore`, `FarmUiStore` (tool, selected seed, open dialog), `PlayerStore`. No NgRx or Akita.
+- Stores expose read-only signals and change only through their methods. Derive with `computed`, never copy.
+- `GAME_STATE_PROVIDERS` is provided by `GameLayoutsComponent`: one running game, shared by every screen inside. `FARM` is the injection token of the farming domain; `GameSessionService` runs the clock.
+- Plots, growth and per-frame values never go into a signal: `PlotGrid` stays the single store and the renderer reads it through the event bus.
+- The Pixi loop, the clock and hover run outside the Angular zone. Subscribe to hover with `renderer.on('tileHover')`, never through a template output, which would schedule change detection.
 
 ## Farming domain (`src/app/farming/`, ticket RXF-001)
 
@@ -63,5 +72,5 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 
 - Feature work follows `/vl:plan` → `/vl:clarify` → `/vl:implement` → `/vl:test` → `/vl:review` → `/vl:verify`, with artifacts in `planning/<TICKET>/`. `tasks.md` is the execution list; tick tasks as they finish.
 - Tracker is `none`: the brief is `business/features/<TICKET>/requirement.md`, not Jira.
-- Read the existing code and match its conventions before adding files; keep changes surgical and don't refactor unrelated components (`CroplandComponent`/`GardenComponent` still hold hardcoded demo state).
+- Read the existing code and match its conventions before adding files; keep changes surgical and don't refactor unrelated components (`CroplandComponent` still holds hardcoded demo state).
 - This is a Windows machine; use PowerShell syntax for shell commands.

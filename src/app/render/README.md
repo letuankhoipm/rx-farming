@@ -10,7 +10,7 @@ renderer.on('tileClick', ({ x, y, button }) => { /* caller decides the action */
 renderer.setHoverTile(x, y, 0x00ff00);
 ```
 
-In Angular use `<app-farm-canvas [grid] [registry] [bus] (tileClick) (tileHover)>` (`FarmCanvasModule`).
+In Angular use `<app-farm-canvas [grid] [registry] [bus] (tileClick) (tileSelect)>` with `renderer.on('tileHover')` for hover (`FarmCanvasModule`).
 
 ## Dev flags
 

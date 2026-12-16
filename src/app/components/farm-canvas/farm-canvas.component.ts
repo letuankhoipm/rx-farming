@@ -13,7 +13,10 @@ import {
 import { CropRegistry, EventBus, PlotGrid } from '@farming/index';
 import { createFarmState, FarmRenderer, FarmViewEvents, RenderConfig } from '@render/index';
 
-/** Hosts the PixiJS farm view. The renderer runs outside the Angular zone; view events re-enter it. */
+/**
+ * Hosts the PixiJS farm view. The renderer runs outside the Angular zone; clicks and selections re-enter it.
+ * Hover has no output, because it fires while the mouse moves: subscribe with `renderer.on('tileHover')`.
+ */
 @Component({
   selector: 'app-farm-canvas',
   templateUrl: './farm-canvas.component.html',
@@ -31,7 +34,6 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() showGallery = hasQueryFlag('gallery');
   @Input() showPerf = hasQueryFlag('perf');
 
-  @Output() tileHover = new EventEmitter<FarmViewEvents['tileHover']>();
   @Output() tileClick = new EventEmitter<FarmViewEvents['tileClick']>();
   @Output() tileSelect = new EventEmitter<FarmViewEvents['tileSelect']>();
 
@@ -52,7 +54,6 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     if (!grid || !registry || !bus) return;
     const renderer = new FarmRenderer({ bus, config: { defaultZoom: this.defaultZoom, minZoom: Math.min(RenderConfig.minZoom, this.defaultZoom) }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
     this._renderer = renderer;
-    renderer.on('tileHover', (tile) => this._zone.run(() => this.tileHover.emit(tile)));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));
     renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone

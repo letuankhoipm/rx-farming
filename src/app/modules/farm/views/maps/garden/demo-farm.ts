@@ -6,6 +6,7 @@ import {
   InMemoryCalendar,
   InMemoryInventory,
   InMemoryPlayerStats,
+  Inventory,
   PlantingConfig,
   PlantingService,
   PlotGrid,
@@ -38,7 +39,7 @@ const MAX_GROWTH_DAYS = 60;
 function plantExampleTrees(farm: {
   grid: PlotGrid;
   registry: CropRegistry;
-  inventory: InMemoryInventory;
+  inventory: Inventory;
   planting: PlantingService;
   watering: WateringService;
   environment: EnvironmentService;
@@ -73,11 +74,11 @@ const DEMO_TREE_SPACING = 2;
  * Dev mode: a field that fills the whole screen, also after the window is enlarged, with a sample of every crop at
  * every stage in the middle.
  */
-export function createDevFarm() {
+export function createDevFarm(inventory?: Inventory) {
   const view = { width: Math.max(screen.width, innerWidth), height: Math.max(screen.height, innerHeight) };
   const crops = new CropRegistry([...DEFAULT_CROPS]).all();
   const { samples, labels, size, zoom } = layoutCropSamples(crops, { width: innerWidth, height: innerHeight }, view);
-  const farm: DemoFarm = { ...createDemoFarm({ width: size, height: size }, false), labels, zoom };
+  const farm: DemoFarm = { ...createDemoFarm({ width: size, height: size, withExampleTrees: false, inventory }), labels, zoom };
   for (const sample of samples) {
     const plot = farm.grid.get(sample.x, sample.y)!;
     plot.state = 'planted';
@@ -87,11 +88,18 @@ export function createDevFarm() {
   return farm;
 }
 
+export interface DemoFarmOptions {
+  width?: number;
+  height?: number;
+  withExampleTrees?: boolean;
+  /** Where the items go; the game passes its own store. */
+  inventory?: Inventory;
+}
+
 /** In-memory farm for the grass-land screen until saves and a real inventory exist. */
-export function createDemoFarm(size: { width: number; height: number } = { width: GRID_WIDTH, height: GRID_HEIGHT }, withExampleTrees = true) {
-  const grid = new PlotGrid(size.width, size.height);
+export function createDemoFarm({ width = GRID_WIDTH, height = GRID_HEIGHT, withExampleTrees = true, inventory = new InMemoryInventory() }: DemoFarmOptions = {}) {
+  const grid = new PlotGrid(width, height);
   const registry = new CropRegistry([...DEFAULT_CROPS]);
-  const inventory = new InMemoryInventory();
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
   const calendar = new InMemoryCalendar();
   const clock = new RealTimeGameClock();
@@ -123,7 +131,7 @@ export function createDemoFarm(size: { width: number; height: number } = { width
 }
 
 /** Test trees for the RXF-004 graphics: one per growth stage, placed side by side near the middle of the field. */
-function plantDemoTrees(grid: PlotGrid, registry: CropRegistry, inventory: InMemoryInventory, planting: PlantingService, growth: GrowthService): void {
+function plantDemoTrees(grid: PlotGrid, registry: CropRegistry, inventory: Inventory, planting: PlantingService, growth: GrowthService): void {
   const tree = registry.all().find((crop) => crop.visual?.kind === 'tree');
   if (!tree) return;
   tree.stages.forEach((_, stageIndex) => {

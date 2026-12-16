@@ -4,20 +4,19 @@
     [registry]="farm.registry"
     [bus]="farm.bus"
     [defaultZoom]="farm.zoom"
-    (tileHover)="onTileHover($event)"
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
   ></app-farm-canvas>
   <div class="rxf--actions">
-    <button type="button" class="btn btn-primary" (click)="onNextDay()">Next day</button>
+    <button type="button" class="btn btn-primary" (click)="session.endDay()">Next day</button>
     @if (isDev) {
-      <button type="button" class="btn btn-secondary" [disabled]="env.weather === 'stormy'" (click)="onDevStartStorm()">Dev: start storm</button>
+      <button type="button" class="btn btn-secondary" [disabled]="environment.weather() === 'stormy'" (click)="session.startStorm()">Dev: start storm</button>
       <label class="rxf--dev-tools form-check form-switch">
         <input
           type="checkbox"
           class="form-check-input"
-          [checked]="devPlantMature"
-          (change)="onToggleDevPlantMature($any($event.target).checked)"
+          [checked]="ui.devPlantMature()"
+          (change)="ui.setDevPlantMature($any($event.target).checked)"
         />
         <span class="form-check-label">Dev: plant mature (drag to select)</span>
       </label>
@@ -25,6 +24,7 @@
   </div>
 </div>
 
+@let env = environment.view();
 <env-control
   [date]="env.date"
   [weather]="env.weather"
@@ -35,25 +35,25 @@
 ></env-control>
 
 <app-toolbar
-  [warehouseCount]="warehouseCount"
-  [removing]="isRemoving"
-  [cursor]="isCursor && !isRemoving"
-  [shortcutsEnabled]="!isSeedPickerOpen && !isWarehouseOpen && !pendingRemoval"
-  ($seeding)="onOpenSeedPicker()"
+  [warehouseCount]="warehouse.count()"
+  [removing]="ui.isRemoving()"
+  [cursor]="ui.isCursor() && !ui.isRemoving()"
+  [shortcutsEnabled]="ui.shortcutsEnabled()"
+  ($seeding)="ui.openDialog('seeds')"
   ($harvesting)="onHarvestAll()"
-  ($remove)="onToggleRemove($event)"
-  ($cursor)="onSelectCursor()"
-  ($warehouse)="isWarehouseOpen = true"
+  ($remove)="ui.setRemoving($event)"
+  ($cursor)="ui.selectCursor()"
+  ($warehouse)="ui.openDialog('warehouse')"
 ></app-toolbar>
 
 <app-confirm-modal
-  [open]="!!pendingRemoval"
+  [open]="!!ui.pendingRemoval()"
   title="Remove this plant?"
   confirmLabel="Remove"
   (confirmed)="onConfirmRemoval()"
-  (cancelled)="pendingRemoval = null"
+  (cancelled)="ui.closeRemoval()"
 >
-  @if (pendingRemoval; as removal) {
+  @if (ui.pendingRemoval(); as removal) {
     <div class="rxf--removal">
       <app-seed-icon class="rxf--removal-icon" [icon]="removal.icon"></app-seed-icon>
       <p class="mb-0">
@@ -64,12 +64,17 @@
   }
 </app-confirm-modal>
 
-<app-warehouse [open]="isWarehouseOpen" [items]="warehouseItems" [gain]="warehouseGain" (closed)="isWarehouseOpen = false"></app-warehouse>
+<app-warehouse
+  [open]="ui.dialog() === 'warehouse'"
+  [items]="warehouse.items()"
+  [gain]="warehouse.gain()"
+  (closed)="ui.closeDialog()"
+></app-warehouse>
 
 <app-seed-picker-modal
-  [open]="isSeedPickerOpen"
-  [seeds]="availableSeeds"
-  [selectedCropId]="selectedSeed?.cropId ?? null"
-  (seedSelected)="onSeedSelected($event)"
-  (closed)="onCloseSeedPicker()"
+  [open]="ui.dialog() === 'seeds'"
+  [seeds]="warehouse.seeds()"
+  [selectedCropId]="ui.selectedSeed()?.cropId ?? null"
+  (seedSelected)="ui.selectSeed($event)"
+  (closed)="ui.closeDialog()"
 ></app-seed-picker-modal>

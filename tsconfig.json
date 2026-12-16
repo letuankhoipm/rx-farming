@@ -25,6 +25,7 @@
       "@core/*": ["./src/app/core/*"],
       "@farming/*": ["./src/app/farming/*"],
       "@render/*": ["./src/app/render/*"],
+      "@state/*": ["./src/app/state/*"],
       "@services/*": ["./src/app/services/*"],
       "@routes/*": ["./src/app/routes/*"],
       "@shared/*": ["./src/app/shared/*"],

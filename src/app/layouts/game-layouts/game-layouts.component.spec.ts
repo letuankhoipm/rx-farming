@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { HudResourcesModule } from '@components/hud-resources/hud-resources.module';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { PlayerHudState } from '@components/hud-resources/player-hud-state';
+import { GameSessionService } from '@state/index';
 import { GameLayoutsComponent } from './game-layouts.component';
 
 describe('GameLayoutsComponent', () => {
@@ -14,7 +16,7 @@ describe('GameLayoutsComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [ GameLayoutsComponent ],
       imports: [ HudResourcesModule ],
-      providers: [ { provide: PlayerHudService, useValue: { state } } ]
+      providers: [ { provide: PlayerHudService, useValue: { state: signal(state) } } ]
     })
     .compileComponents();
   });
@@ -33,5 +35,14 @@ describe('GameLayoutsComponent', () => {
     const hud: HTMLElement = fixture.nativeElement.querySelector('app-hud-resources');
     expect(hud.querySelector('.rxf--hud-name')!.textContent).toBe('An');
     expect(hud.querySelector('app-hud-currency')!.getAttribute('aria-label')).toBe('12 Aureus');
+  });
+
+  it('runs one game session for as long as it is open', () => {
+    const session = fixture.debugElement.injector.get(GameSessionService);
+    const stop = spyOn(session, 'stop').and.callThrough();
+    expect((session as any)._clockTimer).not.toBeNull();
+    fixture.destroy();
+    expect(stop).toHaveBeenCalled();
+    expect((session as any)._clockTimer).toBeNull();
   });
 });
