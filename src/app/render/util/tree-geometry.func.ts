@@ -3,6 +3,14 @@ import { climbHeight, supportFrame } from './climbing-geometry.func';
 
 /** Fraction of the trunk the canopy overlaps, so the crown sits on the trunk top. */
 const TRUNK_OVERLAP = 0.25;
+/** Depth over width of the patch of ground a wide tuft grows from, as seen from the front. */
+const PATCH_SQUASH = 0.5;
+
+/** How far (px) the back row of a `blades` tuft `width` px wide stands above its front row; 0 = a single foot. */
+export function tuftDepth(visual: TreeVisualDefinition, width: number): number {
+  const { shape, fronds } = visual.canopy;
+  return shape === 'blades' && fronds.spread ? 2 * Math.round((width * fronds.spread * PATCH_SQUASH) / 2) : 0;
+}
 
 export interface TreeGeometry {
   /** Whole-tree bounding box in px. */
@@ -40,6 +48,8 @@ export function treeGeometry(
   // A leaf fan (`fronds`, `blades`) can hang further down the stem (`fronds.drape`); its texture then reaches lower, toward the foot.
   const overlap = Math.round(trunk.height * (shape === 'fronds' || shape === 'blades' ? Math.max(TRUNK_OVERLAP, fronds.drape) : TRUNK_OVERLAP));
   const baseY = -(trunk.height - overlap) + Math.round(visual.canopy.offset.y * tileSize);
+  // A wide tuft stands on a patch of ground round the plant's foot, so its front row is rooted below that foot.
+  const depth = tuftDepth(visual, box.width);
   // A shape variant scales the canopy only; the trunk keeps its size and the box grows or shrinks with the crown.
   const canopyHeight = Math.max(1, Math.round((box.height - (trunk.height - overlap)) * scale.height));
   const canopyWidth = Math.max(1, Math.round(box.width * scale.width));
@@ -59,8 +69,8 @@ export function treeGeometry(
   return {
     box: { width: canopyWidth, height: canopyHeight + trunk.height - overlap },
     trunk,
-    canopy: { width: canopyWidth, height: canopyHeight },
-    canopyBase: { x: Math.round(visual.canopy.offset.x * tileSize), y: baseY },
+    canopy: { width: canopyWidth, height: canopyHeight + depth },
+    canopyBase: { x: Math.round(visual.canopy.offset.x * tileSize), y: baseY + depth / 2 },
   };
 }
 

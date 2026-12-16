@@ -112,14 +112,15 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
   - `paintCoconut` (dáng quả `coconut`, dùng cho `coconut_plant`): trái dừa nguyên, rộng hơn cao, đỉnh vỏ sáng, có các sợi xơ ngang. Mọi tông màu suy ra từ `ripeness`. Dáng này bỏ qua `tilt` và `bend`; quả rơi dùng cùng hình.
   - `paintBlades` (dáng tán `blades`, dùng cho `rice_plant`): khóm lá mảnh, nhọn, mọc từ **gốc** (đáy texture tán), không có thân cao.
     - Dùng lại `fronds.count` (sapling tối đa 4 lá, young 8) và `fronds.droop` (đầu lá ngoài rủ thấp hơn). Đặt `fronds.drape` = 0.9 để khóm lá che gần hết thân ngắn.
+    - `fronds.spread` (0..0.9, tuỳ chọn): khóm mọc từ một **mảng đất tròn** rộng bằng `spread` lần bề rộng tán, gồm 3 hàng lá trước sau, mỗi hàng `count` lá. Lúa dùng 0.68. Không ghi thì khóm mọc từ một gốc hẹp. Nên đi kèm `fronds.blade` (lúa 0.5) để lá không to bè ra theo tán. Hàng trước nằm thấp hơn gốc cây (`tuftDepth` trong `tree-geometry.func.ts`).
     - Lá giữa đứng và cao, lá ngoài cong ra hai bên, xen kẽ lá ngắn ở phía trước. Nửa trái lá sáng, nửa phải tối.
     - Cây héo của tán `blades` là khóm lá khô xẹp xuống (`_witheredTuft`), không có thân giả khô.
   - `paintPanicle` (dáng quả `panicle`, dùng cho bông cờ mía và bông lúa rơi): cuống ngắn và hạt xếp hai bên. Nhận `BunchPose` như buồng chuối.
   - `paintGrainStalk` (dáng quả `stalk`, dùng cho `rice_plant`): mỗi "quả" là **cả một cây lúa**, gồm thân và bông, mọc từ gốc.
     - Độ dài đo theo đường cong, chia thân : bông = `STALK_RATIO` : `PANICLE_RATIO` (0.335 : 0.665, khoảng 1 : 2), tính bằng số nguyên px. Chỉnh tổng chiều dài bằng `STALK_LENGTH_SCALE` (1.4). Bông dài hơn thì thêm hàng hạt (`STALK_ROW_SPACING`), hạt không to ra.
     - Đường cong là một cung parabol: gần gốc đứng, càng gần ngọn bông càng cong. Thân càng nghiêng thì bông càng cúi (`STALK_NOD*`), nên cả khóm tạo thành hình vòm. Độ dài và góc của mỗi thân lệch ngẫu nhiên ±6% (`STALK_JITTER`).
-    - **Tâm texture là gốc thân**: mọi slot đặt ở gốc khóm (`y` = nửa chiều cao tán, lúa là 0.7; `x` lệch tối đa 3 px), `tilt` là góc nghiêng ở gốc và **cùng dấu với `x`** (ngược với buồng chuối). Lúa dùng 2, ±13, ±6.
-    - Số thân là `fruitSet.min`/`max` (lúa 3 đến 5, nên giữ trong khoảng 3 đến 7). Slot được lấy **theo thứ tự trong dữ liệu** (không ngẫu nhiên): ghi thân giữa trước, rồi từng cặp trái phải, để khóm luôn cân.
+    - **Tâm texture là gốc thân**: mọi slot đặt trong mảng gốc của khóm (tâm mảng có `y` = 0.75 với lúa; `x` trong khoảng ±0.7, `y` trong khoảng 0.47..1.03), `tilt` là góc nghiêng ở gốc và **cùng dấu với `x`** (ngược với buồng chuối). Thân càng ở ngoài thì nghiêng càng nhiều (lúa từ 2 đến 13).
+    - Số thân là `fruitSet.min`/`max` (lúa 6 đến 10, mỗi vụ 36 đến 60 hạt). Slot được lấy **theo thứ tự trong dữ liệu** (không ngẫu nhiên): ghi thân giữa trước, rồi từng cặp trái phải, để khóm luôn cân.
   - **Ô đất ngập nước** (`visual.flooded: true`, chỉ lúa dùng): khi cây còn sống, ô đất ngập nước có hoạt ảnh gợn sóng. Không khai báo thì đất khô như thường.
     - Phần **diện tích** ô bị ngập nằm ở `RenderConfig.flood.cover`: `growing` 75% khi cây đang lớn, `ripe` 10% (vũng quanh gốc) khi thu hoạch được. Phần còn lại là bờ đất.
     - Nước lan ra khi gieo, rút về vũng nhỏ khi cây chín, và cạn khi cây héo, bị dọn hoặc gặt xong.

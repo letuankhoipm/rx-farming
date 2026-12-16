@@ -3,7 +3,7 @@ import { Graphics, Texture } from 'pixi.js';
 import { RenderConfig } from '@render/config/render.config';
 import { climbHeight, supportFrame } from '@render/util/climbing-geometry.func';
 import { fruitKey, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
-import { treeGeometry } from '@render/util/tree-geometry.func';
+import { treeGeometry, tuftDepth } from '@render/util/tree-geometry.func';
 import { treeShapeVariant } from '@render/util/tree-variant.func';
 import { climberVisual } from '@render/tests/kits/climbing-test-kit';
 import { grainStalkExtent } from '@render/assets/herbaceous-painter';
@@ -219,8 +219,8 @@ describe('TreeTextureFactory (species traits)', () => {
     const blades = (state: string) => drawn.get(treeCanopyKey(visual.keyPrefix, state as never))!.instructions;
 
     expect(drawn.get(treeCanopyKey(visual.keyPrefix, 'mature'))).toEqual(jasmine.objectContaining(geometry.canopy));
-    // The tuft hides the short stem almost down to the ground.
-    expect(-geometry.canopyBase.y).toBeLessThanOrEqual(2);
+    // The front row of the clump is rooted on the ground before the plant's foot.
+    expect(geometry.canopyBase.y).toBeGreaterThan(0);
     expect(blades('sapling')).toBeLessThan(blades('young'));
     expect(blades('young')).toBeLessThan(blades('mature'));
     expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'withered'))).toEqual(jasmine.objectContaining(treeGeometry(visual, 'withered', tile).box));
@@ -238,8 +238,9 @@ describe('TreeTextureFactory (species traits)', () => {
       (['unripe', 'ripening', 'ripe'] as const).forEach((level) => expect(drawn.has(fruitKey('rice', level, slot.tilt))).withContext(`${level} ${slot.tilt}`).toBeTrue());
       const stalk = drawn.get(fruitKey('rice', 'ripe', slot.tilt))!;
       expect(stalk).toEqual(jasmine.objectContaining(grainStalkExtent(size, slot.tilt!)));
-      // The middle stalk stands well above the leaves; the outer ones arch over at about the height of the leaf tips.
-      const leaves = treeGeometry(visual, 'mature', tile).canopy.height;
+      // The middle stalk stands well above the leaves; the outer ones arch over at about the height of the leaf tips. The leaves' own height leaves out the depth of the clump.
+      const { width, height } = treeGeometry(visual, 'mature', tile).canopy;
+      const leaves = height - tuftDepth(visual, width);
       expect(stalk.height / 2).toBeGreaterThan(leaves * (Math.abs(slot.tilt!) < 5 ? 1.3 : 0.9));
     });
   });

@@ -61,6 +61,8 @@ export interface FrondSettings {
   torn?: boolean;
   /** true: feather-like leaves of separate narrow leaflets (coconut, palms) instead of one blade; `torn` is then ignored. */
   leaflets?: boolean;
+  /** `blades` only: width of the patch of ground the tuft grows from, over its own width, in rows of `count` blades one behind the other; absent = one narrow foot. */
+  spread?: number;
 }
 
 /** Width × height in tile fractions (1 = one tile edge); pixels are derived from `RenderConfig.tileSize`. */
@@ -215,7 +217,7 @@ export interface RawTreeVisualDefinition {
     baseColor: RawColor;
     variantColors?: RawColor[];
     shape?: string;
-    fronds?: { count?: number; droop?: number; drape?: number; blade?: number; torn?: boolean; leaflets?: boolean };
+    fronds?: { count?: number; droop?: number; drape?: number; blade?: number; torn?: boolean; leaflets?: boolean; spread?: number };
     offset?: { x: number; y: number };
     hangingBoughs?: boolean;
   };

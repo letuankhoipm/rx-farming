@@ -185,6 +185,22 @@ describe('herbaceous painter', () => {
       expect(edgeTop(tuft(1))).toBeGreaterThan(edgeTop(tuft(0)));
     });
 
+    it('grows a clump from a patch of ground: a round foot, wider in the middle row, with more leaves and thin ones', () => {
+      const paint = (patch?: { width: number; depth: number }) => {
+        const px = new PixelCanvas(128, 130);
+        paintBlades(px, k, leaves, { origin: { x: 64, y: 129 }, count: 13, droop: 0.75, seed: 5, blade: 0.5, patch });
+        return px;
+      };
+      const clump = paint({ width: 80, depth: 40 });
+      const foot = (px: PixelCanvas, from: number, to: number) => count(px, (_c, x, y) => x >= from && x < to && y >= 108);
+
+      expect(count(clump)).toBeGreaterThan(count(paint()) * 1.3);
+      expect(foot(clump, 24, 40)).toBeGreaterThan(foot(paint(), 24, 40));
+      // The front row is the narrow end of a round patch, and nothing grows outside the canvas edge.
+      expect(rowWidth(clump, 127)).toBeLessThan(rowWidth(clump, 105));
+      expect(count(clump, (_c, _x, y) => y < 20)).toBeGreaterThan(0);
+    });
+
     it('draws a single upright blade when asked for one', () => {
       const px = tuft(0.5, 1);
 

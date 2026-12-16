@@ -118,6 +118,14 @@ const BLADE_DROOP = 0.75;
 const BLADE_SHORT = 0.5;
 const BLADE_INNER = 0.6;
 const BLADE_JITTER = 0.12;
+/** How far the ends of the back and front rows curve in toward the middle one (over the depth), so the patch is round. */
+const BLADE_ROW_CURVE = 0.3;
+/** Rows of a tuft that grows from a patch of ground, back to front: how far forward (over the depth) and how wide (over the width). */
+const BLADE_ROWS = [
+  { forward: 0, wide: 0.72 },
+  { forward: 0.5, wide: 1 },
+  { forward: 1, wide: 0.72 },
+];
 
 /** Ear of grain: rows of kernels along the stalk, where they start (over the length), kernel length over the row spacing, radius over the ear width. */
 const PANICLE_ROWS = 6;
@@ -179,6 +187,8 @@ export interface FrondCrown {
   torn?: boolean;
   /** true: each frond is a feather of separate leaflets; default false. */
   leaflets?: boolean;
+  /** Grass tuft only: ground patch it grows from, `width` × `depth` grid px, `origin` being the middle of its front edge. */
+  patch?: { width: number; depth: number };
 }
 
 /** Pseudo-stem of stacked leaf sheaths: tapered, foot slightly flared, each sheath lit at its top and creased at its lower lip. */
@@ -344,14 +354,29 @@ export function paintBunch(px: PixelCanvas, k: number, color: number, pose: Bunc
 /**
  * Grass tuft (rice): narrow pointed blades rising from the ground at `crown.origin`. Inner blades stand upright, outer
  * ones arch over and drop their tips (`droop`). Tall blades are drawn first, short front ones last; each is folded
- * along its midrib (lit left half, shaded right half) and has its own outline.
+ * along its midrib (lit left half, shaded right half) and has its own outline. With `patch` the tuft is a clump: rows
+ * of `count` blades spread over that patch of ground, the front ones over the back ones.
  */
 export function paintBlades(px: PixelCanvas, k: number, leaves: LeafTones, crown: FrondCrown): void {
+  const { patch } = crown;
+  if (!patch) {
+    _bladeRow(px, k, leaves, crown, px.width * BLADE_ROOT_SPREAD, px.width);
+    return;
+  }
+  BLADE_ROWS.forEach(({ forward, wide }, i) => {
+    const origin = { x: crown.origin.x, y: crown.origin.y - patch.depth * (1 - forward) };
+    const width = px.width - patch.width * (1 - wide);
+    _bladeRow(px, k, leaves, { ...crown, origin, seed: crown.seed + i }, (patch.width * wide) / 2, width, patch.depth * forward, patch.depth * BLADE_ROW_CURVE * (1 - 2 * forward));
+  });
+}
+
+/** One row of blades rooted up to `rootReach` to either side of `crown.origin`, `width` across its tips; its tops stay `below` px under the canvas top and its ends stand `sag` px lower than its middle. */
+function _bladeRow(px: PixelCanvas, k: number, leaves: LeafTones, crown: FrondCrown, rootReach: number, width: number, below = 0, sag = 0): void {
   const rand = createSeededRandom(crown.seed);
   const { origin, count, droop } = crown;
-  const half = Math.max(1.5 * k, px.width * BLADE_HALF_WIDTH);
-  const reachX = Math.max(k, px.width / 2 - half);
-  const rise = Math.max(k, origin.y - k) * (crown.lift ?? 1);
+  const half = Math.max((crown.patch ? 1.1 : 1.5) * k, px.width * BLADE_HALF_WIDTH * (crown.blade ?? 1));
+  const reachX = Math.max(k, width / 2 - half);
+  const rise = Math.max(k, origin.y - below - k) * (crown.lift ?? 1);
   const outline = lerpColor(leaves.deep, PIXEL_OUTLINE, 0.45);
 
   const blades = Array.from({ length: count }, (_, i) => {
@@ -364,11 +389,11 @@ export function paintBlades(px: PixelCanvas, k: number, leaves: LeafTones, crown
   }).sort((a, b) => Number(a.short) - Number(b.short) || a.side - b.side);
 
   blades.forEach(({ x, side, short, top }) => {
-    const from = { x: origin.x + x * px.width * BLADE_ROOT_SPREAD, y: origin.y };
+    const from = { x: origin.x + x * rootReach, y: origin.y + sag * side * side };
     const curve = {
       from,
-      control: { x: from.x + x * reachX * BLADE_BEND, y: origin.y - rise * top },
-      tip: { x: origin.x + x * reachX * (short ? BLADE_INNER : 1), y: origin.y - rise * top * (1 - BLADE_DROOP * droop * side * side) },
+      control: { x: from.x + x * (crown.patch ? Math.max(0, reachX - rootReach) : reachX) * BLADE_BEND, y: from.y - rise * top },
+      tip: { x: crown.patch ? from.x + x * Math.max(0, reachX - rootReach) : origin.x + x * reachX * (short ? BLADE_INNER : 1), y: from.y - rise * top * (1 - BLADE_DROOP * droop * side * side) },
     };
     const tones = short ? [leaves.dark, leaves.mid, leaves.light] : side < BLADE_INNER ? [leaves.deep, leaves.dark, leaves.mid] : [leaves.dark, leaves.mid, leaves.light];
     const layer = new PixelCanvas(px.width, px.height);

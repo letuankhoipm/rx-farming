@@ -231,6 +231,13 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.canopy.fronds = { leaflets: true }))).toEqual([]);
     });
 
+    it('accepts a tuft spread over a patch of ground and keeps fronds.spread absent unless authored', () => {
+      expect(visualProblems((c) => (c.visual!.canopy.fronds = { spread: 0.7 }))).toEqual([]);
+      expect(visualProblems((c) => (c.visual!.canopy.fronds = { spread: 0 })).join()).toContain('canopy.fronds.spread must be above 0 and at most 0.9');
+      expect(visualProblems((c) => (c.visual!.canopy.fronds = { spread: 1 })).join()).toContain('canopy.fronds.spread');
+      expect('spread' in new CropRegistry(DEFAULT_CROP_DATA).get('sugarcane_plant')!.visual!.canopy.fronds).toBeFalse();
+    });
+
     it('accepts the cane trunk and narrow, whole fronds, and keeps blade/torn absent unless authored', () => {
       expect(visualProblems((c) => (c.visual!.trunk.style = 'cane'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.canopy.fronds = { blade: 0.35, torn: false }))).toEqual([]);

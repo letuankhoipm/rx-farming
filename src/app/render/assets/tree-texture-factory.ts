@@ -10,7 +10,7 @@ import { isTiltedVineFruit, isVineFruit, paintVineFlower, paintVineFruit, vineFr
 import { paintSupport, paintVine, paintVineLeaves, vineThickness, witheredLeaves } from './vine-painter';
 import { climbHeight, frontLeaves, fruitShoots, supportFrame, vineLeaves } from '../util/climbing-geometry.func';
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
-import { canopyCentre, TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
+import { canopyCentre, TreeGeometry, treeGeometry, tuftDepth } from '../util/tree-geometry.func';
 import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant, TreeShapeVariant, variantSlotPosition } from '../util/tree-variant.func';
 import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 
@@ -123,6 +123,8 @@ const FRONDS_BY_STATE: Record<Exclude<TreeTextureState, 'withered'>, number> = {
 const BLADES_BY_STATE: Record<Exclude<TreeTextureState, 'withered'>, number> = { sapling: 4, young: 8, mature: Number.POSITIVE_INFINITY };
 /** Dry blades slump: fraction of the withered box they still reach up to. */
 const WITHERED_BLADES_LIFT = 0.85;
+/** A dead clump lies flatter: depth of its ground patch over a living one's. */
+const WITHERED_PATCH_DEPTH = 0.4;
 /** The frond fan never starts higher than this fraction of the crown (so the leaves have room to rise). */
 const HERB_MIN_ORIGIN = 0.3;
 /** Leaf outline darkness of the bush canopy. */
@@ -491,10 +493,23 @@ export class TreeTextureFactory {
   /** Tuft of grass blades rising from the bottom of the canopy texture. */
   private _bladeTuft(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, size: TextureSize, rand: () => number): Texture {
     const seed = Math.floor(rand() * SEED_RANGE);
-    const { count, droop } = visual.canopy.fronds;
+    const { count, droop, blade } = visual.canopy.fronds;
     return this._pixelTexture(size.width, size.height, (px, k) =>
-      paintBlades(px, k, leafTones(visual.canopy.baseColor), { origin: { x: px.width / 2, y: px.height - 1 }, count: Math.min(count, BLADES_BY_STATE[state]), droop, seed }),
+      paintBlades(px, k, leafTones(visual.canopy.baseColor), {
+        origin: { x: px.width / 2, y: px.height - 1 },
+        count: Math.min(count, BLADES_BY_STATE[state]),
+        droop,
+        seed,
+        blade,
+        patch: this._tuftPatch(visual, size, k),
+      }),
     );
+  }
+
+  /** Ground patch of a wide tuft in grid px; undefined = it grows from one foot. */
+  private _tuftPatch(visual: TreeVisualDefinition, size: TextureSize, k: number): { width: number; depth: number } | undefined {
+    const { spread } = visual.canopy.fronds;
+    return spread ? { width: size.width * spread * k, depth: tuftDepth(visual, size.width) * k } : undefined;
   }
 
   /** Dry, slumped blades. */
@@ -502,7 +517,8 @@ export class TreeTextureFactory {
     const seed = Math.floor(rand() * SEED_RANGE);
     const count = Math.min(visual.canopy.fronds.count, BLADES_BY_STATE.young);
     return this._pixelTexture(box.width, box.height, (px, k) => {
-      paintBlades(px, k, leafTones(DRY_LEAF), { origin: { x: px.width / 2, y: px.height - 1 }, count, droop: 1, seed, lift: WITHERED_BLADES_LIFT });
+      const patch = this._tuftPatch(visual, box, k);
+      paintBlades(px, k, leafTones(DRY_LEAF), { origin: { x: px.width / 2, y: px.height - 1 }, count, droop: 1, seed, lift: WITHERED_BLADES_LIFT, blade: visual.canopy.fronds.blade, patch: patch && { ...patch, depth: patch.depth * WITHERED_PATCH_DEPTH } });
       this._grassTufts(px, k, seed);
     });
   }

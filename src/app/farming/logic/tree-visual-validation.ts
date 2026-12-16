@@ -39,6 +39,7 @@ const DEFAULT_FROND_DRAPE = 0.25;
 const MAX_FROND_DRAPE = 0.9;
 const MIN_FROND_BLADE = 0.2;
 const MAX_FROND_BLADE = 2;
+const MAX_FROND_SPREAD = 0.9;
 const MAX_FRUIT_STALK_PX = 12;
 const MAX_FRUIT_LENGTH = 5;
 const MAX_RGB = 0xffffff;
@@ -164,6 +165,10 @@ function normalizeFronds(raw: NonNullable<RawTreeVisualDefinition['canopy']>['fr
   if (raw?.leaflets !== undefined) {
     if (typeof raw.leaflets !== 'boolean') fail('canopy.fronds.leaflets must be true or false');
     fronds.leaflets = raw.leaflets === true;
+  }
+  if (raw?.spread !== undefined) {
+    if (typeof raw.spread !== 'number' || !(raw.spread > 0 && raw.spread <= MAX_FROND_SPREAD)) fail(`canopy.fronds.spread must be above 0 and at most ${MAX_FROND_SPREAD}`);
+    fronds.spread = raw.spread;
   }
   return fronds;
 }

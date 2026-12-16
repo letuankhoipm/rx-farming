@@ -173,7 +173,7 @@ describe('crop prototypes', () => {
     expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
   });
 
-  it('ships the rice plant on the herbaceous_plant model: a low tuft of blades with 3 to 5 grain stalks fanning out of one root', () => {
+  it('ships the rice plant on the herbaceous_plant model: a wide clump of blades with grain stalks all over it, fanning outwards', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
     const { keyPrefix, trunk, canopy, fruit } = crop.visual!;
 
@@ -184,20 +184,22 @@ describe('crop prototypes', () => {
     expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
     expect(trunk).toEqual({ width: 0.14, height: 0.42, color: 0x7fae3c, style: 'stem' });
     expect(canopy.shape).toBe('blades');
-    expect(canopy.fronds).toEqual(jasmine.objectContaining({ count: 13, droop: 0.75, drape: 0.9 }));
-    expect(canopy.sizeByState.mature).toEqual({ width: 1.4, height: 1.47 });
+    expect(canopy.fronds).toEqual({ count: 16, droop: 0.75, drape: 0.9, blade: 0.5, spread: 0.68 });
+    expect(canopy.sizeByState.mature).toEqual({ width: 2.8, height: 1.47 });
     expect(canopy.baseColor).toBe(0x5cae35);
     expect(fruit!.fruitId).toBe('rice');
     expect(fruit!.shape).toBe('stalk');
     expect(fruit!.ripeness.ripe).toBe(0xe0a43a);
     expect(fruit!.slots.length).toBe(fruit!.maxVisible);
-    // Stalks share one root at the foot of the tuft and lean to the side they stand on, as evenly left as right.
+    // Stalks are rooted inside the patch of ground the blades grow from and lean to the side they stand on.
     fruit!.slots.forEach((s) => {
-      expect(Math.abs(s.x)).toBeLessThan(0.15);
-      expect(s.y).toBe(0.7);
+      expect(Math.abs(s.x)).toBeLessThanOrEqual((canopy.sizeByState.mature.width * canopy.fronds.spread!) / 2);
       expect(Math.sign(s.tilt ?? 0)).toBe(Math.sign(s.x));
     });
-    expect(fruit!.slots.slice(1).reduce((sum, s) => sum + (s.tilt ?? 0), 0)).toBe(0);
+    // Filled in this order, any number of stalks stands as evenly left as right.
+    for (let count = crop.fruitSet!.min; count <= crop.fruitSet!.max; count++) {
+      expect(Math.abs(fruit!.slots.slice(0, count).reduce((sum, s) => sum + Math.sign(s.x), 0))).toBeLessThanOrEqual(1);
+    }
   });
 
   it('harvests rice once: the plant is gone afterwards and must be sown again', () => {
@@ -206,17 +208,17 @@ describe('crop prototypes', () => {
     expect(crop.regrow!.maxHarvests).toBe(1);
   });
 
-  it('sets 3 to 5 stalks of 6 rice each', () => {
+  it('sets 6 to 10 stalks of 6 rice each', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
 
     expect(crop.fruitSet).toEqual({
-      min: 3,
-      max: 5,
+      min: 6,
+      max: 10,
       perFruit: 6,
-      season: { spring: 0, summer: 1, autumn: 0, winter: -1 },
-      weather: { sunny: 0, cloudy: 0, rainy: 1, stormy: -1, snowy: -1 },
+      season: { spring: 0, summer: 2, autumn: 0, winter: -2 },
+      weather: { sunny: 0, cloudy: 0, rainy: 2, stormy: -2, snowy: -2 },
     });
-    expect(crop.yield).toEqual({ min: 18, max: 30 });
+    expect(crop.yield).toEqual({ min: 36, max: 60 });
     expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
   });
 
