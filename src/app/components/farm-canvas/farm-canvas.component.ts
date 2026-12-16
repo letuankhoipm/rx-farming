@@ -8,6 +8,7 @@ import {
   NgZone,
   OnDestroy,
   Output,
+  signal,
   ViewChild,
 } from '@angular/core';
 import { CropRegistry, EventBus, PlotGrid } from '@farming/index';
@@ -33,11 +34,16 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   /** Dev flags; `?gallery` / `?perf` in the URL enable them too. */
   @Input() showGallery = hasQueryFlag('gallery');
   @Input() showPerf = hasQueryFlag('perf');
+  /** Cursor mode: the view shows an open hand, and a closed one while a drag pans it. */
+  @Input() grab = false;
 
   @Output() tileClick = new EventEmitter<FarmViewEvents['tileClick']>();
   @Output() tileSelect = new EventEmitter<FarmViewEvents['tileSelect']>();
 
   @ViewChild('host', { static: true }) private readonly _host!: ElementRef<HTMLElement>;
+
+  /** A drag is panning the view. Changes twice per drag, so a signal is cheap here. */
+  public readonly isPanning = signal(false);
 
   private _renderer: FarmRenderer | null = null;
   private _destroyed = false;
@@ -54,6 +60,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     if (!grid || !registry || !bus) return;
     const renderer = new FarmRenderer({ bus, config: { defaultZoom: this.defaultZoom, minZoom: Math.min(RenderConfig.minZoom, this.defaultZoom) }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
     this._renderer = renderer;
+    renderer.on('panning', (panning) => this.isPanning.set(panning));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));
     renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone
@@ -63,6 +70,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this._destroyed = true;
+    this.isPanning.set(false);
     this._renderer?.destroy();
     this._renderer = null;
   }

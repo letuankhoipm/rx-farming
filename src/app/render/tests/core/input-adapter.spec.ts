@@ -30,6 +30,44 @@ describe('InputAdapter', () => {
     return { adapter, panBy, pointer, named };
   }
 
+  it('reports panning from the first drag movement until the pointer is released', () => {
+    const t = setup();
+    t.pointer('pointerdown', centre(0, 0));
+    expect(t.named('panning')).toEqual([]);
+    t.pointer('pointermove', centre(2, 1));
+    t.pointer('pointermove', centre(3, 1));
+    expect(t.named('panning')).toEqual([true]);
+    t.pointer('pointerup', centre(3, 1));
+    expect(t.named('panning')).toEqual([true, false]);
+  });
+
+  it('stops reporting panning when the pointer is cancelled', () => {
+    const t = setup();
+    t.pointer('pointerdown', centre(0, 0));
+    t.pointer('pointermove', centre(2, 1));
+    t.pointer('pointercancel', centre(2, 1));
+    expect(t.named('panning')).toEqual([true, false]);
+  });
+
+  it('stops reporting panning when the window loses focus, and after detach', () => {
+    const t = setup();
+    t.pointer('pointerdown', centre(0, 0));
+    t.pointer('pointermove', centre(2, 1));
+    window.dispatchEvent(new Event('blur'));
+    expect(t.named('panning')).toEqual([true, false]);
+  });
+
+  it('does not report panning for a click or a select-mode drag', () => {
+    const t = setup();
+    t.pointer('pointerdown', centre(0, 0));
+    t.pointer('pointerup', centre(0, 0));
+    t.adapter.setSelectMode(true);
+    t.pointer('pointerdown', centre(2, 2));
+    t.pointer('pointermove', centre(0, 1));
+    t.pointer('pointerup', centre(0, 1));
+    expect(t.named('panning')).toEqual([]);
+  });
+
   it('pans the camera on a drag and emits no selection while select mode is off', () => {
     const t = setup();
     t.pointer('pointerdown', centre(0, 0));

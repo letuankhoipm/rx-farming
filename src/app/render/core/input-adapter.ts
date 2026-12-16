@@ -30,6 +30,7 @@ export class InputAdapter {
   private _pinchDistance = 0;
   private _hover: Point | null = null;
   private _selectMode = false;
+  private _panning = false;
   private _selection: { start: Point; end: Point } | null = null;
 
   private readonly _onDown = (e: FederatedPointerEvent) => this._down(e);
@@ -37,6 +38,7 @@ export class InputAdapter {
   private readonly _onUp = (e: FederatedPointerEvent) => this._up(e);
   private readonly _onCancel = (e: FederatedPointerEvent) => this._end(e.pointerId);
   private readonly _onLeave = () => this._setHover(null);
+  private readonly _onWindowBlur = () => this._reset();
   private readonly _onWheel = (e: WheelEvent) => this._wheel(e);
   private readonly _onContextMenu = (e: Event) => e.preventDefault();
 
@@ -60,6 +62,7 @@ export class InputAdapter {
     this._stage.on('pointercancel', this._onCancel);
     this._stage.on('pointerleave', this._onLeave);
     this._canvas.addEventListener('wheel', this._onWheel, { passive: false });
+    window.addEventListener('blur', this._onWindowBlur);
     this._canvas.addEventListener('contextmenu', this._onContextMenu);
   }
 
@@ -71,9 +74,24 @@ export class InputAdapter {
     this._stage.off('pointercancel', this._onCancel);
     this._stage.off('pointerleave', this._onLeave);
     this._canvas.removeEventListener('wheel', this._onWheel);
+    window.removeEventListener('blur', this._onWindowBlur);
     this._canvas.removeEventListener('contextmenu', this._onContextMenu);
+    this._reset();
+  }
+
+  /** Drops every gesture in progress, as when the window loses focus and no pointer-up will arrive. */
+  private _reset(): void {
     this._pointers.clear();
     this._drag = null;
+    this._pinchDistance = 0;
+    this._cancelSelection();
+    this._setPanning(false);
+  }
+
+  private _setPanning(panning: boolean): void {
+    if (panning === this._panning) return;
+    this._panning = panning;
+    this._emit('panning', panning);
   }
 
   /** While on, a left-button drag selects a rectangle of tiles (`tileSelect`) instead of panning; other buttons still pan. */
@@ -117,6 +135,7 @@ export class InputAdapter {
     }
     this._pointers.set(e.pointerId, current);
     if (this._drag && !this._drag.moved) this._setHover(this._tileAt(current.x, current.y));
+    this._setPanning(!!this._drag?.moved && !this._drag.select);
   }
 
   private _pinch(id: number, previous: Point, current: Point): void {
@@ -163,6 +182,7 @@ export class InputAdapter {
     if (this._pointers.size === 0) {
       this._drag = null;
       this._cancelSelection();
+      this._setPanning(false);
     }
     this._pinchDistance = this._pointers.size >= 2 ? this._distance() : 0;
   }

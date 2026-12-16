@@ -66,7 +66,7 @@ export class FarmRenderer {
 
   private readonly _tweens: TweenManager;
   private readonly _wind: Wind;
-  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set(), tileSelecting: new Set(), tileSelect: new Set(), lightning: new Set() };
+  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set(), tileSelecting: new Set(), tileSelect: new Set(), panning: new Set(), lightning: new Set() };
   private readonly _unsubscribers: (() => void)[] = [];
   private readonly _atlas: AtlasLoader;
 
@@ -306,6 +306,7 @@ export class FarmRenderer {
     this._handlers.tileClick.clear();
     this._handlers.tileSelecting.clear();
     this._handlers.tileSelect.clear();
+    this._handlers.panning.clear();
     this._handlers.lightning.clear();
     app.destroy({ removeView: true }, { children: true });
     this._app = null;

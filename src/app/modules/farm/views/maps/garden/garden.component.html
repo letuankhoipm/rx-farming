@@ -4,6 +4,7 @@
     [registry]="farm.registry"
     [bus]="farm.bus"
     [defaultZoom]="farm.zoom"
+    [grab]="ui.isCursor() && !ui.isRemoving()"
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
   ></app-farm-canvas>

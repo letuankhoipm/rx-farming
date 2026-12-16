@@ -11,3 +11,14 @@
   overflow: hidden;
   touch-action: none;
 }
+
+.rxf--grab,
+.rxf--grab canvas {
+  cursor: grab;
+}
+
+// Every child inherits it, so nothing under the pointer flips it back while the drag runs.
+.rxf--grabbing,
+.rxf--grabbing * {
+  cursor: grabbing;
+}

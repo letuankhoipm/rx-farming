@@ -8,6 +8,8 @@ export interface FarmViewEvents {
   tileSelecting: TileRect | null;
   /** A finished drag in select mode. A plain click still arrives as `tileClick`. */
   tileSelect: TileRect;
+  /** `true` while a drag pans the camera, `false` once it ends or is cancelled. */
+  panning: boolean;
   /** A lightning strike: `power` (0..1) is how near it is; the thunder is due after `thunderDelayMs`. */
   lightning: { power: number; thunderDelayMs: number };
 }

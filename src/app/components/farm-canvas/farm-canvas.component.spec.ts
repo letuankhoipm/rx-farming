@@ -18,6 +18,40 @@ describe('FarmCanvasComponent', () => {
     expect(component.renderer).toBeNull();
   });
 
+  describe('grab cursor', () => {
+    const canvas = () => fixture.nativeElement.querySelector('.rxf--farm-canvas') as HTMLElement;
+    const classes = () => ({ grab: canvas().classList.contains('rxf--grab'), grabbing: canvas().classList.contains('rxf--grabbing') });
+
+    it('shows rxf--grab when cursor mode is active and not dragging', () => {
+      component.grab = true;
+      fixture.detectChanges();
+      expect(classes()).toEqual({ grab: true, grabbing: false });
+    });
+
+    it('shows rxf--grabbing while a drag pans the view', () => {
+      component.grab = true;
+      component.isPanning.set(true);
+      fixture.detectChanges();
+      expect(classes()).toEqual({ grab: true, grabbing: true });
+    });
+
+    it('removes the grabbing class when the drag ends (pointer up, cancel or window blur all end it)', () => {
+      component.grab = true;
+      component.isPanning.set(true);
+      fixture.detectChanges();
+      component.isPanning.set(false);
+      fixture.detectChanges();
+      expect(classes()).toEqual({ grab: true, grabbing: false });
+    });
+
+    it('applies no grab classes outside cursor mode, even during a drag', () => {
+      component.grab = false;
+      component.isPanning.set(true);
+      fixture.detectChanges();
+      expect(classes()).toEqual({ grab: false, grabbing: false });
+    });
+  });
+
   it('destroys the renderer on teardown', () => {
     const farm = createFixture({ width: 4, height: 4 });
     component.grid = farm.grid;
