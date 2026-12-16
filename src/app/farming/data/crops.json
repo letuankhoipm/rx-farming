@@ -1,69 +1,5 @@
 [
   {
-    "id": "carrot",
-    "displayName": "crop.carrot",
-    "seedItemId": "carrot_seed",
-    "harvestItemId": "carrot",
-    "seasons": ["spring"],
-    "stages": [
-      { "name": "seed", "daysRequired": 1, "spriteKey": "carrot_seed" },
-      { "name": "sprout", "daysRequired": 1, "spriteKey": "carrot_sprout" },
-      { "name": "growing", "daysRequired": 2, "spriteKey": "carrot_growing" },
-      { "name": "mature", "daysRequired": 0, "spriteKey": "carrot_mature" }
-    ],
-    "yield": { "min": 1, "max": 2 },
-    "xpOnHarvest": 5,
-    "requiredFarmingLevel": 1
-  },
-  {
-    "id": "potato",
-    "displayName": "crop.potato",
-    "seedItemId": "potato_seed",
-    "harvestItemId": "potato",
-    "seasons": ["spring", "autumn"],
-    "stages": [
-      { "name": "seed", "daysRequired": 1, "spriteKey": "potato_seed" },
-      { "name": "sprout", "daysRequired": 2, "spriteKey": "potato_sprout" },
-      { "name": "growing", "daysRequired": 2, "spriteKey": "potato_growing" },
-      { "name": "mature", "daysRequired": 0, "spriteKey": "potato_mature" }
-    ],
-    "yield": { "min": 1, "max": 3 },
-    "xpOnHarvest": 6,
-    "requiredFarmingLevel": 1
-  },
-  {
-    "id": "tomato",
-    "displayName": "crop.tomato",
-    "seedItemId": "tomato_seed",
-    "harvestItemId": "tomato",
-    "seasons": ["summer"],
-    "stages": [
-      { "name": "seed", "daysRequired": 1, "spriteKey": "tomato_seed" },
-      { "name": "sprout", "daysRequired": 2, "spriteKey": "tomato_sprout" },
-      { "name": "growing", "daysRequired": 3, "spriteKey": "tomato_growing" },
-      { "name": "mature", "daysRequired": 0, "spriteKey": "tomato_mature" }
-    ],
-    "yield": { "min": 2, "max": 4 },
-    "xpOnHarvest": 9,
-    "requiredFarmingLevel": 2
-  },
-  {
-    "id": "cabbage",
-    "displayName": "crop.cabbage",
-    "seedItemId": "cabbage_seed",
-    "harvestItemId": "cabbage",
-    "seasons": ["spring", "autumn"],
-    "stages": [
-      { "name": "seed", "daysRequired": 1, "spriteKey": "cabbage_seed" },
-      { "name": "sprout", "daysRequired": 2, "spriteKey": "cabbage_sprout" },
-      { "name": "growing", "daysRequired": 3, "spriteKey": "cabbage_growing" },
-      { "name": "mature", "daysRequired": 0, "spriteKey": "cabbage_mature" }
-    ],
-    "yield": { "min": 1, "max": 2 },
-    "xpOnHarvest": 8,
-    "requiredFarmingLevel": 2
-  },
-  {
     "id": "apple_tree",
     "displayName": "crop.apple_tree",
     "prototype": "fruit_tree",
@@ -71,29 +7,85 @@
     "harvestItemId": "apple",
     "visual": {
       "keyPrefix": "tree_apple",
-      "trunk": { "width": 0.4 },
-      "canopy": { "sizeByState": { "mature": { "width": 3.45, "height": 3.12 } }, "hangingBoughs": true },
+      "trunk": {
+        "width": 0.4
+      },
+      "canopy": {
+        "sizeByState": {
+          "mature": {
+            "width": 3.45,
+            "height": 3.12
+          }
+        },
+        "hangingBoughs": true
+      },
       "fruit": {
         "fruitId": "apple",
         "scale": 1.13,
         "maxVisible": 14,
         "slots": [
-          { "x": -1.14, "y": 0.55 },
-          { "x": -0.75, "y": 0.19 },
-          { "x": -0.09, "y": -0.25 },
-          { "x": 0.41, "y": -0.18 },
-          { "x": 0.84, "y": -0.29 },
-          { "x": 0.79, "y": 0.56 },
-          { "x": 1.17, "y": 0.42 },
-          { "x": -1.12, "y": -0.37 },
-          { "x": 0.17, "y": 0.37 },
-          { "x": -0.43, "y": -0.69 },
-          { "x": 1.24, "y": 1.14 },
-          { "x": 0.69, "y": 1.07 },
-          { "x": -1.13, "y": 1.11 },
-          { "x": -0.66, "y": 1.04 }
+          {
+            "x": -1.14,
+            "y": 0.55
+          },
+          {
+            "x": -0.75,
+            "y": 0.19
+          },
+          {
+            "x": -0.09,
+            "y": -0.25
+          },
+          {
+            "x": 0.41,
+            "y": -0.18
+          },
+          {
+            "x": 0.84,
+            "y": -0.29
+          },
+          {
+            "x": 0.79,
+            "y": 0.56
+          },
+          {
+            "x": 1.17,
+            "y": 0.42
+          },
+          {
+            "x": -1.12,
+            "y": -0.37
+          },
+          {
+            "x": 0.17,
+            "y": 0.37
+          },
+          {
+            "x": -0.43,
+            "y": -0.69
+          },
+          {
+            "x": 1.24,
+            "y": 1.14
+          },
+          {
+            "x": 0.69,
+            "y": 1.07
+          },
+          {
+            "x": -1.13,
+            "y": 1.11
+          },
+          {
+            "x": -0.66,
+            "y": 1.04
+          }
         ],
-        "ripeness": { "unripe": "#7ec850", "ripening": "#e0a030", "ripe": "#d63a2f" }
+        "ripeness": {
+          "unripe": "#7ec850",
+          "ripening": "#e0a030",
+          "ripe": "#d63a2f"
+        }
       }
     }
   },
@@ -105,31 +97,80 @@
     "harvestItemId": "orange",
     "visual": {
       "keyPrefix": "tree_orange",
-      "trunk": { "width": 0.22, "smooth": true },
+      "trunk": {
+        "width": 0.22,
+        "smooth": true
+      },
       "canopy": {
         "sizeByState": {
-          "sapling": { "width": 0.75, "height": 1.1 },
-          "young": { "width": 2.04, "height": 2.27 },
-          "mature": { "width": 3.5, "height": 3.3 },
-          "withered": { "width": 1.5, "height": 2 }
+          "sapling": {
+            "width": 0.75,
+            "height": 1.1
+          },
+          "young": {
+            "width": 2.04,
+            "height": 2.27
+          },
+          "mature": {
+            "width": 3.5,
+            "height": 3.3
+          },
+          "withered": {
+            "width": 1.5,
+            "height": 2
+          }
         }
       },
       "fruit": {
         "fruitId": "orange",
         "maxVisible": 10,
         "slots": [
-          { "x": -1.2, "y": 0.35 },
-          { "x": -0.7, "y": -0.05 },
-          { "x": -0.3, "y": -0.75 },
-          { "x": 0.45, "y": -0.6 },
-          { "x": 1.05, "y": -0.3 },
-          { "x": 0.2, "y": -0.05 },
-          { "x": 1.2, "y": 0.4 },
-          { "x": 0.65, "y": 0.5 },
-          { "x": -0.1, "y": 0.5 },
-          { "x": -1.05, "y": -0.45 }
+          {
+            "x": -1.2,
+            "y": 0.35
+          },
+          {
+            "x": -0.7,
+            "y": -0.05
+          },
+          {
+            "x": -0.3,
+            "y": -0.75
+          },
+          {
+            "x": 0.45,
+            "y": -0.6
+          },
+          {
+            "x": 1.05,
+            "y": -0.3
+          },
+          {
+            "x": 0.2,
+            "y": -0.05
+          },
+          {
+            "x": 1.2,
+            "y": 0.4
+          },
+          {
+            "x": 0.65,
+            "y": 0.5
+          },
+          {
+            "x": -0.1,
+            "y": 0.5
+          },
+          {
+            "x": -1.05,
+            "y": -0.45
+          }
         ],
-        "ripeness": { "unripe": "#9acd32", "ripening": "#ffb347", "ripe": "#ff8c00" }
+        "ripeness": {
+          "unripe": "#9acd32",
+          "ripening": "#ffb347",
+          "ripe": "#ff8c00"
+        }
       }
     }
   },
@@ -141,27 +182,74 @@
     "harvestItemId": "pear",
     "visual": {
       "keyPrefix": "tree_pear",
-      "trunk": { "width": 0.38 },
-      "canopy": { "sizeByState": { "mature": { "width": 2.9, "height": 3.4 } }, "baseColor": "#47923a" },
+      "trunk": {
+        "width": 0.38
+      },
+      "canopy": {
+        "sizeByState": {
+          "mature": {
+            "width": 2.9,
+            "height": 3.4
+          }
+        },
+        "baseColor": "#47923a"
+      },
       "fruit": {
         "fruitId": "pear",
         "shape": "pear",
         "scale": 1.1,
         "maxVisible": 10,
         "slots": [
-          { "x": -0.95, "y": 0.35 },
-          { "x": -0.55, "y": -0.1 },
-          { "x": 0, "y": -0.6 },
-          { "x": 0.5, "y": -0.2 },
-          { "x": 0.95, "y": 0.25 },
-          { "x": 0.55, "y": 0.75 },
-          { "x": -0.4, "y": 0.65 },
-          { "x": 0.1, "y": 0.2 },
-          { "x": -0.85, "y": -0.65 },
-          { "x": 0.65, "y": -0.9 },
-          { "x": -0.1, "y": 1.05 }
+          {
+            "x": -0.95,
+            "y": 0.35
+          },
+          {
+            "x": -0.55,
+            "y": -0.1
+          },
+          {
+            "x": 0,
+            "y": -0.6
+          },
+          {
+            "x": 0.5,
+            "y": -0.2
+          },
+          {
+            "x": 0.95,
+            "y": 0.25
+          },
+          {
+            "x": 0.55,
+            "y": 0.75
+          },
+          {
+            "x": -0.4,
+            "y": 0.65
+          },
+          {
+            "x": 0.1,
+            "y": 0.2
+          },
+          {
+            "x": -0.85,
+            "y": -0.65
+          },
+          {
+            "x": 0.65,
+            "y": -0.9
+          },
+          {
+            "x": -0.1,
+            "y": 1.05
+          }
         ],
-        "ripeness": { "unripe": "#76a845", "ripening": "#a6bf3e", "ripe": "#b8c23a" }
+        "ripeness": {
+          "unripe": "#76a845",
+          "ripening": "#a6bf3e",
+          "ripe": "#b8c23a"
+        }
       }
     }
   },
@@ -175,7 +263,11 @@
       "keyPrefix": "tree_banana",
       "fruit": {
         "fruitId": "banana",
-        "ripeness": { "unripe": "#8bc34a", "ripening": "#cddc39", "ripe": "#ffe135" }
+        "ripeness": {
+          "unripe": "#8bc34a",
+          "ripening": "#cddc39",
+          "ripe": "#ffe135"
+        }
       }
     }
   },
@@ -189,7 +281,11 @@
       "keyPrefix": "tree_coconut",
       "fruit": {
         "fruitId": "coconut",
-        "ripeness": { "unripe": "#7fae3e", "ripening": "#a88a3a", "ripe": "#8a4e26" }
+        "ripeness": {
+          "unripe": "#7fae3e",
+          "ripening": "#a88a3a",
+          "ripe": "#8a4e26"
+        }
       }
     }
   },
@@ -203,7 +299,11 @@
       "keyPrefix": "tree_rice",
       "fruit": {
         "fruitId": "rice",
-        "ripeness": { "unripe": "#9bc04a", "ripening": "#cdb845", "ripe": "#e0a43a" }
+        "ripeness": {
+          "unripe": "#9bc04a",
+          "ripening": "#cdb845",
+          "ripe": "#e0a43a"
+        }
       }
     }
   },
@@ -217,13 +317,17 @@
       "keyPrefix": "tree_sugarcane",
       "fruit": {
         "fruitId": "sugarcane",
-        "ripeness": { "unripe": "#b8c890", "ripening": "#d8cfb0", "ripe": "#eadcea" }
+        "ripeness": {
+          "unripe": "#b8c890",
+          "ripening": "#d8cfb0",
+          "ripe": "#eadcea"
+        }
       }
     }
   },
   {
     "id": "tomato_plant",
-    "displayName": "crop.tomato_plant",
+    "displayName": "crop.tomato",
     "prototype": "tomato_plant",
     "seedItemId": "tomato_seedling",
     "harvestItemId": "tomato",
@@ -231,7 +335,11 @@
       "keyPrefix": "tree_tomato",
       "fruit": {
         "fruitId": "tomato",
-        "ripeness": { "unripe": "#6fbf4a", "ripening": "#f0a030", "ripe": "#e53935" }
+        "ripeness": {
+          "unripe": "#6fbf4a",
+          "ripening": "#f0a030",
+          "ripe": "#e53935"
+        }
       }
     }
   },
@@ -245,7 +353,11 @@
       "keyPrefix": "tree_dragon_fruit",
       "fruit": {
         "fruitId": "dragon_fruit",
-        "ripeness": { "unripe": "#6fae4a", "ripening": "#d4708a", "ripe": "#e0306e" }
+        "ripeness": {
+          "unripe": "#6fae4a",
+          "ripening": "#d4708a",
+          "ripe": "#e0306e"
+        }
       }
     }
   },
@@ -259,7 +371,11 @@
       "keyPrefix": "tree_passion_fruit",
       "fruit": {
         "fruitId": "passion_fruit",
-        "ripeness": { "unripe": "#6fae4a", "ripening": "#8a5a7a", "ripe": "#6a2c72" }
+        "ripeness": {
+          "unripe": "#6fae4a",
+          "ripening": "#8a5a7a",
+          "ripe": "#6a2c72"
+        }
       }
     }
   },
@@ -269,21 +385,44 @@
     "prototype": "squash_plant",
     "seedItemId": "pumpkin_seedling",
     "harvestItemId": "pumpkin",
-    "yield": { "min": 4, "max": 6 },
-    "fruitSet": { "min": 2 },
+    "yield": {
+      "min": 4,
+      "max": 6
+    },
+    "fruitSet": {
+      "min": 2
+    },
     "visual": {
       "keyPrefix": "tree_pumpkin",
-      "leaf": { "frontRatio": 0 },
+      "leaf": {
+        "frontRatio": 0
+      },
       "fruit": {
         "fruitId": "pumpkin",
         "pattern": "ribs",
         "scale": 1.75,
         "slots": [
-          { "x": -0.36, "y": 0.14, "tilt": 5 },
-          { "x": 0.37, "y": 0.34, "tilt": -6 },
-          { "x": -0.28, "y": 0.72, "tilt": 4 }
+          {
+            "x": -0.36,
+            "y": 0.14,
+            "tilt": 5
+          },
+          {
+            "x": 0.37,
+            "y": 0.34,
+            "tilt": -6
+          },
+          {
+            "x": -0.28,
+            "y": 0.72,
+            "tilt": 4
+          }
         ],
-        "ripeness": { "unripe": "#5f9a3a", "ripening": "#c9a035", "ripe": "#e8761c" }
+        "ripeness": {
+          "unripe": "#5f9a3a",
+          "ripening": "#c9a035",
+          "ripe": "#e8761c"
+        }
       }
     }
   },
@@ -299,11 +438,27 @@
         "fruitId": "winter_melon",
         "shape": "cylinder",
         "slots": [
-          { "x": -0.45, "y": 0.5, "tilt": 4 },
-          { "x": 0.45, "y": 0.56, "tilt": -5 },
-          { "x": 0, "y": 0.64, "tilt": 2 }
+          {
+            "x": -0.45,
+            "y": 0.5,
+            "tilt": 4
+          },
+          {
+            "x": 0.45,
+            "y": 0.56,
+            "tilt": -5
+          },
+          {
+            "x": 0,
+            "y": 0.64,
+            "tilt": 2
+          }
         ],
-        "ripeness": { "unripe": "#8cc46a", "ripening": "#a3cf9a", "ripe": "#b9d8bd" }
+        "ripeness": {
+          "unripe": "#8cc46a",
+          "ripening": "#a3cf9a",
+          "ripe": "#b9d8bd"
+        }
       }
     }
   },
@@ -317,7 +472,11 @@
       "keyPrefix": "tree_winged_bean",
       "fruit": {
         "fruitId": "winged_bean",
-        "ripeness": { "unripe": "#a4dc6a", "ripening": "#b4d048", "ripe": "#adb83a" }
+        "ripeness": {
+          "unripe": "#a4dc6a",
+          "ripening": "#b4d048",
+          "ripe": "#adb83a"
+        }
       }
     }
   },
@@ -331,7 +490,11 @@
       "keyPrefix": "tree_yardlong_bean",
       "fruit": {
         "fruitId": "yardlong_bean",
-        "ripeness": { "unripe": "#a8d888", "ripening": "#74b84e", "ripe": "#3f8a34" }
+        "ripeness": {
+          "unripe": "#a8d888",
+          "ripening": "#74b84e",
+          "ripe": "#3f8a34"
+        }
       }
     }
   },
@@ -341,27 +504,81 @@
     "prototype": "climbing_plant",
     "seedItemId": "cucumber_seed",
     "harvestItemId": "cucumber",
-    "yield": { "min": 4, "max": 12 },
+    "yield": {
+      "min": 4,
+      "max": 12
+    },
     "fruitSet": {
       "min": 2,
       "max": 6,
       "perFruit": 2,
-      "season": { "spring": 1, "summer": 1, "autumn": 0, "winter": -2 },
-      "weather": { "sunny": 0, "cloudy": 0, "rainy": 0, "stormy": -1, "snowy": -2 }
+      "season": {
+        "spring": 1,
+        "summer": 1,
+        "autumn": 0,
+        "winter": -2
+      },
+      "weather": {
+        "sunny": 0,
+        "cloudy": 0,
+        "rainy": 0,
+        "stormy": -1,
+        "snowy": -2
+      }
     },
     "visual": {
       "keyPrefix": "tree_cucumber",
-      "support": { "kind": "trellis", "height": 2, "width": 0.14, "material": "bamboo", "color": "#b59350", "crossbars": 2, "net": true },
-      "trunk": { "color": "#5f9a35" },
-      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 6, "tendrilColor": "#7fae4a" },
-      "leaf": { "shape": "heart", "size": 0.38, "count": 14, "lobes": 3, "serrated": true, "veins": true, "color": "#3f8f3a", "frontRatio": 0.2 },
-      "flower": { "shape": "trumpet", "color": "#f4d03a", "size": 0.09 },
+      "support": {
+        "kind": "trellis",
+        "height": 2,
+        "width": 0.14,
+        "material": "bamboo",
+        "color": "#b59350",
+        "crossbars": 2,
+        "net": true
+      },
+      "trunk": {
+        "color": "#5f9a35"
+      },
+      "vine": {
+        "coils": 3,
+        "coilDirection": "ccw",
+        "tendrils": 6,
+        "tendrilColor": "#7fae4a"
+      },
+      "leaf": {
+        "shape": "heart",
+        "size": 0.38,
+        "count": 14,
+        "lobes": 3,
+        "serrated": true,
+        "veins": true,
+        "color": "#3f8f3a",
+        "frontRatio": 0.2
+      },
+      "flower": {
+        "shape": "trumpet",
+        "color": "#f4d03a",
+        "size": 0.09
+      },
       "canopy": {
         "sizeByState": {
-          "sapling": { "width": 0.55, "height": 0.8 },
-          "young": { "width": 1.2, "height": 1.4 },
-          "mature": { "width": 1.8, "height": 1.95 },
-          "withered": { "width": 1.2, "height": 1.3 }
+          "sapling": {
+            "width": 0.55,
+            "height": 0.8
+          },
+          "young": {
+            "width": 1.2,
+            "height": 1.4
+          },
+          "mature": {
+            "width": 1.8,
+            "height": 1.95
+          },
+          "withered": {
+            "width": 1.2,
+            "height": 1.3
+          }
         }
       },
       "fruit": {
@@ -373,14 +590,42 @@
         "stalk": 2,
         "pattern": "bumps",
         "slots": [
-          { "x": -0.4, "y": 0.3, "tilt": 4 },
-          { "x": 0.41, "y": 0.34, "tilt": -6 },
-          { "x": -0.13, "y": 0.52, "tilt": 3 },
-          { "x": 0.37, "y": 0.8, "tilt": -8 },
-          { "x": 0.13, "y": 0.64, "tilt": -4 },
-          { "x": -0.38, "y": 0.78, "tilt": 7 }
+          {
+            "x": -0.4,
+            "y": 0.3,
+            "tilt": 4
+          },
+          {
+            "x": 0.41,
+            "y": 0.34,
+            "tilt": -6
+          },
+          {
+            "x": -0.13,
+            "y": 0.52,
+            "tilt": 3
+          },
+          {
+            "x": 0.37,
+            "y": 0.8,
+            "tilt": -8
+          },
+          {
+            "x": 0.13,
+            "y": 0.64,
+            "tilt": -4
+          },
+          {
+            "x": -0.38,
+            "y": 0.78,
+            "tilt": 7
+          }
         ],
-        "ripeness": { "unripe": "#a4d65e", "ripening": "#63ad45", "ripe": "#2f7d3a" }
+        "ripeness": {
+          "unripe": "#a4d65e",
+          "ripening": "#63ad45",
+          "ripe": "#2f7d3a"
+        }
       }
     }
   },
@@ -394,7 +639,11 @@
       "keyPrefix": "tree_bottle_gourd",
       "fruit": {
         "fruitId": "bottle_gourd",
-        "ripeness": { "unripe": "#a9cf86", "ripening": "#c4d494", "ripe": "#e6d9a0" }
+        "ripeness": {
+          "unripe": "#a9cf86",
+          "ripening": "#c4d494",
+          "ripe": "#e6d9a0"
+        }
       }
     }
   },
@@ -408,7 +657,11 @@
       "keyPrefix": "tree_luffa",
       "fruit": {
         "fruitId": "luffa",
-        "ripeness": { "unripe": "#9ad060", "ripening": "#6fb84a", "ripe": "#58a03c" }
+        "ripeness": {
+          "unripe": "#9ad060",
+          "ripening": "#6fb84a",
+          "ripe": "#58a03c"
+        }
       }
     }
   },
@@ -422,7 +675,11 @@
       "keyPrefix": "tree_purple_grape",
       "fruit": {
         "fruitId": "purple_grape",
-        "ripeness": { "unripe": "#8fbf4a", "ripening": "#8a5a8a", "ripe": "#5a2a78" }
+        "ripeness": {
+          "unripe": "#8fbf4a",
+          "ripening": "#8a5a8a",
+          "ripe": "#5a2a78"
+        }
       }
     }
   },
@@ -436,7 +693,11 @@
       "keyPrefix": "tree_green_grape",
       "fruit": {
         "fruitId": "green_grape",
-        "ripeness": { "unripe": "#7fae4a", "ripening": "#a4c650", "ripe": "#cfdc62" }
+        "ripeness": {
+          "unripe": "#7fae4a",
+          "ripening": "#a4c650",
+          "ripe": "#cfdc62"
+        }
       }
     }
   },
@@ -450,7 +711,11 @@
       "keyPrefix": "tree_watermelon",
       "fruit": {
         "fruitId": "watermelon",
-        "ripeness": { "unripe": "#8cc665", "ripening": "#5fa650", "ripe": "#3a8a44" }
+        "ripeness": {
+          "unripe": "#8cc665",
+          "ripening": "#5fa650",
+          "ripe": "#3a8a44"
+        }
       }
     }
   },
@@ -464,7 +729,11 @@
       "keyPrefix": "tree_cantaloupe",
       "fruit": {
         "fruitId": "cantaloupe",
-        "ripeness": { "unripe": "#a0c878", "ripening": "#c4be74", "ripe": "#dcb868" }
+        "ripeness": {
+          "unripe": "#a0c878",
+          "ripening": "#c4be74",
+          "ripe": "#dcb868"
+        }
       }
     }
   }

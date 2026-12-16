@@ -309,7 +309,7 @@ describe('crop prototypes', () => {
     });
   });
 
-  it('ships the tomato plant as a climber tied to a pole alongside the field tomato', () => {
+  it('ships the tomato plant as a climber tied to a pole', () => {
     const registry = new CropRegistry([...DEFAULT_CROPS]);
     const crop = registry.get('tomato_plant')!;
     const { trunk, canopy, fruit, support, vine, leaf, flower, keyPrefix } = crop.visual!;
@@ -317,7 +317,7 @@ describe('crop prototypes', () => {
     expect(keyPrefix).toBe('tree_tomato');
     expect(crop.seedItemId).toBe('tomato_seedling');
     expect(crop.harvestItemId).toBe('tomato');
-    expect(registry.get('tomato')!.visual).toBeUndefined();
+    expect(crop.displayName).toBe('crop.tomato');
     expect(crop.seasons).toEqual(['spring', 'summer']);
     expect(crop.stages.map((s) => [s.name, s.daysRequired, s.spriteKey])).toEqual([
       ['sapling', 2, 'tree_tomato_sapling'],

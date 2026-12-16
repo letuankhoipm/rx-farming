@@ -28,7 +28,7 @@ describe('warehouse-item.func', () => {
   it('adds up one harvest per item, across crops that give the same item', () => {
     const gain = buildWarehouseGain(1, [{ itemId: 'banana', quantity: 3 }, { itemId: 'tomato', quantity: 2 }, { itemId: 'banana', quantity: 4 }], registry);
     expect(gain.id).toBe(1);
-    expect(gain.entries.map((e) => [e.label, e.quantity])).toEqual([['Tomato', 2], ['Banana', 7]]);
+    expect(gain.entries.map((e) => [e.label, e.quantity])).toEqual([['Banana', 7], ['Tomato', 2]]);
   });
 
   it('is empty when nothing was harvested', () => {

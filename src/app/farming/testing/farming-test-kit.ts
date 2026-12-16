@@ -9,14 +9,15 @@ import { PlotGrid } from '../model/plot-grid';
 import { GrowthModifier, RawCropDefinition, Season, Weather, YieldModifier } from '../model/types';
 import { StormService } from '../weather/storm.service';
 import { FrozenGameClock, InMemoryCalendar, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
+import { FIELD_CROPS } from './field-crops';
 import DEFAULT_CROPS_JSON from '../data/crops.json';
 
 /** The default crops with their prototypes already applied, as plain full definitions. */
-export const DEFAULT_CROP_DATA: RawCropDefinition[] = DEFAULT_CROPS_JSON.map((entry) =>
+export const DEFAULT_CROP_DATA: RawCropDefinition[] = [...FIELD_CROPS, ...DEFAULT_CROPS_JSON.map((entry) =>
   resolveCropPrototype(entry, DEFAULT_CROP_PROTOTYPES, (message) => {
     throw new Error(message);
   }),
-);
+)];
 
 /** Regrowing crop used to exercise §6.6; lives in spring and summer so it survives one season change. */
 export const BERRY: RawCropDefinition = {

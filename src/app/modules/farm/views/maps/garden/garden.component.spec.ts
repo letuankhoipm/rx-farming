@@ -52,6 +52,18 @@ describe('GardenComponent', () => {
     expect(component.ui.selectedSeed()).toBe(seeds[0]);
   });
 
+  it('Cmd + 1 (macOS) or Ctrl + 1 flips the plant-mature switch, and ignores a bare 1', () => {
+    const press = (init: KeyboardEventInit) => component.onKeydown(new KeyboardEvent('keydown', { code: 'Digit1', ...init }));
+    const mac = /Mac|iPhone|iPad/i.test(navigator.platform);
+    const combo: KeyboardEventInit = mac ? { metaKey: true } : { ctrlKey: true };
+    press({});
+    expect(component.ui.devPlantMature()).toBeFalse();
+    press(combo);
+    expect(component.ui.devPlantMature()).toBeTrue();
+    press(combo);
+    expect(component.ui.devPlantMature()).toBeFalse();
+  });
+
   it('starts in dev mode with crop samples on a field that covers the window and the cursor, not the plant-mature switch, on', () => {
     expect(component.isDev).toBeTrue();
     const { width, height, plots } = component.farm.grid;

@@ -1,10 +1,13 @@
-import { AfterViewInit, Component, ChangeDetectionStrategy, effect, Inject, Injector, ViewChild, isDevMode } from '@angular/core';
+import { AfterViewInit, Component, ChangeDetectionStrategy, effect, Inject, Injector, HostListener, ViewChild, isDevMode } from '@angular/core';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { EnvironmentStore, FARM, FarmUiStore, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
+
+/** Apple keyboards use Command as the main shortcut key; Windows and Linux use Ctrl. */
+const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform);
 
 /** Colour of the hovered plot while the remove tool is on. */
 const REMOVE_TINT = 0xff4d4d;
@@ -31,6 +34,16 @@ export class GardenComponent implements AfterViewInit {
     public readonly ui: FarmUiStore,
     private readonly _injector: Injector,
   ) {}
+
+  /** Cmd + 1 on macOS, Ctrl + 1 elsewhere flips the "Dev: plant mature" switch (development builds only). Reads the physical key, like the toolbar shortcuts. */
+  @HostListener('document:keydown', ['$event'])
+  public onKeydown(event: KeyboardEvent): void {
+    const primary = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (!this.isDev || event.repeat || !primary || event.altKey || event.shiftKey) return;
+    if (event.code !== 'Digit1' && event.code !== 'Numpad1') return;
+    event.preventDefault();
+    this.ui.setDevPlantMature(!this.ui.devPlantMature());
+  }
 
   ngAfterViewInit(): void {
     const renderer = this._canvas?.renderer;

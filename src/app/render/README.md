@@ -22,7 +22,7 @@ In Angular use `<app-farm-canvas [grid] [registry] [bus] (tileClick) (tileSelect
 ## Replacing placeholders with an atlas
 
 1. Export a Pixi/TexturePacker spritesheet (`atlas.json` + `atlas.png`) whose **frame names are texture keys**
-   (a crop's `spriteKey` such as `carrot_sprout`, or `grass_0`, `soil_tilled_5`, `crop_withered_large`, ...).
+   (a crop's `spriteKey` such as `apple_tree_sprout`, or `grass_0`, `soil_tilled_5`, `crop_withered_large`, ...).
 2. Put both files in `src/assets/atlas/` and list the JSON in `src/assets/manifest.json`:
    `{ "atlases": ["assets/atlas/atlas.json"] }`.
 3. No code change: matching frames override placeholders; remove the entry to fall back to generated textures.

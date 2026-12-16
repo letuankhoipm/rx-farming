@@ -51,11 +51,12 @@ describe('seed-icon.func', () => {
   });
 
   it('gives plain field crops a sprout icon with a stable colour per crop', () => {
-    const carrot = iconOf('carrot');
+    const plain = (id: string) => seedIcon({ ...registry.get('apple_tree')!, id, visual: undefined });
+    const carrot = plain('carrot');
 
     expect(carrot.form).toBe('sprout');
-    expect(carrot).toEqual(iconOf('carrot'));
-    expect(carrot.leaf).not.toBe(iconOf('potato').leaf);
+    expect(carrot).toEqual(plain('carrot'));
+    expect(carrot.leaf).not.toBe(plain('potato').leaf);
   });
 
   it('derives light and dark leaf shades from the base colour', () => {
