@@ -1,4 +1,4 @@
-<div class="fx-garden vh-100">
+<div class="fx-garden vh-100" [appKeyboardPan]="panView" [panEnabled]="ui.shortcutsEnabled()">
   <app-farm-canvas
     [grid]="farm.grid"
     [registry]="farm.registry"

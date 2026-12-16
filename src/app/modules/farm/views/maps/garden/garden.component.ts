@@ -45,6 +45,9 @@ export class GardenComponent implements AfterViewInit {
     this.ui.setDevPlantMature(!this.ui.devPlantMature());
   }
 
+  /** W/A/S/D move the map: the renderer camera keeps it within the field. */
+  public readonly panView = (dx: number, dy: number): void => this._canvas?.renderer?.camera.panBy(dx, dy);
+
   ngAfterViewInit(): void {
     const renderer = this._canvas?.renderer;
     if (!renderer) return;

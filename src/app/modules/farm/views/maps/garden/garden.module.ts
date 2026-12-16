@@ -6,6 +6,7 @@ import { CroplandModule } from '@core/components/cropland/cropland.module';
 import { ConfirmModalModule } from '@components/confirm-modal/confirm-modal.module';
 import { EnvControlModule } from '@components/env-control/env-control.module';
 import { ToolbarModule } from '@components/toolbar/toolbar.module';
+import { InputModule } from '@core/input/input.module';
 import { FarmCanvasModule } from '@components/farm-canvas/farm-canvas.module';
 import { WarehouseModule } from '@modules/warehouse/warehouse.module';
 import { SeedIconModule } from '@components/seed-icon/seed-icon.module';
@@ -28,6 +29,7 @@ const routes: Routes = [
     ConfirmModalModule,
     EnvControlModule,
     FarmCanvasModule,
+    InputModule,
     SeedIconModule,
     SeedPickerModalModule,
     WarehouseModule,

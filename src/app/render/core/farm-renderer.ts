@@ -118,6 +118,8 @@ export class FarmRenderer {
   public readonly camera = {
     focusTile: (x: number, y: number) => this._camera.focusTile(x, y),
     setZoom: (zoom: number) => this._camera.setZoom(zoom),
+    /** Moves the content by this many screen pixels, within the camera limits. */
+    panBy: (dx: number, dy: number) => this._camera.panBy(dx, dy),
     reset: () => this._camera.reset(),
   };
 
