@@ -1,14 +1,13 @@
 import { AfterViewInit, Component, ChangeDetectionStrategy, effect, Inject, Injector, HostListener, ViewChild, isDevMode } from '@angular/core';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
+import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-target.func';
+import { isEditableTarget } from '@core/input/pan-controller.func';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
 import { HarvestValue } from '@farming/index';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { EnvironmentStore, FARM, FarmUiStore, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
-
-/** Apple keyboards use Command as the main shortcut key; Windows and Linux use Ctrl. */
-const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform);
 
 /** Colour of the hovered plot while the remove tool is on. */
 const REMOVE_TINT = 0xff4d4d;
@@ -32,6 +31,8 @@ export class GardenComponent implements AfterViewInit {
 
   /** What the sickle cut in the drag in progress; shown as one note when the drag ends. */
   private _sweepGain: HarvestValue[] = [];
+  /** The shovel already told the player it ran out of energy in this drag. */
+  private _sweepStopped = false;
 
   constructor(
     @Inject(FARM) public readonly farm: DemoFarm,
@@ -42,14 +43,19 @@ export class GardenComponent implements AfterViewInit {
     private readonly _injector: Injector,
   ) {}
 
-  /** Cmd + 1 on macOS, Ctrl + 1 elsewhere flips the "Dev: plant mature" switch (development builds only). Reads the physical key, like the toolbar shortcuts. */
+  /** H flips the "Dev: plant mature" switch (development builds only). Reads the physical key, like the toolbar shortcuts. */
   @HostListener('document:keydown', ['$event'])
   public onKeydown(event: KeyboardEvent): void {
-    const primary = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-    if (!this.isDev || event.repeat || !primary || event.altKey || event.shiftKey) return;
-    if (event.code !== 'Digit1' && event.code !== 'Numpad1') return;
+    if (!this.isDev || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.code !== 'KeyH' || isEditableTarget(event.target)) return;
     event.preventDefault();
     this.ui.setDevPlantMature(!this.ui.devPlantMature());
+  }
+
+  /** Escape puts the remove tool away (the dialogs have their own Escape and switch the shortcuts off). */
+  @HostListener('document:keydown.escape')
+  public onEscape(): void {
+    if (this.ui.isRemoving() && this.ui.shortcutsEnabled()) this.ui.selectCursor();
   }
 
   /** W/A/S/D move the map: the renderer camera keeps it within the field. */
@@ -65,7 +71,11 @@ export class GardenComponent implements AfterViewInit {
         // Only a ripe crop lights up, and only for the single tool: the sickle cuts whatever it passes over.
         if (tile && this.ui.harvestTool() === 'single' && this._isRipe(tile.x, tile.y)) renderer.setHoverTile(tile.x, tile.y, RIPE_TINT);
         else renderer.clearHover();
-      } else if (tile) renderer.setHoverTile(tile.x, tile.y, this.ui.isRemoving() ? REMOVE_TINT : undefined);
+      } else if (this.ui.isRemoving()) {
+        // Only a plant that can be removed turns red, and only for the single tool: the shovel works on whatever it passes over.
+        if (tile && this.ui.removeTool() === 'single' && canRemove(this.farm.grid, tile.x, tile.y).ok) renderer.setHoverTile(tile.x, tile.y, REMOVE_TINT);
+        else renderer.clearHover();
+      } else if (tile) renderer.setHoverTile(tile.x, tile.y, undefined);
       else renderer.clearHover();
     });
     effect(() => renderer.setSelectMode(this.ui.isSelecting()), { injector: this._injector });
@@ -75,12 +85,18 @@ export class GardenComponent implements AfterViewInit {
 
   /** Demo controller: the renderer only reports clicks; the action is decided here. */
   public onTileClick({ x, y, button }: FarmViewEvents['tileClick']): void {
+    if (button === 2 && this.ui.isRemoving()) {
+      // A right click that did not drag puts the remove tool away; dragging with it still pans.
+      this.ui.selectCursor();
+      return;
+    }
     if (button !== 0) return;
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
     if (!plot) return;
     if (this.ui.isRemoving()) {
-      this._removeAt(x, y);
+      // The shovel works through `tileSweep`; only the single tool answers a click.
+      if (this.ui.removeTool() === 'single') this._removeAt(x, y);
       return;
     }
     if (this.ui.isCursor()) return;
@@ -110,7 +126,11 @@ export class GardenComponent implements AfterViewInit {
 
   /** The sickle passed over these tiles: every ripe crop among them is cut now. */
   public onTileSweep({ tiles }: FarmViewEvents['tileSweep']): void {
-    if (!this.ui.isSweeping()) return;
+    if (this.ui.isRemoving() && this.ui.removeTool() === 'area') {
+      this._sweepRemove(tiles);
+      return;
+    }
+    if (!this.ui.isHarvesting() || this.ui.harvestTool() !== 'area') return;
     for (const { x, y } of tiles) {
       const result = this._isRipe(x, y) ? this.farm.planting.harvest(x, y) : null;
       if (result?.ok) this._sweepGain.push(result.value);
@@ -119,6 +139,7 @@ export class GardenComponent implements AfterViewInit {
 
   /** The drag is over: one note adds up everything it cut. */
   public onSweepEnd(): void {
+    this._sweepStopped = false;
     const cut = this._sweepGain;
     this._sweepGain = [];
     if (cut.length > 0) this.warehouse.showGain(cut);
@@ -186,14 +207,51 @@ export class GardenComponent implements AfterViewInit {
 
   /** A dead plant goes at once; any other one only after the player confirms. */
   private _removeAt(x: number, y: number): void {
-    const { grid, registry, planting } = this.farm;
-    const crop = grid.get(x, y)?.crop;
-    if (!crop) return;
+    const { grid, registry } = this.farm;
+    const check = canRemove(grid, x, y);
+    if (!check.ok) {
+      this.ui.showNotice(check.reason === 'PROTECTED' ? 'This plant is protected.' : 'Nothing to remove here.');
+      return;
+    }
+    const { crop } = check;
     if (crop.withered) {
-      planting.removeCrop(x, y);
+      this._remove(x, y);
       return;
     }
     const def = registry.get(crop.cropId)!;
     this.ui.askRemoval({ x, y, crop, label: seedLabel(def.displayName), icon: seedIcon(def), ripe: crop.stageIndex === def.stages.length - 1 });
+  }
+
+  /** Every removal goes through here, so the energy shortage is told the same way by all three sub-tools. */
+  private _remove(x: number, y: number): boolean {
+    const result = removeTarget(this.farm.planting, this.farm.grid, x, y);
+    if (!result.ok && result.reason === 'INSUFFICIENT_ENERGY') this.ui.showNotice('Not enough energy to remove more plants.');
+    return result.ok;
+  }
+
+  /** The shovel passed over these tiles: it takes every plant there, and stops at the first one it has no energy for. */
+  private _sweepRemove(tiles: readonly { x: number; y: number }[]): void {
+    if (this._sweepStopped) return;
+    for (const { x, y } of tiles) {
+      if (!canRemove(this.farm.grid, x, y).ok) continue;
+      if (this._remove(x, y)) continue;
+      this._sweepStopped = true;
+      return;
+    }
+  }
+
+  /** "Remove all": asks first, because it cannot be undone. */
+  public onRemoveAll(): void {
+    const count = removableTiles(this.farm.grid).length;
+    if (count === 0) this.ui.showNotice('Nothing to remove.');
+    else this.ui.askRemoveAll(count);
+  }
+
+  public onConfirmRemoveAll(): void {
+    this.ui.closeRemoveAll();
+    // Each removal emits `CropCleared`, so the renderer fades the plants out one by one; it stops at the first refusal.
+    for (const { x, y } of removableTiles(this.farm.grid)) {
+      if (!this._remove(x, y)) break;
+    }
   }
 }

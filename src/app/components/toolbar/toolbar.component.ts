@@ -13,27 +13,47 @@ export interface ToolButton {
   toggle?: boolean;
 }
 
-export type HarvestSubTool = 'single' | 'area' | 'all';
+/** A sub-tool of Harvest or Remove: `single` and `area` stay in hand, `all` is an action. */
+export type SubToolId = 'single' | 'area' | 'all';
+export type HarvestSubTool = SubToolId;
 
-export interface HarvestSubToolButton {
-  id: HarvestSubTool;
+export interface SubToolButton {
+  id: SubToolId;
   /** Accessible name and tooltip. */
   label: string;
   iconSrc: string;
   /** An action runs once when pressed; the others stay in hand until another tool is chosen. */
   action?: boolean;
 }
+export type HarvestSubToolButton = SubToolButton;
+
+/** The HUD above the toolbar for the tool in hand. */
+export interface SubToolSet {
+  owner: 'harvesting' | 'remove';
+  /** Accessible name of the HUD. */
+  label: string;
+  tools: readonly SubToolButton[];
+}
 
 const ICON_FOLDER = '/assets/icons/toolbar';
 
 /** The sub-tools of Harvesting, in order. */
-export const HARVEST_SUB_TOOLS: readonly HarvestSubToolButton[] = [
+export const HARVEST_SUB_TOOLS: readonly SubToolButton[] = [
   { id: 'single', label: 'Harvest one crop', iconSrc: `${ICON_FOLDER}/harvest-single.svg` },
   { id: 'area', label: 'Sickle: drag to harvest an area', iconSrc: `${ICON_FOLDER}/harvest-area.svg` },
   { id: 'all', label: 'Harvest all ripe crops', iconSrc: `${ICON_FOLDER}/harvest-all.svg`, action: true },
 ];
 
-/** The tools in order: the position is the hotkey. */
+/** The sub-tools of Remove, in order. */
+export const REMOVE_SUB_TOOLS: readonly SubToolButton[] = [
+  { id: 'single', label: 'Remove one plant', iconSrc: `${ICON_FOLDER}/remove-single.svg` },
+  { id: 'area', label: 'Shovel: drag to remove an area', iconSrc: `${ICON_FOLDER}/remove-area.svg` },
+  { id: 'all', label: 'Remove all plants', iconSrc: `${ICON_FOLDER}/remove-all.svg`, action: true },
+];
+
+const HARVEST_SET: SubToolSet = { owner: 'harvesting', label: 'Harvest tools', tools: HARVEST_SUB_TOOLS };
+const REMOVE_SET: SubToolSet = { owner: 'remove', label: 'Remove tools', tools: REMOVE_SUB_TOOLS };
+
 export const TOOLS: readonly ToolButton[] = [
   { id: 'seeding', label: 'Seeding', iconSrc: `${ICON_FOLDER}/tool-seeding.svg`, hotkey: 1 },
   { id: 'harvesting', label: 'Harvesting', iconSrc: `${ICON_FOLDER}/tool-harvesting.svg`, hotkey: 2 },
@@ -60,7 +80,9 @@ export class ToolbarComponent implements OnInit {
   /** Whether the harvest tool is in hand; its sub-tool HUD shows above the toolbar meanwhile. */
   @Input() harvesting = false;
   /** The harvest sub-tool in hand. */
-  @Input() harvestTool: Exclude<HarvestSubTool, 'all'> = 'single';
+  @Input() harvestTool: Exclude<SubToolId, 'all'> = 'single';
+  /** The remove sub-tool in hand; the HUD shows while `removing` is on. */
+  @Input() removeTool: Exclude<SubToolId, 'all'> = 'single';
   /** Off while a dialog covers the toolbar. */
   @Input() shortcutsEnabled = true;
 
@@ -68,14 +90,28 @@ export class ToolbarComponent implements OnInit {
   @Output() $harvesting = new EventEmitter<boolean>();
   @Output() $warehouse = new EventEmitter<boolean>();
   /** Asks for a harvest sub-tool to be put in hand. */
-  @Output() $harvestTool = new EventEmitter<Exclude<HarvestSubTool, 'all'>>();
+  @Output() $harvestTool = new EventEmitter<Exclude<SubToolId, 'all'>>();
+  /** Asks for a remove sub-tool to be put in hand. */
+  @Output() $removeTool = new EventEmitter<Exclude<SubToolId, 'all'>>();
+  /** The "remove all" action button was pressed. */
+  @Output() $removeAll = new EventEmitter<void>();
   /** The "harvest all" action button was pressed. */
   @Output() $harvestAll = new EventEmitter<void>();
   /** Asks to turn the remove tool on (`true`) or off. */
   @Output() $remove = new EventEmitter<boolean>();
 
   public readonly tools = TOOLS;
-  public readonly harvestSubTools = HARVEST_SUB_TOOLS;
+
+  /** The HUD of the tool in hand, if it has one. */
+  public get subTools(): SubToolSet | null {
+    if (this.harvesting) return HARVEST_SET;
+    return this.removing ? REMOVE_SET : null;
+  }
+
+  /** The sub-tool in hand for the HUD shown. */
+  public get subToolInHand(): SubToolId {
+    return this.harvesting ? this.harvestTool : this.removeTool;
+  }
 
   @ViewChildren('tool') private readonly _tools!: QueryList<ElementRef<HTMLButtonElement>>;
 
@@ -110,9 +146,9 @@ export class ToolbarComponent implements OnInit {
     }
   }
 
-  public runHarvest(sub: HarvestSubToolButton): void {
-    if (sub.id === 'all') this.$harvestAll.emit();
-    else this.$harvestTool.emit(sub.id);
+  public runSubTool(set: SubToolSet, sub: SubToolButton): void {
+    if (sub.id === 'all') (set.owner === 'harvesting' ? this.$harvestAll : this.$removeAll).emit();
+    else (set.owner === 'harvesting' ? this.$harvestTool : this.$removeTool).emit(sub.id);
   }
 
   public onSeeding(): void {

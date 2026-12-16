@@ -233,4 +233,59 @@ describe('ToolbarComponent', () => {
       expect(subTools()[1].classList).toContain('rxf--tool-active');
     });
   });
+
+  describe('remove sub-tools', () => {
+    const subTools = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('.rxf--subtool'));
+    const show = (tool: 'single' | 'area' = 'single') => {
+      fixture.componentRef.setInput('removing', true);
+      fixture.componentRef.setInput('removeTool', tool);
+      fixture.detectChanges();
+    };
+
+    it('shows the HUD above the toolbar only while the remove tool is on', () => {
+      expect(subTools().length).toBe(0);
+      show();
+      expect(subTools().length).toBe(3);
+      expect((fixture.nativeElement.querySelector('.rxf--subtools') as HTMLElement).getAttribute('aria-label')).toBe('Remove tools');
+      fixture.componentRef.setInput('removing', false);
+      fixture.detectChanges();
+      expect(subTools().length).toBe(0);
+    });
+
+    it('gives each sub-tool an icon, a tooltip and an accessible name', () => {
+      show();
+      expect(subTools().map((b) => b.title)).toEqual(['Remove one plant', 'Shovel: drag to remove an area', 'Remove all plants']);
+      expect(subTools().map((b) => b.getAttribute('aria-label'))).toEqual(subTools().map((b) => b.title));
+      expect(subTools().map((b) => b.querySelector('img')!.getAttribute('src'))).toEqual(
+        ['single', 'area', 'all'].map((name) => `/assets/icons/toolbar/remove-${name}.svg`),
+      );
+    });
+
+    it('highlights the sub-tool in hand', () => {
+      show('single');
+      expect(subTools().map((b) => b.classList.contains('rxf--tool-active'))).toEqual([true, false, false]);
+      show('area');
+      expect(subTools().map((b) => b.classList.contains('rxf--tool-active'))).toEqual([false, true, false]);
+    });
+
+    it('asks for the sub-tool pressed, and runs "remove all" as an action', () => {
+      show('area');
+      const picked: string[] = [];
+      let all = 0;
+      component.$removeTool.subscribe((t) => picked.push(t));
+      component.$removeAll.subscribe(() => all++);
+      component.$harvestTool.subscribe(() => fail('harvest sub-tool emitted'));
+      subTools()[0].click();
+      subTools()[2].click();
+      expect(picked).toEqual(['single']);
+      expect(all).toBe(1);
+      expect(subTools()[2].classList).not.toContain('rxf--tool-active');
+    });
+
+    it('shows the harvest HUD, not the remove one, when only harvesting is on', () => {
+      fixture.componentRef.setInput('harvesting', true);
+      fixture.detectChanges();
+      expect((fixture.nativeElement.querySelector('.rxf--subtools') as HTMLElement).getAttribute('aria-label')).toBe('Harvest tools');
+    });
+  });
 });

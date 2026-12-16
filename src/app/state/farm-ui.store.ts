@@ -5,8 +5,15 @@ import { CropInstance } from '@farming/index';
 
 export type FarmDialog = 'seeds' | 'warehouse';
 
-/** The two harvest tools that stay in hand; "harvest all" is an action and never in hand. */
-export type HarvestTool = 'single' | 'area';
+/** The sub-tools of Harvest and Remove that stay in hand; "all" is an action and never in hand. */
+export type SubTool = 'single' | 'area';
+export type HarvestTool = SubTool;
+export type RemoveTool = SubTool;
+
+/** Which pointer replaces the mouse while a drag sweeps over the field. */
+export type SweepCursor = 'sickle' | 'shovel';
+
+const NOTICE_MS = 2500;
 
 /** A living plant the player clicked with the remove tool, waiting for an answer. */
 export interface PendingRemoval {
@@ -27,6 +34,10 @@ export class FarmUiStore {
   private readonly _isRemoving = signal(false);
   private readonly _isHarvesting = signal(false);
   private readonly _harvestTool = signal<HarvestTool>('single');
+  private readonly _removeTool = signal<RemoveTool>('single');
+  private readonly _pendingRemoveAll = signal<number | null>(null);
+  private readonly _notice = signal<string | null>(null);
+  private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly _devPlantMature = signal(false);
   private readonly _pendingRemoval = signal<PendingRemoval | null>(null);
 
@@ -42,13 +53,24 @@ export class FarmUiStore {
   public readonly isHarvesting = this._isHarvesting.asReadonly();
   /** Last harvest tool chosen; it comes back when the player returns to harvesting. */
   public readonly harvestTool = this._harvestTool.asReadonly();
-  /** The sickle is in hand: a drag cuts every ripe crop it passes over. */
-  public readonly isSweeping = computed(() => this._isHarvesting() && this._harvestTool() === 'area');
+  /** Last remove sub-tool chosen; it comes back when the player returns to removing. */
+  public readonly removeTool = this._removeTool.asReadonly();
+  /** A drag sweeps over the field: the sickle cuts ripe crops, the shovel removes plants. */
+  public readonly sweepCursor = computed<SweepCursor | null>(() => {
+    if (this._isHarvesting() && this._harvestTool() === 'area') return 'sickle';
+    if (this._isRemoving() && this._removeTool() === 'area') return 'shovel';
+    return null;
+  });
+  public readonly isSweeping = computed(() => this.sweepCursor() !== null);
+  /** How many plants "remove all" waits to take away, while it asks the player. */
+  public readonly pendingRemoveAll = this._pendingRemoveAll.asReadonly();
+  /** A short message for the player (nothing to remove, out of energy...); it goes away by itself. */
+  public readonly notice = this._notice.asReadonly();
   public readonly pendingRemoval = this._pendingRemoval.asReadonly();
 
   /** Dragging selects plots for dev planting only; with the remove tool on it pans the camera. */
   public readonly isSelecting = computed(() => this._devPlantMature() && !this._isRemoving() && !this._isHarvesting());
-  public readonly shortcutsEnabled = computed(() => !this._dialog() && !this._pendingRemoval());
+  public readonly shortcutsEnabled = computed(() => !this._dialog() && !this._pendingRemoval() && this._pendingRemoveAll() === null);
 
   public openDialog(dialog: FarmDialog): void {
     this._isHarvesting.set(false);
@@ -81,6 +103,10 @@ export class FarmUiStore {
     if (enabled) this._isHarvesting.set(false);
   }
 
+  public setRemoveTool(tool: RemoveTool): void {
+    this._removeTool.set(tool);
+  }
+
   /** Takes the harvest tool in hand, with the sub-tool it had last (single the first time). */
   public selectHarvest(): void {
     this._isHarvesting.set(true);
@@ -96,6 +122,20 @@ export class FarmUiStore {
     this._devPlantMature.set(enabled);
     // Without a seed to plant, switching off leaves no tool in hand.
     this._isCursor.set(!enabled && !this._selectedSeed());
+  }
+
+  public askRemoveAll(count: number): void {
+    this._pendingRemoveAll.set(count);
+  }
+
+  public closeRemoveAll(): void {
+    this._pendingRemoveAll.set(null);
+  }
+
+  public showNotice(text: string): void {
+    if (this._noticeTimer) clearTimeout(this._noticeTimer);
+    this._notice.set(text);
+    this._noticeTimer = setTimeout(() => this._notice.set(null), NOTICE_MS);
   }
 
   public askRemoval(removal: PendingRemoval): void {

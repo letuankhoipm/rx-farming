@@ -107,4 +107,51 @@ describe('FarmUiStore', () => {
       expect(ui.isSelecting()).toBeFalse();
     });
   });
+
+  describe('remove tool', () => {
+    it('starts with the single sub-tool, and remembers the last one', () => {
+      expect(ui.removeTool()).toBe('single');
+      ui.setRemoving(true);
+      ui.setRemoveTool('area');
+      ui.selectCursor();
+      ui.setRemoving(true);
+      expect(ui.removeTool()).toBe('area');
+    });
+
+    it('is on the shovel only with the area sub-tool, and the sickle only for harvesting', () => {
+      ui.setRemoving(true);
+      expect(ui.sweepCursor()).toBeNull();
+      ui.setRemoveTool('area');
+      expect(ui.sweepCursor()).toBe('shovel');
+      ui.selectHarvest();
+      ui.setHarvestTool('area');
+      expect(ui.sweepCursor()).toBe('sickle');
+      ui.setHarvestTool('single');
+      expect(ui.isSweeping()).toBeFalse();
+    });
+
+    it('asks about "remove all" and turns the shortcuts off meanwhile', () => {
+      ui.askRemoveAll(4);
+      expect(ui.pendingRemoveAll()).toBe(4);
+      expect(ui.shortcutsEnabled()).toBeFalse();
+      ui.closeRemoveAll();
+      expect(ui.pendingRemoveAll()).toBeNull();
+      expect(ui.shortcutsEnabled()).toBeTrue();
+    });
+
+    it('shows a notice that goes away by itself, and a newer one replaces it', () => {
+      jasmine.clock().install();
+      try {
+        ui.showNotice('one');
+        jasmine.clock().tick(2000);
+        ui.showNotice('two');
+        jasmine.clock().tick(2000);
+        expect(ui.notice()).toBe('two');
+        jasmine.clock().tick(600);
+        expect(ui.notice()).toBeNull();
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+  });
 });

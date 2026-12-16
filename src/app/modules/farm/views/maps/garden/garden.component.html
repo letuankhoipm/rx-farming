@@ -5,7 +5,7 @@
     [bus]="farm.bus"
     [defaultZoom]="farm.zoom"
     [grab]="ui.isCursor() && !ui.isRemoving()"
-    [sickle]="ui.isSweeping()"
+    [sweepCursor]="ui.sweepCursor()"
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
     (tileSweep)="onTileSweep($event)"
@@ -43,6 +43,7 @@
   [removing]="ui.isRemoving()"
   [harvesting]="ui.isHarvesting()"
   [harvestTool]="ui.harvestTool()"
+  [removeTool]="ui.removeTool()"
   [cursor]="ui.isCursor() && !ui.isRemoving()"
   [shortcutsEnabled]="ui.shortcutsEnabled()"
   ($seeding)="ui.openDialog('seeds')"
@@ -50,6 +51,8 @@
   ($harvestTool)="ui.setHarvestTool($event)"
   ($harvestAll)="onHarvestAll()"
   ($remove)="ui.setRemoving($event)"
+  ($removeTool)="ui.setRemoveTool($event)"
+  ($removeAll)="onRemoveAll()"
   ($cursor)="ui.selectCursor()"
   ($warehouse)="ui.openDialog('warehouse')"
 ></app-toolbar>
@@ -71,6 +74,20 @@
     </div>
   }
 </app-confirm-modal>
+
+<app-confirm-modal
+  [open]="ui.pendingRemoveAll() !== null"
+  title="Remove all plants?"
+  confirmLabel="Remove all"
+  (confirmed)="onConfirmRemoveAll()"
+  (cancelled)="ui.closeRemoveAll()"
+>
+  <p class="mb-0">Remove all {{ ui.pendingRemoveAll() }} {{ ui.pendingRemoveAll() === 1 ? 'plant' : 'plants' }}? They give no harvest and this cannot be undone.</p>
+</app-confirm-modal>
+
+@if (ui.notice(); as notice) {
+  <div class="rxf--notice" role="status">{{ notice }}</div>
+}
 
 <app-warehouse
   [open]="ui.dialog() === 'warehouse'"

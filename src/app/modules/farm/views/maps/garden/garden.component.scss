@@ -36,3 +36,18 @@
   width: 64px;
   height: 64px;
 }
+
+// Short message for the player (nothing to remove, out of energy...).
+.rxf--notice {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 1040;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border: 3px solid #2a0f24;
+  background: #f6e7c1;
+  color: #3d1f1c;
+  font-family: 'Pixelify Sans', monospace;
+  pointer-events: none;
+}

@@ -3,6 +3,8 @@
   class="rxf--farm-canvas"
   [class.rxf--grab]="grab"
   [class.rxf--grabbing]="grab && isPanning()"
-  [class.rxf--sickle]="sickle"
-  [class.rxf--sickle-swing]="sickle && isSweeping()"
+  [class.rxf--sickle]="sweepCursor === 'sickle'"
+  [class.rxf--sickle-swing]="sweepCursor === 'sickle' && isSweeping()"
+  [class.rxf--shovel]="sweepCursor === 'shovel'"
+  [class.rxf--shovel-swing]="sweepCursor === 'shovel' && isSweeping()"
 ></div>

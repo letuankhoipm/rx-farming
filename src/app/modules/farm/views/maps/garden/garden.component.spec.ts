@@ -52,15 +52,20 @@ describe('GardenComponent', () => {
     expect(component.ui.selectedSeed()).toBe(seeds[0]);
   });
 
-  it('Cmd + 1 (macOS) or Ctrl + 1 flips the plant-mature switch, and ignores a bare 1', () => {
-    const press = (init: KeyboardEventInit) => component.onKeydown(new KeyboardEvent('keydown', { code: 'Digit1', ...init }));
-    const mac = /Mac|iPhone|iPad/i.test(navigator.platform);
-    const combo: KeyboardEventInit = mac ? { metaKey: true } : { ctrlKey: true };
-    press({});
-    expect(component.ui.devPlantMature()).toBeFalse();
-    press(combo);
+  it('the H key flips the plant-mature switch, and ignores modifiers, a held key and typing', () => {
+    const press = (init: KeyboardEventInit = {}, target?: HTMLElement) => {
+      const event = new KeyboardEvent('keydown', { code: 'KeyH', ...init });
+      if (target) Object.defineProperty(event, 'target', { value: target });
+      component.onKeydown(event);
+    };
+    press();
     expect(component.ui.devPlantMature()).toBeTrue();
-    press(combo);
+    press({ ctrlKey: true });
+    press({ metaKey: true });
+    press({ repeat: true });
+    press({}, document.createElement('input'));
+    expect(component.ui.devPlantMature()).toBeTrue();
+    press();
     expect(component.ui.devPlantMature()).toBeFalse();
   });
 
@@ -301,8 +306,9 @@ describe('GardenComponent with a canvas', () => {
     zone.runOutsideAngular(() => hover({ x: 1, y: 2 }));
     expect(renderer.setHoverTile).toHaveBeenCalledWith(1, 2, undefined);
     component.ui.setRemoving(true);
-    zone.runOutsideAngular(() => hover({ x: 3, y: 4 }));
-    expect(renderer.setHoverTile).toHaveBeenCalledWith(3, 4, jasmine.any(Number));
+    const planted = component.farm.grid.plots.find((plot) => plot.crop)!;
+    zone.runOutsideAngular(() => hover({ x: planted.x, y: planted.y }));
+    expect(renderer.setHoverTile).toHaveBeenCalledWith(planted.x, planted.y, jasmine.any(Number));
     zone.runOutsideAngular(() => hover(null));
     expect(renderer.clearHover).toHaveBeenCalledTimes(1);
 
@@ -333,6 +339,30 @@ describe('GardenComponent with a canvas', () => {
     component.ui.setHarvestTool('area');
     hover({ x: 0, y: 0 });
     expect(renderer.setHoverTile).not.toHaveBeenCalled();
+  });
+
+  it('remove tool: reddens only a removable plant under the pointer, and only with the single tool', () => {
+    const planted = component.farm.grid.plots.find((plot) => plot.crop)!;
+    const empty = component.farm.grid.plots.find((plot) => !plot.crop)!;
+    component.ui.setRemoving(true);
+    const hover: HoverHandler = renderer.on.calls.argsFor(0)[1];
+
+    hover({ x: planted.x, y: planted.y });
+    expect(renderer.setHoverTile).toHaveBeenCalledOnceWith(planted.x, planted.y, jasmine.any(Number));
+    renderer.setHoverTile.calls.reset();
+
+    hover({ x: empty.x, y: empty.y });
+    component.ui.setRemoveTool('area');
+    hover({ x: planted.x, y: planted.y });
+    expect(renderer.setHoverTile).not.toHaveBeenCalled();
+  });
+
+  it('turns the sweep mode on for the shovel as well as the sickle', () => {
+    component.ui.setRemoving(true);
+    component.ui.setRemoveTool('area');
+    fixture.detectChanges();
+    expect(renderer.setSweepMode).toHaveBeenCalledWith(true);
+    expect(component.ui.sweepCursor()).toBe('shovel');
   });
 
   it('turns the sweep mode of the renderer on only with the sickle in hand', () => {
@@ -453,6 +483,127 @@ describe('GardenComponent with a canvas', () => {
       expect(cropAt(1)!.harvestsDone).toBe(1);
       expect(component.ui.harvestTool()).toBe('area');
       expect(component.ui.isHarvesting()).toBeTrue();
+    });
+  });
+
+  describe('remove tool sub-tools', () => {
+    const click = (x: number, y = 0, button = 0) => component.onTileClick({ x, y, button } as any);
+    const cropAt = (x: number) => component.farm.grid.get(x, 0)!.crop;
+
+    beforeEach(() => {
+      // Three growing crops in a row and nothing else.
+      for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+      component.ui.setDevPlantMature(true);
+      component.onTileSelect({ x0: 0, y0: 0, x1: 2, y1: 0 });
+      component.ui.setDevPlantMature(false);
+      cropAt(0)!.withered = true;
+      component.ui.setRemoving(true);
+    });
+
+    it('single: removes exactly the withered plant that was clicked, at once', () => {
+      click(0);
+      expect(cropAt(0)).toBeNull();
+      expect(cropAt(1)).not.toBeNull();
+    });
+
+    it('single: asks before removing a living plant', () => {
+      click(1);
+      expect(component.ui.pendingRemoval()).not.toBeNull();
+      expect(cropAt(1)).not.toBeNull();
+    });
+
+    it('single: tells the player when there is nothing on the plot, and changes nothing', () => {
+      click(5);
+      expect(component.ui.notice()).toBe('Nothing to remove here.');
+      expect(component.ui.pendingRemoval()).toBeNull();
+      expect(component.farm.grid.get(5, 0)!.state).toBe('untilled');
+    });
+
+    it('area: a click does nothing, the sweep removes every plant it reached once', () => {
+      component.ui.setRemoveTool('area');
+      click(1);
+      expect(cropAt(1)).not.toBeNull();
+
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 4, y: 0 }] });
+      expect(cropAt(0)).toBeNull();
+      expect(cropAt(1)).toBeNull();
+      expect(cropAt(2)).not.toBeNull();
+      expect(component.ui.pendingRemoval()).toBeNull();
+      expect(component.farm.grid.get(1, 0)!.state).toBe('tilled');
+    });
+
+    it('area: stops at the first plant it has no energy for, says so once, and loses nothing', () => {
+      component.ui.setRemoveTool('area');
+      const refuse = spyOn(component.farm.planting, 'removeCrop').and.returnValue({ ok: false, reason: 'INSUFFICIENT_ENERGY' });
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
+      component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
+      expect(refuse).toHaveBeenCalledTimes(1);
+      expect(component.ui.notice()).toBe('Not enough energy to remove more plants.');
+      expect(cropAt(0)).not.toBeNull();
+      expect(cropAt(1)).not.toBeNull();
+
+      component.onSweepEnd();
+    });
+
+    it('area: ignores a sweep when the shovel is not in hand', () => {
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
+      component.ui.setRemoveTool('area');
+      component.ui.selectCursor();
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
+      expect(cropAt(0)).not.toBeNull();
+    });
+
+    it('all: says "Nothing to remove." on an empty field and asks nothing', () => {
+      for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+      component.onRemoveAll();
+      expect(component.ui.notice()).toBe('Nothing to remove.');
+      expect(component.ui.pendingRemoveAll()).toBeNull();
+    });
+
+    it('all: asks with the number of plants, removes nothing until confirmed, and nothing when cancelled', () => {
+      component.onRemoveAll();
+      expect(component.ui.pendingRemoveAll()).toBe(3);
+      expect(cropAt(0)).not.toBeNull();
+      component.ui.closeRemoveAll();
+      expect(cropAt(0)).not.toBeNull();
+    });
+
+    it('all: removes every plant once confirmed, and the tool stays in hand', () => {
+      component.onRemoveAll();
+      component.onConfirmRemoveAll();
+      expect([cropAt(0), cropAt(1), cropAt(2)]).toEqual([null, null, null]);
+      expect(component.ui.pendingRemoveAll()).toBeNull();
+      expect(component.ui.isRemoving()).toBeTrue();
+    });
+
+    it('all: stops without losing anything when the energy runs out', () => {
+      spyOn(component.farm.planting, 'removeCrop').and.returnValue({ ok: false, reason: 'INSUFFICIENT_ENERGY' });
+      component.onRemoveAll();
+      component.onConfirmRemoveAll();
+      expect(cropAt(0)).not.toBeNull();
+      expect(component.ui.notice()).toBe('Not enough energy to remove more plants.');
+    });
+
+    it('Escape and a right click put the tool away, but not while a dialog is open', () => {
+      component.ui.openDialog('warehouse');
+      component.ui.setRemoving(true);
+      component.onEscape();
+      expect(component.ui.isRemoving()).toBeTrue();
+      component.ui.closeDialog();
+
+      component.onEscape();
+      expect(component.ui.isRemoving()).toBeFalse();
+      expect(component.ui.isCursor()).toBeTrue();
+
+      component.ui.setRemoving(true);
+      click(0, 0, 2);
+      expect(component.ui.isRemoving()).toBeFalse();
+    });
+
+    it('a right click does nothing when the remove tool is off', () => {
+      component.ui.selectCursor();
+      click(0, 0, 2);
+      expect(component.ui.isCursor()).toBeTrue();
     });
   });
 });
