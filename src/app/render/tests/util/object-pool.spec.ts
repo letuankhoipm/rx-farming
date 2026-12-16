@@ -1,4 +1,4 @@
-import { ObjectPool } from './object-pool';
+import { ObjectPool } from '@render/util/object-pool';
 
 describe('ObjectPool', () => {
   const make = () => {

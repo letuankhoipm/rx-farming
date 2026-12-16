@@ -1,5 +1,5 @@
-import { createRenderConfig } from '../config/render.config';
-import { swayAngles, Wind } from './wind';
+import { createRenderConfig } from '@render/config/render.config';
+import { swayAngles, Wind } from '@render/core/wind';
 
 describe('Wind', () => {
   const config = createRenderConfig();

@@ -1,9 +1,9 @@
 import { ClimbingVisualDefinition, SUPPORT_KINDS, SUPPORT_MATERIALS, TREE_STAGE_STATES, TreeStageState } from '@farming/index';
-import { climbHeight, supportFrame, vineLeaves } from '../util/climbing-geometry.func';
-import { climberVisual, countPixels, spanOf } from './climbing-test-kit';
-import { PixelCanvas } from './pixel-canvas';
-import { AUTUMN_LEAF_COLORS, barkTones, leafTones, woodTones } from './pixel-palette';
-import { paintSupport, paintVine, paintVineLeaves, vinePath, vineThickness, witheredLeaves } from './vine-painter';
+import { climbHeight, supportFrame, vineLeaves } from '@render/util/climbing-geometry.func';
+import { climberVisual, countPixels, spanOf } from '@render/tests/kits/climbing-test-kit';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
+import { AUTUMN_LEAF_COLORS, barkTones, leafTones, woodTones } from '@render/assets/pixel-palette';
+import { paintSupport, paintVine, paintVineLeaves, vinePath, vineThickness, witheredLeaves } from '@render/assets/vine-painter';
 
 const UNIT = 32;
 const K = 2;

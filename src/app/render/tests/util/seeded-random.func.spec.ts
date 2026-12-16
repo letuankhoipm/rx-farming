@@ -1,4 +1,4 @@
-import { createSeededRandom, grassVariant, hash, hashString, hashUnit } from './seeded-random.func';
+import { createSeededRandom, grassVariant, hash, hashString, hashUnit } from '@render/util/seeded-random.func';
 
 describe('seeded random', () => {
   it('hash is deterministic and varies with seed and coordinates', () => {

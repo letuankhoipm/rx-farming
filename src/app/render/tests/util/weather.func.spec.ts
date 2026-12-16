@@ -1,5 +1,5 @@
-import { createSeededRandom } from './seeded-random.func';
-import { boltRuns, flashLevel, precipitationKey, windLeafKey } from './weather.func';
+import { createSeededRandom } from '@render/util/seeded-random.func';
+import { boltRuns, flashLevel, precipitationKey, windLeafKey } from '@render/util/weather.func';
 
 describe('weather helpers', () => {
   it('flashes at most twice per strike and is dark before and after', () => {

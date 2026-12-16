@@ -9,7 +9,7 @@ import {
   worldToScreen,
   worldToTile,
   zoomAround,
-} from './coords.func';
+} from '@render/util/coords.func';
 
 describe('coords', () => {
   const T = 32;

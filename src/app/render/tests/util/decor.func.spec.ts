@@ -1,5 +1,5 @@
-import { RenderConfig } from '../config/render.config';
-import { decorFor, decorKey, tileKey } from './decor.func';
+import { RenderConfig } from '@render/config/render.config';
+import { decorFor, decorKey, tileKey } from '@render/util/decor.func';
 
 describe('decor', () => {
   it('is deterministic per tile and seed', () => {

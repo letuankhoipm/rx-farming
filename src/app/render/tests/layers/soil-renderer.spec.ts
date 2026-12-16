@@ -1,5 +1,5 @@
-import { SoilRenderer } from './soil-renderer';
-import { createLayerKit } from './layers-test-kit';
+import { SoilRenderer } from '@render/layers/soil-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 describe('SoilRenderer', () => {
   function setup(animations = false) {

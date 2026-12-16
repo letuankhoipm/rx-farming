@@ -1,5 +1,5 @@
 import { ClimbingVisualDefinition, CropDataEntry, CropRegistry, RawTreeVisualDefinition } from '@farming/index';
-import { PixelCanvas } from './pixel-canvas';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
 
 type VisualOverride = Omit<Partial<RawTreeVisualDefinition>, 'fruit' | 'canopy' | 'trunk'> & {
   fruit?: Partial<NonNullable<RawTreeVisualDefinition['fruit']>>;

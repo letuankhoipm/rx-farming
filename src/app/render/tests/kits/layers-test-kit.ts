@@ -1,11 +1,11 @@
 import { createFixture, FixtureOptions } from '@farming/testing/farming-test-kit';
 import { Container, Texture } from 'pixi.js';
-import { TextureProvider } from '../assets/texture-provider';
-import { createRenderConfig, RenderConfigValues } from '../config/render.config';
-import { createFarmState } from '../core/farm-state';
-import { TweenManager } from '../core/tween-manager';
-import { createProjection } from '../util/projection.func';
-import { RenderContext } from './render-context';
+import { TextureProvider } from '@render/assets/texture-provider';
+import { createRenderConfig, RenderConfigValues } from '@render/config/render.config';
+import { createFarmState } from '@render/core/farm-state';
+import { TweenManager } from '@render/core/tween-manager';
+import { createProjection } from '@render/util/projection.func';
+import { RenderContext } from '@render/layers/render-context';
 
 /** Headless fixture: real domain state, Pixi display objects without a GPU (`Texture.WHITE` stands in for art). */
 export function createLayerKit(options: FixtureOptions & { animations?: boolean; renderConfig?: Partial<RenderConfigValues> } = {}) {

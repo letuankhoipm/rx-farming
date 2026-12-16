@@ -53,7 +53,7 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 
 ## Testing
 
-- Jasmine specs sit next to the source as `*.spec.ts`; shared fixture is `farming/testing/farming-test-kit.ts`.
+- Jasmine specs sit next to the source as `*.spec.ts`; shared fixture is `farming/testing/farming-test-kit.ts`. Exception: `src/app/render/` keeps code and tests apart: specs live in `render/tests/<area>/` (same area names as the code: `assets`, `core`, `layers`, `trees`, `util`) and shared kits in `render/tests/kits/`; import code through `@render/*`.
 - Use the injected `SeededRng` and `InMemoryCalendar`; no real time or unseeded randomness in tests.
 - Every spec edge case in `business/features/<TICKET>/requirement.md` needs its own named `it`.
 - `src/app/farming/**` must keep ≥ 90% line coverage (configured in `karma.conf.js`).

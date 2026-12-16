@@ -1,6 +1,6 @@
-import { RenderConfig } from '../config/render.config';
-import { gridToCover } from './grid-cover.func';
-import { createProjection } from './projection.func';
+import { RenderConfig } from '@render/config/render.config';
+import { gridToCover } from '@render/util/grid-cover.func';
+import { createProjection } from '@render/util/projection.func';
 
 describe('gridToCover', () => {
   const { tileSize, isoSquash } = RenderConfig;

@@ -1,5 +1,5 @@
-import { createLayerKit } from './layers-test-kit';
-import { WindRenderer } from './wind-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
+import { WindRenderer } from '@render/layers/wind-renderer';
 
 describe('WindRenderer', () => {
   const VIEW = { width: 800, height: 600 };

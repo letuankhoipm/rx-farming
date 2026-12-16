@@ -1,5 +1,5 @@
-import { createLayerKit } from './layers-test-kit';
-import { WeatherRenderer } from './weather-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
+import { WeatherRenderer } from '@render/layers/weather-renderer';
 
 describe('WeatherRenderer', () => {
   const VIEW = { width: 800, height: 600 };

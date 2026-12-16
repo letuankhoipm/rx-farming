@@ -1,12 +1,12 @@
 import { BERRY, DEFAULT_CROP_DATA, plantAt, waterAllAndEndDay } from '@farming/testing/farming-test-kit';
 import { RawCropDefinition } from '@farming/index';
 import { Sprite } from 'pixi.js';
-import { RenderConfig } from '../config/render.config';
-import { CropHint } from '../layers/crop-renderer';
-import { createSeededRandom } from '../util/seeded-random.func';
-import { resolveTreeState } from '../util/tree-state.func';
-import { TreeView } from './tree-view';
-import { createTreeKit, registerTreePlaceholders, TreeKit } from './trees-test-kit';
+import { RenderConfig } from '@render/config/render.config';
+import { CropHint } from '@render/layers/crop-renderer';
+import { createSeededRandom } from '@render/util/seeded-random.func';
+import { resolveTreeState } from '@render/util/tree-state.func';
+import { TreeView } from '@render/trees/tree-view';
+import { createTreeKit, registerTreePlaceholders, TreeKit } from '@render/tests/kits/trees-test-kit';
 
 describe('TreeRenderer (via CropRenderer)', () => {
   const settleAll = (t: TreeKit) => t.tweens.update(10_000);

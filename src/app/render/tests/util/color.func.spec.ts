@@ -1,4 +1,4 @@
-import { hslToHex, lerpColor } from './color.func';
+import { hslToHex, lerpColor } from '@render/util/color.func';
 
 describe('color', () => {
   it('converts primary hues', () => {

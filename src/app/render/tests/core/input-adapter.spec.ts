@@ -1,9 +1,9 @@
 import { Container } from 'pixi.js';
-import { RenderConfig } from '../config/render.config';
-import { Projection } from '../util/projection.func';
-import { CameraController } from './camera-controller';
-import { FarmViewEvents } from './farm-state';
-import { InputAdapter } from './input-adapter';
+import { RenderConfig } from '@render/config/render.config';
+import { Projection } from '@render/util/projection.func';
+import { CameraController } from '@render/core/camera-controller';
+import { FarmViewEvents } from '@render/core/farm-state';
+import { InputAdapter } from '@render/core/input-adapter';
 
 describe('InputAdapter', () => {
   const tile = RenderConfig.tileSize;

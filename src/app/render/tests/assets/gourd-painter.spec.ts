@@ -1,6 +1,6 @@
-import { lerpColor } from '../util/color.func';
-import { gourdExtent, gourdSize, paintGourd } from './gourd-painter';
-import { PixelCanvas } from './pixel-canvas';
+import { lerpColor } from '@render/util/color.func';
+import { gourdExtent, gourdSize, paintGourd } from '@render/assets/gourd-painter';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
 
 describe('gourd painter', () => {
   const COLOR = 0xa9cf86;

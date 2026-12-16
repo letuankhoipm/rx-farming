@@ -47,3 +47,10 @@ the camera use the same projection.
 ## Tuning
 
 Every tunable (tile size, zoom limits, animation durations, world seed, ...) is in `config/render.config.ts`.
+
+## Layout: code and tests apart
+
+Folders under `render/` (`assets`, `config`, `core`, `layers`, `trees`, `util`) hold code only. Every spec is in
+`tests/<same folder>/<name>.spec.ts` (`tests/util/color.func.spec.ts` tests `util/color.func.ts`), and the helpers the
+specs share (`createLayerKit`, `createTreeKit`, `climberVisual`, ...) are in `tests/kits/`. Specs import the code through
+`@render/...`; nothing outside `tests/` may import from it.

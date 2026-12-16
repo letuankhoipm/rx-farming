@@ -1,5 +1,5 @@
-import { GroundRenderer } from './ground-renderer';
-import { createLayerKit } from './layers-test-kit';
+import { GroundRenderer } from '@render/layers/ground-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 describe('GroundRenderer', () => {
   function setup() {

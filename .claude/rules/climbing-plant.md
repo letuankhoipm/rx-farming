@@ -133,6 +133,6 @@ Giống [herbaceous-plant.md](herbaceous-plant.md) mục 4. Code nhảy thẳng 
 ## 7. Kiểm tra và test
 
 - Dữ liệu: `crop-prototype.spec.ts` (model và từng loài), danh sách id trong `crop-registry.spec.ts`.
-- Phần vẽ: spec cạnh từng painter và `climbing-geometry.func.spec.ts`; dùng `climberVisual`, `countPixels`, `spanOf` trong `render/assets/climbing-test-kit.ts`. Kích thước texture kiểm tra trong `tree-texture-factory.spec.ts`.
+- Phần vẽ: spec cạnh từng painter và `climbing-geometry.func.spec.ts`; dùng `climberVisual`, `countPixels`, `spanOf` trong `render/tests/kits/climbing-test-kit.ts`. Kích thước texture kiểm tra trong `tree-texture-factory.spec.ts`.
 - Chạy lệnh test headless và giữ coverage như trong fruit-tree.md.
 - Xem cây thật trên route grassland ở mọi giai đoạn, cả cây héo và nhiều biến thể: dáng lá và quả nhận ra được loài, quả không che cột, địu và hoa nhìn thấy được.

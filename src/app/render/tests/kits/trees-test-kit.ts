@@ -1,9 +1,9 @@
 import { CropInstance, RIPENESS_LEVELS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
 import { Texture } from 'pixi.js';
-import { TextureProvider } from '../assets/texture-provider';
-import { createLayerKit } from '../layers/layers-test-kit';
-import { CropRenderer } from '../layers/crop-renderer';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { TextureProvider } from '@render/assets/texture-provider';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
+import { CropRenderer } from '@render/layers/crop-renderer';
+import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
 
 type KitOptions = NonNullable<Parameters<typeof createLayerKit>[0]>;
 

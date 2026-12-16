@@ -1,13 +1,13 @@
 import { ClimbingVisualDefinition, CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
-import { RenderConfig } from '../config/render.config';
-import { climbHeight, supportFrame } from '../util/climbing-geometry.func';
-import { fruitKey, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
-import { treeGeometry } from '../util/tree-geometry.func';
-import { treeShapeVariant } from '../util/tree-variant.func';
-import { climberVisual } from './climbing-test-kit';
-import { grainStalkExtent } from './herbaceous-painter';
-import { TreeTextureFactory } from './tree-texture-factory';
+import { RenderConfig } from '@render/config/render.config';
+import { climbHeight, supportFrame } from '@render/util/climbing-geometry.func';
+import { fruitKey, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
+import { treeGeometry } from '@render/util/tree-geometry.func';
+import { treeShapeVariant } from '@render/util/tree-variant.func';
+import { climberVisual } from '@render/tests/kits/climbing-test-kit';
+import { grainStalkExtent } from '@render/assets/herbaceous-painter';
+import { TreeTextureFactory } from '@render/assets/tree-texture-factory';
 
 interface Drawn {
   width: number;

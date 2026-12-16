@@ -1,4 +1,4 @@
-import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFrontSeasonKey, treeStateKey, treeTrunkKey } from './tree-texture-key.func';
+import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFrontSeasonKey, treeStateKey, treeTrunkKey } from '@render/util/tree-texture-key.func';
 
 describe('tree texture keys', () => {
   const lookup = (atlas: string[], placeholders: string[] = []): KeyLookup => ({

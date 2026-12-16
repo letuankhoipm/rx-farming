@@ -1,4 +1,4 @@
-import { affectedTiles, computeSoilMask, soilTextureKey } from './autotile.func';
+import { affectedTiles, computeSoilMask, soilTextureKey } from '@render/util/autotile.func';
 
 describe('autotile', () => {
   const soilSet = (...tiles: [number, number][]) => (x: number, y: number) =>

@@ -1,8 +1,8 @@
 import { plantAt } from '@farming/testing/farming-test-kit';
 import { CropInstance } from '@farming/index';
 import { Container } from 'pixi.js';
-import { CropRenderer } from './crop-renderer';
-import { createLayerKit } from './layers-test-kit';
+import { CropRenderer } from '@render/layers/crop-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 describe('CropRenderer', () => {
   const crop = (cropId: string, stageIndex = 0, withered = false): CropInstance => ({

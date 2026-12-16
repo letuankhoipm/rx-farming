@@ -1,7 +1,7 @@
 import { CropRegistry, DEFAULT_CROPS, TreeVisualDefinition } from '@farming/index';
-import { climberVisual } from '../assets/climbing-test-kit';
-import { climbHeight } from './climbing-geometry.func';
-import { canopyCentre, treeGeometry } from './tree-geometry.func';
+import { climberVisual } from '@render/tests/kits/climbing-test-kit';
+import { climbHeight } from '@render/util/climbing-geometry.func';
+import { canopyCentre, treeGeometry } from '@render/util/tree-geometry.func';
 
 describe('treeGeometry', () => {
   const visual: TreeVisualDefinition = new CropRegistry([...DEFAULT_CROPS]).get('apple_tree')!.visual!;

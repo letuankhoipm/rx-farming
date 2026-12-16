@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
-import { FruitSprite } from './fruit-sprite';
-import { createTreeKit } from './trees-test-kit';
+import { FruitSprite } from '@render/trees/fruit-sprite';
+import { createTreeKit } from '@render/tests/kits/trees-test-kit';
 
 describe('FruitSprite', () => {
   function setup(animations = true) {

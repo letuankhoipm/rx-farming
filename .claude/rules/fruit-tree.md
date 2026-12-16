@@ -60,7 +60,7 @@ Nếu chỉ đổi kích thước `mature`, hãy kiểm tra lại `sapling`, `yo
 ## 5. Kiểm tra và test
 
 1. Thêm entry vào `crops.json`. Thêm id mới vào danh sách ở test `loads the default crops` (`crop-registry.spec.ts`) và viết một test cho loài mới trong `crop-prototype.spec.ts`. Nếu đổi giá trị đã khẳng định trong spec, cập nhật `farming/logic/crop-prototype.spec.ts` (và `crop-registry.spec.ts` nếu đụng tới validation).
-2. Nếu đổi prototype hoặc kích thước, cập nhật `render/util/tree-geometry.func.spec.ts` và `render/assets/tree-texture-factory.spec.ts`.
+2. Nếu đổi prototype hoặc kích thước, cập nhật `render/tests/util/tree-geometry.func.spec.ts` và `render/tests/assets/tree-texture-factory.spec.ts`.
 3. Chạy `npx ng test --watch=false --browsers=ChromeHeadless --code-coverage`. Kết quả phải xanh, và `src/app/farming/**` phải giữ ≥ 90% coverage.
 4. Kiểm tra hình thật: `npm start`, vào route grassland, bật **Dev: plant mature** rồi kéo chọn vài ô. Nhìn nhiều cây cùng lúc để thấy các biến thể. Quả phải nằm trên lá hoặc cành, không lơ lửng.
 5. Không commit `coverage/` hay `dist/`.

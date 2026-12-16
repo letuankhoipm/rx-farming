@@ -1,7 +1,7 @@
-import { countPixels, spanOf } from './climbing-test-kit';
-import { PixelCanvas } from './pixel-canvas';
-import { leafTones } from './pixel-palette';
-import { leafBlades, LeafLook, leafRadius, leafRoot, paintVineLeaf } from './vine-leaf-painter';
+import { countPixels, spanOf } from '@render/tests/kits/climbing-test-kit';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
+import { leafTones } from '@render/assets/pixel-palette';
+import { leafBlades, LeafLook, leafRadius, leafRoot, paintVineLeaf } from '@render/assets/vine-leaf-painter';
 
 const DOWN = Math.PI / 2;
 const TONES = leafTones(0x3f8f3a);

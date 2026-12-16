@@ -1,4 +1,4 @@
-import { selectFruitSlots, slotJitter, variantTint } from './fruit-slots.func';
+import { selectFruitSlots, slotJitter, variantTint } from '@render/util/fruit-slots.func';
 
 describe('fruit slots', () => {
   it('selects the same slots for the same (seed, x, y)', () => {

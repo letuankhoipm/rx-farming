@@ -1,6 +1,6 @@
 import { plantAt } from '@farming/testing/farming-test-kit';
-import { FloodRenderer } from './flood-renderer';
-import { createLayerKit } from './layers-test-kit';
+import { FloodRenderer } from '@render/layers/flood-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 describe('FloodRenderer', () => {
   function setup(animations = false) {

@@ -1,5 +1,5 @@
 import { CropDefinition, CropInstance } from '@farming/index';
-import { cropTextureKey, defaultCropKey, isMature, witherSize } from './crop-texture-key.func';
+import { cropTextureKey, defaultCropKey, isMature, witherSize } from '@render/util/crop-texture-key.func';
 
 describe('crop texture key', () => {
   const definition = {

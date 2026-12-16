@@ -1,8 +1,8 @@
 import { FLOWER_SHAPES, Ripeness, VINE_FRUIT_SHAPES } from '@farming/index';
-import { climberVisual, countPixels, spanOf } from './climbing-test-kit';
-import { PixelCanvas } from './pixel-canvas';
-import { leafTones, stemTones } from './pixel-palette';
-import { isTiltedVineFruit, isVineFruit, paintVineFlower, paintVineFruit, vineFruitSize } from './vine-fruit-painter';
+import { climberVisual, countPixels, spanOf } from '@render/tests/kits/climbing-test-kit';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
+import { leafTones, stemTones } from '@render/assets/pixel-palette';
+import { isTiltedVineFruit, isVineFruit, paintVineFlower, paintVineFruit, vineFruitSize } from '@render/assets/vine-fruit-painter';
 
 const K = 2;
 const D = 12;

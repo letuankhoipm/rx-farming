@@ -1,12 +1,12 @@
 import { Texture } from 'pixi.js';
-import { TextureProvider } from '../assets/texture-provider';
-import { ObjectPool } from '../util/object-pool';
-import { FruitSprite } from './fruit-sprite';
-import { fruitKey, treeBoughsKey, treeCanopyKey } from '../util/tree-texture-key.func';
-import { treeGeometry } from '../util/tree-geometry.func';
-import { treeShapeVariant, treeVariantIndex } from '../util/tree-variant.func';
-import { TreeView } from './tree-view';
-import { createTreeKit, registerTreePlaceholders } from './trees-test-kit';
+import { TextureProvider } from '@render/assets/texture-provider';
+import { ObjectPool } from '@render/util/object-pool';
+import { FruitSprite } from '@render/trees/fruit-sprite';
+import { fruitKey, treeBoughsKey, treeCanopyKey } from '@render/util/tree-texture-key.func';
+import { treeGeometry } from '@render/util/tree-geometry.func';
+import { treeShapeVariant, treeVariantIndex } from '@render/util/tree-variant.func';
+import { TreeView } from '@render/trees/tree-view';
+import { createTreeKit, registerTreePlaceholders } from '@render/tests/kits/trees-test-kit';
 
 describe('TreeView', () => {
   function setup(options?: Parameters<typeof createTreeKit>[0]) {

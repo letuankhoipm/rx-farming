@@ -1,10 +1,10 @@
 import { ClimbingVisualDefinition, CropRegistry, DEFAULT_CROPS } from '@farming/index';
-import { supportFrame, vineLeaves } from '../util/climbing-geometry.func';
-import { dragonFruitSize, paintBloom, paintClimbers, paintDragonFruit, paintRibs, ribStems } from './cactus-painter';
-import { countPixels as count, spanOf } from './climbing-test-kit';
-import { PixelCanvas } from './pixel-canvas';
-import { leafTones, PIXEL_OUTLINE, stemTones, woodTones } from './pixel-palette';
-import { paintSupport, paintVineLeaves } from './vine-painter';
+import { supportFrame, vineLeaves } from '@render/util/climbing-geometry.func';
+import { dragonFruitSize, paintBloom, paintClimbers, paintDragonFruit, paintRibs, ribStems } from '@render/assets/cactus-painter';
+import { countPixels as count, spanOf } from '@render/tests/kits/climbing-test-kit';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
+import { leafTones, PIXEL_OUTLINE, stemTones, woodTones } from '@render/assets/pixel-palette';
+import { paintSupport, paintVineLeaves } from '@render/assets/vine-painter';
 
 const channels = (c: number) => ({ r: (c >> 16) & 255, g: (c >> 8) & 255, b: c & 255 });
 

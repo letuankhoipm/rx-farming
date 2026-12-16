@@ -1,5 +1,5 @@
 import { CropInstance, TreeStageState } from '@farming/index';
-import { isTreeDefinition, resolveTreeState, textureStateOf } from './tree-state.func';
+import { isTreeDefinition, resolveTreeState, textureStateOf } from '@render/util/tree-state.func';
 
 describe('resolveTreeState', () => {
   const stages = [{ name: 'a' }, { name: 'b' }, { name: 'c' }] as never;

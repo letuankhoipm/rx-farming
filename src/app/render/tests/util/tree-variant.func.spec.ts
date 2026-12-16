@@ -1,6 +1,6 @@
 import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
-import { canopyCentre, treeGeometry } from './tree-geometry.func';
-import { boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant, treeVariantIndex, variantSlotPosition } from './tree-variant.func';
+import { canopyCentre, treeGeometry } from '@render/util/tree-geometry.func';
+import { boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '@render/util/tree-variant.func';
 
 describe('tree shape variants', () => {
   const registry = new CropRegistry([...DEFAULT_CROPS]);

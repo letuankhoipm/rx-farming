@@ -1,4 +1,4 @@
-import { Easings, TweenManager } from './tween-manager';
+import { Easings, TweenManager } from '@render/core/tween-manager';
 
 describe('TweenManager', () => {
   it('runs a tween to exactly 1 and calls onDone once', () => {

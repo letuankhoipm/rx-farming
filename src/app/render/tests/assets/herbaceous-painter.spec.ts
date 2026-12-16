@@ -1,7 +1,7 @@
-import { lerpColor } from '../util/color.func';
-import { barkTones, leafTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
-import { PixelCanvas } from './pixel-canvas';
-import { bunchExtent, grainStalk, grainStalkExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintGrainStalk, paintPanicle, paintPseudostem, PANICLE_RATIO, STALK_RATIO } from './herbaceous-painter';
+import { lerpColor } from '@render/util/color.func';
+import { barkTones, leafTones, PIXEL_OUTLINE, stemTones } from '@render/assets/pixel-palette';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
+import { bunchExtent, grainStalk, grainStalkExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintGrainStalk, paintPanicle, paintPseudostem, PANICLE_RATIO, STALK_RATIO } from '@render/assets/herbaceous-painter';
 
 function count(px: PixelCanvas, test: (color: number, x: number, y: number) => boolean = () => true): number {
   let n = 0;

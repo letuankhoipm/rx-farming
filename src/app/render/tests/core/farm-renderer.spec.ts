@@ -1,6 +1,6 @@
 import { createFixture } from '@farming/testing/farming-test-kit';
-import { createFarmState } from './farm-state';
-import { FarmRenderer } from './farm-renderer';
+import { createFarmState } from '@render/core/farm-state';
+import { FarmRenderer } from '@render/core/farm-renderer';
 
 /** Pixi smoke specs; skipped when the browser cannot create a WebGL/Canvas renderer. */
 describe('FarmRenderer', () => {

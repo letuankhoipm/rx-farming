@@ -1,7 +1,7 @@
-import { RenderConfig } from '../config/render.config';
-import { FLOOD_JOINTS, FloodJoint, MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '../util/autotile.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
-import { PixelCanvas } from './pixel-canvas';
+import { RenderConfig } from '@render/config/render.config';
+import { FLOOD_JOINTS, FloodJoint, MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '@render/util/autotile.func';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from '@render/assets/ground-painter';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
 
 describe('ground painter', () => {
   const k = RenderConfig.tree.pixelDetail;

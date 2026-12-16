@@ -1,5 +1,5 @@
-import { createLayerKit } from './layers-test-kit';
-import { LightningRenderer } from './lightning-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
+import { LightningRenderer } from '@render/layers/lightning-renderer';
 
 describe('LightningRenderer', () => {
   const VIEW = { width: 800, height: 600 };

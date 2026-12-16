@@ -1,5 +1,5 @@
-import { worldToTile } from './coords.func';
-import { createProjection } from './projection.func';
+import { worldToTile } from '@render/util/coords.func';
+import { createProjection } from '@render/util/projection.func';
 
 describe('projection', () => {
   const T = 32;

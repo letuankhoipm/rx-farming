@@ -1,4 +1,4 @@
-import { TextureProvider } from './texture-provider';
+import { TextureProvider } from '@render/assets/texture-provider';
 
 describe('TextureProvider', () => {
   const setup = () => {

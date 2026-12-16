@@ -1,5 +1,5 @@
-import { EffectsRenderer } from './effects-renderer';
-import { createLayerKit } from './layers-test-kit';
+import { EffectsRenderer } from '@render/layers/effects-renderer';
+import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 describe('EffectsRenderer', () => {
   function setup(animations = true, maxEffectSprites?: number) {

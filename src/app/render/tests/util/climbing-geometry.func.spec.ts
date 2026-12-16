@@ -1,6 +1,6 @@
 import { TREE_STAGE_STATES } from '@farming/index';
-import { climberVisual } from '../assets/climbing-test-kit';
-import { climbHeight, frontLeafCount, frontLeaves, fruitShoots, supportFrame, tieHeights, vineLeafCount, vineLeaves } from './climbing-geometry.func';
+import { climberVisual } from '@render/tests/kits/climbing-test-kit';
+import { climbHeight, frontLeafCount, frontLeaves, fruitShoots, supportFrame, tieHeights, vineLeafCount, vineLeaves } from '@render/util/climbing-geometry.func';
 
 const UNIT = 32;
 const BOX = { width: 60, height: 50, x: 0, y: -14 };
