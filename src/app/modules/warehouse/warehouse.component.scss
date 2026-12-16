@@ -34,19 +34,22 @@
 }
 
 .rxf--warehouse-gain {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.25rem 1rem;
+  // Fills a column top to bottom (rows are set in the template), then starts the next one; every column is left aligned.
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
+  gap: 0.25rem 1.5rem;
   width: max-content;
-  max-width: min(calc(100vw - 32px), 640px);
-  padding: 0.35rem 0.9rem;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  padding: 0.9rem 1.5rem;
   border: var(--bk-border-width) solid hsl(var(--bk-border));
   background: hsl(var(--bk-accent));
   box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
   font-weight: 700;
   opacity: 0;
-  animation: rxf-warehouse-gain 2.4s ease-out;
+  animation: rxf-warehouse-gain 4.4s ease-out;
 }
 
 .rxf--warehouse-gain-entry {
@@ -67,8 +70,8 @@
     transform: translateY(16px);
   }
 
-  12%,
-  75% {
+  7%,
+  86% {
     opacity: 1;
     transform: none;
   }

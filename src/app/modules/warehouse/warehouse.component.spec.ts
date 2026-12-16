@@ -50,6 +50,17 @@ describe('WarehouseComponent', () => {
     expect(el().querySelector('.rxf--warehouse-gain')!.textContent).toContain('No ripe crops');
   });
 
+  it('lays a harvest note out in columns of at most six, filled top to bottom', () => {
+    const entries = (n: number) => Array.from({ length: n }, (_, i) => ({ itemId: `i${i}`, label: `Item ${i}`, quantity: 1, icon }));
+    const rows = () => (el().querySelector('.rxf--warehouse-gain') as HTMLElement).style.gridTemplateRows;
+    set({ gain: { id: 1, entries: entries(3) } });
+    expect(rows()).toBe('repeat(3, auto)');
+    set({ gain: { id: 2, entries: entries(25) } });
+    expect(rows()).toBe('repeat(6, auto)');
+    set({ gain: { id: 3, entries: [] } });
+    expect(rows()).toBe('repeat(1, auto)');
+  });
+
   it('closes on the close button, the backdrop and Escape, but not on its content', () => {
     let closes = 0;
     fixture.componentInstance.closed.subscribe(() => closes++);

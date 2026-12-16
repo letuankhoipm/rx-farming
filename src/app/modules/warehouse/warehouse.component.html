@@ -1,6 +1,6 @@
 <div class="rxf--warehouse-gains" aria-live="polite">
   @for (harvest of gain ? [gain] : []; track harvest.id) {
-    <div class="rxf--warehouse-gain">
+    <div class="rxf--warehouse-gain" [style.grid-template-rows]="gainRows(harvest.entries.length)">
       @for (entry of harvest.entries; track entry.itemId) {
         <span class="rxf--warehouse-gain-entry">
           <app-seed-icon class="rxf--warehouse-gain-icon" [icon]="entry.icon"></app-seed-icon>
