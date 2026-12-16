@@ -1,6 +1,7 @@
 import { CropInstance, Season, TreeStageState, TreeVisualState } from '@farming/index';
 import { Container } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
+import { Gust, swayAngles } from '../core/wind';
 import type { CropHint } from '../layers/crop-renderer';
 import { RenderContext } from '../layers/render-context';
 import { lerpColor } from '../util/color.func';
@@ -151,20 +152,31 @@ export class TreeRenderer {
     tweens.start(tweenKey, config.animation.clearFadeMs, (v) => (view.alpha = 1 - v), Easings.linear, finish, delay);
   }
 
-  /** Crown sway for fruiting trees; one shared call per frame, off when animations are off or too many trees exist. */
-  public updateIdle(timeMs: number): void {
+  /**
+   * Crown sway for fruiting trees, and for every living tree in a strong wind, which also bends the trunk unless it is tied to a support. One shared
+   * call per frame, off when animations are off or too many trees exist.
+   */
+  public updateIdle(timeMs: number, gust?: Gust): void {
     const { tweens, config } = this._ctx;
-    const { idleSwayDegrees, idleSwayPeriodMs, maxIdleAnimatedTrees } = config.tree;
+    const { maxIdleAnimatedTrees, maxWindAnimatedTrees } = config.tree;
+    const swaysIdle = this._entries.size <= maxIdleAnimatedTrees;
     // TODO(spec): also restrict sway to trees inside the camera viewport (RXF-004 Q2).
-    if (!tweens.enabled || this._entries.size > maxIdleAnimatedTrees) {
+    if (!tweens.enabled || !(gust ? this._entries.size <= maxWindAnimatedTrees : swaysIdle)) {
       this._stopSway();
       return;
     }
     this._swayStopped = false;
-    const amplitude = (idleSwayDegrees * Math.PI) / 180;
-    this._entries.forEach((entry) => {
-      if (entry.state !== 'fruiting') return;
-      entry.view.setSway(Math.sin((timeMs / idleSwayPeriodMs) * FULL_TURN + entry.phase) * amplitude);
+    this._entries.forEach(({ state, view, phase }) => {
+      if (state === 'withered') {
+        view.setSway(0);
+        return;
+      }
+      const { sway, lean } = swayAngles(timeMs, phase, state === 'fruiting' && swaysIdle ? 1 : 0, config, gust);
+      if (gust && view.support.visible) {
+        view.setSway((sway + lean) * (1 + (gust.wind.supportedShare - 1) * gust.strength));
+        return;
+      }
+      view.setSway(sway + lean, lean * (gust?.wind.trunkShare ?? 0));
     });
   }
 

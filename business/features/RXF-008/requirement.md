@@ -1,70 +1,35 @@
-# RXF-008: Storm weather
+# RXF-008: Player resource HUD
 
-Turns the `stormy` weather of RXF-005 into a real storm: it lasts whole days, floods the soil, kills part of the crops and looks the part. Source brief: `prompts/storm.prompt.md`.
+A HUD that is always on screen in the game layout and shows who the player is and what they own. Display only.
 
-## 1. Life of a storm
+> `business/mechanism/money-exchange.md` calls this HUD "RXF-002"; that number belongs to seed selection.
 
-- Storms keep their chance in `EnvironmentConfig.weatherBySeason`, but a storm only **starts when a day starts**. The 6-hour weather change never brings one.
-- A storm lasts a random 1 to 2 whole days (`StormConfig.durationDays`). The 6-hour weather change is off meanwhile. Its days are counted inside `GrowthService.endDay()` (through `DayEnded`).
-- The day after a storm is never stormy, so two storms never run together.
-- The game never opens with a storm.
+## 1. Content
 
-## 2. Rain and flooding
+- **Profile** (top left): avatar, name, level badge, XP bar and the text `xp / xp needed for the next level`.
+- **Currencies** (top right, left of `env-control`): gold (Aureus), then silver (Denarius), each an icon and an amount.
 
-- The rain is denser than normal rain (look from RXF-005) and still waters 3 times per automatic interval.
-- Every tilled or planted plot is under rippling water with rain rings. A flooded plot counts as watered, also when it is empty or its crop is dead.
-- Flooding locks nothing: tilling, planting and harvesting work as usual.
+## 2. Rules
 
-## 3. Dead crops
+- The HUD reads one `PlayerHudState { name, avatarUrl, level, xp, xpToNext, gold, silver }` (plain JSON) and never changes it.
+- `xp` counts from the start of the current level. `xpToNext` is the XP the whole level takes. `xpToNext = 0` means there is no next level: the bar is full and reads `MAX`.
+- The bar stays within 0-100%, whatever the numbers are.
+- Amounts from 1,000 up are shortened with a `vi-VN` decimal comma and at most two decimals: `1,25K`, `3,4M`, `2B`, `5T`. They round down, so the HUD never shows more than the player has. The tooltip has the full number.
+- `NaN`, infinite and missing numbers read `0`.
+- A long name ends in an ellipsis and the tooltip has all of it. An empty name reads `Farmer`.
+- A missing or broken avatar shows the default one.
+- A changed amount bounces and changes colour for 300 ms. With `prefers-reduced-motion` nothing moves.
+- Below 768px the avatar is smaller, the XP text is hidden and the currencies go under the profile.
+- Clicks go through the HUD to the map, except on the parts with a tooltip.
+- The XP bar is a `progressbar`; each currency has an accessible name with the full amount.
 
-- Once per storm, when it starts, each crop type rolls its own death rate between **10% and 15%** (`StormConfig.deathRate`).
-- `round(n × rate)` crops of that type die, where `n` is its number of living crops. Which ones is random.
-- They become withered and stay on the grid. `CropWithered` is emitted with reason `storm`.
-- Crops already dead are neither counted nor hit. Seeds are not immune.
-- A crop may set its own range with the optional `stormDeathRate: { "min", "max" }` (0..1) in `crops.json` or a prototype.
+## 3. Out of scope
 
-## 4. Look and sound
+Earning and spending money, the level formula, shop and inventory screens, saving, sound, and any change in `src/app/farming/`.
 
-- Plants of every kind sway wider and faster and lean with the wind.
-- Wind streaks and torn leaves cross the screen.
-- Lightning: a bolt, a flash of the view and a `lightning` view event (power, delay until the thunder) for the audio.
-- Everything fades in and out with the weather.
-- `prefers-reduced-motion`: no flash, bolt, sway, streaks, leaves or ripples. Standing water, the sky tint and the `lightning` event stay.
+## 4. Open questions
 
-## 5. Saving
-
-- Save version 2 adds the weather: `{ weather, storm: { startedOnDay, daysLeft } | null }`. Version 1 saves still load.
-- Loading a storm goes on with it and does not hit the crops again.
-- Missing or broken weather data is dropped, and the farm keeps the weather it rolled itself.
-
-## 6. Decisions
-
-| Question | Decision |
-|---|---|
-| 10–15% | Each type rolls one rate, then `round(n × rate)` crops die |
-| Few crops | Plain rounding: with 3 crops nothing dies; 1 death becomes possible from 4 crops |
-| Start and length | At the start of a day, 1 to 2 days; a dev button starts one by hand |
-| When crops die | Once, when the storm starts. Crops planted during it are safe |
-| Does flooding affect play | Looks only, plus counting as watered |
-| Dead crops | Never hit again |
-| Seeds | Not immune |
-| Storm-proof crops | Through `stormDeathRate` in the data; no crop uses it yet |
-
-## 7. Edge cases
-
-1. The rolled rate always lies within [min, max].
-2. The same seed gives the same storm.
-3. An empty field: no error, nothing dies.
-4. Very few crops of a type: nothing dies.
-5. Dead crops are neither counted nor hit.
-6. Only living crops are hit, and they stay on the grid.
-7. A crop's own `stormDeathRate` replaces the default.
-8. Events come in order: `DayEnded`, `StormEnded`, `WeatherChanged`, `StormStarted`, then `CropWithered` row by row.
-9. Saving and loading keeps the storm and its days left.
-10. A broken or missing weather field is repaired.
-11. A storm ends after exactly its number of days.
-12. Starting a storm by hand during a storm fails and changes nothing.
-
-## 8. Out of scope
-
-Audio playback, storm forecasts, protecting crops, a death report for the player.
+- `TODO(spec)`: Where do level and XP come from? `PlayerStats` has only `farmingLevel` and no readable XP. (Default: demo values.)
+- `TODO(spec)`: What is the XP formula and the highest level? (Default: `xpToNext = 0` marks the highest level.)
+- `TODO(spec)`: `money-exchange.md` §9 caps gold at 100. Should the HUD show the cap? (Default: no, it shows the balance it is given.)
+- `TODO(spec)`: Latin plurals (Aurei, Denarii)? (Default: singular.)

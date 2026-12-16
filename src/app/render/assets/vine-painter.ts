@@ -3,7 +3,7 @@ import { lerpColor } from '../util/color.func';
 import { climbHeight, FruitShoot, supportFrame, SupportFrame, tieHeights, VineLeaf } from '../util/climbing-geometry.func';
 import { createSeededRandom, hashUnit } from '../util/seeded-random.func';
 import { PixelCanvas } from './pixel-canvas';
-import { BarkTones, leafTones, PIXEL_LEAF_LIGHT, PIXEL_OUTLINE, stemTones, woodTones } from './pixel-palette';
+import { AUTUMN_LEAF_COLORS, BarkTones, barkTones, leafTones, PIXEL_LEAF_LIGHT, PIXEL_OUTLINE, stemTones, woodTones } from './pixel-palette';
 import { leafRoot, paintVineLeaf } from './vine-leaf-painter';
 
 /**
@@ -19,6 +19,8 @@ interface Point {
 }
 
 const FULL_TURN = Math.PI * 2;
+/** Salt of the hash that picks an autumn colour for each leaf. */
+const AUTUMN_SALT = 11;
 
 /** Ring tube thickness in logical px, ring height over its width (seen from above at a low angle). */
 const SUPPORT_RING_THICK_PX = 2;
@@ -58,6 +60,10 @@ const VINE_RUNNER_WIDTH = 0.5;
 /** Share of a lower bar the runner covers while the vine is still climbing. */
 const VINE_RUNNER_YOUNG = 0.5;
 const VINE_DRY = 0x8a7a62;
+/** Woody vine: logical px between two strips of peeling bark, and the share of pale strips and dark cracks. */
+const VINE_PEEL_PX = 3;
+const VINE_PEEL_CHANCE = 0.2;
+const VINE_CRACK_CHANCE = 0.2;
 
 /** Tendril: reach and drop in logical px, number of turns and their radius. */
 const TENDRIL_REACH_PX = 6;
@@ -297,7 +303,8 @@ export function vinePath(visual: ClimbingVisualDefinition, climb: number, unitPx
 export function paintVine(px: PixelCanvas, k: number, visual: ClimbingVisualDefinition, stage: TreeStageState, unitPx: number, seed: number, dry = false): void {
   const frame = supportFrame(visual, unitPx);
   const climb = climbHeight(visual, stage, unitPx);
-  const tones = stemTones(dry ? VINE_DRY : visual.trunk.color);
+  const woody = visual.vine.woody === true;
+  const tones = (woody ? barkTones : stemTones)(dry ? VINE_DRY : visual.trunk.color);
   const rim = lerpColor(tones.crevice, PIXEL_OUTLINE, 0.4);
   const cx = px.width / 2;
   const half = (vineThickness(visual, unitPx) * k) / 2;
@@ -312,7 +319,9 @@ export function paintVine(px: PixelCanvas, k: number, visual: ClimbingVisualDefi
     const r = half * (o.width ?? 1) + 1 + node;
     const at = { x: cx + p.x * k, y: px.height + p.y * k };
     for (let d = -r; d < r; d++) {
-      const tone = d < -r * 0.2 ? ramp[0] : d < r * 0.45 ? ramp[1] : ramp[2];
+      const peel = woody && !o.hidden ? hashUnit(seed, Math.floor(along / VINE_PEEL_PX), Math.floor((d + r) / k)) : 1;
+      const smooth = d < -r * 0.2 ? ramp[0] : d < r * 0.45 ? ramp[1] : ramp[2];
+      const tone = peel < VINE_PEEL_CHANCE ? tones.pale : peel < VINE_PEEL_CHANCE + VINE_CRACK_CHANCE ? tones.crevice : smooth;
       const x = Math.round(o.upright ? at.x + d : at.x);
       if (!(o.hidden && x >= postLeft && x < postRight)) layer.set(x, Math.round(o.upright ? at.y - 0.5 : at.y + d), tone);
     }
@@ -378,12 +387,13 @@ export function paintVineLeaves(
   k: number,
   leaf: ClimbingLeaf,
   leaves: readonly VineLeaf[],
-  o: { origin: Point; stem: number; shoots?: readonly FruitShoot[]; dry?: boolean },
+  o: { origin: Point; stem: number; shoots?: readonly FruitShoot[]; dry?: boolean; autumn?: boolean },
 ): void {
   if (leaf.shape === 'rib') return;
   const shape = leaf.shape;
   const normal = leafTones(o.dry ? LEAF_DRY : leaf.color);
   const young = leafTones(lerpColor(leaf.color, PIXEL_LEAF_LIGHT, LEAF_YOUNG_LIGHT));
+  const turned = AUTUMN_LEAF_COLORS.map(leafTones);
   const stem = stemTones(o.dry ? VINE_DRY : o.stem);
   const at = (p: Point): Point => ({ x: px.width / 2 + (p.x + o.origin.x) * k, y: px.height + (p.y + o.origin.y) * k });
   (o.shoots ?? []).forEach((shoot) => _stalk(px, k, at(shoot.from), at(shoot.to), stem));
@@ -395,7 +405,10 @@ export function paintVineLeaves(
     const far = Math.hypot(from.x - root.x, from.y - root.y);
     const reach = Math.min(1, (item.size * k * LEAF_STALK) / Math.max(1, far));
     _stalk(px, k, root, { x: root.x + (from.x - root.x) * reach, y: root.y + (from.y - root.y) * reach }, stem);
-    paintVineLeaf(px, k, item.young && !o.dry ? young : normal, look);
+    const living = item.young ? young : normal;
+    // Picked from the leaf's place, so each leaf keeps its colour whenever the texture is drawn again.
+    const autumn = turned[Math.floor(hashUnit(Math.round(item.x), Math.round(item.y), AUTUMN_SALT) * turned.length)];
+    paintVineLeaf(px, k, o.dry ? normal : o.autumn ? autumn : living, look);
   });
 }
 

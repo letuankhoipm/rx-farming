@@ -7,7 +7,7 @@ import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
 import { bankTextureKey } from '../util/decor.func';
 import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
-import { precipitationKey, PrecipitationKind } from '../util/weather.func';
+import { precipitationKey, PrecipitationKind, WIND_STREAK_KEY, windLeafKey } from '../util/weather.func';
 import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
@@ -23,6 +23,16 @@ const RAIN_HEAD = 0xd6ecff;
 const RAIN_TAIL = 0x7fb2e6;
 const SNOW_COLOR = 0xffffff;
 const STREAK_LENGTH: Readonly<Record<PrecipitationKind, number>> = { rain: 10, storm: 18, snow: 3 };
+/** Rain rings on the water of a stormy plot. */
+const STORM_RAIN_RINGS = 9;
+const STREAK_COLOR = 0xe6f0ff;
+/** Wind streak flying left: dashes that end in a small curl. `[x, y, width]` in logical px. */
+const STREAK_RUNS: readonly [number, number, number][] = [[6, 8, 58], [72, 8, 14], [3, 7, 4], [1, 5, 2], [1, 3, 2], [3, 2, 4], [7, 3, 2], [8, 4, 2], [24, 12, 40], [70, 12, 8]];
+const LEAF_ROWS = ['...oo..', '..ollo.', '.ollmo.', 'olmmo..', 'ommo...', '.oo....'];
+const LEAF_COLORS: readonly Readonly<Record<string, number>>[] = [
+  { o: 0x1f3d1a, l: 0x8fc44e, m: 0x5a9a36 },
+  { o: 0x4a3214, l: 0xe0b04a, m: 0xb07a2c },
+];
 const FALLBACK_COLOR = 0xff00ff;
 const FX_SIZE_DIVISOR = 5;
 const CROP_HUE_STEP = 40;
@@ -44,7 +54,7 @@ export class PlaceholderTextureFactory {
     const add = (key: string, texture: Texture) => textures.set(key, texture);
 
     this._addGround(add);
-    if (definitions.some((definition) => definition.visual?.flooded)) this._addFlood(add);
+    this._addFlood(add);
 
     const trees = new TreeTextureFactory((width, height, paint, resolution) => this._draw(width, height, paint, resolution), this._config);
     let hasTrees = false;
@@ -68,6 +78,7 @@ export class PlaceholderTextureFactory {
 
     add('fx_water_drop', this._waterDrop());
     this._addPrecipitation(add);
+    this._addWind(add);
 
     add('ui_hover_tile', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill(0xffffff)));
     add('ui_dry_warning', this._draw(8, 10, (g) => g.poly([4, 0, 8, 6, 4, 10, 0, 6]).fill(0x4da6ff)));
@@ -112,9 +123,19 @@ export class PlaceholderTextureFactory {
     add('fx_splash', this._draw(splash.width, splash.height, (g) => splash.paint(g)));
   }
 
+  private _addWind(add: (key: string, texture: Texture) => void): void {
+    add(WIND_STREAK_KEY, this._draw(88, 14, (g) => STREAK_RUNS.forEach(([x, y, width]) => g.rect(x, y, width, 1).fill(STREAK_COLOR))));
+    LEAF_COLORS.forEach((colors, i) => add(windLeafKey(i), this._rows(LEAF_ROWS, colors)));
+  }
+
   private _waterDrop(): Texture {
-    const px = new PixelCanvas(DROP_ROWS[0].length, DROP_ROWS.length);
-    DROP_ROWS.forEach((row, y) => [...row].forEach((c, x) => c in DROP_COLORS && px.set(x, y, DROP_COLORS[c])));
+    return this._rows(DROP_ROWS, DROP_COLORS);
+  }
+
+  /** Small pixel art, one character per logical pixel; a character without a colour stays empty. */
+  private _rows(rows: readonly string[], colors: Readonly<Record<string, number>>): Texture {
+    const px = new PixelCanvas(rows[0].length, rows.length);
+    rows.forEach((row, y) => [...row].forEach((c, x) => c in colors && px.set(x, y, colors[c])));
     return this._draw(px.width, px.height, (g) => px.paint(g));
   }
 
@@ -139,7 +160,7 @@ export class PlaceholderTextureFactory {
     const { width, height } = tileTextureSize(frame);
     const { cover, frames } = this._config.flood;
     FLOOD_LEVELS.forEach((level) => {
-      for (let i = 0; i < frames; i++) add(floodTextureKey(level, i), this._pixel(width, height, (px, k) => paintFloodTile(px, k, frame, cover[level], i / frames)));
+      for (let i = 0; i < frames; i++) add(floodTextureKey(level, i), this._pixel(width, height, (px, k) => paintFloodTile(px, k, frame, cover[level], i / frames, level === 'storm' ? STORM_RAIN_RINGS : 0)));
     });
   }
 

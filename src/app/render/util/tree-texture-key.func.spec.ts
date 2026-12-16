@@ -1,4 +1,4 @@
-import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeStateKey, treeTrunkKey } from './tree-texture-key.func';
+import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFrontSeasonKey, treeStateKey, treeTrunkKey } from './tree-texture-key.func';
 
 describe('tree texture keys', () => {
   const lookup = (atlas: string[], placeholders: string[] = []): KeyLookup => ({
@@ -12,6 +12,7 @@ describe('tree texture keys', () => {
     expect(treeTrunkKey(P, 'mature')).toBe('tree_apple_trunk_mature');
     expect(treeCanopyKey(P, 'young')).toBe('tree_apple_canopy_young');
     expect(treeCanopySeasonKey(P, 'mature', 'spring')).toBe('tree_apple_canopy_mature_spring');
+    expect(treeFrontSeasonKey(P, 'mature', 'autumn')).toBe('tree_apple_front_mature_autumn');
     expect(fruitKey('apple', 'ripe')).toBe('fruit_apple_ripe');
     expect(fruitKey('apple', 'fallen')).toBe('fruit_apple_fallen');
     expect(blossomKey(1)).toBe('tree_blossom_1');

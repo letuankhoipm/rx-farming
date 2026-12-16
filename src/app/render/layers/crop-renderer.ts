@@ -1,6 +1,7 @@
 import { Season } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
+import { Gust, swayAngles } from '../core/wind';
 import { lerpColor } from '../util/color.func';
 import { cropTextureKey, isMature } from '../util/crop-texture-key.func';
 import { tileKey } from '../util/decor.func';
@@ -39,6 +40,7 @@ export class CropRenderer {
   private readonly _leaving = new Map<Sprite, string>();
   private readonly _warnedCrops = new Set<string>();
   private _leaveId = 0;
+  private _leaning = false;
 
   constructor(
     private readonly _layer: Container,
@@ -59,6 +61,7 @@ export class CropRenderer {
         sprite.alpha = 1;
         sprite.tint = NO_TINT;
         sprite.scale.set(1);
+        sprite.rotation = 0;
       },
       (sprite) => sprite.destroy(),
     );
@@ -154,10 +157,11 @@ export class CropRenderer {
     this._updateWarning(entry, crop.consecutiveDryDays >= definition.maxWitherDays - 1 && !crop.withered);
   }
 
-  /** One shared ticker callback drives the mature bob; skipped while a tween owns the sprite's scale. */
-  public updateIdle(timeMs: number): void {
+  /** One shared ticker callback drives the mature bob (skipped while a tween owns the sprite's scale) and, in a strong wind, the sway. */
+  public updateIdle(timeMs: number, gust?: Gust): void {
     const { tweens, config } = this._ctx;
-    this._trees.updateIdle(timeMs);
+    this._trees.updateIdle(timeMs, gust);
+    this._blow(timeMs, tweens.enabled ? gust : undefined);
     if (!tweens.enabled) return;
     this._entries.forEach((entry, key) => {
       if (!entry.mature || tweens.isActive(`crop:${key}`)) return;
@@ -192,6 +196,16 @@ export class CropRenderer {
     this.clear();
     this._pool.destroy();
     this._trees.destroy();
+  }
+
+  /** Living crops bend around their foot; once the wind is gone they stand straight again. */
+  private _blow(timeMs: number, gust: Gust | undefined): void {
+    if (!gust && !this._leaning) return;
+    this._leaning = gust !== undefined;
+    this._entries.forEach((entry) => {
+      const { sway, lean } = swayAngles(timeMs, entry.phase, 0, this._ctx.config, gust);
+      entry.sprite.rotation = entry.withered ? 0 : sway + lean;
+    });
   }
 
   private _updateWarning(entry: CropEntry, show: boolean): void {

@@ -309,5 +309,437 @@
         ]
       }
     }
+  },
+  "dragon_fruit_plant": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 2, "max": 8 },
+    "fruitSet": {
+      "min": 1,
+      "max": 4,
+      "perFruit": 2,
+      "season": { "spring": 0, "summer": 1, "autumn": 1, "winter": -2 },
+      "weather": { "sunny": 1, "cloudy": 0, "rainy": -1, "stormy": -1, "snowy": -3 }
+    },
+    "visual": {
+      "support": {
+        "kind": "post_ring",
+        "height": 1.9,
+        "width": 0.3,
+        "material": "concrete",
+        "color": "#9a9a92",
+        "ring": { "radius": 0.75, "color": "#5a5a58" }
+      },
+      "trunk": { "color": "#4f9a4a", "width": 0.1 },
+      "vine": { "coils": 0, "tendrils": 0, "thickness": 3 },
+      "leaf": {
+        "shape": "rib",
+        "size": 0.55,
+        "count": 9,
+        "lobes": 3,
+        "serrated": true,
+        "veins": false,
+        "color": "#4a9a52",
+        "frontRatio": 0.15
+      },
+      "flower": { "shape": "bloom", "color": "#fbf6e6", "size": 0.16 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.5, "height": 0.7 },
+          "young": { "width": 1.4, "height": 1.4 },
+          "mature": { "width": 2.2, "height": 1.9 },
+          "withered": { "width": 1.6, "height": 1.4 }
+        }
+      },
+      "fruit": {
+        "shape": "dragon",
+        "scale": 1.3,
+        "maxVisible": 4,
+        "hang": "down",
+        "stalk": 1,
+        "slots": [
+          { "x": -0.7, "y": 0.3, "tilt": 5 },
+          { "x": 0.75, "y": 0.35, "tilt": -5 },
+          { "x": -0.45, "y": 0.65, "tilt": 8 },
+          { "x": 0.5, "y": 0.7, "tilt": -8 }
+        ]
+      }
+    }
+  },
+  "passion_fruit_vine": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 6, "max": 18 },
+    "fruitSet": {
+      "min": 2,
+      "max": 6,
+      "perFruit": 3,
+      "season": { "spring": 0, "summer": 1, "autumn": 1, "winter": -1 },
+      "weather": { "sunny": 1, "cloudy": 0, "rainy": 0, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "support": { "kind": "trellis", "height": 2.3, "width": 0.16, "material": "wood", "color": "#8e6b42", "crossbars": 3, "net": false },
+      "trunk": { "color": "#5a8f33", "width": 0.09 },
+      "vine": { "coils": 4, "coilDirection": "ccw", "tendrils": 7, "tendrilColor": "#7fae4a" },
+      "leaf": { "shape": "palmate", "size": 0.4, "count": 15, "lobes": 3, "serrated": true, "veins": true, "color": "#2f7f3a", "frontRatio": 0.2 },
+      "flower": { "shape": "corona", "color": "#b27ad9", "size": 0.14 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.6, "height": 0.85 },
+          "young": { "width": 1.4, "height": 1.6 },
+          "mature": { "width": 1.9, "height": 2.25 },
+          "withered": { "width": 1.3, "height": 1.5 }
+        }
+      },
+      "fruit": {
+        "shape": "passion",
+        "scale": 1,
+        "maxVisible": 6,
+        "hang": "down",
+        "stalk": 3,
+        "slots": [
+          { "x": -0.4, "y": -0.15 },
+          { "x": 0.45, "y": 0.05 },
+          { "x": -0.5, "y": 0.3 },
+          { "x": 0.35, "y": 0.5 },
+          { "x": -0.3, "y": 0.7 },
+          { "x": 0.5, "y": 0.85 }
+        ]
+      }
+    }
+  },
+  "squash_plant": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 2, "max": 6 },
+    "fruitSet": {
+      "min": 1,
+      "max": 3,
+      "perFruit": 2,
+      "season": { "spring": 0, "summer": 0, "autumn": 1, "winter": -2 },
+      "weather": { "sunny": 1, "cloudy": 0, "rainy": 0, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "support": { "kind": "trellis", "height": 2, "width": 0.2, "material": "wood", "color": "#8a6842", "crossbars": 2, "net": true },
+      "trunk": { "color": "#5f8f33", "width": 0.11 },
+      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 5, "tendrilColor": "#7fae4a", "thickness": 3 },
+      "leaf": { "shape": "heart", "size": 0.6, "count": 11, "lobes": 5, "serrated": true, "veins": true, "color": "#4a8a34", "frontRatio": 0.25 },
+      "flower": { "shape": "trumpet", "color": "#f5b82e", "size": 0.14 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.6, "height": 0.8 },
+          "young": { "width": 1.5, "height": 1.4 },
+          "mature": { "width": 2.2, "height": 1.95 },
+          "withered": { "width": 1.5, "height": 1.3 }
+        }
+      },
+      "fruit": {
+        "shape": "melon",
+        "scale": 1.5,
+        "maxVisible": 3,
+        "hang": "down",
+        "sling": "cloth",
+        "stalk": 3,
+        "slots": [
+          { "x": -0.4, "y": 0.3, "tilt": 5 },
+          { "x": 0.45, "y": 0.5, "tilt": -6 },
+          { "x": -0.35, "y": 0.72, "tilt": 4 }
+        ]
+      }
+    }
+  },
+  "winged_bean_vine": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 6, "max": 16 },
+    "fruitSet": {
+      "min": 3,
+      "max": 8,
+      "perFruit": 2,
+      "season": { "spring": 0, "summer": 1, "autumn": 1, "winter": -2 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "support": { "kind": "tripod", "height": 2.4, "width": 0.14, "material": "bamboo", "color": "#b8984f", "ties": 2 },
+      "trunk": { "color": "#5a9436", "width": 0.07 },
+      "vine": { "coils": 6, "coilDirection": "ccw", "tendrils": 0, "thickness": 2 },
+      "leaf": { "shape": "trifoliate", "size": 0.4, "count": 16, "lobes": 3, "serrated": false, "veins": true, "color": "#4a9a3a", "frontRatio": 0.2 },
+      "flower": { "shape": "pea", "color": "#a8c4ec", "size": 0.09 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.5, "height": 0.9 },
+          "young": { "width": 1.1, "height": 1.6 },
+          "mature": { "width": 1.5, "height": 2.3 },
+          "withered": { "width": 1.1, "height": 1.5 }
+        }
+      },
+      "fruit": {
+        "shape": "pod",
+        "scale": 1.35,
+        "maxVisible": 8,
+        "hang": "down",
+        "stalk": 2,
+        "winged": true,
+        "slots": [
+          { "x": -0.5, "y": 0.12, "tilt": 4 },
+          { "x": 0.52, "y": 0.2, "tilt": -5 },
+          { "x": -0.38, "y": 0.5, "tilt": 6 },
+          { "x": 0.36, "y": 0.56, "tilt": -3 },
+          { "x": -0.6, "y": 0.56, "tilt": 5 },
+          { "x": 0.6, "y": 0.64, "tilt": -7 },
+          { "x": -0.26, "y": 0.82, "tilt": 2 },
+          { "x": 0.28, "y": 0.86, "tilt": -4 }
+        ]
+      }
+    }
+  },
+  "yardlong_bean_vine": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 6, "max": 16 },
+    "fruitSet": {
+      "min": 3,
+      "max": 8,
+      "perFruit": 2,
+      "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -2 },
+      "weather": { "sunny": 1, "cloudy": 0, "rainy": 0, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "support": { "kind": "tripod", "height": 2.5, "width": 0.14, "material": "bamboo", "color": "#bb9b50", "ties": 2 },
+      "trunk": { "color": "#5f9a3a", "width": 0.07 },
+      "vine": { "coils": 6, "coilDirection": "ccw", "tendrils": 0, "thickness": 2 },
+      "leaf": { "shape": "trifoliate", "size": 0.38, "count": 16, "lobes": 3, "serrated": false, "veins": true, "color": "#58a840", "frontRatio": 0.2 },
+      "flower": { "shape": "pea", "color": "#e4d6f2", "size": 0.08 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.5, "height": 0.9 },
+          "young": { "width": 1, "height": 1.7 },
+          "mature": { "width": 1.4, "height": 2.4 },
+          "withered": { "width": 1, "height": 1.6 }
+        }
+      },
+      "fruit": {
+        "shape": "pod",
+        "scale": 1.6,
+        "maxVisible": 8,
+        "hang": "down",
+        "stalk": 2,
+        "winged": false,
+        "length": 3.2,
+        "slots": [
+          { "x": -0.3, "y": 0.15, "tilt": 5 },
+          { "x": -0.18, "y": 0.2, "tilt": -3 },
+          { "x": 0.28, "y": 0.32, "tilt": 4 },
+          { "x": 0.4, "y": 0.36, "tilt": -5 },
+          { "x": -0.32, "y": 0.55, "tilt": 6 },
+          { "x": -0.2, "y": 0.6, "tilt": -2 },
+          { "x": 0.3, "y": 0.75, "tilt": 3 },
+          { "x": 0.42, "y": 0.8, "tilt": -6 }
+        ]
+      }
+    }
+  },
+  "bottle_gourd_vine": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 2, "max": 8 },
+    "fruitSet": {
+      "min": 1,
+      "max": 4,
+      "perFruit": 2,
+      "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -2 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "support": { "kind": "arbor", "height": 2.2, "width": 0.2, "material": "bamboo", "color": "#b79a55", "crossbars": 2 },
+      "trunk": { "color": "#78a845", "width": 0.09 },
+      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 5, "tendrilColor": "#8cb85a" },
+      "leaf": { "shape": "heart", "size": 0.55, "count": 12, "lobes": 1, "serrated": false, "veins": true, "color": "#6aa84a", "frontRatio": 0.25 },
+      "flower": { "shape": "trumpet", "color": "#fafaf0", "size": 0.1 },
+      "canopy": {
+        "baseColor": "#6aa84a",
+        "sizeByState": {
+          "sapling": { "width": 0.6, "height": 0.8 },
+          "young": { "width": 1.6, "height": 1.4 },
+          "mature": { "width": 2.4, "height": 2 },
+          "withered": { "width": 1.6, "height": 1.3 }
+        }
+      },
+      "fruit": {
+        "shape": "gourd",
+        "scale": 1.5,
+        "maxVisible": 4,
+        "hang": "down",
+        "stalk": 3,
+        "slots": [
+          { "x": -0.38, "y": 0.05, "tilt": 3 },
+          { "x": 0.42, "y": 0.12, "tilt": -4 },
+          { "x": -0.82, "y": 0.22, "tilt": 6 },
+          { "x": 0.86, "y": 0.3, "tilt": -6 }
+        ]
+      }
+    }
+  },
+  "luffa_vine": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 4, "max": 12 },
+    "fruitSet": {
+      "min": 2,
+      "max": 6,
+      "perFruit": 2,
+      "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -2 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "support": { "kind": "arbor", "height": 2.3, "width": 0.2, "material": "bamboo", "color": "#b49652", "crossbars": 2 },
+      "trunk": { "color": "#5c9136", "width": 0.1 },
+      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 6, "tendrilColor": "#7fae4a" },
+      "leaf": { "shape": "palmate", "size": 0.48, "count": 14, "lobes": 5, "serrated": true, "veins": true, "color": "#3f8a36", "frontRatio": 0.25 },
+      "flower": { "shape": "trumpet", "color": "#f6d23a", "size": 0.13 },
+      "canopy": {
+        "baseColor": "#3f8a36",
+        "sizeByState": {
+          "sapling": { "width": 0.6, "height": 0.85 },
+          "young": { "width": 1.6, "height": 1.5 },
+          "mature": { "width": 2.5, "height": 2.15 },
+          "withered": { "width": 1.6, "height": 1.4 }
+        }
+      },
+      "fruit": {
+        "shape": "cylinder",
+        "scale": 1.6,
+        "maxVisible": 6,
+        "hang": "down",
+        "stalk": 2,
+        "pattern": "ribbed",
+        "slots": [
+          { "x": -0.32, "y": 0.02, "tilt": 2 },
+          { "x": 0.38, "y": 0.08, "tilt": -3 },
+          { "x": -0.68, "y": 0.14, "tilt": 4 },
+          { "x": 0.74, "y": 0.2, "tilt": -4 },
+          { "x": -1.0, "y": 0.24, "tilt": 5 },
+          { "x": 1.05, "y": 0.3, "tilt": -5 }
+        ]
+      }
+    }
+  },
+  "grape_vine": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 12, "max": 30 },
+    "fruitSet": {
+      "min": 2,
+      "max": 5,
+      "perFruit": 6,
+      "season": { "spring": -1, "summer": 0, "autumn": 1, "winter": -2 },
+      "weather": { "sunny": 1, "cloudy": 0, "rainy": -1, "stormy": -1, "snowy": -1 }
+    },
+    "visual": {
+      "support": { "kind": "arbor", "height": 2.3, "width": 0.22, "material": "wood", "color": "#7a5a3a", "crossbars": 1, "ties": 3 },
+      "trunk": { "color": "#7b5a3c", "width": 0.14 },
+      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 6, "tendrilColor": "#6f9a3c", "thickness": 3, "woody": true },
+      "leaf": { "shape": "palmate", "size": 0.5, "count": 16, "lobes": 5, "serrated": true, "veins": true, "color": "#58a040", "frontRatio": 0.25 },
+      "flower": { "shape": "cluster", "color": "#d9e08a", "size": 0.08 },
+      "autumnColor": true,
+      "canopy": {
+        "baseColor": "#58a040",
+        "sizeByState": {
+          "sapling": { "width": 0.7, "height": 0.9 },
+          "young": { "width": 1.8, "height": 1.6 },
+          "mature": { "width": 2.6, "height": 2.1 },
+          "withered": { "width": 1.8, "height": 1.5 }
+        }
+      },
+      "fruit": {
+        "shape": "cluster",
+        "scale": 1.3,
+        "maxVisible": 5,
+        "hang": "down",
+        "stalk": 4,
+        "slots": [
+          { "x": -0.42, "y": 0.1, "tilt": 4 },
+          { "x": 0.44, "y": 0.16, "tilt": -4 },
+          { "x": -0.84, "y": 0.24, "tilt": 6 },
+          { "x": 0.86, "y": 0.3, "tilt": -6 },
+          { "x": -0.4, "y": 0.66, "tilt": 3 }
+        ]
+      }
+    }
+  },
+  "watermelon_plant": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 1, "max": 3 },
+    "fruitSet": {
+      "min": 1,
+      "max": 3,
+      "perFruit": 1,
+      "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -1 },
+      "weather": { "sunny": 1, "cloudy": 0, "rainy": -1, "stormy": -1, "snowy": -1 }
+    },
+    "visual": {
+      "support": { "kind": "trellis", "height": 2.1, "width": 0.18, "material": "wood", "color": "#9a7648", "crossbars": 2, "net": true },
+      "trunk": { "color": "#6f9a3c" },
+      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 5, "tendrilColor": "#7fae4a" },
+      "leaf": { "shape": "lobed", "size": 0.42, "count": 14, "lobes": 5, "serrated": false, "veins": true, "color": "#4f9a58", "frontRatio": 0.07 },
+      "flower": { "shape": "star", "color": "#f2d548", "size": 0.1 },
+      "canopy": {
+        "baseColor": "#4f9a58",
+        "sizeByState": {
+          "sapling": { "width": 0.6, "height": 0.8 },
+          "young": { "width": 1.4, "height": 1.5 },
+          "mature": { "width": 2, "height": 2 },
+          "withered": { "width": 1.3, "height": 1.4 }
+        }
+      },
+      "fruit": {
+        "shape": "melon",
+        "scale": 1.7,
+        "maxVisible": 3,
+        "hang": "down",
+        "sling": "net",
+        "stalk": 3,
+        "pattern": "stripes",
+        "slots": [
+          { "x": -0.36, "y": 0.42, "tilt": 6 },
+          { "x": 0.38, "y": 0.55, "tilt": -8 },
+          { "x": 0, "y": 0.78, "tilt": 5 }
+        ]
+      }
+    }
+  },
+  "cantaloupe_vine": {
+    "prototype": "climbing_plant",
+    "yield": { "min": 1, "max": 4 },
+    "fruitSet": {
+      "min": 1,
+      "max": 4,
+      "perFruit": 1,
+      "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -2 },
+      "weather": { "sunny": 1, "cloudy": 0, "rainy": -1, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "support": { "kind": "trellis", "height": 2.1, "width": 0.15, "material": "metal", "color": "#8f9a9e", "crossbars": 2, "net": false },
+      "trunk": { "color": "#6c9c3c", "width": 0.08 },
+      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 5, "tendrilColor": "#86b552" },
+      "leaf": { "shape": "palmate", "size": 0.42, "count": 13, "lobes": 5, "serrated": false, "veins": true, "color": "#5aa044", "frontRatio": 0.08 },
+      "flower": { "shape": "star", "color": "#f3d94e", "size": 0.09 },
+      "canopy": {
+        "baseColor": "#5aa044",
+        "sizeByState": {
+          "sapling": { "width": 0.55, "height": 0.8 },
+          "young": { "width": 1.3, "height": 1.4 },
+          "mature": { "width": 1.9, "height": 1.95 },
+          "withered": { "width": 1.3, "height": 1.3 }
+        }
+      },
+      "fruit": {
+        "shape": "melon",
+        "scale": 1.3,
+        "maxVisible": 4,
+        "hang": "down",
+        "sling": "net",
+        "stalk": 3,
+        "pattern": "netted",
+        "slots": [
+          { "x": -0.4, "y": 0.24, "tilt": 3 },
+          { "x": 0.42, "y": 0.36, "tilt": -4 },
+          { "x": -0.3, "y": 0.66, "tilt": 4 },
+          { "x": 0.28, "y": 0.74, "tilt": -3 }
+        ]
+      }
+    }
   }
 }

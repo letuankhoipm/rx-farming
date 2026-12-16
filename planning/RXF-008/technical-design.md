@@ -1,29 +1,27 @@
-# RXF-008 technical design
+# RXF-008: Technical design
 
-## Domain (`src/app/farming`)
+Spec: `business/features/RXF-008/requirement.md`.
 
-- `config/weather.config.ts`: `StormConfig` (`durationDays`, `deathRate`) and `STORM_WEATHER`.
-- `weather/storm.service.ts`: `StormService` owns the storm (`start`, `passDay`, `restore`) and the deaths. It has its own `Rng`, so storms never shift other rolls.
-- `EnvironmentService` decides when: it rolls the weather, starts and ends the storm, and exposes `startStorm(): ActionResult`, `weatherState` and `restoreWeather`.
-- `WateringService.waterAll(flooded)`: with `flooded`, all soil gets wet.
-- Events: `WeatherChanged`, `StormStarted`, `StormEnded`; `CropWithered` gains reason `storm`.
-- `persistence/planting-save.ts` v2: `serialize(grid, weather?)`; `load` returns the repaired weather in its report for `restoreWeather`. Rolling stays in the service, so a broken field falls back to its own roll.
-- `GrowthModifier` / `YieldModifier` are not used: a storm changes neither growth rules nor yield.
+## Findings
 
-### Picking the dead
+- `env-control` (RXF-005) already sits top right and "Next day" top left, both drawn by `GardenComponent`. The HUD lives in `GameLayoutsComponent`, so the two must share the corners.
+- `PlayerStats` exposes `farmingLevel` and no XP, name or money; `Inventory` has no currency. The farm is created inside `GardenComponent`, out of reach of the layout. There is nothing to adapt yet.
+- There are no coin icons. `characters/c.png` is the only avatar.
 
-Group living crops by `cropId` in row-major order. Per type: roll the rate, take `round(n × rate)` plots with a partial Fisher-Yates shuffle. Then wither all picks in one row-major pass.
+## Design
 
-## Render (`src/app/render`)
+```
+PlayerHudService (abstract, DI token)  <-  DemoPlayerHudService (sample values)
+        | state: PlayerHudState
+GameLayoutsComponent  --[state]-->  app-hud-resources  -->  app-hud-xp-bar, app-hud-currency (x2)
+```
 
-Looks are in `RenderConfig.weather`, keyed by weather like `precipitation`: `wind`, `lightning`, `floods`. These are presentation values, so they are not in the domain config.
-
-- `core/wind.ts`: eases the strength in and out and keeps its own clock, so a change of speed never makes plants jump.
-- `TreeRenderer` / `CropRenderer.updateIdle(time, gust)`: sway and lean for all living plants.
-- `layers/wind-renderer.ts`: streaks and leaves. `layers/lightning-renderer.ts`: bolt, flash, `lightning` event.
-- `FloodRenderer.setFlooded`: adds the level `storm` on every soil plot.
-- All randomness comes from `createSeededRandom`, never the domain `Rng`.
-
-## Screen
-
-`GardenComponent` gets a dev button that calls `startStorm()`. Nothing else changes there.
+| Decision | Reason |
+|---|---|
+| The layout injects the service; components take `@Input()`s | Components need no DI to test. The real source replaces one provider in `GameLayoutsModule`. |
+| `xpToNext = 0` means highest level | Keeps the seven agreed fields and needs no division. |
+| The XP bar's ARIA values are percentages, with the XP in `aria-valuetext` | Stays valid for any input, the highest level included. |
+| Odd and even changes of an amount use two equal animations | The browser restarts an animation when its name changes, so no timer is needed. |
+| Numbers are cut, not rounded | 999.999 never reads `1.000K`, and the HUD never overstates a balance. |
+| The layout sets `--rxf-hud-space`, `.rxf--actions` adds it to its `top` | "Next day" moves below the HUD, and the garden still works without it. |
+| Currency names and icons live in `currency.config.ts` | `money-exchange.md` §2.1: display names are configuration. |

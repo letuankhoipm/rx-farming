@@ -110,6 +110,8 @@ export interface ClimbingVine {
   thickness?: number;
   tendrils: number;
   tendrilColor: number;
+  /** true: a woody vine (grape) with peeling bark; absent = a soft green stem. */
+  woody?: boolean;
   /** How far up the support the vine has climbed, as a fraction of its height. A withered plant keeps the height it died at. */
   climb: Record<TreeStageState, number>;
 }
@@ -196,6 +198,8 @@ export interface TreeVisualDefinition {
   vine?: ClimbingVine;
   leaf?: ClimbingLeaf;
   flower?: ClimbingFlower;
+  /** Climbing plants only. true: the leaves of a mature plant turn yellow, orange and red in autumn (seasonal visuals); absent = evergreen. */
+  autumnColor?: boolean;
 }
 
 type RawColor = number | string;
@@ -250,6 +254,7 @@ export interface RawTreeVisualDefinition {
     thickness?: number;
     tendrils?: number;
     tendrilColor?: RawColor;
+    woody?: boolean;
     climb?: Record<string, number>;
   };
   leaf?: {
@@ -263,4 +268,5 @@ export interface RawTreeVisualDefinition {
     frontRatio?: number;
   };
   flower?: { shape?: string; color?: RawColor; size?: number };
+  autumnColor?: boolean;
 }

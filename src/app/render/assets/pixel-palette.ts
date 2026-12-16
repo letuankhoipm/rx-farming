@@ -37,6 +37,9 @@ export function leafTones(base: number): LeafTones {
   };
 }
 
+/** Leaves turning in autumn: each leaf takes one of these as its base colour. */
+export const AUTUMN_LEAF_COLORS: readonly number[] = [0xe8b83a, 0xe89a30, 0xdc6a2a, 0xc2452a];
+
 /** Warm pale light used on soft, living stems (works for green and brown stems alike). */
 export const PIXEL_STEM_LIGHT = 0xf4f0b0;
 

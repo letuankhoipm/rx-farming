@@ -10,14 +10,17 @@ import { CropHint, CropRenderer } from '../layers/crop-renderer';
 import { EffectsRenderer } from '../layers/effects-renderer';
 import { FloodRenderer } from '../layers/flood-renderer';
 import { GroundRenderer } from '../layers/ground-renderer';
+import { LightningRenderer } from '../layers/lightning-renderer';
 import { RenderContext } from '../layers/render-context';
 import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
 import { WeatherRenderer } from '../layers/weather-renderer';
+import { WindRenderer } from '../layers/wind-renderer';
 import { createProjection, Projection } from '../util/projection.func';
 import { CameraController, Size } from './camera-controller';
 import { FarmViewEvents, ReadonlyFarmState, TileLabel, TileRect } from './farm-state';
 import { InputAdapter } from './input-adapter';
 import { prefersReducedMotion, TweenManager } from './tween-manager';
+import { Wind } from './wind';
 
 export interface FarmRendererOptions {
   bus: EventBus;
@@ -62,7 +65,8 @@ export class FarmRenderer {
   private _view: Size = { width: 0, height: 0 };
 
   private readonly _tweens: TweenManager;
-  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set(), tileSelecting: new Set(), tileSelect: new Set() };
+  private readonly _wind: Wind;
+  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set(), tileSelecting: new Set(), tileSelect: new Set(), lightning: new Set() };
   private readonly _unsubscribers: (() => void)[] = [];
   private readonly _atlas: AtlasLoader;
 
@@ -81,6 +85,8 @@ export class FarmRenderer {
   private _crops!: CropRenderer;
   private _effects!: EffectsRenderer;
   private _sky!: WeatherRenderer;
+  private _windSky!: WindRenderer;
+  private _lightning!: LightningRenderer;
   private _camera!: CameraController;
   private _input!: InputAdapter;
   private _perf: PerfOverlay | null = null;
@@ -90,8 +96,12 @@ export class FarmRenderer {
     this._elapsedMs += ticker.deltaMS;
     this._tweens.update(ticker.deltaMS);
     this._flood.update(this._elapsedMs);
-    this._crops.updateIdle(this._elapsedMs);
+    this._wind.update(ticker.deltaMS);
+    const { gust } = this._wind;
+    this._crops.updateIdle(this._wind.timeMs, gust);
     this._sky.update(ticker.deltaMS, this._view);
+    this._windSky.update(ticker.deltaMS, this._view, gust);
+    this._lightning.update(ticker.deltaMS, this._view);
   };
   private readonly _onVisibility = () => {
     if (document.visibilityState === 'visible') this.syncAll();
@@ -101,6 +111,7 @@ export class FarmRenderer {
   constructor(private readonly _options: FarmRendererOptions) {
     this.config = createRenderConfig(_options.config);
     this._tweens = new TweenManager(this.config.animationsEnabled && !prefersReducedMotion());
+    this._wind = new Wind(this.config);
     this._atlas = new AtlasLoader(this.config.pixelArt);
   }
 
@@ -208,11 +219,12 @@ export class FarmRenderer {
     this._input?.setSelectMode(enabled);
   }
 
-  /** Shows what falls from the sky. While `rainWaters`, the rain stands in for the drops of a watering round. May be set before `init` finishes. */
+  /** Shows the weather: what falls from the sky, wind, lightning and flooded soil. While `rainWaters`, the rain stands in for the drops of a watering round. May be set before `init` finishes. */
   public setWeather(weather: Weather, rainWaters = false): void {
     this._weather = weather;
     this._rainWaters = rainWaters;
-    this._sky?.setWeather(weather);
+    this._wind.setWeather(weather);
+    if (this._ready) this._applyWeather();
   }
 
   /** Writes names on the ground, each ending at its tile. May be set before `init` finishes. */
@@ -282,6 +294,8 @@ export class FarmRenderer {
     this._flood.destroy();
     this._effects.destroy();
     this._sky.destroy();
+    this._windSky.destroy();
+    this._lightning.destroy();
     this._ground.clear();
     this._hover?.destroy();
     this._textures.destroy((texture) => texture.destroy(true));
@@ -290,6 +304,7 @@ export class FarmRenderer {
     this._handlers.tileClick.clear();
     this._handlers.tileSelecting.clear();
     this._handlers.tileSelect.clear();
+    this._handlers.lightning.clear();
     app.destroy({ removeView: true }, { children: true });
     this._app = null;
   }
@@ -310,7 +325,10 @@ export class FarmRenderer {
     this._world.addChild(ground, groundDecor, soil, flood, crop, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
-    app.stage.addChild(this._world, sky);
+    const windSky = layer();
+    const lightning = layer();
+    [windSky, lightning].forEach((over) => (over.eventMode = 'none'));
+    app.stage.addChild(this._world, sky, windSky, lightning);
     // Only the hover / selection overlay is skewed by the projection: ground art is already drawn for the view mode.
     this._applyPlaneMatrix();
 
@@ -331,7 +349,9 @@ export class FarmRenderer {
     this._crops = new CropRenderer(crop, ctx);
     this._effects = new EffectsRenderer(effects, ctx);
     this._sky = new WeatherRenderer(sky, ctx);
-    this._sky.setWeather(this._weather);
+    this._windSky = new WindRenderer(windSky, ctx);
+    this._lightning = new LightningRenderer(lightning, ctx, (strike) => this._emitView('lightning', strike));
+    this._applyWeather();
     this._buildLabels();
 
     this._camera = new CameraController(this._world, this.config, () => this._projection, () => this._view);
@@ -349,6 +369,12 @@ export class FarmRenderer {
     );
     this._input.setSelectMode(this._selectMode);
     this._input.attach(app.screen);
+  }
+
+  private _applyWeather(): void {
+    this._sky.setWeather(this._weather);
+    this._lightning.setWeather(this._weather);
+    this._flood.setFlooded(this.config.weather.floods.includes(this._weather));
   }
 
   private _buildLabels(): void {

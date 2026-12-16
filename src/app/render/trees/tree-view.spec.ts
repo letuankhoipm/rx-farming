@@ -388,9 +388,9 @@ describe('TreeView', () => {
   });
 
   describe('climbing plants', () => {
-    function climber() {
-      const t = setup();
-      const visual = t.farm.registry.get('tomato_plant')!.visual!;
+    function climber(cropId = 'tomato_plant', options: Parameters<typeof setup>[0] = {}) {
+      const t = setup(options);
+      const visual = t.farm.registry.get(cropId)!.visual!;
       registerTreePlaceholders(t.textures, visual);
       const get = spyOn(t.textures, 'get').and.callThrough();
       const view = t.make();
@@ -442,6 +442,18 @@ describe('TreeView', () => {
       expect(left).toEqual(visual.fruit!.slots.slice(0, 2).map((slot) => Math.sign(slot.x)));
       expect(view.front.visible).toBeTrue();
       expect(view.crown.getChildIndex(view.front)).toBeGreaterThan(view.crown.getChildIndex(view.fruits));
+    });
+
+    it('turns all leaves of a mature grape vine in autumn, also those in front of the fruit, only with seasonal looks on', () => {
+      const autumnKeys = (enableSeasonalVisuals: boolean) => {
+        const { view, visual, keys } = climber('purple_grape_vine', { renderConfig: { tree: { enableSeasonalVisuals } as never } });
+        view.setState('young', 'autumn');
+        expect(keys().filter((key) => key.endsWith('_autumn'))).toEqual([]);
+        view.setState('mature', 'autumn');
+        return [...new Set(keys())].filter((key) => key.endsWith('_autumn')).sort().map((key) => key.replace(visual.keyPrefix, ''));
+      };
+      expect(autumnKeys(true)).toEqual(['_canopy_mature_autumn', '_front_mature_autumn']);
+      expect(autumnKeys(false)).toEqual([]);
     });
 
     it('pulses the plant but not its support, and the whole of any other tree', () => {

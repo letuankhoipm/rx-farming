@@ -250,5 +250,229 @@
         "ripeness": { "unripe": "#6fbf4a", "ripening": "#f0a030", "ripe": "#e53935" }
       }
     }
+  },
+  {
+    "id": "dragon_fruit_plant",
+    "displayName": "crop.dragon_fruit_plant",
+    "prototype": "dragon_fruit_plant",
+    "seedItemId": "dragon_fruit_sapling",
+    "harvestItemId": "dragon_fruit",
+    "visual": {
+      "keyPrefix": "tree_dragon_fruit",
+      "fruit": {
+        "fruitId": "dragon_fruit",
+        "ripeness": { "unripe": "#6fae4a", "ripening": "#d4708a", "ripe": "#e0306e" }
+      }
+    }
+  },
+  {
+    "id": "passion_fruit_vine",
+    "displayName": "crop.passion_fruit_vine",
+    "prototype": "passion_fruit_vine",
+    "seedItemId": "passion_fruit_sapling",
+    "harvestItemId": "passion_fruit",
+    "visual": {
+      "keyPrefix": "tree_passion_fruit",
+      "fruit": {
+        "fruitId": "passion_fruit",
+        "ripeness": { "unripe": "#6fae4a", "ripening": "#8a5a7a", "ripe": "#6a2c72" }
+      }
+    }
+  },
+  {
+    "id": "pumpkin_vine",
+    "displayName": "crop.pumpkin_vine",
+    "prototype": "squash_plant",
+    "seedItemId": "pumpkin_seedling",
+    "harvestItemId": "pumpkin",
+    "visual": {
+      "keyPrefix": "tree_pumpkin",
+      "fruit": {
+        "fruitId": "pumpkin",
+        "pattern": "ribs",
+        "ripeness": { "unripe": "#5f9a3a", "ripening": "#c9a035", "ripe": "#e8761c" }
+      }
+    }
+  },
+  {
+    "id": "winter_melon_vine",
+    "displayName": "crop.winter_melon_vine",
+    "prototype": "squash_plant",
+    "seedItemId": "winter_melon_seed",
+    "harvestItemId": "winter_melon",
+    "visual": {
+      "keyPrefix": "tree_winter_melon",
+      "fruit": {
+        "fruitId": "winter_melon",
+        "shape": "cylinder",
+        "slots": [
+          { "x": -0.45, "y": 0.5, "tilt": 4 },
+          { "x": 0.45, "y": 0.56, "tilt": -5 },
+          { "x": 0, "y": 0.64, "tilt": 2 }
+        ],
+        "ripeness": { "unripe": "#8cc46a", "ripening": "#a3cf9a", "ripe": "#b9d8bd" }
+      }
+    }
+  },
+  {
+    "id": "winged_bean_vine",
+    "displayName": "crop.winged_bean_vine",
+    "prototype": "winged_bean_vine",
+    "seedItemId": "winged_bean_seed",
+    "harvestItemId": "winged_bean",
+    "visual": {
+      "keyPrefix": "tree_winged_bean",
+      "fruit": {
+        "fruitId": "winged_bean",
+        "ripeness": { "unripe": "#a4dc6a", "ripening": "#b4d048", "ripe": "#adb83a" }
+      }
+    }
+  },
+  {
+    "id": "yardlong_bean_vine",
+    "displayName": "crop.yardlong_bean_vine",
+    "prototype": "yardlong_bean_vine",
+    "seedItemId": "yardlong_bean_seed",
+    "harvestItemId": "yardlong_bean",
+    "visual": {
+      "keyPrefix": "tree_yardlong_bean",
+      "fruit": {
+        "fruitId": "yardlong_bean",
+        "ripeness": { "unripe": "#a8d888", "ripening": "#74b84e", "ripe": "#3f8a34" }
+      }
+    }
+  },
+  {
+    "id": "cucumber_vine",
+    "displayName": "crop.cucumber_vine",
+    "prototype": "climbing_plant",
+    "seedItemId": "cucumber_seed",
+    "harvestItemId": "cucumber",
+    "yield": { "min": 4, "max": 12 },
+    "fruitSet": {
+      "min": 2,
+      "max": 6,
+      "perFruit": 2,
+      "season": { "spring": 1, "summer": 1, "autumn": 0, "winter": -2 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 0, "stormy": -1, "snowy": -2 }
+    },
+    "visual": {
+      "keyPrefix": "tree_cucumber",
+      "support": { "kind": "trellis", "height": 2, "width": 0.14, "material": "bamboo", "color": "#b59350", "crossbars": 2, "net": true },
+      "trunk": { "color": "#5f9a35" },
+      "vine": { "coils": 3, "coilDirection": "ccw", "tendrils": 6, "tendrilColor": "#7fae4a" },
+      "leaf": { "shape": "heart", "size": 0.38, "count": 14, "lobes": 3, "serrated": true, "veins": true, "color": "#3f8f3a", "frontRatio": 0.2 },
+      "flower": { "shape": "trumpet", "color": "#f4d03a", "size": 0.09 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.55, "height": 0.8 },
+          "young": { "width": 1.2, "height": 1.4 },
+          "mature": { "width": 1.8, "height": 1.95 },
+          "withered": { "width": 1.2, "height": 1.3 }
+        }
+      },
+      "fruit": {
+        "fruitId": "cucumber",
+        "shape": "cylinder",
+        "scale": 1.2,
+        "maxVisible": 6,
+        "hang": "down",
+        "stalk": 2,
+        "pattern": "bumps",
+        "slots": [
+          { "x": -0.4, "y": 0.3, "tilt": 4 },
+          { "x": 0.41, "y": 0.34, "tilt": -6 },
+          { "x": -0.13, "y": 0.52, "tilt": 3 },
+          { "x": 0.37, "y": 0.8, "tilt": -8 },
+          { "x": 0.13, "y": 0.64, "tilt": -4 },
+          { "x": -0.38, "y": 0.78, "tilt": 7 }
+        ],
+        "ripeness": { "unripe": "#a4d65e", "ripening": "#63ad45", "ripe": "#2f7d3a" }
+      }
+    }
+  },
+  {
+    "id": "bottle_gourd_vine",
+    "displayName": "crop.bottle_gourd_vine",
+    "prototype": "bottle_gourd_vine",
+    "seedItemId": "bottle_gourd_seed",
+    "harvestItemId": "bottle_gourd",
+    "visual": {
+      "keyPrefix": "tree_bottle_gourd",
+      "fruit": {
+        "fruitId": "bottle_gourd",
+        "ripeness": { "unripe": "#a9cf86", "ripening": "#c4d494", "ripe": "#e6d9a0" }
+      }
+    }
+  },
+  {
+    "id": "luffa_vine",
+    "displayName": "crop.luffa_vine",
+    "prototype": "luffa_vine",
+    "seedItemId": "luffa_seed",
+    "harvestItemId": "luffa",
+    "visual": {
+      "keyPrefix": "tree_luffa",
+      "fruit": {
+        "fruitId": "luffa",
+        "ripeness": { "unripe": "#9ad060", "ripening": "#6fb84a", "ripe": "#58a03c" }
+      }
+    }
+  },
+  {
+    "id": "purple_grape_vine",
+    "displayName": "crop.purple_grape_vine",
+    "prototype": "grape_vine",
+    "seedItemId": "purple_grape_sapling",
+    "harvestItemId": "purple_grape",
+    "visual": {
+      "keyPrefix": "tree_purple_grape",
+      "fruit": {
+        "fruitId": "purple_grape",
+        "ripeness": { "unripe": "#8fbf4a", "ripening": "#8a5a8a", "ripe": "#5a2a78" }
+      }
+    }
+  },
+  {
+    "id": "green_grape_vine",
+    "displayName": "crop.green_grape_vine",
+    "prototype": "grape_vine",
+    "seedItemId": "green_grape_sapling",
+    "harvestItemId": "green_grape",
+    "visual": {
+      "keyPrefix": "tree_green_grape",
+      "fruit": {
+        "fruitId": "green_grape",
+        "ripeness": { "unripe": "#7fae4a", "ripening": "#a4c650", "ripe": "#cfdc62" }
+      }
+    }
+  },
+  {
+    "id": "watermelon",
+    "displayName": "crop.watermelon",
+    "prototype": "watermelon_plant",
+    "seedItemId": "watermelon_seed",
+    "harvestItemId": "watermelon",
+    "visual": {
+      "keyPrefix": "tree_watermelon",
+      "fruit": {
+        "fruitId": "watermelon",
+        "ripeness": { "unripe": "#8cc665", "ripening": "#5fa650", "ripe": "#3a8a44" }
+      }
+    }
+  },
+  {
+    "id": "cantaloupe_vine",
+    "displayName": "crop.cantaloupe_vine",
+    "prototype": "cantaloupe_vine",
+    "seedItemId": "cantaloupe_seed",
+    "harvestItemId": "cantaloupe",
+    "visual": {
+      "keyPrefix": "tree_cantaloupe",
+      "fruit": {
+        "fruitId": "cantaloupe",
+        "ripeness": { "unripe": "#a0c878", "ripening": "#c4be74", "ripe": "#dcb868" }
+      }
+    }
   }
 ]

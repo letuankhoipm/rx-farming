@@ -49,8 +49,10 @@ describe('layoutCropSamples', () => {
 
   it('zooms out to fit a smaller window, and grows the field for a larger one', () => {
     const large = { width: 3440, height: 1440 };
-    expect(layoutCropSamples(crops, large).zoom).toBe(1);
-    expect(layoutCropSamples(crops, { width: 1440, height: 900 }, large).zoom).toBeLessThan(1);
+    const small = layoutCropSamples(crops, { width: 1440, height: 900 }, large).zoom;
+    expect(small).toBeLessThan(1);
+    expect(layoutCropSamples(crops, large).zoom).toBeGreaterThan(small);
+    expect(layoutCropSamples(crops.slice(0, 6), large).zoom).toBe(1);
     expect(layoutCropSamples(crops, { width: 1440, height: 900 }, large).size).toBeGreaterThan(size);
   });
 });

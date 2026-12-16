@@ -8,6 +8,8 @@ export interface FarmViewEvents {
   tileSelecting: TileRect | null;
   /** A finished drag in select mode. A plain click still arrives as `tileClick`. */
   tileSelect: TileRect;
+  /** A lightning strike: `power` (0..1) is how near it is; the thunder is due after `thunderDelayMs`. */
+  lightning: { power: number; thunderDelayMs: number };
 }
 
 /** A name written on the ground, ending at tile `(x, y)`. */

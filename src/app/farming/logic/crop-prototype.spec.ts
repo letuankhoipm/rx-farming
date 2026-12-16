@@ -337,6 +337,181 @@ describe('crop prototypes', () => {
     expect(fruit!.slots.length).toBeGreaterThanOrEqual(fruit!.maxVisible);
   });
 
+  it('ships the dragon fruit as a leafless climber on a ringed concrete post', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('dragon_fruit_plant')!;
+    const { trunk, canopy, support, leaf, vine, flower, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('dragon_fruit_sapling');
+    expect(crop.harvestItemId).toBe('dragon_fruit');
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(trunk.style).toBe('vine');
+    expect(canopy.shape).toBe('vines');
+    expect(support).toEqual(jasmine.objectContaining({ kind: 'post_ring', material: 'concrete', height: 1.9, width: 0.3, color: 0x9a9a92 }));
+    expect(support!.ring).toEqual({ radius: 0.75, color: 0x5a5a58 });
+    expect(support!.height).toBeGreaterThanOrEqual(canopy.sizeByState.mature.height * 0.9);
+    expect(leaf).toEqual(jasmine.objectContaining({ shape: 'rib', count: 9, lobes: 3, serrated: true, veins: false }));
+    expect(vine).toEqual(jasmine.objectContaining({ coils: 0, tendrils: 0 }));
+    expect(flower!.shape).toBe('bloom');
+    expect(fruit!.shape).toBe('dragon');
+    expect(crop.visual!.seasonal).toEqual({ spring: { blossom: false }, autumn: { tint: 0xffffff }, winter: { bare: false } });
+  });
+
+  it('gives the dragon fruit 1 to 4 fruit hanging clear of its thick post, alternating sides', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('dragon_fruit_plant')!;
+    const { slots, maxVisible } = crop.visual!.fruit!;
+
+    expect(crop.fruitSet).toEqual({
+      min: 1,
+      max: 4,
+      perFruit: 2,
+      season: { spring: 0, summer: 1, autumn: 1, winter: -2 },
+      weather: { sunny: 1, cloudy: 0, rainy: -1, stormy: -1, snowy: -3 },
+    });
+    expect(crop.yield).toEqual({ min: 2, max: 8 });
+    expect(maxVisible).toBe(4);
+    slots.forEach((slot, i) => {
+      expect(Math.abs(slot.x)).toBeGreaterThanOrEqual(0.35);
+      expect(Math.abs(slot.tilt!)).toBeLessThanOrEqual(10);
+      if (i > 0) expect(Math.sign(slot.x)).toBe(-Math.sign(slots[i - 1].x));
+    });
+  });
+
+  it('ships the cucumber on the climbing_plant model: lobed heart leaves and yellow trumpets on a netted bamboo trellis', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('cucumber_vine')!;
+    const { keyPrefix, trunk, canopy, support, vine, leaf, flower, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('cucumber_seed');
+    expect(crop.harvestItemId).toBe('cucumber');
+    expect(keyPrefix).toBe('tree_cucumber');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_cucumber_sapling', 'tree_cucumber_young', 'tree_cucumber_mature']);
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(trunk).toEqual(jasmine.objectContaining({ style: 'vine', color: 0x5f9a35 }));
+    expect(canopy.shape).toBe('vines');
+    expect(canopy.sizeByState.mature).toEqual({ width: 1.8, height: 1.95 });
+    expect(support).toEqual(jasmine.objectContaining({ kind: 'trellis', material: 'bamboo', height: 2, crossbars: 2, net: true }));
+    expect(vine).toEqual(jasmine.objectContaining({ coils: 3, coilDirection: 'ccw', tendrils: 6, tendrilColor: 0x7fae4a }));
+    expect(leaf).toEqual(jasmine.objectContaining({ shape: 'heart', count: 14, lobes: 3, serrated: true, frontRatio: 0.2 }));
+    expect(flower).toEqual({ shape: 'trumpet', color: 0xf4d03a, size: 0.09 });
+    expect(fruit).toEqual(jasmine.objectContaining({ fruitId: 'cucumber', shape: 'cylinder', pattern: 'bumps', stalk: 2, scale: 1.2 }));
+  });
+
+  it('sets 2 to 6 pairs of cucumbers, more in spring and summer, hanging in the lower half of the leaves', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('cucumber_vine')!;
+    const { fruit } = crop.visual!;
+
+    expect(crop.fruitSet).toEqual({
+      min: 2,
+      max: 6,
+      perFruit: 2,
+      season: { spring: 1, summer: 1, autumn: 0, winter: -2 },
+      weather: { sunny: 0, cloudy: 0, rainy: 0, stormy: -1, snowy: -2 },
+    });
+    expect(crop.yield).toEqual({ min: 4, max: 12 });
+    expect(fruit!.maxVisible).toBeGreaterThanOrEqual(crop.fruitSet!.max);
+    expect(fruit!.slots.length).toBe(fruit!.maxVisible);
+    fruit!.slots.forEach((s) => {
+      expect(s.y).toBeGreaterThanOrEqual(0.25);
+      expect(s.y).toBeLessThanOrEqual(0.8);
+      expect(Math.abs(s.tilt!)).toBeGreaterThanOrEqual(3);
+      expect(Math.abs(s.tilt!)).toBeLessThanOrEqual(10);
+      expect(Math.sign(s.tilt!)).toBe(-Math.sign(s.x));
+    });
+  });
+
+  it('ships the passion fruit on a wooden trellis with three bars and no net', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('passion_fruit_vine')!;
+    const { support, vine, leaf, flower, fruit } = crop.visual!;
+
+    expect([crop.seedItemId, crop.harvestItemId]).toEqual(['passion_fruit_sapling', 'passion_fruit']);
+    expect(support).toEqual(jasmine.objectContaining({ kind: 'trellis', material: 'wood', crossbars: 3, net: false }));
+    expect(vine!.tendrils).toBe(7);
+    expect(leaf).toEqual(jasmine.objectContaining({ shape: 'palmate', lobes: 3, serrated: true }));
+    expect(flower!.shape).toBe('corona');
+    expect(fruit!.shape).toBe('passion');
+  });
+
+  it('ships the pumpkin vine and the winter melon from one squash_plant model, beside the field pumpkin', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const pumpkin = registry.get('pumpkin_vine')!;
+    const melon = registry.get('winter_melon_vine')!;
+
+    expect(registry.get('pumpkin')!.visual).toBeUndefined();
+    expect(pumpkin.harvestItemId).toBe('pumpkin');
+    expect(pumpkin.seedItemId).not.toBe(registry.get('pumpkin')!.seedItemId);
+    expect(pumpkin.visual!.support).toEqual(jasmine.objectContaining({ kind: 'trellis', net: true }));
+    expect(melon.visual!.support).toEqual(pumpkin.visual!.support);
+    expect(melon.visual!.leaf).toEqual(pumpkin.visual!.leaf);
+    expect(melon.fruitSet).toEqual(pumpkin.fruitSet);
+    expect(pumpkin.visual!.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'ribs', sling: 'cloth' }));
+    expect(melon.visual!.fruit).toEqual(jasmine.objectContaining({ shape: 'cylinder', sling: 'cloth' }));
+    expect(melon.visual!.fruit!.pattern).toBeUndefined();
+  });
+
+  it('ships the two beans coiling up a tripod without tendrils: winged pods, and plain pods 3.2 times as long', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const winged = registry.get('winged_bean_vine')!.visual!;
+    const yardlong = registry.get('yardlong_bean_vine')!.visual!;
+
+    [winged, yardlong].forEach(({ support, vine, leaf, flower, fruit }) => {
+      expect(support!.kind).toBe('tripod');
+      expect(vine).toEqual(jasmine.objectContaining({ coils: 6, coilDirection: 'ccw', tendrils: 0 }));
+      expect(leaf!.shape).toBe('trifoliate');
+      expect(flower!.shape).toBe('pea');
+      expect(fruit).toEqual(jasmine.objectContaining({ shape: 'pod', maxVisible: 8 }));
+    });
+    expect(winged.fruit!.winged).toBeTrue();
+    expect(yardlong.fruit!.winged).toBeFalse();
+    expect(yardlong.fruit!.length).toBe(3.2);
+  });
+
+  it('ships the bottle gourd and the luffa hanging from a bamboo arbor', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const gourd = registry.get('bottle_gourd_vine')!.visual!;
+    const luffa = registry.get('luffa_vine')!.visual!;
+
+    [gourd, luffa].forEach(({ support }) => expect(support).toEqual(jasmine.objectContaining({ kind: 'arbor', material: 'bamboo', crossbars: 2 })));
+    expect(gourd.leaf).toEqual(jasmine.objectContaining({ shape: 'heart', serrated: false }));
+    expect(gourd.fruit!.shape).toBe('gourd');
+    expect(luffa.leaf).toEqual(jasmine.objectContaining({ shape: 'palmate', lobes: 5 }));
+    expect(luffa.fruit).toEqual(jasmine.objectContaining({ shape: 'cylinder', pattern: 'ribbed' }));
+  });
+
+  it('ships purple and green grapes from one woody grape_vine whose leaves turn in autumn', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const purple = registry.get('purple_grape_vine')!;
+    const green = registry.get('green_grape_vine')!;
+
+    expect(purple.visual!.support).toEqual(jasmine.objectContaining({ kind: 'arbor', material: 'wood' }));
+    expect(purple.visual!.vine!.woody).toBeTrue();
+    expect(purple.visual!.autumnColor).toBeTrue();
+    expect(purple.visual!.fruit!.shape).toBe('cluster');
+    expect({ ...green.visual!, keyPrefix: '', fruit: null }).toEqual({ ...purple.visual!, keyPrefix: '', fruit: null });
+    expect([purple.harvestItemId, green.harvestItemId]).toEqual(['purple_grape', 'green_grape']);
+    expect(registry.get('tomato_plant')!.visual!.autumnColor).toBeUndefined();
+  });
+
+  it('ships the watermelon and the cantaloupe in net slings, on a wooden and a metal trellis', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const watermelon = registry.get('watermelon')!.visual!;
+    const cantaloupe = registry.get('cantaloupe_vine')!.visual!;
+
+    expect(watermelon.support).toEqual(jasmine.objectContaining({ kind: 'trellis', material: 'wood', net: true }));
+    expect(watermelon.leaf).toEqual(jasmine.objectContaining({ shape: 'lobed', lobes: 5 }));
+    expect(watermelon.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'stripes', sling: 'net' }));
+    expect(cantaloupe.support).toEqual(jasmine.objectContaining({ kind: 'trellis', material: 'metal', net: false }));
+    expect(cantaloupe.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'netted', sling: 'net' }));
+  });
+
+  it('matches the fruit set of these vines to what they show and yield', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    ['passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine'].forEach((id) => {
+      const { fruitSet, yield: harvest, visual } = registry.get(id)!;
+      expect(fruitSet!.max).withContext(id).toBe(visual!.fruit!.maxVisible);
+      expect(visual!.fruit!.slots.length).withContext(id).toBeGreaterThanOrEqual(visual!.fruit!.maxVisible);
+      expect(harvest).withContext(id).toEqual({ min: fruitSet!.min * fruitSet!.perFruit, max: fruitSet!.max * fruitSet!.perFruit });
+    });
+  });
+
   it('builds a new fruit tree from a handful of fields', () => {
     const registry = new CropRegistry([orange]);
     const crop = registry.get('orange_tree')!;

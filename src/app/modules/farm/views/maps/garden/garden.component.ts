@@ -205,6 +205,16 @@ export class GardenComponent implements OnInit, AfterViewInit, OnDestroy {
 
   public onNextDay(): void {
     this.farm.growth.endDay();
+    this._refreshEnvironment();
+  }
+
+  /** Dev only: a storm right away instead of waiting for one. */
+  public onDevStartStorm(): void {
+    this.farm.environment.startStorm();
+    this._refreshEnvironment();
+  }
+
+  private _refreshEnvironment(): void {
     this.env = envView(this.farm);
     this._showWeather();
   }

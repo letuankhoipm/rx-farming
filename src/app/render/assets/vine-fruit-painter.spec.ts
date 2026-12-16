@@ -91,6 +91,12 @@ describe('vine fruit painter', () => {
     expect(same(px, draw({ shape: 'cylinder', pattern: 'bumps', stalk: 0 }, { d: 14 }))).toBeFalse();
   });
 
+  it('makes a cucumber at least three times as long as it is wide, dotted with pale bumps', () => {
+    const px = draw({ shape: 'cylinder', pattern: 'bumps', stalk: 0 }, { d: 10 });
+    expect(px.height / spanOf(px, { row: px.height / 2 })).toBeGreaterThanOrEqual(3);
+    expect(same(px, draw({ shape: 'cylinder', stalk: 0 }, { d: 10 }))).toBeFalse();
+  });
+
   it('stretches a pod by `length` and frills a winged one', () => {
     const height = (length?: number) => vineFruitSize(fruitOf({ shape: 'pod', stalk: 0, length }), D).height;
     expect(height(3.2)).toBeGreaterThanOrEqual(height() * 2.5);

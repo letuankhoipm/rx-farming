@@ -12,7 +12,7 @@ import { climbHeight, frontLeaves, fruitShoots, supportFrame, vineLeaves } from 
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { canopyCentre, TreeGeometry, treeGeometry } from '../util/tree-geometry.func';
 import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant, TreeShapeVariant, variantSlotPosition } from '../util/tree-variant.func';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 
 /** Draws into a fresh texture of the given logical size (provided by `PlaceholderTextureFactory`); `resolution` texels per logical px, default 1. */
 export type DrawTexture = (width: number, height: number, paint: (g: Graphics) => void, resolution?: number) => Texture;
@@ -221,7 +221,10 @@ export class TreeTextureFactory {
       }
     });
 
-    if (isClimbingVisual(visual)) add(treeSupportKey(visual.keyPrefix), this._support(visual));
+    if (isClimbingVisual(visual)) {
+      add(treeSupportKey(visual.keyPrefix), this._support(visual));
+      if (visual.autumnColor) this._addAutumnFoliage(visual, add);
+    }
     if (visual.flower) {
       const { size, color, shape } = visual.flower;
       const across = Math.max(MIN_APPLE_PX, Math.round(size * unitPx) * 2);
@@ -312,7 +315,7 @@ export class TreeTextureFactory {
   }
 
   /** Leaves (or a cactus's hanging stems) of a climber: those behind its fruit, or the few in front of it. */
-  private _climbingFoliage(visual: ClimbingVisualDefinition, state: TreeStageState, geometry: TreeGeometry, variant: TreeShapeVariant, part: 'behind' | 'front'): Texture {
+  private _climbingFoliage(visual: ClimbingVisualDefinition, state: TreeStageState, geometry: TreeGeometry, variant: TreeShapeVariant, part: 'behind' | 'front', autumn = false): Texture {
     const { unitPx } = this._config.tree;
     const { width, height } = geometry.canopy;
     const seed = hashString(visual.keyPrefix);
@@ -324,7 +327,16 @@ export class TreeTextureFactory {
     const tops = state === 'mature' ? this._fruitTops(visual, geometry, variant) : [];
     const leaves = part === 'front' ? frontLeaves(visual, tops, unitPx, seed) : vineLeaves(visual, state, { width, height, ...geometry.canopyBase }, unitPx, seed);
     const origin = { x: -geometry.canopyBase.x, y: -geometry.canopyBase.y };
-    return this._pixelTexture(width, height, (px, k) => paintVineLeaves(px, k, leaf, leaves, { origin, stem: visual.trunk.color, shoots: part === 'behind' ? fruitShoots(visual, tops, unitPx) : [] }));
+    return this._pixelTexture(width, height, (px, k) => paintVineLeaves(px, k, leaf, leaves, { origin, stem: visual.trunk.color, autumn, shoots: part === 'behind' ? fruitShoots(visual, tops, unitPx) : [] }));
+  }
+
+  /** Autumn leaves of a mature climber, in its own shape (a seasonal canopy has no shape variants). */
+  private _addAutumnFoliage(visual: ClimbingVisualDefinition, add: AddTexture): void {
+    const { unitPx, shapeJitter } = this._config.tree;
+    const geometry = treeGeometry(visual, 'mature', unitPx);
+    const shape = treeShapeVariant(visual.keyPrefix, 0, shapeJitter);
+    add(treeCanopySeasonKey(visual.keyPrefix, 'mature', 'autumn'), this._climbingFoliage(visual, 'mature', geometry, shape, 'behind', true));
+    if (visual.leaf.frontRatio > 0) add(treeFrontSeasonKey(visual.keyPrefix, 'mature', 'autumn'), this._climbingFoliage(visual, 'mature', geometry, shape, 'front', true));
   }
 
   /** Where the stalk of each slot's fruit starts in this shape variant, from the plot centre on the ground. */

@@ -127,4 +127,28 @@ describe('FloodRenderer', () => {
     expect(t.tweens.activeCount).toBe(0);
     t.flood.destroy();
   });
+
+  it('puts all soil under water in a storm, also plots tilled during it, and lets it drain afterwards', () => {
+    const t = setup(true);
+    t.plant(1, 1);
+    t.plant(2, 1, 'carrot');
+    t.farm.planting.till(3, 1);
+    t.farm.grid.get(2, 1)!.crop!.withered = true;
+    t.tweens.completeAll();
+    const get = spyOn(t.textures, 'get').and.callThrough();
+
+    t.flood.setFlooded(true);
+    t.flood.setFlooded(true);
+    t.farm.planting.till(0, 1);
+    t.flood.reconcile(0, 1);
+    t.tweens.completeAll();
+    expect(t.flood.activePools).toBe(4);
+    expect(get.calls.allArgs().every(([key]) => /^water_flood_storm_\d+$/.test(key))).toBeTrue();
+
+    t.flood.setFlooded(false);
+    t.tweens.completeAll();
+    // Only the rice stays wet.
+    expect(t.flood.activePools).toBe(1);
+    expect(get.calls.mostRecent().args[0]).toMatch(/^water_flood_growing_/);
+  });
 });

@@ -126,4 +126,27 @@ describe('FarmRenderer', () => {
     renderer.showGallery(false);
     renderer.destroy();
   });
+
+  it('a storm floods the soil, also when it is set before init, and passes lightning on as a view event', async () => {
+    const farm = createFixture({ width: 6, height: 6 });
+    farm.planting.till(1, 1);
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null });
+    renderer.setWeather('stormy', true);
+    const strike = jasmine.createSpy('lightning');
+    renderer.on('lightning', strike);
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    const { _flood, _tick } = renderer as any;
+    expect(_flood.activePools).toBe(1);
+    for (let i = 0; i < 150; i++) _tick({ deltaMS: 100 });
+    expect(strike).toHaveBeenCalledWith({ power: jasmine.any(Number), thunderDelayMs: jasmine.any(Number) });
+    renderer.setWeather('sunny');
+    for (let i = 0; i < 20; i++) _tick({ deltaMS: 100 });
+    expect(_flood.activePools).toBe(0);
+    renderer.destroy();
+  });
 });

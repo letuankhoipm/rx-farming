@@ -2,7 +2,7 @@ import { ClimbingVisualDefinition, CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STA
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfig } from '../config/render.config';
 import { climbHeight, supportFrame } from '../util/climbing-geometry.func';
-import { fruitKey, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { fruitKey, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 import { treeGeometry } from '../util/tree-geometry.func';
 import { treeShapeVariant } from '../util/tree-variant.func';
 import { climberVisual } from './climbing-test-kit';
@@ -282,6 +282,16 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(generate(visualOf('apple_tree')).has(treeFrontKey('tree_apple', 'mature'))).toBeFalse();
   });
 
+  it('draws autumn leaves, for the mature plant only, where the data asks for them', () => {
+    const seasonKeys = (autumnColor: boolean, frontRatio = 0.2) =>
+      [...generate(climberVisual({ autumnColor, leaf: { count: 20, frontRatio } })).keys()].filter((key) => key.endsWith('_autumn'));
+    const canopy = treeCanopySeasonKey('tree_test_vine', 'mature', 'autumn');
+
+    expect(seasonKeys(true).sort()).toEqual([canopy, treeFrontSeasonKey('tree_test_vine', 'mature', 'autumn')].sort());
+    expect(seasonKeys(true, 0)).toEqual([canopy]);
+    expect(seasonKeys(false)).toEqual([]);
+  });
+
   it('draws the long fruit of climbers once per slot tilt', () => {
     const slots = [{ x: -0.4, y: 0.2, tilt: 8 }, { x: 0.4, y: 0.4, tilt: -6 }];
     const keys = (shape: string) => [...generate(climberVisual({ fruit: { shape, slots, maxVisible: 2 } })).keys()];
@@ -306,6 +316,28 @@ describe('TreeTextureFactory (species traits)', () => {
     const { fruit } = visual;
     const half = generate(visual).get(fruitKey('tomato', 'ripe'))!.width / 2;
     fruit!.slots.forEach((slot) => expect(Math.abs(slot.x) * tile).toBeGreaterThanOrEqual(supportFrame(visual, tile).postWidth / 2 + half));
+  });
+
+  it('draws dragon fruit taller than wide, upright whatever the slot tilt, and clear of the thick post', () => {
+    const visual = visualOf('dragon_fruit_plant') as ClimbingVisualDefinition;
+    const drawn = generate(visual);
+    const ripe = drawn.get(fruitKey('dragon_fruit', 'ripe'))!;
+
+    expect(ripe.height).toBeGreaterThan(ripe.width);
+    expect([...drawn.keys()].some((key) => /_t-?\d+$/.test(key))).toBeFalse();
+    visual.fruit!.slots.forEach((slot) => expect(Math.abs(slot.x) * tile).toBeGreaterThanOrEqual(supportFrame(visual, tile).postWidth / 2 + ripe.width / 2));
+  });
+
+  it('draws the cucumber leaning for every slot tilt, and between the posts of its trellis', () => {
+    const visual = visualOf('cucumber_vine') as ClimbingVisualDefinition;
+    const drawn = generate(visual);
+    const { span, postWidth } = supportFrame(visual, tile);
+
+    visual.fruit!.slots.forEach((slot) => {
+      const ripe = drawn.get(fruitKey('cucumber', 'ripe', slot.tilt))!;
+      expect(ripe).withContext(`tilt ${slot.tilt}`).toBeDefined();
+      expect(Math.abs(slot.x) * tile + ripe.width / 2).toBeLessThanOrEqual(span - postWidth / 2);
+    });
   });
 
   it('draws the pixel-art apple and banana trees at pixelDetail resolution', () => {

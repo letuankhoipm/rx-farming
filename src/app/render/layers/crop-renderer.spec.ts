@@ -1,3 +1,4 @@
+import { plantAt } from '@farming/testing/farming-test-kit';
 import { CropInstance } from '@farming/index';
 import { Container } from 'pixi.js';
 import { CropRenderer } from './crop-renderer';
@@ -176,5 +177,20 @@ describe('CropRenderer', () => {
     plot.crop = { ...crop('carrot', 1), consecutiveDryDays: 0 };
     crops.reconcile(0, 0);
     expect(layer.children[0].children.length).toBe(0);
+  });
+
+  it('bends living field crops in a strong wind and straightens them afterwards', () => {
+    const kit = createLayerKit({ animations: true });
+    const layer = kit.layer();
+    const crops = new CropRenderer(layer, kit.ctx);
+    [0, 1].forEach((x) => plantAt(kit.farm, x, 0, 'carrot'));
+    kit.farm.grid.get(1, 0)!.crop!.withered = true;
+    crops.syncAll();
+    const rotations = () => layer.children.map((child) => child.rotation);
+    crops.updateIdle(1000, { strength: 1, wind: kit.ctx.config.weather.wind.stormy! });
+    expect(rotations()[0]).not.toBe(0);
+    expect(rotations()[1]).toBe(0);
+    crops.updateIdle(1100);
+    expect(rotations()[0]).toBeCloseTo(0);
   });
 });

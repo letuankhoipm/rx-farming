@@ -4,6 +4,7 @@ export * from './core/camera-controller';
 export * from './core/farm-renderer';
 export * from './core/farm-state';
 export * from './core/tween-manager';
+export * from './core/wind';
 export * from './util/autotile.func';
 export * from './util/coords.func';
 export * from './util/crop-texture-key.func';

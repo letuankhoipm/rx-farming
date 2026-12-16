@@ -5,7 +5,7 @@ import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
 import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../util/tree-variant.func';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
@@ -136,14 +136,14 @@ export class TreeView extends Container {
     const boughsKey = treeBoughsKey(visual.keyPrefix, textureState, variant);
     this.boughs.visible = this.canopy.visible && this._lookup.has(boughsKey);
     if (this.boughs.visible) this.boughs.texture = textures.get(boughsKey);
-    const frontKey = treeFrontKey(visual.keyPrefix, textureState, variant);
+    const turned = season !== undefined && parts.canopy === treeCanopySeasonKey(visual.keyPrefix, textureState, season);
+    const frontKey = turned ? treeFrontSeasonKey(visual.keyPrefix, textureState, season) : treeFrontKey(visual.keyPrefix, textureState, variant);
     this.front.visible = this.canopy.visible && this._lookup.has(frontKey);
     if (this.front.visible) this.front.texture = textures.get(frontKey);
     // The bough texture stands on the ground; the crown origin is the canopy base.
     this.boughs.position.set(-geometry.canopyBase.x, -geometry.canopyBase.y);
     this.setFoliageTint(look.tint ?? this._variantTint);
-    this.crown.position.set(geometry.canopyBase.x, geometry.canopyBase.y);
-    this.crown.rotation = 0;
+    this.setSway(0);
     this._placeShadow(geometry);
     if (visual.flower) this._layoutFlowers(visual, geometry, state === 'young' || state === 'mature');
     else this._layoutBlossoms(geometry, look.blossom === true);
@@ -190,9 +190,16 @@ export class TreeView extends Container {
     });
   }
 
-  /** Sway of the whole crown (boughs, canopy, apples); `angle` in radians. */
-  public setSway(angle: number): void {
+  /**
+   * Sway of the whole crown (boughs, canopy, apples); `angle` in radians. `bend` tilts the trunk around its foot, and the
+   * crown stays on top of it.
+   */
+  public setSway(angle: number, bend = 0): void {
     this.crown.rotation = angle;
+    this.trunk.rotation = bend;
+    if (!this._geometry) return;
+    const { x, y } = this._geometry.canopyBase;
+    this.crown.position.set(x * Math.cos(bend) - y * Math.sin(bend), x * Math.sin(bend) + y * Math.cos(bend));
   }
 
   /** Completes every running apple animation so the next event starts from a clean state. */
@@ -207,7 +214,7 @@ export class TreeView extends Container {
     this._leaving.forEach((fruit) => this._fruitPool.release(fruit));
     this._leaving.clear();
     this.blossom.visible = false;
-    this.crown.rotation = 0;
+    this.setSway(0);
     [this, this.trunk, this.crown].forEach((part) => {
       part.alpha = 1;
       part.scale.set(1);

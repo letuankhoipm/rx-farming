@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine']);
   });
 
   describe('fruitSet', () => {
@@ -288,6 +288,22 @@ describe('CropRegistry', () => {
         expect(problems).toContain('trunk.style "vine" needs a support');
         expect(problems).toContain('canopy.shape "vines" needs a support');
         expect(problems).toContain('fruit.shape "melon" needs a support');
+      });
+
+      it('keeps vine.woody and autumnColor absent unless authored, and rejects values that are not true or false', () => {
+        const registry = new CropRegistry(DEFAULT_CROP_DATA);
+        expect('woody' in registry.get('tomato_plant')!.visual!.vine!).toBeFalse();
+        expect('autumnColor' in registry.get('tomato_plant')!.visual!).toBeFalse();
+        const problems = climber((v) => {
+          v.vine = { woody: 'yes' as never };
+          v.autumnColor = 1 as never;
+        }).join();
+        expect(problems).toContain('vine.woody');
+        expect(problems).toContain('autumnColor');
+      });
+
+      it('rejects autumnColor on a plant that does not climb', () => {
+        expect(visualProblems((c) => (c.visual!.autumnColor = true)).join()).toContain('autumnColor needs a support');
       });
 
       it('rejects a support for a plant that does not climb', () => {

@@ -23,6 +23,8 @@ export const treeWitheredKey = (prefix: string, stage: TreeStageState): string =
 /** A species' own flower, shown where its fruit will hang. */
 export const treeFlowerKey = (prefix: string): string => `${prefix}_flower`;
 export const treeCanopySeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_canopy_${state}_${season}`;
+/** Season look of the foliage over the fruit; goes with a seasonal canopy. */
+export const treeFrontSeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_front_${state}_${season}`;
 
 export interface TreePartKeys {
   trunk: string;

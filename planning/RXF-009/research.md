@@ -1,4 +1,4 @@
-# RXF-008 research
+# RXF-009 research
 
 - `WitherReason` was left open for new reasons, so a storm death is a `CropWithered` and the renderer needs no new handler. A separate `CropKilledByStorm` would repeat it.
 - `Rng` only gives integers. Rates are rolled in steps of 0.01%.

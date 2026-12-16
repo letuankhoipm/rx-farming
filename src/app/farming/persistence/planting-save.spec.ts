@@ -140,7 +140,7 @@ describe('planting save', () => {
     expect(grid.get(1, 1)!.state).toBe('tilled');
   });
 
-  it('keeps valid weather, and drops a broken or missing one without touching the plots (RXF-008 edge 10)', () => {
+  it('keeps valid weather, and drops a broken or missing one without touching the plots (RXF-009 edge 10)', () => {
     const plots = [{ x: 1, y: 1, state: 'tilled', watered: false, crop: null }];
     const read = (weather: unknown) => load({ version: 2, plots, weather }, grid, registry, logger);
     const storm = { startedOnDay: 3, daysLeft: 1 };

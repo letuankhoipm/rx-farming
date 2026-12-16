@@ -2,7 +2,7 @@ import { ClimbingVisualDefinition, SUPPORT_KINDS, SUPPORT_MATERIALS, TREE_STAGE_
 import { climbHeight, supportFrame, vineLeaves } from '../util/climbing-geometry.func';
 import { climberVisual, countPixels, spanOf } from './climbing-test-kit';
 import { PixelCanvas } from './pixel-canvas';
-import { woodTones } from './pixel-palette';
+import { AUTUMN_LEAF_COLORS, barkTones, leafTones, woodTones } from './pixel-palette';
 import { paintSupport, paintVine, paintVineLeaves, vinePath, vineThickness, witheredLeaves } from './vine-painter';
 
 const UNIT = 32;
@@ -20,6 +20,15 @@ describe('vine painter', () => {
     paintVine(px, K, visual, stage, UNIT, 1, dry);
     return px;
   };
+
+  it('gives a woody vine bark that peels in pale strips, and a soft vine none', () => {
+    const pale = (woody: boolean) => {
+      const visual = climberVisual({ vine: { woody } });
+      return countPixels(vineOf(visual, 'mature'), (c) => c === barkTones(visual.trunk.color).pale);
+    };
+    expect(pale(true)).toBeGreaterThan(10);
+    expect(pale(false)).toBe(0);
+  });
 
   describe('support', () => {
     SUPPORT_KINDS.forEach((kind) =>
@@ -185,6 +194,20 @@ describe('vine painter', () => {
       expect(countPixels(foliage(visual, 'mature'), green)).toBeGreaterThan(200);
       expect(countPixels(foliage(visual, 'mature', true), green)).toBeLessThan(20);
       expect(countPixels(foliage(visual, 'mature', true))).toBeLessThan(countPixels(foliage(visual, 'mature')) * 0.5);
+    });
+
+    it('turns each leaf of an autumn plant one of the autumn colours, keeping its shape', () => {
+      const visual = climberVisual({ leaf: { count: 20, frontRatio: 0 } });
+      const leaves = vineLeaves(visual, 'mature', BOX, UNIT, 3);
+      const draw = (autumn: boolean) => {
+        const px = new PixelCanvas(BOX.width * K, BOX.height * K);
+        paintVineLeaves(px, K, visual.leaf, leaves, { origin: { x: 0, y: -BOX.y }, stem: visual.trunk.color, autumn });
+        return px;
+      };
+      const [summer, autumn] = [draw(false), draw(true)];
+      expect(countPixels(autumn)).toBe(countPixels(summer));
+      const seen = AUTUMN_LEAF_COLORS.filter((color) => countPixels(autumn, (c) => Object.values(leafTones(color)).includes(c)) > 0);
+      expect(seen.length).toBeGreaterThan(2);
     });
 
     it('draws the shoots that carry the fruit, and nothing for a cactus', () => {

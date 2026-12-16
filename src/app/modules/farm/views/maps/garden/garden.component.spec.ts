@@ -184,6 +184,15 @@ describe('GardenComponent', () => {
     expect(component.env.date).toEqual({ day: 2, year: 1 });
   });
 
+  it('dev: starts a storm at once, and only one', () => {
+    (component.farm.environment as any)._weather = 'sunny';
+    component.onDevStartStorm();
+    expect(component.env.weather).toBe('stormy');
+    const { storm } = component.farm.environment.weatherState;
+    component.onDevStartStorm();
+    expect(component.farm.environment.weatherState.storm).toEqual(storm);
+  });
+
   describe('environment clock', () => {
     let now: number;
 

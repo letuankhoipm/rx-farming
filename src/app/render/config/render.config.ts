@@ -68,9 +68,9 @@ export interface RenderConfigValues {
   tree: TreeRenderConfig;
 }
 
-/** Standing water on the plots of crops with `visual.flooded`. */
+/** Standing water on the plots of crops with `visual.flooded`, and on all soil in a storm. */
 export interface FloodRenderConfig {
-  /** Fraction of the tile's area under water while the crop grows and once it can be harvested; the rest is mud bank. */
+  /** Fraction of the tile's area under water while the crop grows, once it can be harvested and in a storm; the rest is mud bank. */
   cover: Record<FloodLevel, number>;
   /** Ripple frames in the loop, and how long each stays. */
   frames: number;
@@ -88,6 +88,44 @@ export interface WeatherRenderConfig {
   maxParticles: number;
   /** Look of each weather in which something falls from the sky; the others are dry. */
   precipitation: Partial<Record<Weather, PrecipitationConfig>>;
+  /** Time for the wind to rise and to settle. */
+  windFadeMs: number;
+  /** Weathers with a strong wind; the others are calm. */
+  wind: Partial<Record<Weather, WindConfig>>;
+  /** Weathers with lightning. */
+  lightning: Partial<Record<Weather, LightningConfig>>;
+  /** Weathers that put every tilled or planted plot under water. */
+  floods: readonly Weather[];
+}
+
+export interface WindConfig {
+  /** Plant sway compared with calm weather: how wide (times `tree.idleSwayDegrees`) and how fast. */
+  swayScale: number;
+  swaySpeed: number;
+  /** How far plants lean with the wind; negative = to the left, the way the rain falls. Also the way streaks and leaves fly. */
+  leanDegrees: number;
+  /** Part of the lean a tree's trunk takes; the crown takes all of it. */
+  trunkShare: number;
+  /** Part of the sway and lean that reaches a plant tied to a post or trellis; its trunk stays on the support. */
+  supportedShare: number;
+  /** Streaks and flying leaves per 100 × 100 px of the view. */
+  streakDensity: number;
+  leafDensity: number;
+  /** Px per second. */
+  streakSpeed: number;
+  leafSpeed: number;
+  streakAlpha: number;
+}
+
+export interface LightningConfig {
+  /** Pause between two strikes. Keep the minimum far above a second: fast flashing can trigger seizures. */
+  gapMs: { min: number; max: number };
+  flashMs: number;
+  /** Opacity of the flash of the nearest strike. */
+  flashAlpha: number;
+  flashColor: number;
+  /** Thunder follows the nearest strike after `min`, the farthest after `max`. */
+  thunderDelayMs: { min: number; max: number };
 }
 
 export interface PrecipitationConfig {
@@ -122,6 +160,8 @@ export interface TreeRenderConfig {
   idleSwayDegrees: number;
   idleSwayPeriodMs: number;
   maxIdleAnimatedTrees: number;
+  /** The same limit while a strong wind blows, when every living plant moves. */
+  maxWindAnimatedTrees: number;
   enableAppleFall: boolean;
   enableSeasonalVisuals: boolean;
   /** Alpha of the flat ground shadow. */
@@ -204,7 +244,7 @@ export const RenderConfig: RenderConfigValues = {
     tillStartScale: 0.9,
     dayEndFadeMs: 200,
   },
-  flood: { cover: { growing: 0.75, ripe: 0.1 }, frames: 12, frameMs: 130, alpha: 0.88, fillMs: 900, startScale: 0.5 },
+  flood: { cover: { growing: 0.75, ripe: 0.1, storm: 0.92 }, frames: 12, frameMs: 130, alpha: 0.88, fillMs: 900, startScale: 0.5 },
   weather: {
     fadeMs: 1000,
     maxParticles: 2000,
@@ -213,6 +253,14 @@ export const RenderConfig: RenderConfigValues = {
       stormy: { kind: 'storm', density: 8, speed: 950, fallPx: 340, slant: 0.5, swayPx: 0, splashMs: 110, tint: 0x141c3c, tintAlpha: 0.36 },
       snowy: { kind: 'snow', density: 1.6, speed: 60, fallPx: 160, slant: 0.15, swayPx: 4, splashMs: 0, tint: 0xc8dcf0, tintAlpha: 0.14 },
     },
+    windFadeMs: 2500,
+    wind: {
+      stormy: { swayScale: 4.5, swaySpeed: 2.4, leanDegrees: -5, trunkShare: 0.4, supportedShare: 0.35, streakDensity: 0.07, leafDensity: 0.13, streakSpeed: 1100, leafSpeed: 520, streakAlpha: 0.6 },
+    },
+    lightning: {
+      stormy: { gapMs: { min: 4000, max: 11_000 }, flashMs: 480, flashAlpha: 0.5, flashColor: 0xdfe8ff, thunderDelayMs: { min: 200, max: 2500 } },
+    },
+    floods: ['stormy'],
   },
   tree: {
     treeStagePulseMs: 220,
@@ -226,6 +274,7 @@ export const RenderConfig: RenderConfigValues = {
     idleSwayDegrees: 1,
     idleSwayPeriodMs: 3000,
     maxIdleAnimatedTrees: 40,
+    maxWindAnimatedTrees: 400,
     enableAppleFall: false,
     enableSeasonalVisuals: false,
     shadowAlpha: 0.25,

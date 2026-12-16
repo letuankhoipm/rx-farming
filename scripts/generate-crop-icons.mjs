@@ -21,6 +21,18 @@ const COCONUT = ['#4a2412', '#6b361a', '#8a4e26', '#a9683a', '#d09a70'];
 const COCONUT_MEAT = ['#b9b6ae', '#d3d0c8', '#e6e4dd', '#f4f3ee', '#ffffff'];
 const SUGARCANE = ['#2e1024', '#4a1c38', '#6a2f4f', '#8a4a6c', '#b0789a'];
 const RICE = ['#7a4a12', '#a86c1c', '#cf9430', '#e8b850', '#f8dc8c'];
+const DRAGON = ['#7a0f3c', '#b01a56', '#e0306e', '#f25c8e', '#ff9cba'];
+const CUCUMBER = ['#14452a', '#1f6131', '#2f7d3a', '#4f9e4a', '#93cc72'];
+const PASSION = ['#2c0f33', '#4a1c54', '#6a2c72', '#8c4a94', '#b87cc0'];
+const WINTER_MELON = ['#4f7f5c', '#78a883', '#a0c8a6', '#c2dfc5', '#e6f5e4'];
+const WINGED_BEAN = ['#4f6a1c', '#78922a', '#a3b83a', '#c4d45c', '#e4ee96'];
+const YARDLONG = ['#1c4a20', '#2e6c2a', '#3f8a34', '#62ad4c', '#98d67c'];
+const GOURD = ['#8a7a3c', '#b8a65c', '#dccb88', '#efe2ae', '#fbf5d8'];
+const LUFFA = ['#23521f', '#3a7a2c', '#58a03c', '#82c25a', '#b8e28a'];
+const GRAPE = ['#26103c', '#40205c', '#5a2a78', '#7e4aa0', '#b48ad0'];
+const GREEN_GRAPE = ['#6a7a20', '#94a436', '#bccb50', '#d8e478', '#f2f8b4'];
+const WATERMELON = ['#123c22', '#1f5a30', '#3a8a44', '#5cac58', '#98d67c'];
+const MELON = ['#8a6a34', '#b88e4a', '#dcb868', '#ecd08c', '#f8e8b8'];
 const LEAF = ['#1d5230', '#2c7436', '#429a3d', '#68bb48', '#9bda66'];
 const CABBAGE = ['#4c8a3a', '#70ad48', '#98cb60', '#bfe283', '#e2f4b4'];
 const WOOD = ['#3d1f1c', '#5c3222', '#7d482c', '#9c6238', '#b87d4c'];
@@ -105,6 +117,15 @@ const calyx = (cx, cy, s = 1) =>
     ),
   );
 
+/** Rows of berries narrowing downwards under a leaf. */
+const grapes = (ramp) => {
+  const icon = new Icon().add(stroke([16, 9], [16, 5], [18.5, 2], () => 1), WOOD);
+  [5, 4, 3, 2, 1].forEach((count, row) => {
+    for (let i = 0; i < count; i++) icon.add(ellipse(16 + (i - (count - 1) / 2) * 5, 11.5 + row * 4.1, 2.7, 2.7), ramp, { bias: 0.05 - row * 0.04 });
+  });
+  return icon.add(leafShape([17, 7], [22, 1.5], [29, 6], 2.6), LEAF).line(LEAF[1], [19, 6], [23, 4], [27, 6]);
+};
+
 const ICONS = {
   apple_tree: () =>
     new Icon()
@@ -186,6 +207,117 @@ const ICONS = {
       .add(leafShape([12, 6], [6, 2.5], [2, 7], 1.5), LEAF, { bias: -0.2 })
       .add(leafShape([21, 6], [26, 8], [29, 14], 1.4), LEAF, { bias: -0.3 })
       .line(LEAF[4], [15, 5], [20, 3], [26, 4]);
+  },
+  // Oval pink fruit, tip up, with flame-like scales running from pink roots to green points.
+  dragon_fruit_plant: () => {
+    const icon = new Icon();
+    icon.add(leafShape([16, 11], [14, 6], [16, 1.5], 1.8), LEAF).add(leafShape([12.5, 12], [9, 8], [9.5, 3.5], 1.7), LEAF).add(leafShape([19.5, 12], [23, 8], [22.5, 3.5], 1.7), LEAF, { bias: -0.2 });
+    icon.add(ellipse(16, 19.5, 8.6, 10), DRAGON);
+    icon.add(leafShape([9.5, 18], [5.5, 16], [4, 10.5], 1.7), LEAF).add(leafShape([22.5, 18], [26.5, 16], [28, 10.5], 1.7), LEAF, { bias: -0.2 });
+    icon.add(leafShape([9.5, 25], [5.5, 23.5], [3.5, 19], 1.6), LEAF).add(leafShape([22.5, 25], [26.5, 23.5], [28.5, 19], 1.6), LEAF, { bias: -0.2 });
+    return icon
+      .add(leafShape([15.5, 20], [13.5, 17], [14.5, 12.5], 1.5), LEAF, { outline: DRAGON[0], inside: true })
+      .add(leafShape([19, 26], [17.5, 23.5], [19.5, 19], 1.4), LEAF, { outline: DRAGON[0], inside: true })
+      .shine(11, 15);
+  },
+  // One long warty fruit lying across the icon, its dry flower still on, under a leaf and a yellow flower.
+  cucumber_vine: () =>
+    new Icon()
+      .add(leafShape([22, 9], [17, 3], [8, 5.5], 2.8), LEAF)
+      .line(LEAF[1], [20, 7], [16, 5], [11, 5.5])
+      .add(stroke([23, 10], [17, 21], [7, 26], (t) => 4.5 - 0.8 * (2 * t - 1) ** 2), CUCUMBER)
+      .line(CUCUMBER[4], [19.5, 10.5], [14, 18.5], [6.5, 23.5])
+      .dots(CUCUMBER[4], [22, 14], [19, 17], [20, 20], [15, 20], [16, 23], [11, 23], [12, 26], [8, 27])
+      .dots(WOOD[2], [3, 27], [4, 28], [4, 27])
+      .add(stroke([24, 8], [25, 5], [28, 3.5], () => 1), LEAF)
+      .add(union(...[0, 1, 2, 3, 4].map((i) => ellipse(25.5 + 2.4 * sin((i * 2 * PI) / 5), 23 - 2.4 * cos((i * 2 * PI) / 5), 1.7, 1.7))), BANANA)
+      .dots(BANANA[0], [25, 22], [25, 23]),
+  // A whole purple fruit behind an open half: white rind, yellow pulp, dark seeds.
+  passion_fruit_vine: () =>
+    new Icon()
+      .add(ellipse(19.5, 13.5, 8.8, 8.6), PASSION)
+      .dots(PASSION[4], [17, 11], [21, 9], [23, 14], [25, 11])
+      .add(leafShape([19, 6], [23, 1.5], [29.5, 4], 2), LEAF)
+      .line(LEAF[1], [21, 5], [24, 3.5], [28, 4])
+      .add(ellipse(11.5, 20.5, 8.6, 8.4), PASSION)
+      .add(ellipse(11.5, 20.5, 6.8, 6.6), COCONUT_MEAT, { outline: null, bias: 0.6, inside: true })
+      .add(ellipse(11.5, 20.5, 5.2, 5), BANANA, { outline: ORANGE[1], inside: true })
+      .dots(PASSION[0], [9, 18], [12, 17], [15, 19], [8, 21], [11, 21], [14, 22], [10, 24], [13, 24], [9, 19], [12, 18], [11, 22], [14, 23]),
+  // The pumpkin of the field crop, resting in its cloth sling.
+  pumpkin_vine: () =>
+    new Icon()
+      .add(stroke([4, 17], [3, 10], [9, 3], () => 0.8), COCONUT_MEAT, { bias: -0.2 })
+      .add(stroke([28, 17], [29, 10], [23, 3], () => 0.8), COCONUT_MEAT, { bias: -0.4 })
+      .add(union(ellipse(8.5, 17, 5, 6), ellipse(23.5, 17, 5, 6), ellipse(16, 17, 8, 7.4)), PUMPKIN)
+      .line(PUMPKIN[0], [10, 11], [7.5, 17], [10, 23])
+      .line(PUMPKIN[0], [22, 11], [24.5, 17], [22, 23])
+      .line(PUMPKIN[0], [14, 10], [12.8, 17], [14, 24])
+      .line(PUMPKIN[0], [18, 10], [19.2, 17], [18, 24])
+      .add(stroke([3.5, 18.5], [16, 33], [28.5, 18.5], (t) => 1.2 + 1.8 * sin(PI * t)), COCONUT_MEAT, { bias: -0.15 })
+      .add(leafShape([17, 9], [22, 3.5], [27, 7], 2), LEAF)
+      .add(stroke([16, 10], [16, 6.5], [13.5, 4], (t) => 1.8 - 0.5 * t), LEAF)
+      .dots('#ffffff', [7, 14], [8, 14], [7, 15]),
+  winter_melon_vine: () =>
+    new Icon()
+      .add(stroke([21, 11], [16, 18], [10.5, 23], () => 5.8), WINTER_MELON)
+      .dots(WINTER_MELON[4], [14, 15], [17, 12], [12, 19], [9, 21], [19, 15], [15, 20], [12, 24])
+      .add(stroke([23.5, 7.5], [25, 5.5], [24.5, 3], () => 1), LEAF)
+      .add(leafShape([22.5, 6.5], [16, 1.5], [9, 5.5], 2.4), LEAF)
+      .line(LEAF[1], [20, 5], [16, 4], [11, 5.5])
+      .shine(17, 10),
+  // Two pods with frilled wings down both edges.
+  winged_bean_vine: () => {
+    const icon = new Icon();
+    [{ a: [21, 6], c: [24, 16], b: [21.5, 28], bias: -0.2 }, { a: [14, 6], c: [12, 16], b: [7.5, 26], bias: 0 }].forEach(({ a, c, b, bias }) => {
+      icon.add(stroke(a, c, b, (t) => (2.9 + 0.9 * sin(t * PI * 13)) * min(1, (1 - t) * 6 + 0.15)), WINGED_BEAN, { bias });
+      icon.line(WINGED_BEAN[0], [a[0] + 0.8, a[1] + 1], [c[0] + 0.8, c[1]], [b[0] + 0.3, b[1] - 2]);
+    });
+    return icon
+      .add(stroke([14, 6], [17, 2.5], [21, 6], () => 0.9), LEAF)
+      .add(leafShape([17, 4.5], [23, 0.5], [29, 4.5], 2), LEAF)
+      .add(leafShape([16, 4.5], [9, 1], [4, 6], 2), LEAF);
+  },
+  // A bundle of very long, thin pods falling from one stalk.
+  yardlong_bean_vine: () =>
+    new Icon()
+      .add(stroke([17, 6], [27, 14], [25, 29], (t) => 1.6 * min(1, (1 - t) * 8 + 0.3)), YARDLONG, { bias: -0.25 })
+      .add(stroke([16, 6], [19, 16], [17.5, 30], (t) => 1.6 * min(1, (1 - t) * 8 + 0.3)), YARDLONG)
+      .add(stroke([15, 6], [8, 14], [9.5, 29], (t) => 1.6 * min(1, (1 - t) * 8 + 0.3)), YARDLONG, { bias: 0.1 })
+      .add(stroke([16, 7], [16, 4.5], [17, 2], () => 1), LEAF)
+      .add(leafShape([17, 5], [23, 1], [29, 5], 2), LEAF)
+      .add(leafShape([15.5, 5], [9, 1], [3.5, 6], 2), LEAF),
+  bottle_gourd_vine: () =>
+    new Icon()
+      .add(smooth(2.5, ellipse(16, 12, 4.8, 4.8), ellipse(16, 22.5, 8, 7.4)), GOURD)
+      .add(stroke([16, 8], [16, 5], [18, 2.5], () => 1), LEAF)
+      .add(leafShape([17, 6], [22, 1], [29, 5], 2.4), LEAF)
+      .line(LEAF[1], [19, 5], [22.5, 3.5], [27, 5])
+      .shine(11, 19),
+  luffa_vine: () =>
+    new Icon()
+      .add(stroke([21.5, 8], [19, 18], [9, 26], (t) => 3.6 + 1.2 * t), LUFFA)
+      .line(LUFFA[0], [20, 7.5], [17.5, 17], [7, 24.5])
+      .line(LUFFA[0], [21.8, 8], [19.4, 18.4], [9.4, 27])
+      .line(LUFFA[0], [23.6, 9], [21.6, 19.4], [12, 28.6])
+      .add(stroke([22, 6], [23, 4], [22, 2], () => 1), LEAF)
+      .add(leafShape([21, 5], [14, 0.5], [7, 6], 2.6), LEAF)
+      .line(LEAF[1], [18.5, 4.5], [14, 3.4], [9, 5.5]),
+  purple_grape_vine: () => grapes(GRAPE),
+  green_grape_vine: () => grapes(GREEN_GRAPE),
+  watermelon: () =>
+    new Icon()
+      .add(ellipse(16, 18.5, 12.4, 10.2), WATERMELON, { bias: 0.15 })
+      .line(WATERMELON[0], [12, 9.5], [4, 18], [11, 27])
+      .line(WATERMELON[0], [14.5, 9], [11, 18], [14.5, 28])
+      .line(WATERMELON[0], [17.5, 9], [21, 18], [17.5, 28])
+      .line(WATERMELON[0], [20, 9.5], [28, 18], [21, 27])
+      .add(stroke([16, 9], [15.5, 6], [18.5, 3.5], () => 1), LEAF)
+      .add(leafShape([17, 7], [22, 2.5], [28, 5.5], 1.9), LEAF)
+      .shine(8, 14),
+  cantaloupe_vine: () => {
+    const icon = new Icon().add(ellipse(16, 18.5, 10.6, 10.2), MELON);
+    for (let i = -3; i <= 4; i++) icon.line(MELON[4], [i * 6 + 2, 30], [i * 6 + 9, 19], [i * 6 + 16, 7]).line(MELON[4], [i * 6 + 16, 30], [i * 6 + 9, 19], [i * 6 + 2, 7]);
+    return icon.add(stroke([12.5, 6], [16, 7], [19.5, 5.5], () => 0.9), WOOD).add(stroke([16, 10], [16, 8], [16, 6.5], () => 1), WOOD).add(leafShape([18, 6], [23, 1.5], [29, 5], 2), LEAF);
   },
   tomato: () =>
     new Icon()

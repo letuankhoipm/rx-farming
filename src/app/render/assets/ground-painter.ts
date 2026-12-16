@@ -72,6 +72,9 @@ const WATER_TROUGH = -0.35;
 /** Rings spreading from the plant's foot: how many at once and how far they reach (logical px) before they fade. */
 const WATER_RINGS = 2;
 const WATER_RING_REACH = 20;
+/** Rings where rain hits the water: how far they spread (logical px) and the part of the loop they take. */
+const RAIN_RING_REACH = 6;
+const RAIN_RING_LIFE = 0.45;
 const WATER_GLINTS = 13;
 const WATER_GLINT_LENGTH = 8;
 
@@ -161,9 +164,10 @@ export function paintSoilTile(px: PixelCanvas, k: number, frame: TileFrame, mask
 
 /**
  * Water standing on a flooded plot: exactly `cover` of the tile's area, in the middle of the bed, so a mud bank stays
- * around it. A smaller pool is the same shape scaled down. `t` (0..1) is the moment in a seamless loop of drifting waves, glints and rings round the plant's foot.
+ * around it. A smaller pool is the same shape scaled down. `t` (0..1) is the moment in a seamless loop of drifting waves, glints and rings round the plant's foot. With `rain` the rings spread
+ * from that many raindrops all over the water instead.
  */
-export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cover: number, t: number): void {
+export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cover: number, t: number, rain = 0): void {
   const turn = Math.PI * 2;
   const side = Math.sqrt(cover);
   const texels: { x: number; y: number; u: number; v: number; inset: number }[] = [];
@@ -175,6 +179,11 @@ export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cov
   const water = texels.slice(0, Math.round(texels.length * cover));
   if (!water.length) return;
   const shore = water[water.length - 1].inset;
+  const drops = Array.from({ length: rain }, (_, i) => ({
+    u: 0.5 + (hashUnit(WATER_SEED, i, 1) - 0.5) * side * 0.9,
+    v: 0.5 + (hashUnit(WATER_SEED, i, 2) - 0.5) * side * 0.9,
+    age: wrap(t + i / rain) / RAIN_RING_LIFE,
+  }));
 
   for (const { x, y, u, v, inset } of water) {
     const depth = inset - shore;
@@ -185,7 +194,9 @@ export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cov
     }
     const bend = patchNoise(u * 4, v * 4, (i, j) => hashUnit(WATER_SEED, i, j)) * WATER_BEND;
     const crest = Math.sin(turn * ((u + v) * 0.5 * WATER_WAVES + bend * 0.5 - t));
-    const ring = ringAt(Math.hypot(u - 0.5, v - 0.5) * frame.size, t);
+    const ring = rain
+      ? drops.some((drop) => drop.age < 1 && Math.abs(Math.hypot(u - drop.u, v - drop.v) * frame.size - drop.age * RAIN_RING_REACH) < 0.9 * (1 - drop.age * 0.5))
+      : ringAt(Math.hypot(u - 0.5, v - 0.5) * frame.size, t);
     px.set(x, y, ring || crest > WATER_CREST ? WATER_LIGHT : crest < WATER_TROUGH ? WATER_DEEP : WATER_MID);
   }
 

@@ -51,12 +51,13 @@ export function normalizeClimbing(
   visual: TreeVisualDefinition,
   color: ReadColor,
   fail: Fail,
-): Partial<Pick<TreeVisualDefinition, 'support' | 'vine' | 'leaf' | 'flower'>> {
+): Partial<Pick<TreeVisualDefinition, 'support' | 'vine' | 'leaf' | 'flower' | 'autumnColor'>> {
   const climbs = visual.trunk.style === 'vine' && visual.canopy.shape === 'vines';
   if (!raw.support) {
     if (visual.trunk.style === 'vine') fail('trunk.style "vine" needs a support');
     if (visual.canopy.shape === 'vines') fail('canopy.shape "vines" needs a support');
     if (visual.fruit && VINE_FRUIT_SHAPES.some((shape) => shape === visual.fruit?.shape)) fail(`fruit.shape "${visual.fruit.shape}" needs a support`);
+    if (raw.autumnColor !== undefined) fail('autumnColor needs a support');
     return {};
   }
   if (!climbs) fail('a support needs trunk.style "vine" and canopy.shape "vines"');
@@ -65,6 +66,7 @@ export function normalizeClimbing(
     vine: normalizeVine(raw.vine ?? {}, visual, color, fail),
     leaf: normalizeLeaf(raw.leaf ?? {}, visual, color, fail),
     ...(raw.flower ? { flower: normalizeFlower(raw.flower, color, fail) } : {}),
+    ...(raw.autumnColor === undefined ? {} : { autumnColor: flag(raw.autumnColor, false, 'autumnColor', fail) }),
   };
 }
 
@@ -98,6 +100,7 @@ function normalizeVine(raw: NonNullable<RawTreeVisualDefinition['vine']>, visual
     ...(raw.thickness === undefined ? {} : { thickness: wholeNumber(raw.thickness, 1, MAX_VINE_PX, 1, 'vine.thickness', fail) }),
     tendrils: wholeNumber(raw.tendrils, 0, MAX_TENDRILS, 0, 'vine.tendrils', fail),
     tendrilColor: raw.tendrilColor === undefined ? visual.trunk.color : color(raw.tendrilColor, 'vine.tendrilColor'),
+    ...(raw.woody === undefined ? {} : { woody: flag(raw.woody, false, 'vine.woody', fail) }),
     climb,
   };
 }

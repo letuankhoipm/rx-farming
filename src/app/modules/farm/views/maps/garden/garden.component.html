@@ -11,6 +11,7 @@
   <div class="rxf--actions">
     <button type="button" class="btn btn-primary" (click)="onNextDay()">Next day</button>
     @if (isDev) {
+      <button type="button" class="btn btn-secondary" [disabled]="env.weather === 'stormy'" (click)="onDevStartStorm()">Dev: start storm</button>
       <label class="rxf--dev-tools form-check form-switch">
         <input
           type="checkbox"

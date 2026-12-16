@@ -3,7 +3,7 @@ import { Texture } from 'pixi.js';
 import { TextureProvider } from '../assets/texture-provider';
 import { createLayerKit } from '../layers/layers-test-kit';
 import { CropRenderer } from '../layers/crop-renderer';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeFrontKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 
 type KitOptions = NonNullable<Parameters<typeof createLayerKit>[0]>;
 
@@ -19,6 +19,10 @@ export function registerTreePlaceholders(textures: TextureProvider<Texture>, vis
     add(treeSupportKey(visual.keyPrefix));
     add(treeFlowerKey(visual.keyPrefix));
     add(treeFrontKey(visual.keyPrefix, 'mature'));
+    if (visual.autumnColor) {
+      add(treeCanopySeasonKey(visual.keyPrefix, 'mature', 'autumn'));
+      add(treeFrontSeasonKey(visual.keyPrefix, 'mature', 'autumn'));
+    }
     TREE_STAGE_STATES.forEach((stage) => add(treeWitheredKey(visual.keyPrefix, stage)));
   }
   if (visual.fruit) {

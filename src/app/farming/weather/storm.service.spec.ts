@@ -8,7 +8,7 @@ import { SeededRng } from '../ports/in-memory';
 import { BERRY, createFixture, DEFAULT_CROP_DATA, Fixture, FixtureOptions, plantAt } from '../testing/farming-test-kit';
 import { StormService } from './storm.service';
 
-describe('storm (RXF-008)', () => {
+describe('storm (RXF-009)', () => {
   const big = (options: FixtureOptions = {}) => createFixture({ width: 10, height: 10, energy: 10_000, ...options });
   /** Plants `count` crops from plot `from` on, in row-major order. */
   const plantMany = (f: Fixture, cropId: string, count: number, from = 0) => {
@@ -113,7 +113,7 @@ describe('storm (RXF-008)', () => {
     it('hits once per storm: the second day and crops planted during it are safe', () => {
       const f = big();
       plantMany(f, 'carrot', 90);
-      environment(f, { stormy: 1 }, { min: 3, max: 3 });
+      environment(f, { stormy: 1 }, { min: 4, max: 4 });
       f.growth.endDay();
       f.growth.endDay();
       f.events.length = 0;

@@ -25,12 +25,14 @@ const OFFSET_SALT = 61;
 
 /**
  * Rippling water standing on the plots of living `visual.flooded` crops (rice): spreads on planting, recedes to a puddle
- * once the crop can be harvested, and drains when it withers or goes.
+ * once the crop can be harvested, and drains when it withers or goes. While the field is flooded (a storm), all soil is
+ * under water.
  */
 export class FloodRenderer {
   private readonly _entries = new Map<string, FloodEntry>();
   private readonly _pool: ObjectPool<Sprite>;
   private _step = 0;
+  private _flooded = false;
 
   constructor(
     private readonly _layer: Container,
@@ -53,6 +55,13 @@ export class FloodRenderer {
 
   public get activePools(): number {
     return this._entries.size;
+  }
+
+  /** Puts all soil under water, or lets it drain again. */
+  public setFlooded(flooded: boolean): void {
+    if (flooded === this._flooded) return;
+    this._flooded = flooded;
+    this.syncAll();
   }
 
   public reconcile(x: number, y: number): void {
@@ -93,7 +102,9 @@ export class FloodRenderer {
 
   private _levelOf(x: number, y: number): FloodLevel | null {
     const { state } = this._ctx;
-    const crop = state.getPlot(x, y)?.crop;
+    const plot = state.getPlot(x, y);
+    if (this._flooded && plot && plot.state !== 'untilled') return 'storm';
+    const crop = plot?.crop;
     const definition = crop && state.getCropDefinition(crop.cropId);
     if (!crop || crop.withered || !definition?.visual?.flooded) return null;
     return isMature(crop, definition) ? 'ripe' : 'growing';

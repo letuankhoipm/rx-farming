@@ -32,10 +32,16 @@ In Angular use `<app-farm-canvas [grid] [registry] [bus] (tileClick) (tileHover)
 `RenderConfig.viewMode` is `'isometric'` by default: tiles are 2:1 diamonds (`isoSquash`), and crops and effects stand at
 the projected tile centre, sorted by `x + y`. Ground art (`assets/ground-painter.ts`) is drawn for the view mode, on the
 trees' texel grid (`tree.pixelDetail`), and is never skewed; only the hover / selection overlay is. Atlas frames for
-`grass_*`, `soil_tilled_*`, `soil_wet_*`, `water_flood_*` (the ripple loop on `visual.flooded` crops) and `ground_bank_*` must therefore be diamond art of the same size as the
+`grass_*`, `soil_tilled_*`, `soil_wet_*`, `water_flood_*` (the ripple loop on `visual.flooded` crops, and on all soil in a storm) and `ground_bank_*` must therefore be diamond art of the same size as the
 generated ones (see `tileTextureSize`).
 Set `viewMode: 'flat'` for the original top-down view. The maths lives in `util/projection.func.ts`; hit-testing and
 the camera use the same projection.
+
+## Weather
+
+`setWeather(weather, rainWaters)` drives everything; looks are in `RenderConfig.weather`, keyed by weather: `precipitation`,
+`wind` (sway and lean of all plants, streaks, leaves), `lightning` and `floods`. Each strike emits the view event `lightning`
+(`power`, `thunderDelayMs`) for audio. With reduced motion nothing flashes, sways or flies, but the event still comes.
 
 ## Tuning
 

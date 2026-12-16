@@ -68,10 +68,10 @@ describe('ground painter', () => {
     const { cover } = RenderConfig.flood;
     const flood = (frame: TileFrame, share: number) => tile(frame, (px) => paintFloodTile(px, k, frame, share, 0));
 
-    expect(cover).toEqual({ growing: 0.75, ripe: 0.1 });
+    expect(cover).toEqual({ growing: 0.75, ripe: 0.1, storm: 0.92 });
     [iso, flat].forEach((frame) => {
       const ground = (frame.size * k) ** 2 * (frame.mode === 'isometric' ? 2 * frame.squash : 1);
-      [cover.growing, cover.ripe].forEach((share) => expect(count(flood(frame, share)) / ground).withContext(`${frame.mode} ${share}`).toBeCloseTo(share, 2));
+      [cover.growing, cover.ripe, cover.storm].forEach((share) => expect(count(flood(frame, share)) / ground).withContext(`${frame.mode} ${share}`).toBeCloseTo(share, 2));
     });
     const bare = (px: PixelCanvas, edge: number) => [[edge, 0.5], [1 - edge, 0.5], [0.5, edge], [0.5, 1 - edge]].forEach(([u, v]) => expect(filledAt(px, u, v)).toBeFalse());
     bare(flood(iso, cover.growing), 0.02);
@@ -90,6 +90,13 @@ describe('ground painter', () => {
     const moves = steps.map((step, i) => changed(step, steps[(i + 1) % frames]));
     expect(Math.min(...moves)).toBeGreaterThan(0);
     expect(moves[frames - 1]).toBeLessThan(Math.max(...moves.slice(0, -1)) * 1.3);
+  });
+
+  it('spreads rain rings over a stormy plot without moving the shore', () => {
+    const { storm } = RenderConfig.flood.cover;
+    const at = (rain: number) => pixels(tile(iso, (px) => paintFloodTile(px, k, iso, storm, 0.2, rain)));
+    expect(at(9).map((c) => c < 0)).toEqual(at(0).map((c) => c < 0));
+    expect(at(9)).not.toEqual(at(0));
   });
 
   it('draws the bank along the slope of the front edge', () => {

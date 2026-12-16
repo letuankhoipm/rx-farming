@@ -1,6 +1,7 @@
 import { BERRY, DEFAULT_CROP_DATA, plantAt, waterAllAndEndDay } from '@farming/testing/farming-test-kit';
 import { RawCropDefinition } from '@farming/index';
 import { Sprite } from 'pixi.js';
+import { RenderConfig } from '../config/render.config';
 import { CropHint } from '../layers/crop-renderer';
 import { createSeededRandom } from '../util/seeded-random.func';
 import { resolveTreeState } from '../util/tree-state.func';
@@ -516,6 +517,72 @@ describe('TreeRenderer (via CropRenderer)', () => {
       expect(t.crops.trees.fruitPool.size).toBe(0);
       expect(t.layer.children.length).toBe(0);
       expect(t.tweens.activeCount).toBe(0);
+    });
+  });
+
+  describe('strong wind (RXF-009)', () => {
+    const gustOf = (t: TreeKit) => ({ strength: 1, wind: t.ctx.config.weather.wind.stormy! });
+    const moves = (t: TreeKit, x: number, gust?: ReturnType<typeof gustOf>) => {
+      const angles = new Set<number>();
+      for (let i = 1; i < 20; i++) {
+        t.crops.updateIdle(i * 170, gust);
+        angles.add(t.view(x, 0).crown.rotation);
+      }
+      return angles;
+    };
+
+    it('moves every living tree, young ones too, bends the trunk and keeps the crown on it', () => {
+      const t = createTreeKit({ animations: true });
+      t.set(0, 0, 0);
+      t.set(1, 0, 2);
+      t.set(2, 0, 2, { withered: true });
+      t.crops.syncAll();
+      expect(moves(t, 0).size).toBe(1);
+      [0, 1].forEach((x) => expect(moves(t, x, gustOf(t)).size).toBeGreaterThan(10));
+      expect([...moves(t, 2, gustOf(t))]).toEqual([0]);
+
+      const { trunk, crown, geometry } = t.view(1, 0);
+      expect(trunk.rotation).toBeLessThan(0);
+      expect(Math.hypot(crown.x, crown.y)).toBeCloseTo(Math.hypot(geometry!.canopyBase.x, geometry!.canopyBase.y));
+      expect(crown.x).toBeLessThan(geometry!.canopyBase.x);
+
+      t.crops.updateIdle(5000);
+      expect(t.view(0, 0).crown.rotation).toBeCloseTo(0);
+      expect(trunk.rotation).toBeCloseTo(0);
+    });
+
+    it('also moves more trees than may sway in calm weather, up to its own limit', () => {
+      const t = createTreeKit({ animations: true, renderConfig: { tree: { ...RenderConfig.tree, maxIdleAnimatedTrees: 1, maxWindAnimatedTrees: 2 } } });
+      t.set(0, 0, 2);
+      t.set(1, 0, 2);
+      t.crops.syncAll();
+      expect(moves(t, 0).size).toBe(1);
+      expect(moves(t, 0, gustOf(t)).size).toBeGreaterThan(10);
+      t.set(2, 0, 2);
+      t.crops.syncAll();
+      expect([...moves(t, 0, gustOf(t))]).toEqual([0]);
+    });
+
+    it('keeps a climbing plant on its support: the trunk stays and the foliage moves less', () => {
+      const t = createTreeKit({ animations: true });
+      registerTreePlaceholders(t.textures, t.farm.registry.get('tomato_plant')!.visual!);
+      t.set(0, 0, 2);
+      t.set(1, 0, 2, {}, 'tomato_plant');
+      t.crops.syncAll();
+      const reach = (x: number) => Math.max(...[...moves(t, x, gustOf(t))].map(Math.abs));
+      const { support, trunk, crown, geometry } = t.view(1, 0);
+      expect(reach(1)).toBeGreaterThan(0);
+      expect(reach(1)).toBeLessThan(reach(0) * 0.6);
+      expect([support.rotation, trunk.rotation]).toEqual([0, 0]);
+      expect(crown.x).toBeCloseTo(geometry!.canopyBase.x);
+      expect(crown.y).toBeCloseTo(geometry!.canopyBase.y);
+    });
+
+    it('stands still with animations off', () => {
+      const t = createTreeKit({ animations: false });
+      t.set(0, 0, 2);
+      t.crops.syncAll();
+      expect([...moves(t, 0, gustOf(t))]).toEqual([0]);
     });
   });
 

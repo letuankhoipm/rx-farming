@@ -33,9 +33,9 @@ export function wetSoilTextureKey(mask: number): string {
   return `soil_wet_${mask}`;
 }
 
-/** How much water stands on a flooded plot: deep while the crop grows, a puddle once it can be harvested. */
-export type FloodLevel = 'growing' | 'ripe';
-export const FLOOD_LEVELS: readonly FloodLevel[] = ['growing', 'ripe'];
+/** How much water stands on a flooded plot: deep while the crop grows, a puddle once it can be harvested, nearly all of it in a storm. */
+export type FloodLevel = 'growing' | 'ripe' | 'storm';
+export const FLOOD_LEVELS: readonly FloodLevel[] = ['growing', 'ripe', 'storm'];
 
 /** One frame of the rippling water on a flooded plot (`RenderConfig.flood.frames` of them loop). */
 export function floodTextureKey(level: FloodLevel, frame: number): string {
