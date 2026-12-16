@@ -686,10 +686,9 @@
       },
       "fruit": {
         "shape": "melon",
-        "scale": 1.7,
+        "scale": 2,
         "maxVisible": 3,
         "hang": "down",
-        "sling": "net",
         "stalk": 3,
         "pattern": "stripes",
         "slots": [

@@ -53,14 +53,26 @@ describe('vine fruit painter', () => {
     expect(countPixels(draw({ shape: 'melon', sling: 'cloth' }, { fallen: true }), (c) => c === sling)).toBe(0);
   });
 
-  it('shapes a melon by its skin: pumpkins flattest, cantaloupes round', () => {
+  it('shapes a melon by its skin: pumpkins flat, watermelons and cantaloupes round', () => {
     const aspect = (pattern?: string) => {
       const { width, height } = vineFruitSize(fruitOf({ shape: 'melon', stalk: 0, pattern }), 20);
       return width / height;
     };
     expect(aspect('ribs')).toBeGreaterThan(aspect('stripes'));
-    expect(aspect('stripes')).toBeGreaterThan(aspect('netted'));
+    expect(aspect('stripes')).toBe(1);
     expect(aspect('netted')).toBe(1);
+  });
+
+  it('stripes a watermelon in shades of green only, without a yellow patch or lines', () => {
+    const green = 0x3a8a44;
+    const fruit = fruitOf({ shape: 'melon', pattern: 'stripes', stalk: 3 });
+    (['unripe', 'ripening', 'ripe'] as const).forEach((ripeness) => {
+      const size = vineFruitSize(fruit, 16);
+      const px = new PixelCanvas(size.width * K, size.height * K);
+      paintVineFruit(px, K, fruit, green, 16, { ripeness, stem: stemTones(0x6f9a3c) });
+      // A yellow has at least as much red as green; the stalk is skipped.
+      expect(countPixels(px, (c, _x, y) => y > 5 * K && c >> 16 >= ((c >> 8) & 0xff))).withContext(ripeness).toBe(0);
+    });
   });
 
   it('draws each skin of a melon differently, the net denser as it ripens', () => {

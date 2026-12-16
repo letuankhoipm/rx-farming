@@ -26,7 +26,7 @@ const FRUIT_RIM = 0.68;
 const FRUIT_GLINT = 0.85;
 
 /** Melon width over its height, by skin. */
-const MELON_ASPECT: Record<'stripes' | 'ribs' | 'netted' | 'plain', number> = { stripes: 1.2, ribs: 1.3, netted: 1, plain: 1.1 };
+const MELON_ASPECT: Record<'stripes' | 'ribs' | 'netted' | 'plain', number> = { stripes: 1, ribs: 1.3, netted: 1, plain: 1.1 };
 const MELON_STRIPES = 6;
 const MELON_STRIPE_WAVE = 0.11;
 const MELON_STRIPE_WAVE_PX = 1.5;
@@ -35,8 +35,6 @@ const MELON_NET_PX = 2;
 /** Share of the net lines that shows at each ripeness. */
 const MELON_NET_COVER: Record<Ripeness, number> = { unripe: 0.4, ripening: 0.7, ripe: 1 };
 const MELON_NET = 0xf6ecc8;
-/** Pale patch under a ripe striped melon. */
-const MELON_GROUND_SPOT = 0xe8d878;
 
 /** Sling: cord and cloth colours, the height of the knot over the fruit (part of the stalk), and what the cloth covers. */
 const SLING_NET = 0xe6d28c;
@@ -235,7 +233,7 @@ function _round(px: PixelCanvas, k: number, color: number, o: { stem: BarkTones;
   px.underlay(body);
 }
 
-/** Heavy round fruit with a striped, ribbed or netted skin, carried by a sling that is tied above it. */
+/** Heavy round fruit with a striped, ribbed or netted skin; with a `sling` it is carried from a knot above it. */
 function _melon(
   px: PixelCanvas,
   k: number,
@@ -257,7 +255,6 @@ function _melon(
     const longitude = Math.asin(across) / (Math.PI / 2);
     switch (o.pattern) {
       case 'stripes': {
-        if (o.ripeness === 'ripe' && ny > 0.62 && nx < 0.35 && nx > -0.5) return MELON_GROUND_SPOT;
         const wave = (Math.floor((ny * ry + h) / (MELON_STRIPE_WAVE_PX * k)) % 2 === 0 ? 1 : -1) * MELON_STRIPE_WAVE;
         return (((longitude + 1) / 2) * MELON_STRIPES + wave) % 1 < 0.45 ? dark : base;
       }

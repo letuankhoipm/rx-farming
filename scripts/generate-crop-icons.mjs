@@ -292,11 +292,11 @@ const ICONS = {
   green_grape_vine: () => grapes(GREEN_GRAPE),
   watermelon: () =>
     new Icon()
-      .add(ellipse(16, 18.5, 12.4, 10.2), WATERMELON, { bias: 0.15 })
-      .line(WATERMELON[0], [12, 9.5], [4, 18], [11, 27])
+      .add(ellipse(16, 18.5, 11, 11), WATERMELON, { bias: 0.15 })
+      .line(WATERMELON[0], [12, 8.8], [4.8, 18.5], [12, 28.2])
       .line(WATERMELON[0], [14.5, 9], [11, 18], [14.5, 28])
       .line(WATERMELON[0], [17.5, 9], [21, 18], [17.5, 28])
-      .line(WATERMELON[0], [20, 9.5], [28, 18], [21, 27])
+      .line(WATERMELON[0], [20, 8.8], [27.2, 18.5], [20, 28.2])
       .add(stroke([16, 9], [15.5, 6], [18.5, 3.5], () => 1), LEAF)
       .add(leafShape([17, 7], [22, 2.5], [28, 5.5], 1.9), LEAF)
       .shine(8, 14),

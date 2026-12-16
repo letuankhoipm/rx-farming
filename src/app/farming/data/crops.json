@@ -269,11 +269,20 @@
     "prototype": "squash_plant",
     "seedItemId": "pumpkin_seedling",
     "harvestItemId": "pumpkin",
+    "yield": { "min": 4, "max": 6 },
+    "fruitSet": { "min": 2 },
     "visual": {
       "keyPrefix": "tree_pumpkin",
+      "leaf": { "frontRatio": 0 },
       "fruit": {
         "fruitId": "pumpkin",
         "pattern": "ribs",
+        "scale": 1.75,
+        "slots": [
+          { "x": -0.36, "y": 0.14, "tilt": 5 },
+          { "x": 0.37, "y": 0.34, "tilt": -6 },
+          { "x": -0.28, "y": 0.72, "tilt": 4 }
+        ],
         "ripeness": { "unripe": "#5f9a3a", "ripening": "#c9a035", "ripe": "#e8761c" }
       }
     }

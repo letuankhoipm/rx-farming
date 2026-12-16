@@ -3,6 +3,7 @@ import { DEFAULT_CROPS, SUPPORT_KINDS } from '../index';
 import { DEFAULT_CROP_DATA } from '../testing/farming-test-kit';
 import { CropPrototypes, DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from './crop-prototype';
 import { CropDefinitionError, CropRegistry } from './crop-registry';
+import { rollFruitSet } from './fruit-set';
 
 describe('crop prototypes', () => {
   const orange: CropDataEntry = {
@@ -439,11 +440,22 @@ describe('crop prototypes', () => {
     expect(pumpkin.harvestItemId).toBe('pumpkin');
     expect(pumpkin.visual!.support).toEqual(jasmine.objectContaining({ kind: 'trellis', net: true }));
     expect(melon.visual!.support).toEqual(pumpkin.visual!.support);
-    expect(melon.visual!.leaf).toEqual(pumpkin.visual!.leaf);
-    expect(melon.fruitSet).toEqual(pumpkin.fruitSet);
+    expect({ ...melon.visual!.leaf!, frontRatio: 0 }).toEqual(pumpkin.visual!.leaf!);
+    expect({ ...melon.fruitSet!, min: 2 }).toEqual(pumpkin.fruitSet!);
     expect(pumpkin.visual!.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'ribs', sling: 'cloth' }));
     expect(melon.visual!.fruit).toEqual(jasmine.objectContaining({ shape: 'cylinder', sling: 'cloth' }));
     expect(melon.visual!.fruit!.pattern).toBeUndefined();
+  });
+
+  it('always shows at least two pumpkins with no leaf over them', () => {
+    const { fruitSet, visual } = new CropRegistry([...DEFAULT_CROPS]).get('pumpkin_vine')!;
+
+    expect(visual!.leaf!.frontRatio).toBe(0);
+    (['spring', 'summer', 'autumn', 'winter'] as const).forEach((season) =>
+      (['sunny', 'cloudy', 'rainy', 'stormy', 'snowy'] as const).forEach((weather) =>
+        expect(rollFruitSet(fruitSet!, season, weather, { int: (min) => min })).withContext(`${season} ${weather}`).toBeGreaterThanOrEqual(2),
+      ),
+    );
   });
 
   it('ships the two beans coiling up a tripod without tendrils: winged pods, and plain pods 3.2 times as long', () => {
@@ -489,14 +501,15 @@ describe('crop prototypes', () => {
     expect(registry.get('tomato_plant')!.visual!.autumnColor).toBeUndefined();
   });
 
-  it('ships the watermelon and the cantaloupe in net slings, on a wooden and a metal trellis', () => {
+  it('ships a bare striped watermelon on a wooden trellis and a cantaloupe in a net sling on a metal one', () => {
     const registry = new CropRegistry([...DEFAULT_CROPS]);
     const watermelon = registry.get('watermelon')!.visual!;
     const cantaloupe = registry.get('cantaloupe_vine')!.visual!;
 
     expect(watermelon.support).toEqual(jasmine.objectContaining({ kind: 'trellis', material: 'wood', net: true }));
     expect(watermelon.leaf).toEqual(jasmine.objectContaining({ shape: 'lobed', lobes: 5 }));
-    expect(watermelon.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'stripes', sling: 'net' }));
+    expect(watermelon.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'stripes' }));
+    expect(watermelon.fruit!.sling).toBeUndefined();
     expect(cantaloupe.support).toEqual(jasmine.objectContaining({ kind: 'trellis', material: 'metal', net: false }));
     expect(cantaloupe.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'netted', sling: 'net' }));
   });
