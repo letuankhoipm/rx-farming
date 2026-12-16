@@ -1,4 +1,4 @@
-import { MASK_EAST, MASK_NORTH, MASK_SOUTH, MASK_WEST } from '../util/autotile.func';
+import { FLOOD_JOINTS, FloodJoint, floodJointRipples, MASK_EAST, MASK_NORTH, MASK_SOUTH, MASK_WEST } from '../util/autotile.func';
 import { lerpColor } from '../util/color.func';
 import { ViewMode } from '../util/projection.func';
 import { createSeededRandom, hashUnit } from '../util/seeded-random.func';
@@ -64,9 +64,10 @@ const POOL_CORNER = 14;
 const POOL_RAGGED = 2.5;
 /** Width of the shaded (back) or lit (front) strip along the shore, in logical px. */
 const POOL_EDGE = 1;
-/** Waves across the tile, how far noise bends them, and how high a crest is lit. */
-const WATER_WAVES = 3;
+/** Waves along a tile's side (whole, so they run on into the next plot), how far noise bends them, and how high a crest is lit. */
+const WATER_WAVES = 1;
 const WATER_BEND = 2.6;
+const WATER_PATCHES = 4;
 const WATER_CREST = 0.82;
 const WATER_TROUGH = -0.35;
 /** Rings spreading from the plant's foot: how many at once and how far they reach (logical px) before they fade. */
@@ -77,6 +78,8 @@ const RAIN_RING_REACH = 6;
 const RAIN_RING_LIFE = 0.45;
 const WATER_GLINTS = 13;
 const WATER_GLINT_LENGTH = 8;
+/** How far from the bank's middle a joint between two pools may paint, as a part of the tile: past the pools' round corners. */
+const JOINT_REACH = 0.3;
 
 /** Height of the earth bank under the field's front edges, in logical px. */
 export const BANK_HEIGHT = 12;
@@ -168,15 +171,8 @@ export function paintSoilTile(px: PixelCanvas, k: number, frame: TileFrame, mask
  * from that many raindrops all over the water instead.
  */
 export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cover: number, t: number, rain = 0): void {
-  const turn = Math.PI * 2;
   const side = Math.sqrt(cover);
-  const texels: { x: number; y: number; u: number; v: number; inset: number }[] = [];
-  forEachTileTexel(px, k, frame, (x, y, u, v) => {
-    if (u >= 0 && v >= 0 && u < 1 && v < 1) texels.push({ x, y, u, v, inset: poolInset((u - 0.5) / side + 0.5, (v - 0.5) / side + 0.5, frame.size) * side });
-  });
-  // The shore is the contour that leaves the wanted share of the tile inside it.
-  texels.sort((a, b) => b.inset - a.inset);
-  const water = texels.slice(0, Math.round(texels.length * cover));
+  const water = poolTexels(px, k, frame, cover);
   if (!water.length) return;
   const shore = water[water.length - 1].inset;
   const drops = Array.from({ length: rain }, (_, i) => ({
@@ -192,12 +188,10 @@ export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cov
       px.set(x, y, front ? WATER_LIGHT : WATER_SHORE);
       continue;
     }
-    const bend = patchNoise(u * 4, v * 4, (i, j) => hashUnit(WATER_SEED, i, j)) * WATER_BEND;
-    const crest = Math.sin(turn * ((u + v) * 0.5 * WATER_WAVES + bend * 0.5 - t));
     const ring = rain
       ? drops.some((drop) => drop.age < 1 && Math.abs(Math.hypot(u - drop.u, v - drop.v) * frame.size - drop.age * RAIN_RING_REACH) < 0.9 * (1 - drop.age * 0.5))
       : ringAt(Math.hypot(u - 0.5, v - 0.5) * frame.size, t);
-    px.set(x, y, ring || crest > WATER_CREST ? WATER_LIGHT : crest < WATER_TROUGH ? WATER_DEEP : WATER_MID);
+    px.set(x, y, ring ? WATER_LIGHT : waterTone(u, v, t));
   }
 
   // Glints: short level dashes that open, drift a little and close again, each in its own time.
@@ -205,13 +199,70 @@ export function paintFloodTile(px: PixelCanvas, k: number, frame: TileFrame, cov
   const rand = createSeededRandom(WATER_SEED);
   for (let i = 0; i < WATER_GLINTS * side; i++) {
     const root = toTexel(px, k, frame, 0.5 + (rand() - 0.5) * side * 0.84, 0.5 + (rand() - 0.5) * side * 0.84);
-    const open = Math.sin(turn * (t + rand()));
+    const open = Math.sin(Math.PI * 2 * (t + rand()));
     const half = Math.round((open * WATER_GLINT_LENGTH * (0.6 + rand() * 0.4) * k) / 2);
     const drift = Math.round(open * k);
     for (let dx = -half; dx <= half; dx++) {
       if (inside.has(root.y * px.width + root.x + dx + drift)) px.set(root.x + dx + drift, root.y, Math.abs(dx) > half * 0.6 ? WATER_LIGHT : WATER_GLINT);
     }
   }
+}
+
+/** The contour of `poolInset` that leaves `cover` of the tile inside it, in logical px. */
+export function floodShore(frame: TileFrame, cover: number): number {
+  const water = poolTexels(tileTextureSize(frame), 1, frame, cover);
+  return water.length ? water[water.length - 1].inset : 0;
+}
+
+/** Logical texture size of a joint between flooded plots; its centre is at `FLOOD_JOINTS`. */
+export function floodJointSize({ mode, size, squash }: TileFrame, joint: FloodJoint): { width: number; height: number } {
+  const du = (joint === 'south' || joint === 'south_shore' ? 0.5 : JOINT_REACH) * size;
+  const dv = (joint === 'east' || joint === 'east_shore' ? 0.5 : JOINT_REACH) * size;
+  const even = (half: number) => Math.ceil(half) * 2;
+  return mode === 'isometric' ? { width: even(du + dv), height: even((du + dv) * squash) } : { width: even(du), height: even(dv) };
+}
+
+/** The pools a joint connects: their `cover`, its `floodShore`, and the opacity at which they are shown. */
+export interface JoinedPools {
+  cover: number;
+  shore: number;
+  alpha: number;
+}
+
+/**
+ * The water that makes one pool of flooded plots: it fills the bank between them up to their own water, with the waves
+ * of `paintFloodTile` at the same moment running through. `east` and `south` stop short of the bank's ends, where other
+ * banks may meet it, and their `_shore` draws the line there; `corner` fills that gap once all four banks are under water.
+ * Joints hide the pools' shore lines, so they are opaque, in the colours that the pools have over wet soil.
+ */
+export function paintFloodJoint(px: PixelCanvas, k: number, frame: TileFrame, { cover, shore, alpha }: JoinedPools, joint: FloodJoint, t: number): void {
+  const soil = barkTones(lerpColor(SOIL_BASE, WET_TINT, WET_AMOUNT));
+  const overSoil = (color: number) => lerpColor(lerpColor(soil.mid, soil.shadow, 0.5), color, alpha);
+  const side = Math.sqrt(cover);
+  const edge = POOL_EDGE / frame.size;
+  // Along the straight part of a shore everything farther in than this is water.
+  const gap = (1 - side) / 2 + (shore + POOL_RAGGED * side) / frame.size + edge;
+  forEachTexel(px, k, frame, FLOOD_JOINTS[joint], (x, y, u, v) => {
+    if (insetInPool(wrap(u), wrap(v), side, frame.size) - shore >= POOL_EDGE * 2) return;
+    if (joint === 'corner') {
+      const du = Math.abs(u - 1);
+      const dv = Math.abs(v - 1);
+      // The hole between the four sides, with the shore lines they end in.
+      if (Math.max(du, dv) <= JOINT_REACH && Math.min(du, dv) < gap + edge) px.set(x, y, overSoil(waterTone(u, v, t)));
+      return;
+    }
+    const east = joint === 'east' || joint === 'east_shore';
+    const along = east ? v : u;
+    const across = Math.abs((east ? u : v) - 1);
+    if (across > JOINT_REACH || along < gap || along > 1 - gap) return;
+    const back = along < gap + edge;
+    const front = along > 1 - gap - edge;
+    if (floodJointRipples(joint)) {
+      if (!back && !front) px.set(x, y, overSoil(waterTone(u, v, t)));
+    } else if (back || front) {
+      px.set(x, y, overSoil(back ? WATER_SHORE : WATER_LIGHT));
+    }
+  });
 }
 
 /** Earth bank below one tile of the field's front edge: `left` faces the light, the right one is in shade. Isometric only. */
@@ -310,6 +361,30 @@ function poolInset(u: number, v: number, size: number): number {
   return inset - wave(wrap(Math.atan2(v - 0.5, u - 0.5) / (Math.PI * 2)), WATER_SEED + 1) * POOL_RAGGED;
 }
 
+/** `poolInset` of a pool that takes up `side` of the tile's width, in the tile's own px. */
+function insetInPool(u: number, v: number, side: number, size: number): number {
+  return poolInset((u - 0.5) / side + 0.5, (v - 0.5) / side + 0.5, size) * side;
+}
+
+/** The texels of a pool over `cover` of the tile, deepest first: the last one lies on the shore. */
+function poolTexels(px: { width: number; height: number }, k: number, frame: TileFrame, cover: number): { x: number; y: number; u: number; v: number; inset: number }[] {
+  const side = Math.sqrt(cover);
+  const texels: { x: number; y: number; u: number; v: number; inset: number }[] = [];
+  forEachTileTexel(px, k, frame, (x, y, u, v) => {
+    if (u >= 0 && v >= 0 && u < 1 && v < 1) texels.push({ x, y, u, v, inset: insetInPool(u, v, side, frame.size) });
+  });
+  texels.sort((a, b) => b.inset - a.inset);
+  return texels.slice(0, Math.round(texels.length * cover));
+}
+
+/** Colour of open water at moment `t` of the loop. Repeats per tile, so the waves of joined plots run on. */
+function waterTone(u: number, v: number, t: number): number {
+  const at = (i: number) => ((i % WATER_PATCHES) + WATER_PATCHES) % WATER_PATCHES;
+  const bend = patchNoise(u * WATER_PATCHES, v * WATER_PATCHES, (i, j) => hashUnit(WATER_SEED, at(i), at(j))) * WATER_BEND;
+  const crest = Math.sin(Math.PI * 2 * ((u + v) * WATER_WAVES + bend * 0.5 - t));
+  return crest > WATER_CREST ? WATER_LIGHT : crest < WATER_TROUGH ? WATER_DEEP : WATER_MID;
+}
+
 /** Whether a point `distance` px from the plant's foot lies on a spreading ring at moment `t`. */
 function ringAt(distance: number, t: number): boolean {
   for (let i = 0; i < WATER_RINGS; i++) {
@@ -319,15 +394,22 @@ function ringAt(distance: number, t: number): boolean {
   return false;
 }
 
-function forEachTileTexel(px: PixelCanvas, k: number, { mode, size, squash }: TileFrame, visit: (x: number, y: number, u: number, v: number) => void): void {
-  const bleed = TILE_BLEED / size;
+function forEachTileTexel(px: { width: number; height: number }, k: number, frame: TileFrame, visit: (x: number, y: number, u: number, v: number) => void): void {
+  const bleed = TILE_BLEED / frame.size;
+  forEachTexel(px, k, frame, { u: 0.5, v: 0.5 }, (x, y, u, v) => {
+    if (u >= -bleed && v >= -bleed && u <= 1 + bleed && v <= 1 + bleed) visit(x, y, u, v);
+  });
+}
+
+/** Every texel with its place on the ground; `centre` is the place under the middle of the texture. */
+function forEachTexel(px: { width: number; height: number }, k: number, { mode, size, squash }: TileFrame, centre: { u: number; v: number }, visit: (x: number, y: number, u: number, v: number) => void): void {
   for (let y = 0; y < px.height; y++) {
     for (let x = 0; x < px.width; x++) {
       const sx = (x + 0.5 - px.width / 2) / k;
       const sy = (y + 0.5 - px.height / 2) / k;
-      const u = (mode === 'isometric' ? (sx + sy / squash) / 2 : sx) / size + 0.5;
-      const v = (mode === 'isometric' ? (sy / squash - sx) / 2 : sy) / size + 0.5;
-      if (u >= -bleed && v >= -bleed && u <= 1 + bleed && v <= 1 + bleed) visit(x, y, u, v);
+      const u = (mode === 'isometric' ? (sx + sy / squash) / 2 : sx) / size + centre.u;
+      const v = (mode === 'isometric' ? (sy / squash - sx) / 2 : sy) / size + centre.v;
+      visit(x, y, u, v);
     }
   }
 }

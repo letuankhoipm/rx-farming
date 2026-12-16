@@ -13,6 +13,7 @@ Turns the `stormy` weather of RXF-005 into a real storm: it lasts whole days, fl
 
 - The rain is denser than normal rain (look from RXF-005) and still waters 3 times per automatic interval.
 - Every tilled or planted plot is under rippling water with rain rings. A flooded plot counts as watered, also when it is empty or its crop is dead.
+- Flooded plots side by side have no bank between them: their water runs together, and only the outside of the field keeps a bank. The same goes for growing rice outside a storm.
 - Flooding locks nothing: tilling, planting and harvesting work as usual.
 
 ## 3. Dead crops

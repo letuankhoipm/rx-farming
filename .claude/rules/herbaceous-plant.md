@@ -123,6 +123,7 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
   - **Ô đất ngập nước** (`visual.flooded: true`, chỉ lúa dùng): khi cây còn sống, ô đất ngập nước có hoạt ảnh gợn sóng. Không khai báo thì đất khô như thường.
     - Phần **diện tích** ô bị ngập nằm ở `RenderConfig.flood.cover`: `growing` 75% khi cây đang lớn, `ripe` 10% (vũng quanh gốc) khi thu hoạch được. Phần còn lại là bờ đất.
     - Nước lan ra khi gieo, rút về vũng nhỏ khi cây chín, và cạn khi cây héo, bị dọn hoặc gặt xong.
+    - Các ô ngập cùng mức **nằm cạnh nhau** hoà thành một mặt nước (`FloodJoints`, vẽ bằng `paintFloodJoint`), sóng chạy liền và cùng nhịp; chỉ còn bờ đất ở viền ngoài ruộng. Vũng `ripe` không bao giờ nối.
     - Vẽ bằng `paintFloodTile` (`ground-painter.ts`) thành `flood.frames` khung lặp cho mỗi mức nước, hiển thị bằng `FloodRenderer` (`render/layers/`) nằm giữa lớp đất và lớp cây. Khi tắt hoạt ảnh, nước đứng yên.
   - `paintFallenBunch`: quả rơi là một nải nằm ngang.
 - Kiểu dáng nằm trong các hằng số của module (`FROND_*`, `BUNCH_*`, `SHEATH_*`), không nằm trong dữ liệu loài. Chỉnh hằng số sẽ đổi kiểu dáng của **mọi** cây thân thảo.

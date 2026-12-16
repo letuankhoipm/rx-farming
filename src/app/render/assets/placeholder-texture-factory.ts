@@ -1,14 +1,14 @@
 import { CropDefinition } from '@farming/index';
 import { Graphics, Rectangle, Renderer, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
-import { FLOOD_LEVELS, floodTextureKey, SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
+import { FLOOD_JOINTS, FLOOD_LEVELS, FloodJoint, floodJointKey, floodJointRipples, floodTextureKey, SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
 import { hslToHex } from '../util/color.func';
 import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
 import { bankTextureKey } from '../util/decor.func';
 import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
 import { precipitationKey, PrecipitationKind, WIND_STREAK_KEY, windLeafKey } from '../util/weather.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
 
@@ -158,9 +158,16 @@ export class PlaceholderTextureFactory {
   private _addFlood(add: (key: string, texture: Texture) => void): void {
     const frame: TileFrame = { mode: this._config.viewMode, size: this._size, squash: this._config.isoSquash };
     const { width, height } = tileTextureSize(frame);
-    const { cover, frames } = this._config.flood;
+    const { cover, frames, alpha } = this._config.flood;
     FLOOD_LEVELS.forEach((level) => {
       for (let i = 0; i < frames; i++) add(floodTextureKey(level, i), this._pixel(width, height, (px, k) => paintFloodTile(px, k, frame, cover[level], i / frames, level === 'storm' ? STORM_RAIN_RINGS : 0)));
+      // A puddle round a ripe plant stays on its own.
+      if (level === 'ripe') return;
+      const pool = { cover: cover[level], shore: floodShore(frame, cover[level]), alpha };
+      (Object.keys(FLOOD_JOINTS) as FloodJoint[]).forEach((joint) => {
+        const size = floodJointSize(frame, joint);
+        for (let i = 0; i < (floodJointRipples(joint) ? frames : 1); i++) add(floodJointKey(level, joint, i), this._pixel(size.width, size.height, (px, k) => paintFloodJoint(px, k, frame, pool, joint, i / frames)));
+      });
     });
   }
 

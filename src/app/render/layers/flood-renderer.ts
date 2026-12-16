@@ -5,12 +5,15 @@ import { isMature } from '../util/crop-texture-key.func';
 import { tileKey } from '../util/decor.func';
 import { ObjectPool } from '../util/object-pool';
 import { hashUnit } from '../util/seeded-random.func';
+import { FloodJoints } from './flood-joints';
 import { RenderContext } from './render-context';
 
 interface FloodEntry {
   sprite: Sprite;
-  /** Frames this pool runs ahead of the others, so a field does not ripple in step. */
+  /** Frames this pool runs ahead of the others, so a field does not ripple in step. Not used while it is `joined`. */
   offset: number;
+  /** Its water runs on into a neighbour's. */
+  joined: boolean;
   /** Where the water is heading; `null` = draining away. */
   target: FloodLevel | null;
   /** Texture set on show: the larger pool while the water moves between two levels. */
@@ -22,15 +25,18 @@ interface FloodEntry {
 }
 
 const OFFSET_SALT = 61;
+/** A plot's level decides about joints up to this many plots away. */
+const JOINT_RANGE = 1;
 
 /**
  * Rippling water standing on the plots of living `visual.flooded` crops (rice): spreads on planting, recedes to a puddle
  * once the crop can be harvested, and drains when it withers or goes. While the field is flooded (a storm), all soil is
- * under water.
+ * under water. The water of plots side by side runs together (`FloodJoints`).
  */
 export class FloodRenderer {
   private readonly _entries = new Map<string, FloodEntry>();
   private readonly _pool: ObjectPool<Sprite>;
+  private readonly _joints: FloodJoints;
   private _step = 0;
   private _flooded = false;
 
@@ -51,10 +57,16 @@ export class FloodRenderer {
       },
       (sprite) => sprite.destroy(),
     );
+    this._joints = new FloodJoints(_layer, _ctx, (x, y) => this._levelOf(x, y));
   }
 
   public get activePools(): number {
     return this._entries.size;
+  }
+
+  /** Pieces of water over the banks between joined plots. */
+  public get activeJoints(): number {
+    return this._joints.active;
   }
 
   /** Puts all soil under water, or lets it drain again. */
@@ -65,16 +77,35 @@ export class FloodRenderer {
   }
 
   public reconcile(x: number, y: number): void {
-    const key = tileKey(x, y);
-    const level = this._levelOf(x, y);
-    const entry = this._entries.get(key) ?? (level && this._appear(key, x, y, level));
-    if (entry && entry.target !== level) this._flow(key, entry, level);
+    if (this._reconcilePool(x, y)) this._join(x - JOINT_RANGE, y - JOINT_RANGE, x + JOINT_RANGE, y + JOINT_RANGE);
   }
 
   public syncAll(): void {
     const { state } = this._ctx;
+    let changed = false;
     for (let y = 0; y < state.height; y++) {
-      for (let x = 0; x < state.width; x++) this.reconcile(x, y);
+      for (let x = 0; x < state.width; x++) changed = this._reconcilePool(x, y) || changed;
+    }
+    if (changed) this._join(0, 0, state.width - 1, state.height - 1);
+  }
+
+  /** Returns whether the plot's water is heading for another level. */
+  private _reconcilePool(x: number, y: number): boolean {
+    const key = tileKey(x, y);
+    const level = this._levelOf(x, y);
+    const entry = this._entries.get(key) ?? (level && this._appear(key, x, y, level));
+    if (!entry || entry.target === level) return false;
+    this._flow(key, entry, level);
+    return true;
+  }
+
+  private _join(x0: number, y0: number, x1: number, y1: number): void {
+    this._joints.reconcile(x0, y0, x1, y1);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const entry = this._entries.get(tileKey(x, y));
+        if (entry) entry.joined = this._joints.joins(x, y);
+      }
     }
   }
 
@@ -85,9 +116,11 @@ export class FloodRenderer {
     if (step === this._step) return;
     this._step = step;
     this._entries.forEach((entry) => this._show(entry));
+    this._joints.update(step);
   }
 
   public clear(): void {
+    this._joints.clear();
     this._entries.forEach((entry, key) => {
       this._ctx.tweens.cancel(`flood:${key}`);
       this._pool.release(entry.sprite);
@@ -98,6 +131,7 @@ export class FloodRenderer {
   public destroy(): void {
     this.clear();
     this._pool.destroy();
+    this._joints.destroy();
   }
 
   private _levelOf(x: number, y: number): FloodLevel | null {
@@ -117,7 +151,7 @@ export class FloodRenderer {
     sprite.position.set(center.x, center.y);
     this._layer.addChild(sprite);
     const offset = Math.floor(hashUnit(OFFSET_SALT, x, y) * config.flood.frames);
-    const entry: FloodEntry = { sprite, offset, target: null, shown: level, textureKey: '', side: this._side(level) * config.flood.startScale, opacity: 0 };
+    const entry: FloodEntry = { sprite, offset, joined: false, target: null, shown: level, textureKey: '', side: this._side(level) * config.flood.startScale, opacity: 0 };
     this._entries.set(key, entry);
     return entry;
   }
@@ -154,7 +188,7 @@ export class FloodRenderer {
     const { frames, alpha } = this._ctx.config.flood;
     entry.sprite.alpha = alpha * entry.opacity;
     entry.sprite.scale.set(entry.side / this._side(entry.shown));
-    const key = floodTextureKey(entry.shown, (this._step + entry.offset) % frames);
+    const key = floodTextureKey(entry.shown, (this._step + (entry.joined ? 0 : entry.offset)) % frames);
     if (key === entry.textureKey) return;
     entry.textureKey = key;
     entry.sprite.texture = this._ctx.textures.get(key);

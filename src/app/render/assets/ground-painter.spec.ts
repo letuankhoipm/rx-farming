@@ -1,6 +1,6 @@
 import { RenderConfig } from '../config/render.config';
-import { MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '../util/autotile.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, paintBank, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { FLOOD_JOINTS, FloodJoint, MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '../util/autotile.func';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 
 describe('ground painter', () => {
@@ -97,6 +97,48 @@ describe('ground painter', () => {
     const at = (rain: number) => pixels(tile(iso, (px) => paintFloodTile(px, k, iso, storm, 0.2, rain)));
     expect(at(9).map((c) => c < 0)).toEqual(at(0).map((c) => c < 0));
     expect(at(9)).not.toEqual(at(0));
+  });
+
+  describe('joints between flooded plots', () => {
+    const { cover, alpha } = RenderConfig.flood;
+    const joint = (frame: TileFrame, kind: FloodJoint, share = cover.growing, t = 0) => {
+      const { width, height } = floodJointSize(frame, kind);
+      const px = new PixelCanvas(width * k, height * k);
+      paintFloodJoint(px, k, frame, { cover: share, shore: floodShore(frame, share), alpha }, kind, t);
+      return px;
+    };
+    /** Whether a joint is filled at a place on the ground, counted from the corner of the plot it belongs to. */
+    const wetAt = (px: PixelCanvas, frame: TileFrame, kind: FloodJoint, u: number, v: number) => {
+      const du = (u - FLOOD_JOINTS[kind].u) * frame.size * k;
+      const dv = (v - FLOOD_JOINTS[kind].v) * frame.size * k;
+      const flatView = frame.mode === 'flat';
+      return px.filled(Math.floor(px.width / 2 + (flatView ? du : du - dv)), Math.floor(px.height / 2 + (flatView ? dv : (du + dv) * frame.squash)));
+    };
+
+    it('fills the bank on one side up to both pools, but not its ends, where other banks may meet it', () => {
+      [iso, flat].forEach((frame) => {
+        const east = joint(frame, 'east');
+        [0.97, 1, 1.03].forEach((u) => expect(wetAt(east, frame, 'east', u, 0.5)).withContext(`${frame.mode} ${u}`).toBeTrue());
+        [0.02, 0.98].forEach((v) => expect(wetAt(east, frame, 'east', 1, v)).withContext(`${frame.mode} ${v}`).toBeFalse());
+        expect(wetAt(east, frame, 'east', 0.8, 0.5)).toBeFalse();
+        expect(wetAt(joint(frame, 'south'), frame, 'south', 0.5, 1)).toBeTrue();
+      });
+    });
+
+    it('leaves no soil between four pools once their sides and the corner are under water', () => {
+      const parts = (['east', 'south', 'corner'] as const).map((kind) => ({ kind, px: joint(iso, kind) }));
+      const pool = tile(iso, (px) => paintFloodTile(px, k, iso, cover.growing, 0));
+      // The sides of the plot itself; those of the next plots (right and below) are the same ones moved by one.
+      const wet = (u: number, v: number) =>
+        filledAt(pool, u % 1, v % 1) || parts.some(({ kind, px }) => wetAt(px, iso, kind, u, v) || (kind === 'east' && wetAt(px, iso, kind, u, v - 1)) || (kind === 'south' && wetAt(px, iso, kind, u - 1, v)));
+      for (let u = 0.5; u < 1.5; u += 0.02) for (let v = 0.5; v < 1.5; v += 0.02) expect(wet(u, v)).withContext(`${u.toFixed(2)}, ${v.toFixed(2)}`).toBeTrue();
+    });
+
+    it('ripples like the pools, while the shore lines at the ends of a bank are thin', () => {
+      (['east', 'south', 'corner'] as const).forEach((kind) => expect(pixels(joint(iso, kind, cover.storm, 0))).not.toEqual(pixels(joint(iso, kind, cover.storm, 0.5))));
+      expect(count(joint(iso, 'east_shore'))).toBeGreaterThan(0);
+      expect(count(joint(iso, 'east_shore'))).toBeLessThan(count(joint(iso, 'east')) / 4);
+    });
   });
 
   it('draws the bank along the slope of the front edge', () => {

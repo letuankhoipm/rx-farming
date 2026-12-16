@@ -42,6 +42,31 @@ export function floodTextureKey(level: FloodLevel, frame: number): string {
   return `water_flood_${level}_${frame}`;
 }
 
+/**
+ * Water over the bank between two flooded plots (a plot's east or south side), or over the corner where four banks meet.
+ * The `_shore` ones are the still lines in which such a side ends against the banks that are left.
+ */
+export type FloodJoint = 'east' | 'south' | 'corner' | 'east_shore' | 'south_shore';
+
+/** Centre of each joint's texture, in tile units from the plot's own corner. */
+export const FLOOD_JOINTS: Readonly<Record<FloodJoint, { u: number; v: number }>> = {
+  east: { u: 1, v: 0.5 },
+  south: { u: 0.5, v: 1 },
+  corner: { u: 1, v: 1 },
+  east_shore: { u: 1, v: 0.5 },
+  south_shore: { u: 0.5, v: 1 },
+};
+
+/** Whether a joint has ripple frames; a still one is only drawn as frame 0. */
+export function floodJointRipples(joint: FloodJoint): boolean {
+  return joint !== 'east_shore' && joint !== 'south_shore';
+}
+
+/** Runs in step with `floodTextureKey`, so the waves pass from one plot to the next. */
+export function floodJointKey(level: FloodLevel, joint: FloodJoint, frame: number): string {
+  return `water_flood_${level}_${joint}_${frame}`;
+}
+
 /** The tile itself plus its in-bounds orthogonal neighbours: the only tiles a state change can affect. */
 export function affectedTiles(x: number, y: number, width: number, height: number): { x: number; y: number }[] {
   return [

@@ -128,6 +128,135 @@ describe('FloodRenderer', () => {
     t.flood.destroy();
   });
 
+  describe('open water', () => {
+    const CROSS = [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]] as const;
+    /** Pools are the first sprites of the layer; joints lie over them. */
+    const joints = (t: ReturnType<typeof setup>) => t.layer.children.filter((sprite) => sprite.zIndex > 0);
+
+    it('joins a plot to every flooded plot beside it, not to those across a corner', () => {
+      const t = setup();
+      CROSS.filter(([x, y]) => x !== 1 || y !== 1).forEach(([x, y]) => t.plant(x, y));
+      expect(t.flood.activeJoints).toBe(0);
+
+      t.plant(1, 1);
+      // Four sides, each with the shore lines at its ends: no corner has water all round.
+      expect(t.flood.activeJoints).toBe(8);
+      joints(t).forEach((sprite) => expect(sprite.alpha).toBe(1));
+      const size = t.ctx.config.tileSize;
+      const places = new Set(joints(t).map(({ x, y }) => `${x / size},${y / size}`));
+      expect(places).toEqual(new Set(['1,1.5', '2,1.5', '1.5,1', '1.5,2']));
+    });
+
+    it('joins plots at the edge of a field too: a pair, a row and a small square', () => {
+      const t = setup();
+      t.plant(0, 0);
+      t.plant(1, 0);
+      // One side and the shore lines at its ends.
+      expect(t.flood.activeJoints).toBe(2);
+      t.plant(2, 0);
+      expect(t.flood.activeJoints).toBe(4);
+
+      t.plant(0, 1);
+      t.plant(1, 1);
+      // Five sides with their shore lines, and the corner in the middle of the square.
+      expect(t.flood.activeJoints).toBe(5 * 2 + 1);
+    });
+
+    it('keeps the bank toward dry soil and other crops', () => {
+      const t = setup();
+      t.plant(0, 0);
+      t.farm.planting.till(1, 0);
+      t.plant(0, 1, 'carrot');
+      t.flood.syncAll();
+      expect(t.flood.activePools).toBe(1);
+      expect(t.flood.activeJoints).toBe(0);
+    });
+
+    it('puts a corner under water once all four banks there are, and drops the shore lines between two such corners', () => {
+      const t = setup();
+      spyOn(t.textures, 'get').and.callThrough();
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) t.plant(x, y);
+      const keys = (t.textures.get as jasmine.Spy).calls.allArgs().map(([key]) => key as string);
+      expect(keys.some((key) => /^water_flood_growing_corner_\d+$/.test(key))).toBeTrue();
+      // 24 sides and 9 corners; only the 12 sides that reach the edge of the field have shore lines.
+      expect(t.flood.activeJoints).toBe(24 + 9 + 12);
+    });
+
+    it('goes under after the pools are full and shows the bank again when a plot drains', () => {
+      const t = setup(true);
+      CROSS.forEach(([x, y]) => t.plant(x, y));
+      t.tweens.update(t.settings.fillMs * 0.9);
+      joints(t).forEach((sprite) => expect(sprite.alpha).toBe(0));
+      t.tweens.update(t.settings.fillMs * 2);
+      joints(t).forEach((sprite) => expect(sprite.alpha).toBe(1));
+
+      t.farm.grid.get(1, 0)!.crop!.withered = true;
+      t.flood.reconcile(1, 0);
+      t.tweens.update(t.settings.fillMs / 4);
+      // Only the bank beside the dead plant: its side and the shore lines.
+      expect(joints(t).map((sprite) => sprite.alpha).sort()).toEqual([0.5, 0.5, 1, 1, 1, 1, 1, 1]);
+      t.tweens.update(t.settings.fillMs);
+      expect(t.flood.activeJoints).toBe(6);
+      expect(t.flood.activePools).toBe(4);
+    });
+
+    it('ripples in step in joined plots, so the waves run on', () => {
+      const t = setup(true);
+      CROSS.forEach(([x, y]) => t.plant(x, y));
+      t.tweens.completeAll();
+      const get = spyOn(t.textures, 'get').and.callThrough();
+      t.flood.update(t.settings.frameMs * 5);
+      const frames = new Set(get.calls.allArgs().map(([key]) => key.split('_').pop()));
+      expect(frames).toEqual(new Set(['5']));
+    });
+
+    it('never joins the puddles of ripe rice', () => {
+      const t = setup();
+      CROSS.forEach(([x, y]) => {
+        plantAt(t.farm, x, y, 'rice_plant');
+        t.farm.grid.get(x, y)!.crop!.stageIndex = t.farm.registry.get('rice_plant')!.stages.length - 1;
+      });
+      t.flood.syncAll();
+      expect(t.flood.activePools).toBe(5);
+      expect(t.flood.activeJoints).toBe(0);
+    });
+
+    it('also joins all kinds of soil in a storm', () => {
+      const t = setup();
+      t.plant(0, 0, 'carrot');
+      t.farm.planting.till(1, 0);
+      expect(t.flood.activeJoints).toBe(0);
+      t.flood.setFlooded(true);
+      expect(t.flood.activeJoints).toBe(2);
+      t.flood.setFlooded(false);
+      expect(t.flood.activeJoints).toBe(0);
+    });
+
+    it('keeps the wider joints in a storm until the smaller pools have grown', () => {
+      const t = setup(true);
+      CROSS.forEach(([x, y]) => t.plant(x, y));
+      t.tweens.completeAll();
+      const get = spyOn(t.textures, 'get').and.callThrough();
+      const sides = () => get.calls.allArgs().map(([key]) => key).filter((key) => /_(east|south)_\d+$/.test(key));
+
+      t.flood.setFlooded(true);
+      t.flood.update(t.settings.frameMs);
+      expect(sides().every((key) => key.startsWith('water_flood_growing_'))).toBeTrue();
+      get.calls.reset();
+      t.tweens.completeAll();
+      expect(sides().length).toBe(4);
+      expect(sides().every((key) => key.startsWith('water_flood_storm_'))).toBeTrue();
+
+      get.calls.reset();
+      t.flood.setFlooded(false);
+      expect(sides().length).toBe(4);
+      expect(sides().every((key) => key.startsWith('water_flood_growing_'))).toBeTrue();
+      t.flood.clear();
+      expect(t.layer.children.length).toBe(0);
+      expect(t.tweens.activeCount).toBe(0);
+    });
+  });
+
   it('puts all soil under water in a storm, also plots tilled during it, and lets it drain afterwards', () => {
     const t = setup(true);
     t.plant(1, 1);
@@ -143,12 +272,15 @@ describe('FloodRenderer', () => {
     t.flood.reconcile(0, 1);
     t.tweens.completeAll();
     expect(t.flood.activePools).toBe(4);
-    expect(get.calls.allArgs().every(([key]) => /^water_flood_storm_\d+$/.test(key))).toBeTrue();
+    expect(get.calls.allArgs().every(([key]) => /^water_flood_storm_/.test(key))).toBeTrue();
 
     t.flood.setFlooded(false);
     t.tweens.completeAll();
     // Only the rice stays wet.
     expect(t.flood.activePools).toBe(1);
-    expect(get.calls.mostRecent().args[0]).toMatch(/^water_flood_growing_/);
+    expect(t.flood.activeJoints).toBe(0);
+    get.calls.reset();
+    t.flood.update(t.settings.frameMs);
+    expect(get.calls.allArgs().map(([key]) => key)).toEqual([jasmine.stringMatching(/^water_flood_growing_\d+$/)] as never);
   });
 });
