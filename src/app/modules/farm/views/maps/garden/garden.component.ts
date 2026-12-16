@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ChangeDetectionStrategy, effect, Inject, Inje
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
+import { HarvestValue } from '@farming/index';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { EnvironmentStore, FARM, FarmUiStore, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
@@ -11,6 +12,9 @@ const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform);
 
 /** Colour of the hovered plot while the remove tool is on. */
 const REMOVE_TINT = 0xff4d4d;
+
+/** Colour of the hovered plot while the harvest tool is on and the crop there is ripe. */
+const RIPE_TINT = 0x7cfc5a;
 
 /** The garden screen: turns clicks on the field into farming actions. All state lives in the stores of `@state`. */
 @Component({
@@ -25,6 +29,9 @@ export class GardenComponent implements AfterViewInit {
   public readonly isDev = isDevMode();
 
   @ViewChild(FarmCanvasComponent) private readonly _canvas?: FarmCanvasComponent;
+
+  /** What the sickle cut in the drag in progress; shown as one note when the drag ends. */
+  private _sweepGain: HarvestValue[] = [];
 
   constructor(
     @Inject(FARM) public readonly farm: DemoFarm,
@@ -54,10 +61,15 @@ export class GardenComponent implements AfterViewInit {
     renderer.setLabels(this.farm.labels);
     // Straight from the renderer, outside the zone: the highlight is drawn by Pixi and needs no change detection.
     renderer.on('tileHover', (tile) => {
-      if (tile) renderer.setHoverTile(tile.x, tile.y, this.ui.isRemoving() ? REMOVE_TINT : undefined);
+      if (this.ui.isHarvesting()) {
+        // Only a ripe crop lights up, and only for the single tool: the sickle cuts whatever it passes over.
+        if (tile && this.ui.harvestTool() === 'single' && this._isRipe(tile.x, tile.y)) renderer.setHoverTile(tile.x, tile.y, RIPE_TINT);
+        else renderer.clearHover();
+      } else if (tile) renderer.setHoverTile(tile.x, tile.y, this.ui.isRemoving() ? REMOVE_TINT : undefined);
       else renderer.clearHover();
     });
     effect(() => renderer.setSelectMode(this.ui.isSelecting()), { injector: this._injector });
+    effect(() => renderer.setSweepMode(this.ui.isSweeping()), { injector: this._injector });
     effect(() => renderer.setWeather(this.environment.weather(), this.environment.isRaining()), { injector: this._injector });
   }
 
@@ -72,6 +84,11 @@ export class GardenComponent implements AfterViewInit {
       return;
     }
     if (this.ui.isCursor()) return;
+    if (this.ui.isHarvesting()) {
+      // A click on an empty plot or an unripe crop does nothing; the sickle works through `tileSweep` instead.
+      if (this.ui.harvestTool() === 'single') this._harvestAt(x, y);
+      return;
+    }
     if (this.isDev && this.ui.devPlantMature() && this._devPlantMature(x, y)) return;
     if (plot.state === 'untilled') {
       planting.till(x, y);
@@ -86,10 +103,36 @@ export class GardenComponent implements AfterViewInit {
       if (!planting.plant(x, y, seedItemId).ok) inventory.remove(seedItemId, 1);
     } else if (plot.crop?.withered) {
       planting.clearCrop(x, y);
-    } else if (plot.crop && plot.crop.stageIndex === registry.get(plot.crop.cropId)!.stages.length - 1) {
-      const result = planting.harvest(x, y);
-      if (result.ok) this.warehouse.showGain([result.value]);
+    } else if (this._isRipe(x, y)) {
+      this._harvestAt(x, y);
     }
+  }
+
+  /** The sickle passed over these tiles: every ripe crop among them is cut now. */
+  public onTileSweep({ tiles }: FarmViewEvents['tileSweep']): void {
+    if (!this.ui.isSweeping()) return;
+    for (const { x, y } of tiles) {
+      const result = this._isRipe(x, y) ? this.farm.planting.harvest(x, y) : null;
+      if (result?.ok) this._sweepGain.push(result.value);
+    }
+  }
+
+  /** The drag is over: one note adds up everything it cut. */
+  public onSweepEnd(): void {
+    const cut = this._sweepGain;
+    this._sweepGain = [];
+    if (cut.length > 0) this.warehouse.showGain(cut);
+  }
+
+  private _isRipe(x: number, y: number): boolean {
+    const crop = this.farm.grid.get(x, y)?.crop;
+    return !!crop && !crop.withered && crop.stageIndex === this.farm.registry.get(crop.cropId)!.stages.length - 1;
+  }
+
+  private _harvestAt(x: number, y: number): void {
+    if (!this._isRipe(x, y)) return;
+    const result = this.farm.planting.harvest(x, y);
+    if (result.ok) this.warehouse.showGain([result.value]);
   }
 
   /** Harvests every ripe crop at once; the note adds up what they gave. */

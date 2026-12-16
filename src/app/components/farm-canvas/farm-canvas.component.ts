@@ -36,14 +36,22 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() showPerf = hasQueryFlag('perf');
   /** Cursor mode: the view shows an open hand, and a closed one while a drag pans it. */
   @Input() grab = false;
+  /** Sickle mode: the pointer is a sickle, tilted while a drag cuts. */
+  @Input() sickle = false;
 
   @Output() tileClick = new EventEmitter<FarmViewEvents['tileClick']>();
   @Output() tileSelect = new EventEmitter<FarmViewEvents['tileSelect']>();
+  /** Tiles the sickle reached; only while the renderer is in sweep mode. */
+  @Output() tileSweep = new EventEmitter<FarmViewEvents['tileSweep']>();
+  /** The sweep drag ended, by release, cancel or leaving sweep mode. */
+  @Output() sweepEnd = new EventEmitter<void>();
 
   @ViewChild('host', { static: true }) private readonly _host!: ElementRef<HTMLElement>;
 
   /** A drag is panning the view. Changes twice per drag, so a signal is cheap here. */
   public readonly isPanning = signal(false);
+  /** A sweep drag is cutting. */
+  public readonly isSweeping = signal(false);
 
   private _renderer: FarmRenderer | null = null;
   private _destroyed = false;
@@ -62,6 +70,11 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     this._renderer = renderer;
     renderer.on('panning', (panning) => this.isPanning.set(panning));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));
+    renderer.on('tileSweep', (sweep) => this._zone.run(() => this.tileSweep.emit(sweep)));
+    renderer.on('sweeping', (sweeping) => {
+      this.isSweeping.set(sweeping);
+      if (!sweeping) this._zone.run(() => this.sweepEnd.emit());
+    });
     renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone
       .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry)))
@@ -71,6 +84,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   public ngOnDestroy(): void {
     this._destroyed = true;
     this.isPanning.set(false);
+    this.isSweeping.set(false);
     this._renderer?.destroy();
     this._renderer = null;
   }

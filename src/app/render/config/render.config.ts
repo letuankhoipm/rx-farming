@@ -34,6 +34,8 @@ export interface RenderConfigValues {
   animationsEnabled: boolean;
   /** Pointer travel (px) below which a press counts as a click, not a drag. */
   dragThresholdPx: number;
+  /** Reach of the sickle around the pointer, in world px: every tile within it is cut. */
+  sickleRadiusPx: number;
   /** Wheel zoom multiplier per notch. */
   zoomStep: number;
   maxEffectSprites: number;
@@ -217,6 +219,7 @@ export const RenderConfig: RenderConfigValues = {
   showDryWarning: false,
   animationsEnabled: true,
   dragThresholdPx: 5,
+  sickleRadiusPx: 12,
   zoomStep: 1.1,
   // Room for `waterDropsPerPlot` on every plot of a full 24 × 16 field.
   maxEffectSprites: 1600,

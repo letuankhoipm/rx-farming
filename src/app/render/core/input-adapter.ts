@@ -1,6 +1,7 @@
 import { Container, FederatedPointerEvent, Rectangle } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
 import { isInBounds, Point, worldToTile } from '../util/coords.func';
+import { sweepTiles } from '../util/sweep-tiles.func';
 import { Projection } from '../util/projection.func';
 import { CameraController } from './camera-controller';
 import { FarmViewEvents, TileRect } from './farm-state';
@@ -16,6 +17,8 @@ interface Drag {
   moved: boolean;
   /** The drag selects tiles instead of panning the camera. */
   select: boolean;
+  /** The drag swings the sickle instead of panning. */
+  sweep: boolean;
 }
 
 const normalise = (a: Point, b: Point): TileRect => ({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
@@ -30,6 +33,10 @@ export class InputAdapter {
   private _pinchDistance = 0;
   private _hover: Point | null = null;
   private _selectMode = false;
+  private _sweepMode = false;
+  private _sweeping = false;
+  /** Tiles already cut in the drag in progress: each one only once. */
+  private readonly _cut = new Set<string>();
   private _panning = false;
   private _selection: { start: Point; end: Point } | null = null;
 
@@ -86,6 +93,7 @@ export class InputAdapter {
     this._pinchDistance = 0;
     this._cancelSelection();
     this._setPanning(false);
+    this._setSweeping(false);
   }
 
   private _setPanning(panning: boolean): void {
@@ -100,11 +108,42 @@ export class InputAdapter {
     if (!enabled) this._cancelSelection();
   }
 
+  /** While on, a left-button drag sweeps a sickle over the tiles (`tileSweep`) instead of panning; other buttons still pan. */
+  public setSweepMode(enabled: boolean): void {
+    this._sweepMode = enabled;
+    if (!enabled) this._setSweeping(false);
+  }
+
+  private _setSweeping(sweeping: boolean): void {
+    if (sweeping === this._sweeping) return;
+    this._sweeping = sweeping;
+    this._emit('sweeping', sweeping);
+  }
+
+  /** Cuts the tiles on the way from `from` to `to` (screen px) that this drag has not cut yet. */
+  private _sweep(from: Point, to: Point): void {
+    const grid = this._grid();
+    const size = this._config.tileSize;
+    const tiles = sweepTiles(this._worldAt(from.x, from.y), this._worldAt(to.x, to.y), this._config.sickleRadiusPx, size).filter((tile) => {
+      const key = `${tile.x},${tile.y}`;
+      if (!isInBounds(tile.x, tile.y, grid.width, grid.height) || this._cut.has(key)) return false;
+      this._cut.add(key);
+      return true;
+    });
+    if (tiles.length > 0) this._emit('tileSweep', { tiles });
+  }
+
   private _down(e: FederatedPointerEvent): void {
     this._pointers.set(e.pointerId, { x: e.global.x, y: e.global.y });
     if (this._pointers.size === 1) {
-      const select = this._selectMode && e.button === 0;
-      this._drag = { startX: e.global.x, startY: e.global.y, lastX: e.global.x, lastY: e.global.y, button: e.button, moved: false, select };
+      const sweep = this._sweepMode && e.button === 0;
+      const select = !sweep && this._selectMode && e.button === 0;
+      this._drag = { startX: e.global.x, startY: e.global.y, lastX: e.global.x, lastY: e.global.y, button: e.button, moved: false, select, sweep };
+      if (sweep) {
+        this._cut.clear();
+        this._setSweeping(true);
+        this._sweep({ x: e.global.x, y: e.global.y }, { x: e.global.x, y: e.global.y });
+      }
       const tile = select ? this._tileAt(e.global.x, e.global.y) : null;
       this._selection = tile ? { start: tile, end: tile } : null;
     } else if (this._drag) {
@@ -125,6 +164,14 @@ export class InputAdapter {
       this._pinch(e.pointerId, previous, current);
     } else if (this._drag) {
       const drag = this._drag;
+      if (drag.sweep) {
+        this._sweep({ x: drag.lastX, y: drag.lastY }, current);
+        this._setHover(this._tileAt(current.x, current.y));
+        drag.lastX = current.x;
+        drag.lastY = current.y;
+        this._pointers.set(e.pointerId, current);
+        return;
+      }
       if (!drag.moved && Math.hypot(current.x - drag.startX, current.y - drag.startY) > this._config.dragThresholdPx) {
         drag.moved = true;
       }
@@ -153,7 +200,7 @@ export class InputAdapter {
   private _up(e: FederatedPointerEvent): void {
     const drag = this._drag;
     const wasSingle = this._pointers.size === 1;
-    if (drag && wasSingle && !drag.moved) {
+    if (drag && wasSingle && !drag.moved && !drag.sweep) {
       const tile = this._tileAt(e.global.x, e.global.y);
       if (tile) this._emit('tileClick', { x: tile.x, y: tile.y, button: drag.button });
     } else if (drag?.select && wasSingle && this._selection) {
@@ -183,6 +230,7 @@ export class InputAdapter {
       this._drag = null;
       this._cancelSelection();
       this._setPanning(false);
+      this._setSweeping(false);
     }
     this._pinchDistance = this._pointers.size >= 2 ? this._distance() : 0;
   }
@@ -199,9 +247,13 @@ export class InputAdapter {
     return points.length < 2 ? 0 : Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
   }
 
-  private _tileAt(sx: number, sy: number): Point | null {
+  private _worldAt(sx: number, sy: number): Point {
     const projected = this._camera.screenToWorld(sx, sy);
-    const world = this._projection().toWorld(projected.x, projected.y);
+    return this._projection().toWorld(projected.x, projected.y);
+  }
+
+  private _tileAt(sx: number, sy: number): Point | null {
+    const world = this._worldAt(sx, sy);
     const tile = worldToTile(world.x, world.y, this._config.tileSize);
     const grid = this._grid();
     return isInBounds(tile.x, tile.y, grid.width, grid.height) ? tile : null;

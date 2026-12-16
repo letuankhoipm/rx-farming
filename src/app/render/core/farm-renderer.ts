@@ -59,6 +59,7 @@ export class FarmRenderer {
   private _destroyed = false;
   private _ready = false;
   private _selectMode = false;
+  private _sweepMode = false;
   private _weather: Weather = 'sunny';
   private _rainWaters = false;
   private _elapsedMs = 0;
@@ -66,7 +67,7 @@ export class FarmRenderer {
 
   private readonly _tweens: TweenManager;
   private readonly _wind: Wind;
-  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set(), tileSelecting: new Set(), tileSelect: new Set(), panning: new Set(), lightning: new Set() };
+  private readonly _handlers: ViewHandlers = { tileHover: new Set(), tileClick: new Set(), tileSelecting: new Set(), tileSelect: new Set(), panning: new Set(), lightning: new Set(), tileSweep: new Set(), sweeping: new Set() };
   private readonly _unsubscribers: (() => void)[] = [];
   private readonly _atlas: AtlasLoader;
 
@@ -221,6 +222,12 @@ export class FarmRenderer {
     this._input?.setSelectMode(enabled);
   }
 
+  /** While on, holding the left button and dragging cuts every tile the sickle passes over (`tileSweep`) instead of panning. May be set before `init` finishes. */
+  public setSweepMode(enabled: boolean): void {
+    this._sweepMode = enabled;
+    this._input?.setSweepMode(enabled);
+  }
+
   /** Shows the weather: what falls from the sky, wind, lightning and flooded soil. While `rainWaters`, the rain stands in for the drops of a watering round. May be set before `init` finishes. */
   public setWeather(weather: Weather, rainWaters = false): void {
     this._weather = weather;
@@ -308,6 +315,8 @@ export class FarmRenderer {
     this._handlers.tileSelect.clear();
     this._handlers.panning.clear();
     this._handlers.lightning.clear();
+    this._handlers.tileSweep.clear();
+    this._handlers.sweeping.clear();
     app.destroy({ removeView: true }, { children: true });
     this._app = null;
   }
@@ -371,6 +380,7 @@ export class FarmRenderer {
       },
     );
     this._input.setSelectMode(this._selectMode);
+    this._input.setSweepMode(this._sweepMode);
     this._input.attach(app.screen);
   }
 

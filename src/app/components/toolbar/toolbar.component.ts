@@ -13,7 +13,25 @@ export interface ToolButton {
   toggle?: boolean;
 }
 
+export type HarvestSubTool = 'single' | 'area' | 'all';
+
+export interface HarvestSubToolButton {
+  id: HarvestSubTool;
+  /** Accessible name and tooltip. */
+  label: string;
+  iconSrc: string;
+  /** An action runs once when pressed; the others stay in hand until another tool is chosen. */
+  action?: boolean;
+}
+
 const ICON_FOLDER = '/assets/icons/toolbar';
+
+/** The sub-tools of Harvesting, in order. */
+export const HARVEST_SUB_TOOLS: readonly HarvestSubToolButton[] = [
+  { id: 'single', label: 'Harvest one crop', iconSrc: `${ICON_FOLDER}/harvest-single.svg` },
+  { id: 'area', label: 'Sickle: drag to harvest an area', iconSrc: `${ICON_FOLDER}/harvest-area.svg` },
+  { id: 'all', label: 'Harvest all ripe crops', iconSrc: `${ICON_FOLDER}/harvest-all.svg`, action: true },
+];
 
 /** The tools in order: the position is the hotkey. */
 export const TOOLS: readonly ToolButton[] = [
@@ -39,16 +57,25 @@ export class ToolbarComponent implements OnInit {
   @Input() removing = false;
   /** Whether the cursor (no tool) is on. */
   @Input() cursor = false;
+  /** Whether the harvest tool is in hand; its sub-tool HUD shows above the toolbar meanwhile. */
+  @Input() harvesting = false;
+  /** The harvest sub-tool in hand. */
+  @Input() harvestTool: Exclude<HarvestSubTool, 'all'> = 'single';
   /** Off while a dialog covers the toolbar. */
   @Input() shortcutsEnabled = true;
 
   @Output() $seeding = new EventEmitter<boolean>();
   @Output() $harvesting = new EventEmitter<boolean>();
   @Output() $warehouse = new EventEmitter<boolean>();
+  /** Asks for a harvest sub-tool to be put in hand. */
+  @Output() $harvestTool = new EventEmitter<Exclude<HarvestSubTool, 'all'>>();
+  /** The "harvest all" action button was pressed. */
+  @Output() $harvestAll = new EventEmitter<void>();
   /** Asks to turn the remove tool on (`true`) or off. */
   @Output() $remove = new EventEmitter<boolean>();
 
   public readonly tools = TOOLS;
+  public readonly harvestSubTools = HARVEST_SUB_TOOLS;
 
   @ViewChildren('tool') private readonly _tools!: QueryList<ElementRef<HTMLButtonElement>>;
 
@@ -68,7 +95,7 @@ export class ToolbarComponent implements OnInit {
   }
 
   public isActive(tool: ToolButton): boolean {
-    return (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
+    return (tool.id === 'harvesting' && this.harvesting) || (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
   }
 
   public run(id: ToolId): void {
@@ -81,6 +108,11 @@ export class ToolbarComponent implements OnInit {
       // TODO(spec): the store has no behavior yet.
       case 'store': return;
     }
+  }
+
+  public runHarvest(sub: HarvestSubToolButton): void {
+    if (sub.id === 'all') this.$harvestAll.emit();
+    else this.$harvestTool.emit(sub.id);
   }
 
   public onSeeding(): void {

@@ -5,8 +5,11 @@
     [bus]="farm.bus"
     [defaultZoom]="farm.zoom"
     [grab]="ui.isCursor() && !ui.isRemoving()"
+    [sickle]="ui.isSweeping()"
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
+    (tileSweep)="onTileSweep($event)"
+    (sweepEnd)="onSweepEnd()"
   ></app-farm-canvas>
   <div class="rxf--actions">
     <button type="button" class="btn btn-primary" (click)="session.endDay()">Next day</button>
@@ -38,10 +41,14 @@
 <app-toolbar
   [warehouseCount]="warehouse.count()"
   [removing]="ui.isRemoving()"
+  [harvesting]="ui.isHarvesting()"
+  [harvestTool]="ui.harvestTool()"
   [cursor]="ui.isCursor() && !ui.isRemoving()"
   [shortcutsEnabled]="ui.shortcutsEnabled()"
   ($seeding)="ui.openDialog('seeds')"
-  ($harvesting)="onHarvestAll()"
+  ($harvesting)="ui.selectHarvest()"
+  ($harvestTool)="ui.setHarvestTool($event)"
+  ($harvestAll)="onHarvestAll()"
   ($remove)="ui.setRemoving($event)"
   ($cursor)="ui.selectCursor()"
   ($warehouse)="ui.openDialog('warehouse')"

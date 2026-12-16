@@ -169,4 +169,68 @@ describe('ToolbarComponent', () => {
     button.click();
     expect(emitted).toBeTrue();
   });
+
+  describe('harvest sub-tools', () => {
+    const subTools = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('.rxf--subtool'));
+    const show = (tool: 'single' | 'area' = 'single') => {
+      fixture.componentRef.setInput('harvesting', true);
+      fixture.componentRef.setInput('harvestTool', tool);
+      fixture.detectChanges();
+    };
+
+    it('shows no HUD until the harvest tool is in hand', () => {
+      expect(subTools().length).toBe(0);
+      show();
+      expect(subTools().length).toBe(3);
+      fixture.componentRef.setInput('harvesting', false);
+      fixture.detectChanges();
+      expect(subTools().length).toBe(0);
+    });
+
+    it('puts the HUD directly above the toolbar and marks Harvesting as the tool in hand', () => {
+      show();
+      const hud = fixture.nativeElement.querySelector('.rxf--subtools') as HTMLElement;
+      expect(hud.nextElementSibling?.classList).toContain('rxf--toolbar-panel');
+      expect(byLabel('Harvesting').classList).toContain('rxf--tool-active');
+    });
+
+    it('gives each sub-tool an icon, a tooltip and an accessible name', () => {
+      show();
+      expect(subTools().map((b) => b.title)).toEqual(['Harvest one crop', 'Sickle: drag to harvest an area', 'Harvest all ripe crops']);
+      expect(subTools().map((b) => b.getAttribute('aria-label'))).toEqual(subTools().map((b) => b.title));
+      expect(subTools().map((b) => b.querySelector('img')!.getAttribute('src'))).toEqual(
+        ['single', 'area', 'all'].map((name) => `/assets/icons/toolbar/harvest-${name}.svg`),
+      );
+    });
+
+    it('highlights the selected sub-tool and moves the highlight when it changes', () => {
+      show('single');
+      expect(subTools().map((b) => b.classList.contains('rxf--tool-active'))).toEqual([true, false, false]);
+      expect(subTools().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', null]);
+      show('area');
+      expect(subTools().map((b) => b.classList.contains('rxf--tool-active'))).toEqual([false, true, false]);
+    });
+
+    it('asks for the sub-tool that was pressed', () => {
+      show();
+      const picked: string[] = [];
+      component.$harvestTool.subscribe((t) => picked.push(t));
+      subTools()[1].click();
+      subTools()[0].click();
+      expect(picked).toEqual(['area', 'single']);
+    });
+
+    it('runs harvest all as an action: it never becomes the highlighted sub-tool', () => {
+      show('area');
+      let runs = 0;
+      const picked: string[] = [];
+      component.$harvestAll.subscribe(() => runs++);
+      component.$harvestTool.subscribe((t) => picked.push(t));
+      subTools()[2].click();
+      expect(runs).toBe(1);
+      expect(picked).toEqual([]);
+      expect(subTools()[2].classList).not.toContain('rxf--tool-active');
+      expect(subTools()[1].classList).toContain('rxf--tool-active');
+    });
+  });
 });

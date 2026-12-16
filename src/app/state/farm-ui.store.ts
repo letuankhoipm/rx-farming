@@ -5,6 +5,9 @@ import { CropInstance } from '@farming/index';
 
 export type FarmDialog = 'seeds' | 'warehouse';
 
+/** The two harvest tools that stay in hand; "harvest all" is an action and never in hand. */
+export type HarvestTool = 'single' | 'area';
+
 /** A living plant the player clicked with the remove tool, waiting for an answer. */
 export interface PendingRemoval {
   x: number;
@@ -22,6 +25,8 @@ export class FarmUiStore {
   private readonly _selectedSeed = signal<SeedOption | null>(null);
   private readonly _isCursor = signal(isDevMode());
   private readonly _isRemoving = signal(false);
+  private readonly _isHarvesting = signal(false);
+  private readonly _harvestTool = signal<HarvestTool>('single');
   private readonly _devPlantMature = signal(false);
   private readonly _pendingRemoval = signal<PendingRemoval | null>(null);
 
@@ -33,13 +38,20 @@ export class FarmUiStore {
   public readonly isRemoving = this._isRemoving.asReadonly();
   /** Dev only: a click, or a drag over several plots, plants the chosen seed already fully grown. */
   public readonly devPlantMature = this._devPlantMature.asReadonly();
+  /** The harvest tool is in hand: a click harvests instead of tilling, planting or clearing. */
+  public readonly isHarvesting = this._isHarvesting.asReadonly();
+  /** Last harvest tool chosen; it comes back when the player returns to harvesting. */
+  public readonly harvestTool = this._harvestTool.asReadonly();
+  /** The sickle is in hand: a drag cuts every ripe crop it passes over. */
+  public readonly isSweeping = computed(() => this._isHarvesting() && this._harvestTool() === 'area');
   public readonly pendingRemoval = this._pendingRemoval.asReadonly();
 
   /** Dragging selects plots for dev planting only; with the remove tool on it pans the camera. */
-  public readonly isSelecting = computed(() => this._devPlantMature() && !this._isRemoving());
+  public readonly isSelecting = computed(() => this._devPlantMature() && !this._isRemoving() && !this._isHarvesting());
   public readonly shortcutsEnabled = computed(() => !this._dialog() && !this._pendingRemoval());
 
   public openDialog(dialog: FarmDialog): void {
+    this._isHarvesting.set(false);
     this._dialog.set(dialog);
   }
 
@@ -51,6 +63,7 @@ export class FarmUiStore {
     this._selectedSeed.set(seed);
     this._isCursor.set(false);
     this._isRemoving.set(false);
+    this._isHarvesting.set(false);
     this.closeDialog();
   }
 
@@ -59,11 +72,24 @@ export class FarmUiStore {
     this._selectedSeed.set(null);
     this._devPlantMature.set(false);
     this._isRemoving.set(false);
+    this._isHarvesting.set(false);
     this._isCursor.set(true);
   }
 
   public setRemoving(enabled: boolean): void {
     this._isRemoving.set(enabled);
+    if (enabled) this._isHarvesting.set(false);
+  }
+
+  /** Takes the harvest tool in hand, with the sub-tool it had last (single the first time). */
+  public selectHarvest(): void {
+    this._isHarvesting.set(true);
+    this._isRemoving.set(false);
+    this._isCursor.set(false);
+  }
+
+  public setHarvestTool(tool: HarvestTool): void {
+    this._harvestTool.set(tool);
   }
 
   public setDevPlantMature(enabled: boolean): void {

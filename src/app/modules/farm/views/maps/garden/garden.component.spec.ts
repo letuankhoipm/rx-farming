@@ -17,7 +17,7 @@ type HoverHandler = (tile: { x: number; y: number } | null) => void;
   providers: [{ provide: FarmCanvasComponent, useExisting: forwardRef(() => StubCanvasComponent) }],
 })
 class StubCanvasComponent {
-  public readonly renderer = jasmine.createSpyObj('renderer', ['on', 'setLabels', 'setHoverTile', 'clearHover', 'setSelectMode', 'setWeather', 'syncAll']);
+  public readonly renderer = jasmine.createSpyObj('renderer', ['on', 'setLabels', 'setHoverTile', 'clearHover', 'setSelectMode', 'setSweepMode', 'setWeather', 'syncAll']);
 }
 
 describe('GardenComponent', () => {
@@ -310,6 +310,44 @@ describe('GardenComponent with a canvas', () => {
     sub.unsubscribe();
   });
 
+  it('harvest tool: lights up only a ripe crop under the pointer, and only with the single tool', () => {
+    for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+    component.ui.setDevPlantMature(true);
+    component.onTileSelect({ x0: 0, y0: 0, x1: 1, y1: 0 });
+    component.ui.setDevPlantMature(false);
+    component.farm.grid.get(1, 0)!.crop!.stageIndex = 0;
+    component.ui.selectHarvest();
+    const hover: HoverHandler = renderer.on.calls.argsFor(0)[1];
+
+    hover({ x: 0, y: 0 });
+    expect(renderer.setHoverTile).toHaveBeenCalledOnceWith(0, 0, jasmine.any(Number));
+    renderer.setHoverTile.calls.reset();
+    renderer.clearHover.calls.reset();
+
+    hover({ x: 1, y: 0 });
+    hover({ x: 5, y: 0 });
+    hover(null);
+    expect(renderer.setHoverTile).not.toHaveBeenCalled();
+    expect(renderer.clearHover).toHaveBeenCalledTimes(3);
+
+    component.ui.setHarvestTool('area');
+    hover({ x: 0, y: 0 });
+    expect(renderer.setHoverTile).not.toHaveBeenCalled();
+  });
+
+  it('turns the sweep mode of the renderer on only with the sickle in hand', () => {
+    expect(renderer.setSweepMode).toHaveBeenCalledWith(false);
+    component.ui.selectHarvest();
+    fixture.detectChanges();
+    expect(renderer.setSweepMode).toHaveBeenCalledTimes(1);
+    component.ui.setHarvestTool('area');
+    fixture.detectChanges();
+    expect(renderer.setSweepMode).toHaveBeenCalledWith(true);
+    component.ui.selectCursor();
+    fixture.detectChanges();
+    expect(renderer.setSweepMode.calls.mostRecent().args).toEqual([false]);
+  });
+
   it('passes the weather on to the renderer, only when it changes', () => {
     (component.farm.environment as any)._weather = 'sunny';
     component.environment.refresh();
@@ -333,5 +371,88 @@ describe('GardenComponent with a canvas', () => {
     component.ui.setRemoving(true);
     fixture.detectChanges();
     expect(renderer.setSelectMode.calls.mostRecent().args).toEqual([false]);
+  });
+
+  describe('harvest tool', () => {
+    const click = (x: number, y = 0) => component.onTileClick({ x, y, button: 0 } as any);
+    const cropAt = (x: number) => component.farm.grid.get(x, 0)!.crop;
+
+    beforeEach(() => {
+      // Two ripe crops side by side, one growing, and an empty plot.
+      for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+      component.ui.setDevPlantMature(true);
+      component.onTileSelect({ x0: 0, y0: 0, x1: 2, y1: 0 });
+      component.ui.setDevPlantMature(false);
+      cropAt(2)!.stageIndex = 0;
+      component.ui.selectHarvest();
+    });
+
+    it('single: harvests the ripe crop that was clicked and only that one', () => {
+      const before = cropAt(1)!.harvestsDone;
+      click(0);
+      expect(component.warehouse.count()).toBeGreaterThan(0);
+      expect(component.warehouse.gain()!.id).toBe(1);
+      expect(cropAt(1)!.harvestsDone).toBe(before);
+    });
+
+    it('single: does nothing on an unripe crop or an empty plot, and plants nothing', () => {
+      click(2);
+      click(5);
+      expect(component.warehouse.count()).toBe(0);
+      expect(component.farm.grid.get(5, 0)!.state).toBe('untilled');
+      expect(cropAt(2)).not.toBeNull();
+    });
+
+    it('single: does not clear a withered crop', () => {
+      cropAt(0)!.withered = true;
+      click(0);
+      expect(cropAt(0)).not.toBeNull();
+    });
+
+    it('area: a click does nothing, the sweep cuts every ripe crop it reached', () => {
+      component.ui.setHarvestTool('area');
+      click(0);
+      expect(component.warehouse.count()).toBe(0);
+
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 5, y: 0 }] });
+      expect(component.warehouse.count()).toBeGreaterThan(0);
+      expect(cropAt(0)!.harvestsDone).toBe(1);
+      expect(cropAt(1)!.harvestsDone).toBe(1);
+      expect(cropAt(2)!.stageIndex).toBe(0);
+      expect(component.farm.grid.get(5, 0)!.state).toBe('untilled');
+    });
+
+    it('area: shows one note for the whole drag, when it ends', () => {
+      component.ui.setHarvestTool('area');
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
+      component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
+      expect(component.warehouse.gain()).toBeNull();
+
+      component.onSweepEnd();
+      expect(component.warehouse.gain()!.id).toBe(1);
+      expect(component.warehouse.gain()!.entries.length).toBe(1);
+      expect(component.warehouse.count()).toBe(component.warehouse.gain()!.entries[0].quantity);
+
+      component.onSweepEnd();
+      expect(component.warehouse.gain()!.id).toBe(1);
+    });
+
+    it('area: ignores a sweep that arrives when the sickle is not in hand', () => {
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
+      component.ui.setHarvestTool('area');
+      component.ui.selectCursor();
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
+      component.onSweepEnd();
+      expect(component.warehouse.count()).toBe(0);
+    });
+
+    it('all: harvests every ripe crop at once and leaves the sub-tool as it was', () => {
+      component.ui.setHarvestTool('area');
+      component.onHarvestAll();
+      expect(cropAt(0)!.harvestsDone).toBe(1);
+      expect(cropAt(1)!.harvestsDone).toBe(1);
+      expect(component.ui.harvestTool()).toBe('area');
+      expect(component.ui.isHarvesting()).toBeTrue();
+    });
   });
 });

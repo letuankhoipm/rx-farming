@@ -1,4 +1,24 @@
 <div class="rxf--toolbar">
+  @if (harvesting) {
+    <div class="rxf--subtools" role="toolbar" aria-label="Harvest tools">
+      @for (sub of harvestSubTools; track sub.id) {
+        <button
+          type="button"
+          class="btn rxf--subtool"
+          [class.btn-secondary]="sub.action || sub.id !== harvestTool"
+          [class.btn-primary]="!sub.action && sub.id === harvestTool"
+          [class.rxf--tool-active]="!sub.action && sub.id === harvestTool"
+          [class.rxf--subtool-action]="sub.action"
+          [attr.aria-label]="sub.label"
+          [attr.aria-pressed]="sub.action ? null : sub.id === harvestTool"
+          [title]="sub.label"
+          (click)="runHarvest(sub)"
+        >
+          <img class="rxf--tool-icon" [src]="sub.iconSrc" alt="" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  }
   <div class="rxf--toolbar-panel" role="toolbar" aria-label="Tools">
     @for (tool of tools; track tool.id) {
       <button

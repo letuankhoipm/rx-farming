@@ -8,6 +8,10 @@ export interface FarmViewEvents {
   tileSelecting: TileRect | null;
   /** A finished drag in select mode. A plain click still arrives as `tileClick`. */
   tileSelect: TileRect;
+  /** Tiles the sickle reached since the last event, never one twice in a drag; only in sweep mode. */
+  tileSweep: { tiles: { x: number; y: number }[] };
+  /** `true` while a sweep drag is held, `false` once it ends or is cancelled. */
+  sweeping: boolean;
   /** `true` while a drag pans the camera, `false` once it ends or is cancelled. */
   panning: boolean;
   /** A lightning strike: `power` (0..1) is how near it is; the thunder is due after `thunderDelayMs`. */

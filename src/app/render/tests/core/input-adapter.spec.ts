@@ -129,4 +129,105 @@ describe('InputAdapter', () => {
     expect(t.named('tileSelecting').pop()).toBeNull();
     expect(t.named('tileSelect')).toEqual([]);
   });
+
+  describe('sweep mode', () => {
+    const swept = (t: ReturnType<typeof setup>) => (t.named('tileSweep') as { tiles: { x: number; y: number }[] }[]).flatMap((e) => e.tiles.map((tile) => `${tile.x},${tile.y}`));
+
+    it('cuts the tile under the pointer at once and reports the swing', () => {
+      const t = setup();
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', { x: 0.5 * tile, y: 0.5 * tile });
+      expect(swept(t)).toEqual(['0,0']);
+      expect(t.named('sweeping')).toEqual([true]);
+      t.pointer('pointerup', { x: 0.5 * tile, y: 0.5 * tile });
+      expect(t.named('sweeping')).toEqual([true, false]);
+    });
+
+    it('cuts every tile on the way, even when the pointer jumps, and never pans', () => {
+      const t = setup();
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', centre(0, 0));
+      t.pointer('pointermove', centre(3, 0));
+      expect(swept(t)).toEqual(['0,0', '1,0', '2,0', '3,0']);
+      expect(t.panBy).not.toHaveBeenCalled();
+      expect(t.named('panning')).toEqual([]);
+    });
+
+    it('cuts a tile only once per drag, then again in the next drag', () => {
+      const t = setup();
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', centre(0, 0));
+      t.pointer('pointermove', centre(2, 0));
+      t.pointer('pointermove', centre(0, 0));
+      t.pointer('pointermove', centre(2, 0));
+      expect(swept(t)).toEqual(['0,0', '1,0', '2,0']);
+      t.pointer('pointerup', centre(2, 0));
+
+      t.pointer('pointerdown', centre(0, 0));
+      expect(swept(t)).toEqual(['0,0', '1,0', '2,0', '0,0']);
+    });
+
+    it('stops cutting once the button is released', () => {
+      const t = setup();
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', centre(0, 0));
+      t.pointer('pointerup', centre(0, 0));
+      t.pointer('pointermove', centre(3, 0));
+      expect(swept(t)).toEqual(['0,0']);
+    });
+
+    it('leaves out tiles outside the grid', () => {
+      const t = setup();
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', centre(3, 0));
+      t.pointer('pointermove', centre(6, 0));
+      expect(swept(t)).toEqual(['3,0']);
+    });
+
+    it('does not report a click after a sweep, and lets the right button pan', () => {
+      const t = setup();
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', centre(0, 0));
+      t.pointer('pointerup', centre(0, 0));
+      expect(t.named('tileClick')).toEqual([]);
+
+      t.pointer('pointerdown', centre(0, 0), 2);
+      t.pointer('pointermove', centre(2, 2), 2);
+      expect(t.panBy).toHaveBeenCalled();
+      expect(swept(t)).toEqual(['0,0']);
+    });
+
+    it('ends the swing when sweep mode turns off mid-drag, and when the window loses focus', () => {
+      const t = setup();
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', centre(0, 0));
+      t.adapter.setSweepMode(false);
+      expect(t.named('sweeping')).toEqual([true, false]);
+
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerup', centre(0, 0));
+      t.pointer('pointerdown', centre(1, 0));
+      window.dispatchEvent(new Event('blur'));
+      expect(t.named('sweeping')).toEqual([true, false, true, false]);
+    });
+
+    it('takes the place of select mode while both are on', () => {
+      const t = setup();
+      t.adapter.setSelectMode(true);
+      t.adapter.setSweepMode(true);
+      t.pointer('pointerdown', centre(0, 0));
+      t.pointer('pointermove', centre(1, 1));
+      t.pointer('pointerup', centre(1, 1));
+      expect(t.named('tileSelect')).toEqual([]);
+      expect(swept(t).length).toBeGreaterThan(1);
+    });
+
+    it('is off by default: a drag pans', () => {
+      const t = setup();
+      t.pointer('pointerdown', centre(0, 0));
+      t.pointer('pointermove', centre(2, 2));
+      expect(t.named('tileSweep')).toEqual([]);
+      expect(t.panBy).toHaveBeenCalled();
+    });
+  });
 });

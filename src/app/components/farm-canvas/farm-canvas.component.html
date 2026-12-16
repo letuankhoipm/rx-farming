@@ -1,1 +1,8 @@
-<div #host class="rxf--farm-canvas" [class.rxf--grab]="grab" [class.rxf--grabbing]="grab && isPanning()"></div>
+<div
+  #host
+  class="rxf--farm-canvas"
+  [class.rxf--grab]="grab"
+  [class.rxf--grabbing]="grab && isPanning()"
+  [class.rxf--sickle]="sickle"
+  [class.rxf--sickle-swing]="sickle && isSweeping()"
+></div>

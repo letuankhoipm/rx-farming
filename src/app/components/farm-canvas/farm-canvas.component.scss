@@ -23,3 +23,21 @@
 .rxf--grabbing * {
   cursor: url('/assets/icons/cursor/glove-closed.png') 16 16, grabbing;
 }
+
+// Sickle tool: a 32px pixel sickle, tilted while a drag cuts. The native crosshair stays as fallback.
+.rxf--sickle,
+.rxf--sickle canvas {
+  cursor: url('/assets/icons/cursor/sickle.svg') 4 28, crosshair;
+}
+
+.rxf--sickle-swing,
+.rxf--sickle-swing * {
+  cursor: url('/assets/icons/cursor/sickle-swing.svg') 4 28, crosshair;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--sickle-swing,
+  .rxf--sickle-swing * {
+    cursor: url('/assets/icons/cursor/sickle.svg') 4 28, crosshair;
+  }
+}
