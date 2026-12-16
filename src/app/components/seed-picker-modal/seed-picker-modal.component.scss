@@ -60,3 +60,78 @@
     }
   }
 }
+
+// Tab bar: HUD look, teal idle tab, coral active tab; scrolls sideways instead of wrapping.
+.rxf--seed-picker-tabs {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem 0.5rem;
+  overflow-x: auto;
+  border-bottom: var(--bk-border-width) solid crop-card.$ink;
+}
+
+.rxf--seed-picker-tab {
+  display: inline-flex;
+  flex: none;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.35rem 0.9rem;
+  border: var(--bk-border-width) solid crop-card.$ink;
+  background: hsl(var(--bk-secondary));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 crop-card.$shadow;
+  color: hsl(var(--bk-foreground));
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 crop-card.$shadow;
+  }
+
+  &.active {
+    background: hsl(var(--bk-primary));
+    transform: translate(var(--bk-translate-press), var(--bk-translate-press));
+    box-shadow: 2px 2px 0 crop-card.$shadow;
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+}
+
+.rxf--seed-picker-badge {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border: 2px solid crop-card.$ink;
+  background: hsl(var(--bk-accent));
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+// Fixed height so the dialog keeps its size between tabs; the panel scrolls inside it.
+.rxf--seed-picker-panel {
+  height: min(55vh, 440px);
+  flex: none;
+  overflow-y: auto;
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: -3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--seed-picker-tab {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

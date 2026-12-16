@@ -1,5 +1,6 @@
 import { CropRegistry, Inventory } from '@farming/index';
 import { SeedIcon, seedIcon } from './seed-icon.func';
+import { SeedGroupId, seedGroupOf } from './seed-group.func';
 
 export interface SeedOption {
   cropId: string;
@@ -7,6 +8,8 @@ export interface SeedOption {
   label: string;
   count: number;
   icon: SeedIcon;
+  /** Picker tab; a seed without one is shown in the default group. */
+  group?: SeedGroupId;
 }
 
 // TODO(spec): display names are i18n keys (e.g. `crop.apple_tree`) and no localizer exists yet.
@@ -25,6 +28,7 @@ export function buildSeedOptions(registry: CropRegistry, inventory: Inventory): 
       label: seedLabel(crop.displayName),
       count: inventory.count(crop.seedItemId),
       icon: seedIcon(crop),
+      group: seedGroupOf(crop),
     }))
     .filter((option) => option.count > 0);
 }

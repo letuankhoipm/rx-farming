@@ -14,31 +14,60 @@
           <h5 class="modal-title" id="rxf-seed-picker-title">{{ title }}</h5>
           <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
         </div>
-        <div class="modal-body">
-          @if (seeds.length === 0) {
+        @if (seeds.length === 0) {
+          <div class="modal-body">
             <p class="rxf--seed-picker-empty text-muted text-center my-3">There are no seeds in the warehouse.</p>
-          } @else {
-            <ul class="rxf--seed-picker-grid">
-              @for (seed of seeds; track seed.cropId) {
-                <li>
-                  <button
-                    type="button"
-                    class="rxf--seed-picker-item"
-                    [class.active]="seed.cropId === selectedCropId"
-                    [attr.aria-pressed]="seed.cropId === selectedCropId"
-                    (click)="select(seed)"
-                  >
-                    <span class="rxf--seed-picker-picture">
-                      <app-seed-icon [icon]="seed.icon"></app-seed-icon>
-                    </span>
-                    <span class="rxf--seed-picker-label">{{ seed.label }}</span>
-                    <span class="rxf--seed-picker-count">x{{ seed.count }}</span>
-                  </button>
-                </li>
-              }
-            </ul>
+          </div>
+        } @else {
+          <div class="rxf--seed-picker-tabs" role="tablist" aria-label="Plant groups">
+            @for (group of groups; track group.id; let i = $index) {
+              <button
+                type="button"
+                role="tab"
+                class="rxf--seed-picker-tab"
+                [id]="'rxf-seed-picker-tab-' + group.id"
+                [class.active]="group.id === activeGroup?.id"
+                [attr.aria-selected]="group.id === activeGroup?.id"
+                [attr.aria-controls]="'rxf-seed-picker-panel-' + group.id"
+                [attr.tabindex]="group.id === activeGroup?.id ? 0 : -1"
+                (click)="selectGroup(group.id)"
+                (keydown)="onTabKeydown($event, i)"
+              >
+                {{ group.label }}
+                <span class="rxf--seed-picker-badge">{{ group.items.length }}</span>
+              </button>
+            }
+          </div>
+          @if (activeGroup; as group) {
+            <div
+              class="modal-body rxf--seed-picker-panel"
+              role="tabpanel"
+              tabindex="0"
+              [id]="'rxf-seed-picker-panel-' + group.id"
+              [attr.aria-labelledby]="'rxf-seed-picker-tab-' + group.id"
+            >
+              <ul class="rxf--seed-picker-grid">
+                @for (seed of group.items; track seed.cropId) {
+                  <li>
+                    <button
+                      type="button"
+                      class="rxf--seed-picker-item"
+                      [class.active]="seed.cropId === selectedCropId"
+                      [attr.aria-pressed]="seed.cropId === selectedCropId"
+                      (click)="select(seed)"
+                    >
+                      <span class="rxf--seed-picker-picture">
+                        <app-seed-icon [icon]="seed.icon"></app-seed-icon>
+                      </span>
+                      <span class="rxf--seed-picker-label">{{ seed.label }}</span>
+                      <span class="rxf--seed-picker-count">x{{ seed.count }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
           }
-        </div>
+        }
       </div>
     </div>
   </div>
