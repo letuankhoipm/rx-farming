@@ -402,15 +402,21 @@ describe('TreeRenderer (via CropRenderer)', () => {
       expect(new Set(angles).size).toBeGreaterThan(1);
     });
 
-    it('edge case 10: above maxIdleAnimatedTrees idle sway stops and the static visuals stay correct', () => {
-      const t = createTreeKit({ animations: true, renderConfig: { tree: { maxIdleAnimatedTrees: 2 } as never } });
-      fruitingTrees(t, 2);
-      t.crops.updateIdle(700);
-      expect(t.view(0, 0).crown.rotation).not.toBe(0);
-      fruitingTrees(t, 3);
-      t.crops.updateIdle(700);
-      [0, 1, 2].forEach((x) => {
-        expect(t.view(x, 0).crown.rotation).toBe(0);
+    it('edge case 10: above maxSwayedTreesPerFrame the trees take turns, so all keep swaying and the visuals stay correct', () => {
+      const t = createTreeKit({ animations: true, renderConfig: { tree: { ...RenderConfig.tree, maxSwayedTreesPerFrame: 2 } } });
+      fruitingTrees(t, 5);
+      const trees = [0, 1, 2, 3, 4];
+      const pose = () => trees.map((x) => t.view(x, 0).crown.rotation);
+      const moved = new Set<number>();
+      for (let frame = 1; frame <= 3; frame++) {
+        const before = pose();
+        t.crops.updateIdle(700 + frame * 16);
+        const now = trees.filter((x) => pose()[x] !== before[x]);
+        expect(now.length).toBeLessThanOrEqual(2);
+        now.forEach((x) => moved.add(x));
+      }
+      expect(moved.size).toBe(5);
+      trees.forEach((x) => {
         expect(t.view(x, 0).state).toBe('fruiting');
         expect(t.view(x, 0).fruitCount).toBe(maxVisible(t));
       });
@@ -551,16 +557,18 @@ describe('TreeRenderer (via CropRenderer)', () => {
       expect(trunk.rotation).toBeCloseTo(0);
     });
 
-    it('also moves more trees than may sway in calm weather, up to its own limit', () => {
-      const t = createTreeKit({ animations: true, renderConfig: { tree: { ...RenderConfig.tree, maxIdleAnimatedTrees: 1, maxWindAnimatedTrees: 2 } } });
+    it('keeps every tree moving after planting more than one frame can move, in calm weather too', () => {
+      const t = createTreeKit({ animations: true, renderConfig: { tree: { ...RenderConfig.tree, maxSwayedTreesPerFrame: 1 } } });
       t.set(0, 0, 2);
-      t.set(1, 0, 2);
       t.crops.syncAll();
-      expect(moves(t, 0).size).toBe(1);
-      expect(moves(t, 0, gustOf(t)).size).toBeGreaterThan(10);
+      expect(moves(t, 0).size).toBeGreaterThan(10);
+      t.set(1, 0, 2);
       t.set(2, 0, 2);
       t.crops.syncAll();
-      expect([...moves(t, 0, gustOf(t))]).toEqual([0]);
+      [0, 1, 2].forEach((x) => {
+        expect(moves(t, x).size).toBeGreaterThan(5);
+        expect(moves(t, x, gustOf(t)).size).toBeGreaterThan(5);
+      });
     });
 
     it('keeps a climbing plant on its support: the trunk stays and the foliage moves less', () => {

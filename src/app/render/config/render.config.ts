@@ -159,9 +159,8 @@ export interface TreeRenderConfig {
   appleFallMs: number;
   idleSwayDegrees: number;
   idleSwayPeriodMs: number;
-  maxIdleAnimatedTrees: number;
-  /** The same limit while a strong wind blows, when every living plant moves. */
-  maxWindAnimatedTrees: number;
+  /** Trees moved in one frame. With more of them on the farm they take turns, so all keep swaying at a bounded cost. */
+  maxSwayedTreesPerFrame: number;
   enableAppleFall: boolean;
   enableSeasonalVisuals: boolean;
   /** Alpha of the flat ground shadow. */
@@ -273,8 +272,7 @@ export const RenderConfig: RenderConfigValues = {
     appleFallMs: 350,
     idleSwayDegrees: 1,
     idleSwayPeriodMs: 3000,
-    maxIdleAnimatedTrees: 40,
-    maxWindAnimatedTrees: 400,
+    maxSwayedTreesPerFrame: 400,
     enableAppleFall: false,
     enableSeasonalVisuals: false,
     shadowAlpha: 0.25,

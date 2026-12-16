@@ -283,7 +283,7 @@ Use the existing `TweenManager`. Durations come from `RenderConfig.animation` (a
 | `CropPlanted` (sapling appears) | Sapling scales 0 → 1.15 → 1.0, easeOutBack, `plantPopMs`; small dirt/leaf puff (optional). |
 | `CropStageAdvanced` (sapling→young, young→mature) | Cross-fade to new state texture over ~200 ms while scaling 1.0 → 1.08 → 1.0 (`stagePulseMs`). Tree must **not** jump in size without a transition. |
 | Tree becomes `fruiting` | Apples pop in one by one with a stagger of ~60 ms, each `playPopIn()`. |
-| Idle (`fruiting`) | Very subtle canopy sway (±1°, ~3 s loop, per-tree phase) and optional apple sway. Disabled for off-screen or when more than `maxIdleAnimatedTrees` are visible. |
+| Idle (`fruiting`) | Very subtle canopy sway (±1°, ~3 s loop, per-tree phase) and optional apple sway. Never stops because of the number of trees: above `maxSwayedTreesPerFrame` they take turns, a part of them in each frame. |
 | `CropHarvested` | Apples are picked one by one (`playPick()` staggered ~50 ms), a short sparkle in `effectsLayer`, tree switches to `mature` (no fruit). With `playFall` enabled, apples fall to the ground and fade instead of lifting. |
 | `CropWithered` | Canopy tint tweens toward grey-brown while leaves fade over `witherFadeMs`; swap to `withered` texture at the end; apples (if any) drop and fade. |
 | `CropCleared` | Tree fades out 200 ms, then returns to the pool. |
@@ -306,7 +306,7 @@ tree: {
   appleFallMs: 350,
   idleSwayDegrees: 1,
   idleSwayPeriodMs: 3000,
-  maxIdleAnimatedTrees: 40,
+  maxSwayedTreesPerFrame: 400,
   enableAppleFall: false,
   enableSeasonalVisuals: false,
 }
@@ -356,7 +356,7 @@ Rules: purely cosmetic, tied to `Calendar.currentSeason` read through the state 
 - Pool `TreeView` and `FruitSprite` instances; target zero allocations during steady-state play.
 - Apples and canopy are **sprites from shared textures** (batchable). Avoid `Graphics` objects at runtime; use `Graphics` only in the placeholder factory.
 - Cap visible apples per tree at `fruit.maxVisible` (default 6).
-- Idle animations: one shared ticker callback; only animate trees within the camera viewport; stop idle sway when more than `maxIdleAnimatedTrees` are on screen.
+- Idle animations: one shared ticker callback; only animate trees within the camera viewport; move at most `maxSwayedTreesPerFrame` trees per frame and let the others take their turn in the next ones.
 - Avoid filters (blur/glow) for the tree or apples.
 - Release textures/listeners/tweens in `destroy()`; no growth in memory after 1,000 plant → grow → fruit → harvest → clear cycles.
 
@@ -431,7 +431,7 @@ The apple tree graphics are **done** when:
 7. Tree definition missing `fruit` → tree renders without any apple logic and never crashes.
 8. Stale save contains a tree crop whose `visual` was removed from data → render as a normal crop or skip with a single warning (document choice; default: skip + warn).
 9. Season changes while `enableSeasonalVisuals` is true and a tween is running → previous tween completed/cancelled, final tint correct.
-10. Many trees visible at once (> `maxIdleAnimatedTrees`) → idle animations stop, static visuals remain correct.
+10. Many trees at once (> `maxSwayedTreesPerFrame`, e.g. after planting a whole field) → they take turns, every tree keeps swaying in every weather, static visuals remain correct.
 11. Window resize/zoom during animations → no position drift of apples relative to the canopy.
 12. Tab hidden while events occur → on return, `syncAll()` (or fast-forward tweens) restores the correct final visuals.
 13. Two trees in adjacent rows → correct y-sorting; the front tree overlaps the back tree canopy, not vice versa.

@@ -43,6 +43,8 @@ export class TreeRenderer {
   private _season: Season | undefined;
   private _leaveId = 0;
   private _swayStopped = false;
+  /** Which of the groups of trees that take turns swaying moves in this frame. */
+  private _swayTurn = 0;
 
   constructor(
     private readonly _layer: Container,
@@ -154,24 +156,27 @@ export class TreeRenderer {
 
   /**
    * Crown sway for fruiting trees, and for every living tree in a strong wind, which also bends the trunk unless it is tied to a support. One shared
-   * call per frame, off when animations are off or too many trees exist.
+   * call per frame, off when animations are off. Above `maxSwayedTreesPerFrame` the trees take turns over a few frames;
+   * the pose depends on the time alone, so they keep their pace.
    */
   public updateIdle(timeMs: number, gust?: Gust): void {
     const { tweens, config } = this._ctx;
-    const { maxIdleAnimatedTrees, maxWindAnimatedTrees } = config.tree;
-    const swaysIdle = this._entries.size <= maxIdleAnimatedTrees;
     // TODO(spec): also restrict sway to trees inside the camera viewport (RXF-004 Q2).
-    if (!tweens.enabled || !(gust ? this._entries.size <= maxWindAnimatedTrees : swaysIdle)) {
+    if (!tweens.enabled) {
       this._stopSway();
       return;
     }
     this._swayStopped = false;
+    const turns = Math.max(1, Math.ceil(this._entries.size / config.tree.maxSwayedTreesPerFrame));
+    this._swayTurn = (this._swayTurn + 1) % turns;
+    let index = 0;
     this._entries.forEach(({ state, view, phase }) => {
+      if (index++ % turns !== this._swayTurn) return;
       if (state === 'withered') {
         view.setSway(0);
         return;
       }
-      const { sway, lean } = swayAngles(timeMs, phase, state === 'fruiting' && swaysIdle ? 1 : 0, config, gust);
+      const { sway, lean } = swayAngles(timeMs, phase, state === 'fruiting' ? 1 : 0, config, gust);
       if (gust && view.support.visible) {
         view.setSway((sway + lean) * (1 + (gust.wind.supportedShare - 1) * gust.strength));
         return;
