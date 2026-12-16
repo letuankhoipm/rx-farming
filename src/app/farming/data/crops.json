@@ -48,22 +48,6 @@
     "requiredFarmingLevel": 2
   },
   {
-    "id": "pumpkin",
-    "displayName": "crop.pumpkin",
-    "seedItemId": "pumpkin_seed",
-    "harvestItemId": "pumpkin",
-    "seasons": ["autumn"],
-    "stages": [
-      { "name": "seed", "daysRequired": 2, "spriteKey": "pumpkin_seed" },
-      { "name": "sprout", "daysRequired": 3, "spriteKey": "pumpkin_sprout" },
-      { "name": "growing", "daysRequired": 3, "spriteKey": "pumpkin_growing" },
-      { "name": "mature", "daysRequired": 0, "spriteKey": "pumpkin_mature" }
-    ],
-    "yield": { "min": 1, "max": 1 },
-    "xpOnHarvest": 15,
-    "requiredFarmingLevel": 3
-  },
-  {
     "id": "cabbage",
     "displayName": "crop.cabbage",
     "seedItemId": "cabbage_seed",

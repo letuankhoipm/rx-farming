@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'pumpkin', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine']);
   });
 
   describe('fruitSet', () => {

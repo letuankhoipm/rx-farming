@@ -243,20 +243,6 @@ const ICONS = {
       .add(ellipse(11.5, 20.5, 6.8, 6.6), COCONUT_MEAT, { outline: null, bias: 0.6, inside: true })
       .add(ellipse(11.5, 20.5, 5.2, 5), BANANA, { outline: ORANGE[1], inside: true })
       .dots(PASSION[0], [9, 18], [12, 17], [15, 19], [8, 21], [11, 21], [14, 22], [10, 24], [13, 24], [9, 19], [12, 18], [11, 22], [14, 23]),
-  // The pumpkin of the field crop, resting in its cloth sling.
-  pumpkin_vine: () =>
-    new Icon()
-      .add(stroke([4, 17], [3, 10], [9, 3], () => 0.8), COCONUT_MEAT, { bias: -0.2 })
-      .add(stroke([28, 17], [29, 10], [23, 3], () => 0.8), COCONUT_MEAT, { bias: -0.4 })
-      .add(union(ellipse(8.5, 17, 5, 6), ellipse(23.5, 17, 5, 6), ellipse(16, 17, 8, 7.4)), PUMPKIN)
-      .line(PUMPKIN[0], [10, 11], [7.5, 17], [10, 23])
-      .line(PUMPKIN[0], [22, 11], [24.5, 17], [22, 23])
-      .line(PUMPKIN[0], [14, 10], [12.8, 17], [14, 24])
-      .line(PUMPKIN[0], [18, 10], [19.2, 17], [18, 24])
-      .add(stroke([3.5, 18.5], [16, 33], [28.5, 18.5], (t) => 1.2 + 1.8 * sin(PI * t)), COCONUT_MEAT, { bias: -0.15 })
-      .add(leafShape([17, 9], [22, 3.5], [27, 7], 2), LEAF)
-      .add(stroke([16, 10], [16, 6.5], [13.5, 4], (t) => 1.8 - 0.5 * t), LEAF)
-      .dots('#ffffff', [7, 14], [8, 14], [7, 15]),
   winter_melon_vine: () =>
     new Icon()
       .add(stroke([21, 11], [16, 18], [10.5, 23], () => 5.8), WINTER_MELON)
@@ -355,7 +341,7 @@ const ICONS = {
       .dots(POTATO[0], [11, 18], [12, 18], [18, 13], [19, 13], [16, 21], [17, 21], [23, 17], [8, 22], [13, 24])
       .dots(POTATO[4], [11, 19], [12, 19], [18, 14], [19, 14], [16, 22], [17, 22])
       .dots(POTATO[1], [15, 16], [21, 19], [9, 15], [24, 12]),
-  pumpkin: () => {
+  pumpkin_vine: () => {
     const rib = { outline: PUMPKIN[0], inside: true };
     return new Icon()
       .add(union(ellipse(7.8, 19, 5.2, 7.2), ellipse(24.2, 19, 5.2, 7.2), ellipse(12, 19, 5.4, 8.4), ellipse(20, 19, 5.4, 8.4), ellipse(16, 19.4, 4.4, 8.8)), PUMPKIN)

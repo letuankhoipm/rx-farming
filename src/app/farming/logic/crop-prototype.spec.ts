@@ -430,14 +430,13 @@ describe('crop prototypes', () => {
     expect(fruit!.shape).toBe('passion');
   });
 
-  it('ships the pumpkin vine and the winter melon from one squash_plant model, beside the field pumpkin', () => {
+  it('ships the pumpkin vine and the winter melon from one squash_plant model, with no field pumpkin', () => {
     const registry = new CropRegistry([...DEFAULT_CROPS]);
     const pumpkin = registry.get('pumpkin_vine')!;
     const melon = registry.get('winter_melon_vine')!;
 
-    expect(registry.get('pumpkin')!.visual).toBeUndefined();
+    expect(registry.get('pumpkin')).toBeUndefined();
     expect(pumpkin.harvestItemId).toBe('pumpkin');
-    expect(pumpkin.seedItemId).not.toBe(registry.get('pumpkin')!.seedItemId);
     expect(pumpkin.visual!.support).toEqual(jasmine.objectContaining({ kind: 'trellis', net: true }));
     expect(melon.visual!.support).toEqual(pumpkin.visual!.support);
     expect(melon.visual!.leaf).toEqual(pumpkin.visual!.leaf);
