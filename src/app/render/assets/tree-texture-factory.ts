@@ -62,6 +62,14 @@ const CROWN_DROOP = 0.08;
 const CROWN_SIDE_MARGIN = 1.35;
 /** How much the crown narrows toward its top (0 = round dome): clumps in the upper half move toward the centre by this fraction, most at the very top. */
 const CROWN_POINT = 0.4;
+/** Cone canopy (durian): tiers of clumps from the apex down, spacing between clumps of a tier (in clump radii), and how thin the leaves are. */
+const CONE_TIERS: Record<'young' | 'mature', number> = { young: 4, mature: 7 };
+const CONE_SPACING = 1.9;
+const CONE_CLUMP_SCALE = 0.8;
+const CONE_BASE = 0.78;
+const CONE_APEX_WIDTH = 0.1;
+const CONE_DENSITY = 0.5;
+const CONE_BODY = 0.55;
 const BOUGH_SEGMENTS = 16;
 const BOUGH_TUFTS = 9;
 /** Leaf tuft radius on a bough, in logical px (largest where it leaves the crown, shrinking to the tip). */
@@ -153,6 +161,12 @@ const PANICLE_HEIGHT = 2.8;
 const FALLEN_PANICLE: BunchPose = { tilt: 90, bend: 0.08 };
 /** Coconut width over its height; a fallen one looks the same. */
 const COCONUT_WIDTH = 1.15;
+/** Durian: hanging height over width, spike length and base width over the fruit width, stalk length in `k`. */
+const DURIAN_HEIGHT = 1.3;
+const DURIAN_SPIKE = 0.14;
+const DURIAN_SPIKE_BASE = 1.15;
+const DURIAN_STALK = 3;
+const DURIAN_FALLEN_HEIGHT = 0.8;
 const CRESCENT_WIDTH = 1.5;
 const CRESCENT_HEIGHT = 1.1;
 const MIN_CRESCENT_PX = 6;
@@ -443,6 +457,8 @@ export class TreeTextureFactory {
         return [(color, _ripeness, d, pose) => this._grainStalk(visual, color, d, pose?.tilt ?? 0), (color, d) => this._panicle(color, 'ripe', d, FALLEN_PANICLE)];
       case 'coconut':
         return [(color, _ripeness, d) => this._coconut(color, d), this._coconut.bind(this)];
+      case 'durian':
+        return [(color, _ripeness, d) => this._durian(color, d, true), (color, d) => this._durian(color, d, false)];
       default:
         return [this._apple.bind(this), this._fallenApple.bind(this)];
     }
@@ -814,6 +830,7 @@ export class TreeTextureFactory {
     const bark = barkTones(visual.trunk.color);
     const seed = Math.floor(rand() * SEED_RANGE);
     const { outer, inner, radius } = CANOPY_CLUMPS[state];
+    const cone = visual.canopy.shape === 'cone';
 
     return this._pixelTexture(geometry.canopy.width, geometry.canopy.height, (px, k) => {
       const { width: w, height: h } = px;
@@ -823,25 +840,43 @@ export class TreeTextureFactory {
       // Mirrored pairs of outer clumps share their jitter so both halves of the crown match. Clumps below `underside`
       // are lifted onto it, giving a wide dome whose underside is high in the middle (room for the branches beneath)
       // and droops toward the sides.
-      const underside = (x: number) => centre.y + (h / 2 - r) * CROWN_UNDERSIDE + ((x - centre.x) / (w / 2)) ** 2 * h * CROWN_DROOP;
-      const clumps: { x: number; y: number; r: number }[] = [{ x: centre.x, y: centre.y, r }];
-      const outerJitter = Array.from({ length: outer }, () => ({ angle: (rand() - 0.5) * 0.25, size: 0.88 + rand() * 0.2 }));
-      for (let i = 0; i < outer; i++) {
-        const pair = Math.min(i, (outer - i) % outer);
-        const mirror = i > outer / 2 ? -1 : 1;
-        const angle = -Math.PI / 2 + (i * FULL_TURN) / outer + (pair === 0 ? 0 : outerJitter[pair].angle * mirror);
-        const cr = r * outerJitter[pair].size;
-        const crest = Math.max(0, -Math.sin(angle)) ** 1.5;
-        const x = centre.x + Math.cos(angle) * (w / 2 - cr * CROWN_SIDE_MARGIN) * (1 - CROWN_POINT * crest);
-        const y = centre.y + Math.sin(angle) * (h / 2 - cr * 1.15);
-        clumps.push({ x, y: Math.min(y, underside(x)), r: cr });
-      }
-      for (let i = 0; i < inner - 1; i++) {
-        const angle = -Math.PI / 2 + ((i + 0.5) * FULL_TURN) / (inner - 1);
-        const crest = Math.max(0, -Math.sin(angle)) ** 2;
-        const x = centre.x + Math.cos(angle) * (w / 2 - r) * INNER_RING * (1 - CROWN_POINT * crest);
-        const y = centre.y + Math.sin(angle) * (h / 2 - r) * INNER_RING;
-        clumps.push({ x, y: Math.min(y, underside(x)), r });
+      const clumps: { x: number; y: number; r: number }[] = [];
+      if (cone) {
+        const tiers = CONE_TIERS[state];
+        const coneR = r * CONE_CLUMP_SCALE;
+        const apex = coneR * 1.1;
+        const base = h * CONE_BASE;
+        for (let i = 0; i < tiers; i++) {
+          const t = i / (tiers - 1);
+          const half = (w / 2 - coneR * CROWN_SIDE_MARGIN) * (CONE_APEX_WIDTH + (1 - CONE_APEX_WIDTH) * t);
+          const n = i === 0 ? 1 : Math.max(2, Math.round((2 * half) / (coneR * CONE_SPACING)) + 1);
+          for (let j = 0; j < n; j++) {
+            const side = n === 1 ? 0 : (j / (n - 1)) * 2 - 1;
+            const jitter = (rand() - 0.5) * coneR * 0.3;
+            clumps.push({ x: centre.x + side * half + jitter, y: apex + t * (base - apex) + (rand() - 0.5) * coneR * 0.4 + Math.abs(side) * coneR * 0.35, r: coneR * (0.9 + rand() * 0.2) });
+          }
+        }
+      } else {
+        const underside = (x: number) => centre.y + (h / 2 - r) * CROWN_UNDERSIDE + ((x - centre.x) / (w / 2)) ** 2 * h * CROWN_DROOP;
+        clumps.push({ x: centre.x, y: centre.y, r });
+        const outerJitter = Array.from({ length: outer }, () => ({ angle: (rand() - 0.5) * 0.25, size: 0.88 + rand() * 0.2 }));
+        for (let i = 0; i < outer; i++) {
+          const pair = Math.min(i, (outer - i) % outer);
+          const mirror = i > outer / 2 ? -1 : 1;
+          const angle = -Math.PI / 2 + (i * FULL_TURN) / outer + (pair === 0 ? 0 : outerJitter[pair].angle * mirror);
+          const cr = r * outerJitter[pair].size;
+          const crest = Math.max(0, -Math.sin(angle)) ** 1.5;
+          const x = centre.x + Math.cos(angle) * (w / 2 - cr * CROWN_SIDE_MARGIN) * (1 - CROWN_POINT * crest);
+          const y = centre.y + Math.sin(angle) * (h / 2 - cr * 1.15);
+          clumps.push({ x, y: Math.min(y, underside(x)), r: cr });
+        }
+        for (let i = 0; i < inner - 1; i++) {
+          const angle = -Math.PI / 2 + ((i + 0.5) * FULL_TURN) / (inner - 1);
+          const crest = Math.max(0, -Math.sin(angle)) ** 2;
+          const x = centre.x + Math.cos(angle) * (w / 2 - r) * INNER_RING * (1 - CROWN_POINT * crest);
+          const y = centre.y + Math.sin(angle) * (h / 2 - r) * INNER_RING;
+          clumps.push({ x, y: Math.min(y, underside(x)), r });
+        }
       }
       clumps.sort((a, b) => b.y - a.y);
 
@@ -849,7 +884,7 @@ export class TreeTextureFactory {
       clumps.forEach((c) => {
         const lower = ((c.y - centre.y) / (h / 2)) * 0.8 + ((c.x - centre.x) / (w / 2)) * 0.3;
         const tuftR = Math.max(2.5, c.r * TUFT_RADIUS);
-        const count = Math.round((c.r / tuftR) ** 2 * TUFT_DENSITY);
+        const count = Math.max(2, Math.round((c.r / tuftR) ** 2 * TUFT_DENSITY * (cone ? CONE_DENSITY : 1)));
         const tufts = Array.from({ length: count }, () => {
           const angle = rand() * FULL_TURN;
           const reach = Math.sqrt(rand()) * (c.r - tuftR * 0.6);
@@ -857,7 +892,7 @@ export class TreeTextureFactory {
         }).sort((a, b) => b.y - a.y);
 
         // Dark clump body first, so the gaps between tufts read as depth instead of holes.
-        px.fillEllipse(c.x, c.y, c.r * 0.92, c.r * 0.92, (_nx, ny) => (ny < -0.3 - lower * 0.3 ? leaves.dark : leaves.deep));
+        px.fillEllipse(c.x, c.y, c.r * (cone ? CONE_BODY : 0.92), c.r * (cone ? CONE_BODY : 0.92), (_nx, ny) => (ny < -0.3 - lower * 0.3 ? leaves.dark : leaves.deep));
         tufts.forEach((t) => {
           for (let y = Math.floor(t.y - tuftR - 1); y <= Math.ceil(t.y + tuftR + 1); y++) {
             for (let x = Math.floor(t.x - tuftR - 1); x <= Math.ceil(t.x + tuftR + 1); x++) {
@@ -998,6 +1033,52 @@ export class TreeTextureFactory {
   private _fallenApple(color: number, d: number): Texture {
     const h = Math.max(3, Math.round(d * FALLEN_FLATTEN));
     return this._pixelTexture(d, h, (px, k) => this._fruitBody(px, px.width / 2, px.height / 2, px.width / 2, px.height / 2, color, k));
+  }
+
+  /** Durian: an oval husk covered in sharp pyramid spikes, hanging from a short brown stalk (or lying on its side when fallen). */
+  private _durian(color: number, d: number, hanging: boolean): Texture {
+    const height = hanging ? Math.round(d * DURIAN_HEIGHT) : Math.max(6, Math.round(d * DURIAN_FALLEN_HEIGHT));
+    return this._pixelTexture(d, height, (px, k) => {
+      const spike = Math.max(2, Math.round(px.width * DURIAN_SPIKE));
+      const stalk = hanging ? DURIAN_STALK * k : 0;
+      const rx = px.width / 2 - spike - 0.5;
+      const ry = (px.height - stalk) / 2 - spike - 0.5;
+      const cx = px.width / 2;
+      const cy = stalk + ry + spike;
+      this._fruitBody(px, cx, cy, rx, ry, color, k);
+      const shadow = lerpColor(color, PIXEL_OUTLINE, 0.4);
+      const light = lerpColor(color, APPLE_HIGHLIGHT, 0.3);
+      const count = Math.max(10, Math.round((Math.PI * (rx + ry)) / (spike * DURIAN_SPIKE_BASE * 0.7)));
+      const baseWidth = spike * DURIAN_SPIKE_BASE;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * FULL_TURN;
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        if (hanging && dy < -0.85 && Math.abs(dx) < 0.45) continue;
+        const lit = -(dx * 0.6 + dy * 0.8);
+        const tone = lit > 0.35 ? light : lit < -0.3 ? shadow : color;
+        const length = spike * (0.85 + 0.3 * ((i * 7) % 5) / 4);
+        for (let t = 0; t <= length; t += 0.5) {
+          const half = (baseWidth / 2) * (1 - t / length);
+          for (let s = -half; s <= half; s += 0.5) {
+            px.set(Math.floor(cx + dx * (rx - 1 + t) - dy * s), Math.floor(cy + dy * (ry - 1 + t) + dx * s), tone);
+          }
+        }
+      }
+      // Pyramid facets on the husk: a lit and a shaded pixel per spike base.
+      const step = Math.max(3, Math.round(spike * 1.2));
+      for (let gy = -ry * 0.75, row = 0; gy <= ry * 0.75; gy += step, row++) {
+        for (let gx = -rx * 0.8 + (row % 2) * (step / 2); gx <= rx * 0.8; gx += step) {
+          if ((gx / rx) ** 2 + (gy / ry) ** 2 > 0.6) continue;
+          const x = Math.round(cx + gx);
+          const y = Math.round(cy + gy);
+          px.set(x, y, light);
+          px.set(x + 1, y + 1, shadow);
+        }
+      }
+      if (hanging) for (let y = 0; y < stalk + 1; y++) for (let x = 0; x < Math.max(2, k); x++) px.set(Math.floor(cx - k / 2) + x, y, APPLE_STEM);
+      px.outline(PIXEL_OUTLINE);
+    });
   }
 
   /** Pear: a narrow neck on a round belly, stem leaning right, a glint on the neck and on the belly. */

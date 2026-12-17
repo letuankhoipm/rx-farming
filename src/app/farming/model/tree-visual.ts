@@ -16,13 +16,13 @@ export const RIPENESS_LEVELS: readonly Ripeness[] = ['unripe', 'ripening', 'ripe
 
 /** `woody`: bark-textured trunk with a root flare; `stem`: smooth, ringed pseudo-stem (banana, papaya); `vine`: thin climbing stalk on an upright support (`visual.support`, required); `cane`: clump of jointed canes (sugarcane, bamboo). */
 export type TreeTrunkStyle = 'woody' | 'stem' | 'vine' | 'cane';
-/** `round`/`oval`: blobby leaf mass; `fronds`: long arching leaves from the stem top (banana, palms); `blades`: tuft of narrow pointed leaves from the ground (rice, grasses); `bush`: low dome of many small leaves (berries); `vines`: single leaves growing along a climbing vine (`visual.leaf`). */
-export type TreeCanopyShape = 'round' | 'oval' | 'fronds' | 'bush' | 'blades' | 'vines';
+/** `round`/`oval`: blobby leaf mass; `cone`: sparse tiers of leaf clumps narrowing to a point at the top (durian); `fronds`: long arching leaves from the stem top (banana, palms); `blades`: tuft of narrow pointed leaves from the ground (rice, grasses); `bush`: low dome of many small leaves (berries); `vines`: single leaves growing along a climbing vine (`visual.leaf`). */
+export type TreeCanopyShape = 'round' | 'oval' | 'cone' | 'fronds' | 'bush' | 'blades' | 'vines';
 /**
  * `round`: apple-like; `crescent`: curved finger fruit such as a banana; `coconut`: wide nut in a fibrous husk; `panicle`: ear of grain or plume; `stalk`: a whole grain stalk (rice), bending out of the root with its ear on top.
  * On climbing plants only: `melon`, `gourd` (two bulbs and a waist), `cylinder`, `pod`, `cluster` (grapes), `dragon` (scaled), `passion`.
  */
-export type FruitShape = 'round' | 'crescent' | 'pear' | 'bunch' | 'coconut' | 'panicle' | 'stalk' | VineFruitShape;
+export type FruitShape = 'round' | 'crescent' | 'pear' | 'bunch' | 'coconut' | 'durian' | 'panicle' | 'stalk' | VineFruitShape;
 export type VineFruitShape = 'melon' | 'gourd' | 'cylinder' | 'pod' | 'cluster' | 'dragon' | 'passion';
 
 /** `pole`: one post; `tripod`: three poles meeting at the top; `trellis`: two posts with crossbars and maybe a net; `arbor`: a post under an overhanging bar; `post_ring`: a thick post with a ring near its top that the stems hang over. */
@@ -36,9 +36,9 @@ export type FruitPattern = 'stripes' | 'netted' | 'ribs' | 'bumps' | 'ribbed';
 export type FruitSling = 'net' | 'cloth';
 
 export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'vine', 'cane'];
-export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'fronds', 'bush', 'blades', 'vines'];
+export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'cone', 'fronds', 'bush', 'blades', 'vines'];
 export const VINE_FRUIT_SHAPES: readonly VineFruitShape[] = ['melon', 'gourd', 'cylinder', 'pod', 'cluster', 'dragon', 'passion'];
-export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch', 'coconut', 'panicle', 'stalk', ...VINE_FRUIT_SHAPES];
+export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch', 'coconut', 'durian', 'panicle', 'stalk', ...VINE_FRUIT_SHAPES];
 export const SUPPORT_KINDS: readonly SupportKind[] = ['pole', 'tripod', 'trellis', 'arbor', 'post_ring'];
 export const SUPPORT_MATERIALS: readonly SupportMaterial[] = ['bamboo', 'wood', 'concrete', 'metal'];
 export const LEAF_SHAPES: readonly LeafShape[] = ['heart', 'lobed', 'palmate', 'pinnate', 'trifoliate', 'rib'];

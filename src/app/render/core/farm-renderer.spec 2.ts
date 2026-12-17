@@ -1,0 +1,129 @@
+import { createFixture } from '@farming/testing/farming-test-kit';
+import { createFarmState } from './farm-state';
+import { FarmRenderer } from './farm-renderer';
+
+/** Pixi smoke specs; skipped when the browser cannot create a WebGL/Canvas renderer. */
+describe('FarmRenderer', () => {
+  let container: HTMLElement;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    container.style.cssText = 'width:320px;height:240px;position:absolute;left:-9999px';
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => container.remove());
+
+  async function start(farm = createFixture({ width: 6, height: 6 })) {
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null, config: { animationsEnabled: false } });
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    return { renderer, farm };
+  }
+
+  it('mounts a canvas and reacts to planting events', async () => {
+    const { renderer, farm } = await start();
+    expect(container.querySelector('canvas')).not.toBeNull();
+    farm.inventory.add('carrot_seed', 1);
+    expect(farm.planting.till(1, 1).ok).toBeTrue();
+    expect(farm.planting.plant(1, 1, 'carrot_seed').ok).toBeTrue();
+    expect(farm.watering.waterAll()).toBe(1);
+    farm.growth.endDay();
+    renderer.syncAll();
+    renderer.destroy();
+  });
+
+  it('emits no view events while idle and supports hover API calls', async () => {
+    const { renderer } = await start();
+    const hover = jasmine.createSpy('hover');
+    const off = renderer.on('tileHover', hover);
+    renderer.setHoverTile(1, 1, 0x00ff00);
+    renderer.clearHover();
+    off();
+    expect(hover).not.toHaveBeenCalled();
+    renderer.camera.focusTile(2, 2);
+    renderer.camera.setZoom(2);
+    renderer.camera.reset();
+    renderer.destroy();
+  });
+
+  it('the rain stands in for the watering drops, also when the weather is set before init', async () => {
+    const farm = createFixture({ width: 6, height: 6 });
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null });
+    renderer.setWeather('rainy', true);
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    const drops = spyOn((renderer as any)._effects, 'waterDrops');
+    farm.bus.emit({ type: 'PlotWatered', x: 1, y: 1 });
+    expect(drops).not.toHaveBeenCalled();
+    renderer.setWeather('sunny');
+    farm.bus.emit({ type: 'PlotWatered', x: 1, y: 1 });
+    expect(drops).toHaveBeenCalledTimes(1);
+    renderer.destroy();
+  });
+
+  it('destroy releases every bus subscription and removes the canvas', async () => {
+    const farm = createFixture({ width: 4, height: 4 });
+    const offs: jasmine.Spy[] = [];
+    const originalOn = farm.bus.on.bind(farm.bus);
+    spyOn(farm.bus, 'on').and.callFake(((name: never, handler: never) => {
+      const off = jasmine.createSpy('off', originalOn(name, handler)).and.callThrough();
+      offs.push(off);
+      return off;
+    }) as never);
+    const { renderer } = await start(farm);
+    expect(offs.length).toBe(8);
+    renderer.destroy();
+    offs.forEach((off) => expect(off).toHaveBeenCalledTimes(1));
+    expect(container.querySelector('canvas')).toBeNull();
+    renderer.destroy();
+  });
+
+  it('can be destroyed before init finishes', async () => {
+    const farm = createFixture({ width: 4, height: 4 });
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null });
+    const init = renderer.init(container, createFarmState(farm.grid, farm.registry)).catch(() => undefined);
+    renderer.destroy();
+    await init;
+    expect(container.querySelector('canvas')).toBeNull();
+  });
+
+  it('edge case 11: setState rebuilds layers for a new grid size', async () => {
+    const { renderer } = await start();
+    const bigger = createFixture({ width: 8, height: 5 });
+    renderer.setState(createFarmState(bigger.grid, bigger.registry));
+    renderer.destroy();
+  });
+
+  it('writes the labels, also when they are set before init, and replaces them', async () => {
+    const farm = createFixture({ width: 6, height: 6 });
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null });
+    renderer.setLabels([{ x: 1, y: 1, text: 'Carrot' }]);
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    const texts = () => (renderer as any)._labelLayer.children.map((label: any) => label.text);
+    expect(texts()).toEqual(['Carrot']);
+    renderer.setLabels([{ x: 1, y: 1, text: 'Rice' }, { x: 2, y: 2, text: 'Apple' }]);
+    expect(texts()).toEqual(['Rice', 'Apple']);
+    renderer.destroy();
+  });
+
+  it('exposes the gallery toggle without throwing', async () => {
+    const { renderer } = await start();
+    renderer.showGallery(true);
+    renderer.showGallery(false);
+    renderer.destroy();
+  });
+});

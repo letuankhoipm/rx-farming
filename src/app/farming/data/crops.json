@@ -254,6 +254,52 @@
     }
   },
   {
+    "id": "durian_tree",
+    "displayName": "crop.durian_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "durian_sapling",
+    "harvestItemId": "durian",
+    "visual": {
+      "keyPrefix": "tree_durian",
+      "trunk": {
+        "width": 0.42
+      },
+      "canopy": {
+        "shape": "cone",
+        "sizeByState": {
+          "mature": {
+            "width": 3.0,
+            "height": 3.3
+          }
+        },
+        "baseColor": "#4e6326"
+      },
+      "fruit": {
+        "fruitId": "durian",
+        "shape": "durian",
+        "scale": 1.35,
+        "maxVisible": 10,
+        "slots": [
+          { "x": -0.3, "y": -0.95 },
+          { "x": 0.3, "y": -0.55 },
+          { "x": -0.6, "y": -0.2 },
+          { "x": 0.7, "y": 0.1 },
+          { "x": -0.1, "y": 0.0 },
+          { "x": -0.9, "y": 0.45 },
+          { "x": 0.35, "y": 0.45 },
+          { "x": 1.0, "y": 0.8 },
+          { "x": -0.45, "y": 0.85 },
+          { "x": 0.45, "y": 0.95 }
+        ],
+        "ripeness": {
+          "unripe": "#6f9a3c",
+          "ripening": "#94a63c",
+          "ripe": "#b8a040"
+        }
+      }
+    }
+  },
+  {
     "id": "banana_tree",
     "displayName": "crop.banana_tree",
     "prototype": "banana_plant",

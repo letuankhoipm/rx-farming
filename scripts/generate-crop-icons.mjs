@@ -19,6 +19,9 @@ const BANANA = ['#a8690f', '#d79a1a', '#f6c927', '#ffe04a', '#fff08f'];
 const POTATO = ['#74482a', '#966238', '#b98049', '#d29d62', '#e8be86'];
 const COCONUT = ['#4a2412', '#6b361a', '#8a4e26', '#a9683a', '#d09a70'];
 const COCONUT_MEAT = ['#b9b6ae', '#d3d0c8', '#e6e4dd', '#f4f3ee', '#ffffff'];
+const DURIAN = ['#26361a', '#3e5a22', '#5f8a30', '#86b246', '#b4d86e'];
+const DURIAN_FLESH = ['#a8620c', '#d68c12', '#f5bb24', '#ffd84a', '#fff3a6'];
+const DURIAN_RIND = ['#b8a878', '#d4c694', '#e8dcb2', '#f6eed2', '#fffbea'];
 const SUGARCANE = ['#2e1024', '#4a1c38', '#6a2f4f', '#8a4a6c', '#b0789a'];
 const RICE = ['#7a4a12', '#a86c1c', '#cf9430', '#e8b850', '#f8dc8c'];
 const DRAGON = ['#7a0f3c', '#b01a56', '#e0306e', '#f25c8e', '#ff9cba'];
@@ -179,6 +182,23 @@ const ICONS = {
       .line(COCONUT[3], [12, 25], [13, 24.8], [14.5, 24])
       .add(ellipse(10.5, 17.2, 6.4, 4.9, 0.1), COCONUT_MEAT, { outline: COCONUT[0], bias: 0.9, inside: true })
       .add(ellipse(10.7, 17.6, 4.1, 2.8, 0.1), COCONUT_MEAT, { outline: null, bias: -0.35, inside: true }),
+  // A tall oval husk bristling with pointed spikes, split open at the front to show cream rind and golden lobes.
+  durian_tree: () => {
+    const [cx, cy, rx, ry] = [16, 16.8, 7.8, 10];
+    const spikes = Array.from({ length: 22 }, (_, i) => {
+      const a = (i / 22) * 2 * PI + 0.1;
+      const base = [cx + cos(a) * (rx - 1.2), cy + sin(a) * (ry - 1.2)];
+      const tip = [cx + cos(a) * (rx + 2.4), cy + sin(a) * (ry + 2.4)];
+      return stroke(base, [(base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2], tip, (t) => 1.7 * (1 - t) + 0.1);
+    });
+    return new Icon()
+      .add(stroke([16, 8], [16, 4.5], [19, 2.5], () => 1), WOOD)
+      .add(union(ellipse(cx, cy, rx, ry), ...spikes), DURIAN, { bias: -0.05 })
+      .add(ellipse(18.2, 18, 5.4, 8.2, 0.1), DURIAN_RIND, { outline: DURIAN[0], bias: 0.9, inside: true })
+      .add(ellipse(16.6, 15, 2.4, 4.6, 0.2), DURIAN_FLESH, { outline: DURIAN_FLESH[0], inside: true })
+      .add(ellipse(20.4, 17.5, 2.3, 4.6, -0.15), DURIAN_FLESH, { outline: DURIAN_FLESH[0], inside: true })
+      .add(ellipse(18.3, 22, 3.3, 2.2), DURIAN_FLESH, { outline: DURIAN_FLESH[0], inside: true });
+  },
   // One golden ear nodding over its thin stalk, grains in slantwise rows with dark creases between them, and a long leaf
   // curling up beside it.
   rice_plant: () => {

@@ -212,6 +212,19 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(drawn.has(fruitKey('coconut', 'fallen'))).toBeTrue();
   });
 
+  it('draws durians taller than wide when hanging, wider than tall when fallen, with far more detail than a plain round fruit', () => {
+    const drawn = generate(visualOf('durian_tree'));
+    const apple = generate(visualOf('apple_tree')).get(fruitKey('apple', 'ripe'))!;
+
+    (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
+      const fruit = drawn.get(fruitKey('durian', level))!;
+      expect(fruit.height).withContext(level).toBeGreaterThan(fruit.width);
+    });
+    expect(drawn.get(fruitKey('durian', 'ripe'))!.instructions).toBeGreaterThan(apple.instructions);
+    const fallen = drawn.get(fruitKey('durian', 'fallen'))!;
+    expect(fallen.width).toBeGreaterThan(fallen.height);
+  });
+
   it('draws the rice plant as a tuft of blades that fills out as it grows and slumps when withered', () => {
     const visual = visualOf('rice_plant');
     const drawn = generate(visual);
@@ -370,6 +383,16 @@ describe('TreeTextureFactory (species traits)', () => {
       expect(smooth.get(key(state))!.instructions).withContext(state).not.toBe(gnarled.get(key(state))!.instructions);
     });
     expect(smooth.get(key('young'))).toEqual(gnarled.get(key('young'))!);
+  });
+
+  it('draws the durian cone canopy at the canopy size, laid out differently from the same crown as a round blob', () => {
+    const durian = visualOf('durian_tree');
+    const round = { ...durian, canopy: { ...durian.canopy, shape: 'round' as const } };
+    const key = treeCanopyKey(durian.keyPrefix, 'mature');
+
+    expect(durian.canopy.shape).toBe('cone');
+    expect(generate(durian).get(key)).toEqual(jasmine.objectContaining(treeGeometry(durian, 'mature', tile).canopy));
+    expect(generate(durian).get(key)!.instructions).not.toBe(generate(round).get(key)!.instructions);
   });
 
   it('keeps the apple tree on the woody trunk and blob canopy', () => {

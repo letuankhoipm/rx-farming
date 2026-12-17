@@ -97,6 +97,27 @@ describe('crop prototypes', () => {
     expect(fruit!.ripeness.ripe).toBe(0xb8c23a);
   });
 
+  it('ships the durian tree from the fruit_tree prototype with large round fruit and a tall canopy', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('durian_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('durian_sapling');
+    expect(crop.harvestItemId).toBe('durian');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_durian_sapling', 'tree_durian_young', 'tree_durian_mature']);
+    expect(trunk.style).toBe('woody');
+    expect(canopy.shape).toBe('cone');
+    expect(canopy.baseColor).toBe(0x4e6326);
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect(canopy.sizeByState.mature.height).toBeGreaterThan(canopy.sizeByState.mature.width);
+    expect(fruit!.fruitId).toBe('durian');
+    expect(fruit!.shape).toBe('durian');
+    expect(fruit!.scale).toBeGreaterThan(1.2);
+    expect(fruit!.maxVisible).toBe(10);
+    expect(fruit!.slots.length).toBeGreaterThanOrEqual(fruit!.maxVisible);
+    expect(fruit!.ripeness.ripe).toBe(0xb8a040);
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
+  });
+
   it('ships the banana tree from the fruit_tree prototype', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('banana_tree')!;
 
