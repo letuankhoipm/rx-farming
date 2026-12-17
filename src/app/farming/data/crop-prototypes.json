@@ -152,13 +152,13 @@
   "rice_plant": {
     "prototype": "herbaceous_plant",
     "regrow": { "maxHarvests": 1 },
-    "yield": { "min": 36, "max": 60 },
+    "yield": { "min": 60, "max": 102 },
     "fruitSet": {
-      "min": 6,
-      "max": 10,
+      "min": 10,
+      "max": 17,
       "perFruit": 6,
-      "season": { "spring": 0, "summer": 2, "autumn": 0, "winter": -2 },
-      "weather": { "sunny": 0, "cloudy": 0, "rainy": 2, "stormy": -2, "snowy": -2 }
+      "season": { "spring": 0, "summer": 3, "autumn": 0, "winter": -3 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 3, "stormy": -3, "snowy": -3 }
     },
     "visual": {
       "flooded": true,
@@ -172,23 +172,30 @@
         },
         "baseColor": "#5cae35",
         "shape": "blades",
-        "fronds": { "count": 16, "droop": 0.75, "drape": 0.9, "blade": 0.5, "spread": 0.68 }
+        "fronds": { "count": 9, "droop": 0.75, "drape": 0.9, "blade": 0.5, "spread": 0.68 }
       },
       "fruit": {
         "shape": "stalk",
         "scale": 1.02,
-        "maxVisible": 10,
+        "maxVisible": 17,
         "slots": [
-          { "x": -0.09, "y": 0.47, "tilt": -2 },
-          { "x": 0.19, "y": 0.69, "tilt": 3 },
-          { "x": -0.69, "y": 0.75, "tilt": -13 },
-          { "x": 0.69, "y": 0.78, "tilt": 12 },
-          { "x": -0.41, "y": 0.47, "tilt": -6 },
-          { "x": 0.44, "y": 0.5, "tilt": 6 },
-          { "x": -0.31, "y": 0.97, "tilt": -8 },
-          { "x": 0.34, "y": 1.03, "tilt": 8 },
-          { "x": -0.56, "y": 0.62, "tilt": -10 },
-          { "x": 0.59, "y": 0.62, "tilt": 10 }
+          { "x": 0.01, "y": 0.66, "tilt": 2 },
+          { "x": -0.31, "y": 0.72, "tilt": -7 },
+          { "x": 0.31, "y": 0.72, "tilt": 7 },
+          { "x": -0.44, "y": 0.44, "tilt": -9 },
+          { "x": 0.44, "y": 0.44, "tilt": 9 },
+          { "x": -0.22, "y": 1, "tilt": -6 },
+          { "x": 0.22, "y": 1, "tilt": 6 },
+          { "x": -0.69, "y": 0.59, "tilt": -13 },
+          { "x": 0.69, "y": 0.59, "tilt": 13 },
+          { "x": -0.16, "y": 0.47, "tilt": -4 },
+          { "x": 0.16, "y": 0.47, "tilt": 4 },
+          { "x": -0.59, "y": 0.84, "tilt": -12 },
+          { "x": 0.59, "y": 0.84, "tilt": 12 },
+          { "x": -0.44, "y": 1.03, "tilt": -9 },
+          { "x": 0.44, "y": 1.03, "tilt": 9 },
+          { "x": -0.75, "y": 0.72, "tilt": -13 },
+          { "x": 0.75, "y": 0.72, "tilt": 13 }
         ]
       }
     }

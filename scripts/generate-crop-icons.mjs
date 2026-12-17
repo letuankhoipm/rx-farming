@@ -179,14 +179,33 @@ const ICONS = {
       .line(COCONUT[3], [12, 25], [13, 24.8], [14.5, 24])
       .add(ellipse(10.5, 17.2, 6.4, 4.9, 0.1), COCONUT_MEAT, { outline: COCONUT[0], bias: 0.9, inside: true })
       .add(ellipse(10.7, 17.6, 4.1, 2.8, 0.1), COCONUT_MEAT, { outline: null, bias: -0.35, inside: true }),
-  // An upright ear with a brown contour: pale awns on top, four pairs of grains leaning on the stalk.
+  // A rice panicle: a thin stalk rising and arching over under the weight of the ear, a plump spindle of grains whose
+  // rows run slantwise to its tip, drooping down the right. Wheat stands upright; rice nods.
   rice_plant: () => {
     const brown = { outline: RICE[0] };
-    const icon = new Icon().add(stroke([16, 10], [16, 20], [16, 29.5], () => 1), RICE, { ...brown, bias: -0.1 });
-    [[10.5, 4], [16, 2], [21.5, 4]].forEach(([x, y]) => icon.add(stroke([x, y + 8], [x, y + 4], [x, y], () => 0.8), RICE, { ...brown, bias: 0.8 }));
-    const grain = (side, y) => stroke([16 + side * 1.3, y + 3], [16 + side * 4, y + 1.6], [16 + side * 5, y - 2], (t) => 0.6 + 1.7 * sin(PI * min(1, 0.12 + t * 0.8)));
-    [24, 19.6, 15.2, 10.8].forEach((y) => icon.add(grain(-1, y), RICE, { ...brown, bias: 0.05 }).add(grain(1, y), RICE, { ...brown, bias: -0.1 }));
-    return icon.add(ellipse(16, 8, 1.8, 3.2), RICE, brown);
+    const a = [9, 31], c = [9, 1.5], b = [27, 22];
+    const at = (t) => {
+      const s = 1 - t;
+      return [s * s * a[0] + 2 * s * t * c[0] + t * t * b[0], s * s * a[1] + 2 * s * t * c[1] + t * t * b[1]];
+    };
+    const tangent = (t) => {
+      const s = 1 - t, dx = 2 * s * (c[0] - a[0]) + 2 * t * (b[0] - c[0]), dy = 2 * s * (c[1] - a[1]) + 2 * t * (b[1] - c[1]), len = hypot(dx, dy);
+      return [dx / len, dy / len];
+    };
+    const icon = new Icon().add(stroke(a, c, b, () => 0.8), RICE, { ...brown, bias: -0.3 });
+    const from = 0.38, dots = Array.from({ length: 41 }, (_, i) => {
+      const t = from + ((1 - from) * i) / 40, [x, y] = at(t), u = (t - from) / (1 - from);
+      return [x, y, 0.8 + 2.6 * sin(PI * min(1, 0.07 + u * 0.93)) ** 0.8];
+    });
+    icon.add((x, y) => dots.reduce((d, [px, py, r]) => min(d, hypot(x - px, y - py) - r), Infinity), RICE, brown);
+    // Slantwise grain rows: a dark crease across the spindle, slanting toward the tip, with a pale lit grain beside it.
+    for (let i = 0; i < 8; i++) {
+      const t = from + 0.08 + i * 0.075, [x, y] = at(t), [tx, ty] = tangent(t), r = 2.3 - Math.abs(i - 3) * 0.14;
+      const nx = -ty, ny = tx;
+      icon.line(RICE[1], [x - nx * r - tx * 1.4, y - ny * r - ty * 1.4], [x, y], [x + nx * r + tx * 1.4, y + ny * r + ty * 1.4]);
+      icon.line(RICE[4], [x - nx * (r - 0.5) + tx * 1.6, y - ny * (r - 0.5) + ty * 1.6], [x - nx * 0.8 + tx * 2, y - ny * 0.8 + ty * 2], [x + tx * 2.3, y + ty * 2.3]);
+    }
+    return icon;
   },
   // Two jointed purple canes leaning on each other: a dark ring and a pale waxy band at every node, leaves on top.
   sugarcane_plant: () => {

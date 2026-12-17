@@ -119,8 +119,8 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
   - `paintGrainStalk` (dáng quả `stalk`, dùng cho `rice_plant`): mỗi "quả" là **cả một cây lúa**, gồm thân và bông, mọc từ gốc.
     - Độ dài đo theo đường cong, chia thân : bông = `STALK_RATIO` : `PANICLE_RATIO` (0.335 : 0.665, khoảng 1 : 2), tính bằng số nguyên px. Chỉnh tổng chiều dài bằng `STALK_LENGTH_SCALE` (1.4). Bông dài hơn thì thêm hàng hạt (`STALK_ROW_SPACING`), hạt không to ra.
     - Đường cong là một cung parabol: gần gốc đứng, càng gần ngọn bông càng cong. Thân càng nghiêng thì bông càng cúi (`STALK_NOD*`), nên cả khóm tạo thành hình vòm. Độ dài và góc của mỗi thân lệch ngẫu nhiên ±6% (`STALK_JITTER`).
-    - **Tâm texture là gốc thân**: mọi slot đặt trong mảng gốc của khóm (tâm mảng có `y` = 0.75 với lúa; `x` trong khoảng ±0.7, `y` trong khoảng 0.47..1.03), `tilt` là góc nghiêng ở gốc và **cùng dấu với `x`** (ngược với buồng chuối). Thân càng ở ngoài thì nghiêng càng nhiều (lúa từ 2 đến 13).
-    - Số thân là `fruitSet.min`/`max` (lúa 6 đến 10, mỗi vụ 36 đến 60 hạt). Slot được lấy **theo thứ tự trong dữ liệu** (không ngẫu nhiên): ghi thân giữa trước, rồi từng cặp trái phải, để khóm luôn cân.
+    - **Tâm texture là gốc thân**: mọi slot đặt trong mảng gốc của khóm (tâm mảng có `y` = 0.66 với lúa; `x` trong khoảng ±0.75, `y` trong khoảng 0.5..1.03), `tilt` là góc nghiêng ở gốc và **cùng dấu với `x`** (ngược với buồng chuối). Thân càng ở ngoài thì nghiêng càng nhiều (lúa từ 2 đến 13).
+    - Số thân là `fruitSet.min`/`max` (lúa 10 đến 17, mỗi vụ 60 đến 102 hạt). Slot được lấy **theo thứ tự trong dữ liệu** (không ngẫu nhiên): ghi thân giữa trước, rồi từng cặp trái phải, để khóm luôn cân.
   - **Ô đất ngập nước** (`visual.flooded: true`, chỉ lúa dùng): khi cây còn sống, ô đất ngập nước có hoạt ảnh gợn sóng. Không khai báo thì đất khô như thường.
     - Phần **diện tích** ô bị ngập nằm ở `RenderConfig.flood.cover`: `growing` 75% khi cây đang lớn, `ripe` 10% (vũng quanh gốc) khi thu hoạch được. Phần còn lại là bờ đất.
     - Nước lan ra khi gieo, rút về vũng nhỏ khi cây chín, và cạn khi cây héo, bị dọn hoặc gặt xong.
