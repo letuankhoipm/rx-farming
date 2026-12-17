@@ -184,7 +184,7 @@ describe('crop prototypes', () => {
     expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
     expect(trunk).toEqual({ width: 0.14, height: 0.42, color: 0x7fae3c, style: 'stem' });
     expect(canopy.shape).toBe('blades');
-    expect(canopy.fronds).toEqual({ count: 9, droop: 0.75, drape: 0.9, blade: 0.5, spread: 0.68 });
+    expect(canopy.fronds).toEqual({ count: 7, droop: 0.75, drape: 0.9, blade: 0.5, spread: 0.68 });
     expect(canopy.sizeByState.mature).toEqual({ width: 2.8, height: 1.47 });
     expect(canopy.baseColor).toBe(0x5cae35);
     expect(fruit!.fruitId).toBe('rice');
@@ -208,17 +208,17 @@ describe('crop prototypes', () => {
     expect(crop.regrow!.maxHarvests).toBe(1);
   });
 
-  it('sets 10 to 17 stalks of 6 rice each', () => {
+  it('sets 17 to 29 stalks of 6 rice each', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('rice_plant')!;
 
     expect(crop.fruitSet).toEqual({
-      min: 10,
-      max: 17,
+      min: 17,
+      max: 29,
       perFruit: 6,
       season: { spring: 0, summer: 3, autumn: 0, winter: -3 },
       weather: { sunny: 0, cloudy: 0, rainy: 3, stormy: -3, snowy: -3 },
     });
-    expect(crop.yield).toEqual({ min: 60, max: 102 });
+    expect(crop.yield).toEqual({ min: 102, max: 174 });
     expect(crop.fruitSet!.max).toBe(crop.visual!.fruit!.maxVisible);
   });
 
