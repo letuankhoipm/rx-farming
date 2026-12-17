@@ -179,7 +179,7 @@ const ICONS = {
       .line(COCONUT[3], [12, 25], [13, 24.8], [14.5, 24])
       .add(ellipse(10.5, 17.2, 6.4, 4.9, 0.1), COCONUT_MEAT, { outline: COCONUT[0], bias: 0.9, inside: true })
       .add(ellipse(10.7, 17.6, 4.1, 2.8, 0.1), COCONUT_MEAT, { outline: null, bias: -0.35, inside: true }),
-  // Three golden ears fanned out of one tied stalk, tips to the upper left, each a spindle of grains whose rows form
+  // Three golden ears fanned out of one point, tips to the upper left, each a spindle of grains whose rows form
   // dark chevrons pointing at the tip.
   rice_plant: () => {
     const brown = { outline: RICE[0] };
@@ -188,14 +188,13 @@ const ICONS = {
     const ear = (c, tip, bias) => {
       const at = (t) => {
         const s = 1 - t;
-        return [s * s * base[0] + 2 * s * t * c[0] + t * t * tip[0], s * s * base[1] + 2 * s * t * c[1] + t * t * tip[1]];
+        return [s * s * base[0] + 2 * s * t * c[0] + t * t * tip[0] + 1, s * s * base[1] + 2 * s * t * c[1] + t * t * tip[1] + 0.5];
       };
       const from = 0.3;
       const dots = Array.from({ length: 41 }, (_, i) => {
         const t = from + ((1 - from) * i) / 40, u = (t - from) / (1 - from);
         return [...at(t), 0.7 + 1.55 * sin(PI * min(1, 0.1 + u * 0.9)) ** 0.7];
       });
-      icon.add(stroke(base, c, at(from + 0.04), () => 0.8), RICE, { ...brown, bias: -0.3 });
       icon.add((x, y) => dots.reduce((d, [px, py, r]) => min(d, hypot(x - px, y - py) - r), Infinity), RICE, { ...brown, bias });
       // Chevrons: two short dark strokes from the midrib back toward the root on either side, a V pointing at the tip.
       for (let i = 0; i < 7; i++) {
@@ -209,9 +208,7 @@ const ICONS = {
     ear([15, 27], [2.5, 20.5], -0.25);
     ear([20, 19], [3.5, 9.5], -0.1);
     ear([25.5, 13], [15.5, 1.5], 0.05);
-    // The tied stalk: two leaves and the knot where the ears meet.
-    icon.add(leafShape(base, [22, 30], [17, 31], 1.2), LEAF).add(leafShape(base, [26, 30], [30, 31], 1.2), LEAF, { bias: -0.2 });
-    return icon.add(ellipse(base[0], base[1] - 0.5, 2.4, 1.6), WOOD);
+    return icon;
   },
   // Two jointed purple canes leaning on each other: a dark ring and a pale waxy band at every node, leaves on top.
   sugarcane_plant: () => {
