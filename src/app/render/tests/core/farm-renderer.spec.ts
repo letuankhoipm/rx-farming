@@ -80,10 +80,48 @@ describe('FarmRenderer', () => {
       return off;
     }) as never);
     const { renderer } = await start(farm);
-    expect(offs.length).toBe(8);
+    expect(offs.length).toBe(12);
     renderer.destroy();
     offs.forEach((off) => expect(off).toHaveBeenCalledTimes(1));
     expect(container.querySelector('canvas')).toBeNull();
+    renderer.destroy();
+  });
+
+  it('shows a season that was set before init, and paints the ground of a season only when it comes up', async () => {
+    const farm = createFixture({ width: 6, height: 6 });
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null, config: { animationsEnabled: false } });
+    renderer.setSeason({ from: 'summer', to: 'autumn', t: 0 });
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    const inner = renderer as any;
+    expect(inner._ground.season).toBe('summer');
+    expect(inner._light.shadow).toBe(renderer.config.season.looks.summer.shadow);
+    const paint = spyOn(inner._factory, 'createSeason').and.callThrough();
+    renderer.setSeason({ from: 'summer', to: 'autumn', t: 0.5 });
+    renderer.setSeason({ from: 'autumn', to: 'winter', t: 0 });
+    renderer.setSeason({ from: 'summer', to: 'autumn', t: 0 });
+    expect(paint.calls.allArgs()).toEqual([['autumn']]);
+    renderer.destroy();
+  });
+
+  it('shows and removes pests and nets as the events say', async () => {
+    const { renderer, farm } = await start();
+    const marks = (renderer as any)._marks;
+    farm.inventory.add('carrot_seed', 1);
+    farm.planting.till(1, 1);
+    farm.planting.plant(1, 1, 'carrot_seed');
+    const crop = farm.grid.get(1, 1)!.crop!;
+    crop.pestDays = 0;
+    farm.bus.emit({ type: 'PestsAppeared', x: 1, y: 1, cropId: crop.cropId });
+    crop.covered = true;
+    farm.bus.emit({ type: 'CropCovered', x: 1, y: 1, cropId: crop.cropId });
+    expect(marks.counts).toEqual({ pests: 1, nets: 1 });
+    farm.planting.clear(1, 1);
+    expect(marks.counts).toEqual({ pests: 0, nets: 0 });
     renderer.destroy();
   });
 

@@ -1,4 +1,5 @@
 import { PlantingConfig, PlantingConfigValues } from '../config/planting.config';
+import { SeasonConfig, SeasonConfigValues, SeasonProfile } from '../config/season.config';
 import { PlantingEvent, PlantingEventName, SimpleEventBus } from '../events/planting-events';
 import { CropRegistry } from '../logic/crop-registry';
 import { DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from '../logic/crop-prototype';
@@ -48,6 +49,10 @@ const EVENT_NAMES: PlantingEventName[] = [
   'WeatherChanged',
   'StormStarted',
   'StormEnded',
+  'PestsAppeared',
+  'PestsRemoved',
+  'CropCovered',
+  'CropUncovered',
 ];
 
 export interface FixtureOptions {
@@ -129,6 +134,12 @@ export function plantAt(f: Fixture, x: number, y: number, cropId: string): void 
   f.inventory.add(seedItemId, 1);
   expect(f.planting.till(x, y).ok).toBeTrue();
   expect(f.planting.plant(x, y, seedItemId).ok).toBeTrue();
+}
+
+/** Seasons with the same weather chances all year, normal growth and no heat, so that a test sees only the weather. */
+export function sameWeather(weatherChances: SeasonProfile['weatherChances'], calmWeather: Weather, over: Partial<SeasonProfile> = {}): SeasonConfigValues {
+  const profile: SeasonProfile = { weatherChances, calmWeather, growthRate: 1, pestRate: 0, ...over };
+  return { ...SeasonConfig, seasons: { spring: profile, summer: profile, autumn: profile, winter: profile } };
 }
 
 /** Waters every living crop, then ends the day, `days` times. */

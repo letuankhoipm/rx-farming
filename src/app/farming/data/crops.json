@@ -811,7 +811,8 @@
     "visual": {
       "keyPrefix": "tree_tulip",
       "bloom": {
-        "variantColors": ["#f2c230", "#ec6aa0", "#f28a24", "#8e4fb8", "#f4efe6"]
+        "color": "#e53806",
+        "variantColors": ["#da4c4d", "#ff878d", "#ee6c3c", "#f49a5f", "#f2bc39", "#fff4e5", "#a47f4c", "#41282d"]
       },
       "fruit": {
         "fruitId": "tulip"

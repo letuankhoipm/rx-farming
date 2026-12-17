@@ -1,8 +1,10 @@
+import { Season } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { affectedTiles, computeSoilMask, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
 import { tileKey } from '../util/decor.func';
 import { ObjectPool } from '../util/object-pool';
 import { Easings } from '../core/tween-manager';
+import { seasonKey } from '../util/season-look.func';
 import { RenderContext } from './render-context';
 
 export type SoilHint = 'till' | 'water';
@@ -20,6 +22,7 @@ export class SoilRenderer {
   private readonly _entries = new Map<string, SoilEntry>();
   private readonly _soilPool: ObjectPool<Sprite>;
   private readonly _wetPool: ObjectPool<Sprite>;
+  private _season: Season = 'spring';
 
   constructor(
     private readonly _layer: Container,
@@ -91,8 +94,8 @@ export class SoilRenderer {
       }
     }
     if (entry.mask !== mask) {
-      entry.soil.texture = textures.get(soilTextureKey(mask));
-      if (entry.wet) entry.wet.texture = textures.get(wetSoilTextureKey(mask));
+      entry.soil.texture = textures.get(this._soilKey(mask));
+      if (entry.wet) entry.wet.texture = textures.get(this._wetKey(mask));
       entry.mask = mask;
     }
 
@@ -101,7 +104,7 @@ export class SoilRenderer {
       const fadingOut = !!entry.wet && tweens.isActive(`wet:${key}`);
       if (!entry.wet) {
         entry.wet = this._wetPool.acquire();
-        entry.wet.texture = textures.get(wetSoilTextureKey(mask));
+        entry.wet.texture = textures.get(this._wetKey(mask));
         entry.wet.position.set(center.x, center.y);
         this._layer.addChild(entry.wet);
         const wet = entry.wet;
@@ -114,6 +117,16 @@ export class SoilRenderer {
       this._wetPool.release(entry.wet);
       entry.wet = null;
     }
+  }
+
+  /** The grass around the beds changes with the season. */
+  public setSeason(season: Season): void {
+    if (season === this._season) return;
+    this._season = season;
+    this._entries.forEach(({ soil, wet, mask }) => {
+      if (soil) soil.texture = this._ctx.textures.get(this._soilKey(mask));
+      if (wet) wet.texture = this._ctx.textures.get(this._wetKey(mask));
+    });
   }
 
   /** Day rollover: fades every wet overlay out, then returns it to the pool. */
@@ -150,6 +163,14 @@ export class SoilRenderer {
     this.clear();
     this._soilPool.destroy();
     this._wetPool.destroy();
+  }
+
+  private _soilKey(mask: number): string {
+    return seasonKey(soilTextureKey(mask), this._season);
+  }
+
+  private _wetKey(mask: number): string {
+    return seasonKey(wetSoilTextureKey(mask), this._season);
   }
 
   private _releaseEntry(key: string, entry: SoilEntry): void {

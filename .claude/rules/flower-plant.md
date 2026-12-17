@@ -33,7 +33,7 @@ Cây hoa **thu hoạch bông** thay vì quả. Cây thấp, lá mọc từ gốc
 | `center` | hex, màu nhị | không khai báo |
 | `variantColors` | tối đa 8 màu hex | không khai báo |
 
-- `variantColors`: khai báo thì **mỗi bông chọn ngẫu nhiên** một trong `color` và các màu này (tung theo ô đất và slot, nên ổn định giữa các lần vẽ). Mỗi màu thêm sinh một bộ texture riêng, khoá `fruit_<fruitId>~c<i>_<mức chín>` (`bloomVariantId`). Không khai báo thì mọi bông cùng màu `color`.
+- `variantColors`: màu khác của cùng một loài. Màu là của **cả cây**, không phải từng bông: `CropInstance.colorIndex` (0 = `color`, i = `variantColors[i-1]`, không có = `color`), chọn lúc gieo. `PlantingService.plant(x, y, seed, colorIndex?)` nhận màu; không truyền (hoặc sai) thì tung bằng `Rng` của domain. Giao diện tung ngẫu nhiên **mỗi lần chọn hạt** trong hộp thoại gieo (`FarmUiStore.seedColor`), nên kéo gieo nhiều ô trong một lượt cho cùng một màu. Mỗi màu thêm sinh một bộ texture riêng, khoá `fruit_<fruitId>~c<i>_<mức chín>` (`bloomVariantId`). Cây héo luôn dùng `color`. Save có `colorIndex` sai thì bị bỏ và cây lấy màu gốc.
 - Chiều cao bông = `size` × `BLOOM_ASPECT[form]`. `fruit.scale` không có tác dụng với `bloom`; muốn đổi cỡ bông thì đổi `size`.
 - Mọi tông cánh (sáng, giữa, bóng, viền) suy ra từ `bloom.color` bằng `petalTones` trong `pixel-palette.ts`. Không thêm màu vào code vẽ.
 - `fruit.ripeness` không cần khai báo: cả ba mức lấy theo `bloom.color`.

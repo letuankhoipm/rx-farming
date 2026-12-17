@@ -1,5 +1,6 @@
-import { PlantingConfig } from '../config/planting.config';
+import { SeasonConfig } from '../config/season.config';
 import { SEASONS, Season } from '../model/types';
+import { nextDate } from '../season/season-date';
 import { Calendar, GameClock, Inventory, PlayerStats, Rng } from './ports';
 
 /** Minimal inventory; `maxPerItem` is the stack limit used by `canAdd`. */
@@ -53,23 +54,21 @@ export interface InMemoryCalendarOptions {
 export class InMemoryCalendar implements Calendar {
   public currentDay: number;
   public currentSeason: Season;
-  private _dayInSeason: number;
-  private readonly _daysPerSeason: number;
+  public dayInSeason: number;
+  public readonly daysPerSeason: number;
 
   constructor(options: InMemoryCalendarOptions = {}) {
     this.currentDay = options.day ?? 1;
     this.currentSeason = options.season ?? SEASONS[0];
-    this._dayInSeason = options.dayInSeason ?? 1;
-    this._daysPerSeason = options.daysPerSeason ?? PlantingConfig.daysPerSeason;
+    this.dayInSeason = options.dayInSeason ?? 1;
+    this.daysPerSeason = options.daysPerSeason ?? SeasonConfig.daysPerSeason;
   }
 
   public advanceDay(): void {
     this.currentDay++;
-    this._dayInSeason++;
-    if (this._dayInSeason > this._daysPerSeason) {
-      this._dayInSeason = 1;
-      this.currentSeason = SEASONS[(SEASONS.indexOf(this.currentSeason) + 1) % SEASONS.length];
-    }
+    const next = nextDate({ season: this.currentSeason, dayInSeason: this.dayInSeason }, this.daysPerSeason);
+    this.currentSeason = next.season;
+    this.dayInSeason = next.dayInSeason;
   }
 }
 

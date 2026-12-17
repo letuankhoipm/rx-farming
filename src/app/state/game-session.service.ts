@@ -1,4 +1,5 @@
 import { Inject, Injectable, NgZone, OnDestroy, signal } from '@angular/core';
+import { Season, Weather } from '@farming/index';
 import { DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
 import { EnvironmentStore } from './environment.store';
 import { FARM } from './farm.token';
@@ -57,6 +58,29 @@ export class GameSessionService implements OnDestroy {
   /** Dev only: a storm right away instead of waiting for one. */
   public startStorm(): void {
     this._farm.environment.startStorm();
+    this._environment.refresh();
+  }
+
+  /** Dev only: lets days pass at once; each gets the watering it needs, so the crops live on. */
+  public skipDays(days: number): void {
+    const { environment, growth } = this._farm;
+    for (let i = 0; i < days; i++) {
+      environment.advance(environment.wateringInterval * 1000 * (environment.heat?.needed ?? 1));
+      growth.endDay();
+    }
+    this._environment.refresh();
+  }
+
+  /** Dev only: jumps ahead to the first day of `season`. The days in between do not happen. */
+  public skipToSeason(season: Season): void {
+    this._farm.calendar.skipToEveOf(season);
+    this._farm.environment.rollForecast();
+    this.skipDays(1);
+  }
+
+  /** Dev only: changes today's weather. */
+  public forceWeather(weather: Weather): void {
+    this._farm.environment.forceWeather(weather);
     this._environment.refresh();
   }
 

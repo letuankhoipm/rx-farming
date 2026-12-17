@@ -7,12 +7,15 @@ import {
   InMemoryInventory,
   InMemoryPlayerStats,
   Inventory,
+  PestService,
   PlantingConfig,
   PlantingService,
   PlotGrid,
   RealTimeGameClock,
+  SeasonManager,
   SeededRng,
   SimpleEventBus,
+  StormCoverService,
   StormService,
   WateringService,
 } from '@farming/index';
@@ -101,14 +104,15 @@ export function createDemoFarm({ width = GRID_WIDTH, height = GRID_HEIGHT, withE
   const grid = new PlotGrid(width, height);
   const registry = new CropRegistry([...DEFAULT_CROPS]);
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
-  const calendar = new InMemoryCalendar();
   const clock = new RealTimeGameClock();
   const bus = new SimpleEventBus();
+  const calendar = new SeasonManager({ bus });
+  const stats = new InMemoryPlayerStats(DEMO_ENERGY, DEMO_LEVEL);
   const planting = new PlantingService({
     grid,
     registry,
     inventory,
-    stats: new InMemoryPlayerStats(DEMO_ENERGY, DEMO_LEVEL),
+    stats,
     calendar,
     clock,
     rng: new SeededRng(DEMO_SEED),
@@ -121,13 +125,15 @@ export function createDemoFarm({ width = GRID_WIDTH, height = GRID_HEIGHT, withE
   const environment = new EnvironmentService({ watering, storm, calendar, clock, rng: new SeededRng(Date.now()), bus });
   // Fruit sets (banana bunches) are rolled on ripening, from the season and the weather of that moment.
   const growth = new GrowthService({ grid, registry, calendar, clock, bus, rng: new SeededRng(Date.now() + 1), weather: environment });
+  const pests = new PestService({ grid, stats, rng: new SeededRng(Date.now() + 3), bus });
+  const covers = new StormCoverService({ grid, stats, bus, forecast: environment });
   if (withExampleTrees) {
     plantExampleTrees({ grid, registry, inventory, planting, watering, environment });
     plantDemoTrees(grid, registry, inventory, planting, growth);
   }
   /** Names shown on the ground. */
   const labels: TileLabel[] = [];
-  return { grid, registry, inventory, calendar, bus, planting, growth, environment, labels, zoom: RenderConfig.defaultZoom };
+  return { grid, registry, inventory, calendar, bus, planting, growth, environment, pests, covers, labels, zoom: RenderConfig.defaultZoom };
 }
 
 /** Test trees for the RXF-004 graphics: one per growth stage, placed side by side near the middle of the field. */

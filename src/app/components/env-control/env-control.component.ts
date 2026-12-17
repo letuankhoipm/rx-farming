@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { toRoman } from '@core/functions/roman.func';
-import { CalendarDate, TimeOfDay, Weather } from '@farming/index';
+import { CalendarDate, HeatState, Season, SeasonDate, TimeOfDay, Weather } from '@farming/index';
 
 const ICON_FOLDER = '/assets/icons/env';
 const URGENT_SECONDS = 10;
@@ -19,11 +19,17 @@ const WEATHER_ICONS: Readonly<Record<Weather, EnvIcon>> = {
   stormy: icon('stormy', 'Stormy'),
   snowy: icon('snowy', 'Snowy'),
 };
+const SEASON_ICONS: Readonly<Record<Season, EnvIcon>> = {
+  spring: icon('spring', 'Spring'),
+  summer: icon('summer', 'Summer'),
+  autumn: icon('autumn', 'Autumn'),
+  winter: icon('winter', 'Winter'),
+};
 const CLEAR_NIGHT = icon('clear', 'Clear');
 const DAY = icon('day', 'Day');
 const NIGHT = icon('night', 'Night');
 
-/** HUD with the date, the weather, the time of day and the countdown to the next automatic watering. Display only. */
+/** HUD with the date, the season, the weather of today and tomorrow, the time of day and the countdown to the next automatic watering. Display only. */
 @Component({
   selector: 'env-control',
   templateUrl: './env-control.component.html',
@@ -34,7 +40,10 @@ const NIGHT = icon('night', 'Night');
 })
 export class EnvControlComponent {
   @Input({ required: true }) date!: CalendarDate;
+  /** The season, the day in it and its length in days. */
+  @Input({ required: true }) season!: SeasonDate & { days: number };
   @Input({ required: true }) weather!: Weather;
+  @Input({ required: true }) tomorrow!: Weather;
   @Input({ required: true }) timeOfDay!: TimeOfDay;
   /** Seconds until the next watering. */
   @Input({ required: true }) wateringCountdown!: number;
@@ -43,6 +52,10 @@ export class EnvControlComponent {
 
   /** It rains: the countdown stands still and the rain waters instead. */
   @Input() wateringPaused = false;
+  /** A storm starts tomorrow. */
+  @Input() stormComing = false;
+  /** Watering rounds of a scorching day. */
+  @Input() heat: HeatState | null = null;
 
   public readonly waterIcon = icon('water', 'Next watering');
 
@@ -50,6 +63,14 @@ export class EnvControlComponent {
   public get dateLabel(): string {
     const { day, year } = this.date;
     return `${day === 1 ? 'Day' : 'Days'} ${day}, ${toRoman(year)} A.D`;
+  }
+
+  public get seasonIcon(): EnvIcon {
+    return SEASON_ICONS[this.season.season];
+  }
+
+  public get tomorrowIcon(): EnvIcon {
+    return WEATHER_ICONS[this.tomorrow];
   }
 
   /** A cloudless sky has no sun at night. */

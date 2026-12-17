@@ -77,4 +77,25 @@ describe('WeatherRenderer', () => {
     t.weather.destroy();
     expect(t.layer.children.length).toBe(0);
   });
+
+  it('rain is a drizzle in spring and heavy in autumn', () => {
+    const drops = (season: 'spring' | 'summer' | 'autumn') => {
+      const t = setup();
+      t.weather.setSeason(season);
+      t.weather.setWeather('rainy');
+      t.run(3000);
+      return t.weather.particleCount;
+    };
+    expect(drops('spring')).toBeLessThan(drops('summer'));
+    expect(drops('autumn')).toBeGreaterThan(drops('summer'));
+  });
+
+  it('draws fewer particles when it is told to save', () => {
+    const kit = createLayerKit({ animations: true });
+    const weather = new WeatherRenderer(kit.layer(), kit.ctx, 0.5);
+    weather.setWeather('stormy');
+    for (let i = 0; i < 60; i++) weather.update(50, VIEW);
+    const { density } = kit.ctx.config.weather.precipitation.stormy!;
+    expect(weather.particleCount).toBe(Math.round((VIEW.width * VIEW.height * density * 0.5) / 10_000));
+  });
 });

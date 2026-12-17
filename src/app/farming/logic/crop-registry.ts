@@ -68,6 +68,13 @@ export class CropRegistry {
     if (!input.seasons || input.seasons.length === 0) problem('seasons must not be empty');
     else if (seasons.length !== input.seasons.length) problem(`unknown season in [${input.seasons.join(', ')}]`);
 
+    const wished = input.preferredSeasons;
+    if (wished && (wished.length === 0 || wished.some((s) => !SEASONS.includes(s as Season)))) {
+      problem(`preferredSeasons [${wished.join(', ')}] must name at least one season, and only known ones`);
+    }
+    // A crop may narrow the seasons of its prototype without repeating which of them it prefers.
+    const preferredSeasons = seasons.filter((s) => wished?.includes(s));
+
     const stages = input.stages ?? [];
     if (stages.length < 2) problem('needs at least 2 stages');
     stages.forEach((stage, i) => {
@@ -103,8 +110,8 @@ export class CropRegistry {
       problem('stormDeathRate must have 0 <= min <= max <= 1');
     }
 
-    const { visual: rawVisual, ...rest } = input;
-    const normalized: CropDefinition = { ...rest, seasons, stages, requiredFarmingLevel, maxWitherDays };
+    const { visual: rawVisual, preferredSeasons: _, ...rest } = input;
+    const normalized: CropDefinition = { ...rest, seasons, ...(preferredSeasons.length > 0 && { preferredSeasons }), stages, requiredFarmingLevel, maxWitherDays };
     if (rawVisual) {
       const visual = normalizeTreeVisual(rawVisual, id, stages.length, problem);
       if (visual) normalized.visual = visual;

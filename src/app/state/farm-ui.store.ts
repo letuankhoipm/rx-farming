@@ -35,6 +35,7 @@ export interface PendingRemoval {
 export class FarmUiStore {
   private readonly _dialog = signal<FarmDialog | null>(null);
   private readonly _selectedSeed = signal<SeedOption | null>(null);
+  private readonly _seedColor = signal<number | undefined>(undefined);
   private readonly _isCursor = signal(isDevMode());
   private readonly _isRemoving = signal(false);
   private readonly _isHarvesting = signal(false);
@@ -49,7 +50,9 @@ export class FarmUiStore {
 
   public readonly dialog = this._dialog.asReadonly();
   public readonly selectedSeed = this._selectedSeed.asReadonly();
-  /** No tool in hand: a click changes nothing and a drag moves the view. Dev mode starts this way, to look at the samples. */
+  /** Bloom colour of the chosen seed (a flower with several), rolled each time a seed is picked, so one drag plants one colour. */
+  public readonly seedColor = this._seedColor.asReadonly();
+  /** No tool in hand: a click only picks pests off a crop and a drag moves the view. Dev mode starts this way, to look at the samples. */
   public readonly isCursor = this._isCursor.asReadonly();
   /** While on, a click removes the plant instead of tilling, planting or harvesting. */
   public readonly isRemoving = this._isRemoving.asReadonly();
@@ -91,6 +94,7 @@ export class FarmUiStore {
 
   public selectSeed(seed: SeedOption): void {
     this._selectedSeed.set(seed);
+    this._seedColor.set(seed.colors && seed.colors > 1 ? Math.floor(Math.random() * seed.colors) : undefined);
     this._isCursor.set(false);
     this._isRemoving.set(false);
     this._isHarvesting.set(false);
@@ -100,6 +104,7 @@ export class FarmUiStore {
   /** Puts every tool away, the chosen seed included. */
   public selectCursor(): void {
     this._selectedSeed.set(null);
+    this._seedColor.set(undefined);
     this._devPlantMature.set(false);
     this._isRemoving.set(false);
     this._isHarvesting.set(false);

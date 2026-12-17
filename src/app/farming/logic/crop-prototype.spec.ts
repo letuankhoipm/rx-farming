@@ -604,7 +604,7 @@ describe('crop prototypes', () => {
       expect([seedItemId, harvestItemId]).toEqual(['tulip_bulb', 'tulip']);
       expect(visual!.trunk).toEqual({ width: 0.08, height: 0.9, color: 0x5b9a52, style: 'stem' });
       expect(visual!.leaf).toEqual({ shape: 'lanceolate', count: { sapling: 1, young: 5, mature: 9 }, color: 0x4f9a62, spread: 0.6 });
-      expect(visual!.bloom).toEqual({ form: 'cup', color: 0xd8283c, petals: 6, size: 9, variantColors: [0xf2c230, 0xec6aa0, 0xf28a24, 0x8e4fb8, 0xf4efe6] });
+      expect(visual!.bloom).toEqual({ form: 'cup', color: 0xe53806, petals: 6, size: 9, variantColors: [0xda4c4d, 0xff878d, 0xee6c3c, 0xf49a5f, 0xf2bc39, 0xfff4e5, 0xa47f4c, 0x41282d] });
       expect(visual!.canopy.sizeByState).toEqual({
         sapling: { width: 0.4, height: 0.5 },
         young: { width: 1.2, height: 0.9 },

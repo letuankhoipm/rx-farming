@@ -94,6 +94,27 @@ describe('planting save', () => {
     expect(logger.warn).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps a valid colorIndex, and drops an invalid one without clearing the crop', () => {
+    const base = { cropId: 'tulip', stageIndex: 2, daysInStage: 0, consecutiveDryDays: 0, withered: false, plantedOnDay: 1, harvestsDone: 0 };
+    const report = load(
+      blob([
+        { x: 0, y: 0, state: 'planted', watered: false, crop: { ...base, colorIndex: 8 } },
+        { x: 1, y: 0, state: 'planted', watered: false, crop: { ...base, colorIndex: 9 } },
+        { x: 2, y: 0, state: 'planted', watered: false, crop: { ...base, colorIndex: 'red' } },
+      ]),
+      grid,
+      registry,
+      logger,
+    );
+
+    expect(grid.get(0, 0)!.crop!.colorIndex).toBe(8);
+    for (const x of [1, 2]) {
+      expect(grid.get(x, 0)!.crop).not.toBeNull();
+      expect('colorIndex' in grid.get(x, 0)!.crop!).toBeFalse();
+    }
+    expect(report.repairs.length).toBe(2);
+  });
+
   it('repairs state/crop mismatches and impossible flags', () => {
     const crop = { cropId: 'carrot', stageIndex: 0, daysInStage: 0, consecutiveDryDays: 0, withered: false, plantedOnDay: 1, harvestsDone: 0 };
     const report = load(
@@ -128,15 +149,15 @@ describe('planting save', () => {
     for (const bad of [null, 'x', {}, { version: 1 }, { plots: [] }]) {
       expect(() => load(bad, grid, registry, logger)).toThrowError('Invalid planting save data');
     }
-    expect(() => load({ version: 3, plots: [] }, grid, registry, logger)).toThrowError(/Unsupported planting save version 3/);
+    expect(() => load({ version: 4, plots: [] }, grid, registry, logger)).toThrowError(/Unsupported planting save version 4/);
   });
 
   it('migrates version 1, which had no weather, and leaves the current version alone', () => {
     const old = blob([{ x: 1, y: 1, state: 'tilled', watered: false, crop: null }]);
-    expect(migrate(old)).toEqual({ version: 2, plots: old.plots });
-    const current = { ...old, version: 2 };
+    expect(migrate(old)).toEqual({ version: 3, plots: old.plots });
+    const current = { ...old, version: 3 };
     expect(migrate(current)).toBe(current);
-    expect(load(old, grid, registry, logger)).toEqual({ repairs: [], weather: null });
+    expect(load(old, grid, registry, logger)).toEqual({ repairs: [], weather: null, season: null });
     expect(grid.get(1, 1)!.state).toBe('tilled');
   });
 
@@ -145,9 +166,9 @@ describe('planting save', () => {
     const read = (weather: unknown) => load({ version: 2, plots, weather }, grid, registry, logger);
     const storm = { startedOnDay: 3, daysLeft: 1 };
 
-    expect(read({ weather: 'rainy', storm: null })).toEqual({ repairs: [], weather: { weather: 'rainy', storm: null } });
+    expect(read({ weather: 'rainy', storm: null })).toEqual({ repairs: [], weather: { weather: 'rainy', storm: null }, season: null });
     expect(read({ weather: 'stormy', storm }).weather).toEqual({ weather: 'stormy', storm });
-    expect(read(undefined)).toEqual({ repairs: [], weather: null });
+    expect(read(undefined)).toEqual({ repairs: [], weather: null, season: null });
     const broken = [null, 'stormy', {}, { weather: 'hail', storm: null }, { weather: 'sunny', storm }, { weather: 'stormy', storm: null }];
     const badStorms = [{ ...storm, daysLeft: 0 }, { ...storm, daysLeft: 999 }, { ...storm, daysLeft: '1' }, { daysLeft: 1 }, 'big'];
     [...broken, ...badStorms.map((bad) => ({ weather: 'stormy', storm: bad }))].forEach((weather) => {

@@ -1,11 +1,10 @@
 import { StormConfig } from '../config/weather.config';
 import { CropRegistry } from '../logic/crop-registry';
 import { EnvironmentService } from '../logic/environment.service';
-import { EnvironmentConfig } from '../config/environment.config';
 import { RawCropDefinition, Weather } from '../model/types';
 import { load, serialize } from '../persistence/planting-save';
 import { SeededRng } from '../ports/in-memory';
-import { BERRY, createFixture, DEFAULT_CROP_DATA, Fixture, FixtureOptions, plantAt } from '../testing/farming-test-kit';
+import { BERRY, createFixture, DEFAULT_CROP_DATA, Fixture, FixtureOptions, plantAt, sameWeather } from '../testing/farming-test-kit';
 import { StormService } from './storm.service';
 
 describe('storm (RXF-009)', () => {
@@ -16,11 +15,10 @@ describe('storm (RXF-009)', () => {
   };
   const dead = (f: Fixture, cropId?: string) => f.grid.plots.filter((p) => p.crop?.withered && (!cropId || p.crop.cropId === cropId));
   const at = (f: Fixture) => dead(f).map((p) => `${p.x},${p.y}`);
-  /** An environment whose only weathers are the given ones, so a day start rolls them for sure. */
-  const environment = (f: Fixture, weights: Partial<Record<Weather, number>>, durationDays = StormConfig.durationDays) => {
+  /** An environment that is always `calm`, but for the share of days on which a storm starts. */
+  const environment = (f: Fixture, calm: Weather, durationDays = StormConfig.durationDays, stormy = 0) => {
     const storm = new StormService({ ...f, rng: new SeededRng(5), config: { ...StormConfig, durationDays } });
-    const weatherBySeason = { spring: weights, summer: weights, autumn: weights, winter: weights };
-    return new EnvironmentService({ ...f, storm, config: { ...EnvironmentConfig, weatherBySeason } });
+    return new EnvironmentService({ ...f, storm, seasons: sameWeather({ stormy }, calm) });
   };
   const withRate = (stormDeathRate: { min: number; max: number }): RawCropDefinition[] => [...DEFAULT_CROP_DATA, { ...BERRY, stormDeathRate }];
 
@@ -113,7 +111,7 @@ describe('storm (RXF-009)', () => {
     it('hits once per storm: the second day and crops planted during it are safe', () => {
       const f = big();
       plantMany(f, 'carrot', 90);
-      environment(f, { stormy: 1 }, { min: 4, max: 4 });
+      environment(f, 'sunny', { min: 4, max: 4 }, 1);
       f.growth.endDay();
       f.growth.endDay();
       f.events.length = 0;
@@ -127,7 +125,7 @@ describe('storm (RXF-009)', () => {
   describe('life', () => {
     it('emits DayEnded, StormEnded, WeatherChanged, StormStarted, then the deaths row by row (edge 8)', () => {
       const f = big();
-      const env = environment(f, { sunny: 1 });
+      const env = environment(f, 'sunny');
       plantMany(f, 'carrot', 50);
       plantMany(f, 'berry', 50, 50);
       f.events.length = 0;
@@ -151,14 +149,14 @@ describe('storm (RXF-009)', () => {
     it('ends after exactly its number of days (edge 11)', () => {
       [1, 2, 4].forEach((length) => {
         const f = createFixture();
-        const env = environment(f, { sunny: 1 }, { min: length, max: length });
+        const env = environment(f, 'sunny', { min: length, max: length });
         env.startStorm();
         for (let day = 1; day < length; day++) {
           f.growth.endDay();
           expect([env.weather, env.weatherState.storm!.daysLeft]).toEqual(['stormy', length - day]);
         }
         f.growth.endDay();
-        expect(env.weatherState).toEqual({ weather: 'sunny', storm: null });
+        expect(env.weatherState).toEqual({ weather: 'sunny', storm: null, tomorrow: 'sunny' });
       });
     });
 
@@ -174,7 +172,7 @@ describe('storm (RXF-009)', () => {
 
     it('starts only with a new day, never opens the game, and never follows another storm', () => {
       const f = createFixture();
-      const env = environment(f, { sunny: 1, stormy: 9 }, { min: 1, max: 1 });
+      const env = environment(f, 'sunny', { min: 1, max: 1 }, 0.9);
       let previous: Weather = env.weather;
       let storms = 0;
       expect(previous).toBe('sunny');
@@ -183,11 +181,8 @@ describe('storm (RXF-009)', () => {
         const today = env.weather;
         if (today === 'stormy') storms++;
         if (previous === 'stormy') expect(today).toBe('sunny');
-        // Three weather changes within the day: they neither bring a storm nor end one.
-        for (let i = 0; i < 3; i++) {
-          env.advance(3_600_000 / 4);
-          expect(env.weather).toBe(today);
-        }
+        env.advance(3_600_000 * 0.9);
+        expect(env.weather).toBe(today);
         previous = today;
       }
       expect(storms).toBeGreaterThan(10);
@@ -195,7 +190,7 @@ describe('storm (RXF-009)', () => {
 
     it('cannot be started again while it rages, which changes nothing (edge 12)', () => {
       const f = big();
-      const env = environment(f, { sunny: 1 });
+      const env = environment(f, 'sunny');
       plantMany(f, 'carrot', 100);
       env.startStorm();
       const before = [env.weatherState, at(f)];
@@ -208,7 +203,7 @@ describe('storm (RXF-009)', () => {
     it('waters every tilled plot, empty and dead ones too, but rain does not', () => {
       const check = (storm: boolean) => {
         const f = createFixture();
-        const env = environment(f, { rainy: 1 });
+        const env = environment(f, 'rainy');
         plantAt(f, 0, 0, 'carrot');
         plantAt(f, 1, 0, 'carrot');
         f.grid.get(1, 0)!.crop!.withered = true;
@@ -224,22 +219,22 @@ describe('storm (RXF-009)', () => {
 
   it('goes on after saving and loading, without hitting the crops again (edge 9)', () => {
     const f = big();
-    const env = environment(f, { sunny: 1 }, { min: 2, max: 2 });
+    const env = environment(f, 'sunny', { min: 2, max: 2 });
     plantMany(f, 'carrot', 100);
     env.startStorm();
     const blob = JSON.parse(JSON.stringify(serialize(f.grid, env.weatherState)));
 
     const g = big();
-    const other = environment(g, { cloudy: 1 });
+    const other = environment(g, 'cloudy');
     const { weather, repairs } = load(blob, g.grid, g.registry);
     other.restoreWeather(weather!);
     expect(repairs).toEqual([]);
-    expect(other.weatherState).toEqual({ weather: 'stormy', storm: { startedOnDay: 1, daysLeft: 2 } });
+    expect(other.weatherState).toEqual({ weather: 'stormy', storm: { startedOnDay: 1, daysLeft: 2 }, tomorrow: 'sunny' });
     expect(at(g)).toEqual(at(f));
     expect(g.events.map((e) => e.type)).toEqual(['WeatherChanged']);
     g.growth.endDay();
     expect(other.weather).toBe('stormy');
     g.growth.endDay();
-    expect(other.weatherState).toEqual({ weather: 'cloudy', storm: null });
+    expect(other.weatherState).toEqual({ weather: 'cloudy', storm: null, tomorrow: 'cloudy' });
   });
 });

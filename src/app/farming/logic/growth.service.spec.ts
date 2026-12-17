@@ -50,7 +50,7 @@ describe('GrowthService.endDay', () => {
   });
 
   it('keeps mature crops frozen and never withers them from dryness', () => {
-    const f = createFixture();
+    const f = createFixture({ daysPerSeason: 28 });
     plantAt(f, 0, 0, 'carrot');
     waterAllAndEndDay(f, 4);
     const crop = f.grid.get(0, 0)!.crop!;

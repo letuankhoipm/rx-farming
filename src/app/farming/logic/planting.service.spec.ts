@@ -104,6 +104,39 @@ describe('PlantingService', () => {
     });
   });
 
+  describe('plant a flower with several bloom colours', () => {
+    const plantTulip = (f: ReturnType<typeof createFixture>, x: number, colorIndex?: number) => {
+      f.inventory.add('tulip_bulb', 1);
+      f.planting.till(x, 0);
+      return f.planting.plant(x, 0, 'tulip_bulb', colorIndex);
+    };
+
+    it('keeps the colour asked for', () => {
+      const f = createFixture({ season: 'spring' });
+      expect(plantTulip(f, 0, 4).ok).toBeTrue();
+      expect(f.grid.get(0, 0)!.crop!.colorIndex).toBe(4);
+    });
+
+    it('rolls a colour, from the seeded generator, when none or an impossible one is asked for', () => {
+      const f = createFixture({ season: 'spring', width: 12 });
+      const colors = [undefined, -1, 99, 1.5].map((asked, x) => {
+        plantTulip(f, x, asked);
+        return f.grid.get(x, 0)!.crop!.colorIndex!;
+      });
+      colors.forEach((c) => expect(Number.isInteger(c) && c >= 0 && c < 9).toBeTrue());
+      const again = createFixture({ season: 'spring', width: 12 });
+      expect([undefined, -1, 99, 1.5].map((asked, x) => (plantTulip(again, x, asked), again.grid.get(x, 0)!.crop!.colorIndex))).toEqual(colors);
+    });
+
+    it('gives a plant with a single colour none', () => {
+      const f = createFixture();
+      f.inventory.add('carrot_seed', 1);
+      f.planting.till(0, 0);
+      f.planting.plant(0, 0, 'carrot_seed', 2);
+      expect('colorIndex' in f.grid.get(0, 0)!.crop!).toBeFalse();
+    });
+  });
+
   describe('harvest', () => {
     it('fails when there is no crop', () => {
       const f = createFixture();

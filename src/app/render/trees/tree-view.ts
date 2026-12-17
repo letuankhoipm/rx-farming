@@ -15,7 +15,6 @@ const SHADOW_WIDTH_FRACTION = 0.8;
 const BLOSSOM_SPREAD = 0.7;
 const BLOSSOM_SALT = 200;
 const SWAY_SALT = 100;
-const BLOOM_COLOR_SALT = 300;
 const FULL_TURN = Math.PI * 2;
 const NO_LOOK: SeasonVisual = {};
 /** Buds on a flower plant that is not in bloom yet, over `fruit.maxVisible`. */
@@ -98,6 +97,9 @@ export class TreeView extends Container {
    * Ties the view to a species and tile; the per-tree variation (tint, slots) is seeded from the tile, and the shape
    * variant also from the planting day, so a tree replanted on the same tile can look different.
    */
+  /** Bloom colour of the plant (see `CropInstance.colorIndex`); a colour the species lacks falls back to its own. */
+  public colorIndex = 0;
+
   public bind(visual: TreeVisualDefinition, x: number, y: number, plantedOnDay = 0): void {
     this._visual = visual;
     this._x = x;
@@ -156,7 +158,7 @@ export class TreeView extends Container {
       this._layoutFruits(visual, { base, geometry, shape, boughs: false }, Math.ceil(visual.fruit.maxVisible * BUD_SHARE), 'unripe');
       return;
     }
-    const wanted = state === 'fruiting' && visual.fruit && !look.blossom && !look.bare ? (fruitCount ?? visual.fruit.maxVisible) : 0;
+    const wanted = state === 'fruiting' && visual.fruit ? (fruitCount ?? visual.fruit.maxVisible) : 0;
     this._layoutFruits(visual, { base, geometry, shape, boughs: textureState === 'mature' && hasHangingBoughs(visual) }, wanted);
   }
 
@@ -167,6 +169,12 @@ export class TreeView extends Container {
       part.scale.set(scale);
       part.alpha = alpha;
     });
+  }
+
+  /** Brings the shadow in line with the light of the season. */
+  public refreshShadow(): void {
+    const { config, light } = this._ctx;
+    this.shadow.alpha = Math.min(1, config.tree.shadowAlpha * (light?.shadow ?? 1));
   }
 
   /** Tints every leafy part (canopy, its front part and hanging boughs) together. */
@@ -236,13 +244,15 @@ export class TreeView extends Container {
   private _look(visual: TreeVisualDefinition, state: TreeVisualState, season: Season | undefined): SeasonVisual {
     if (!this._ctx.config.tree.enableSeasonalVisuals || !season) return NO_LOOK;
     if (state !== 'mature' && state !== 'fruiting') return NO_LOOK;
-    return visual.seasonal?.[season] ?? NO_LOOK;
+    const look = visual.seasonal?.[season] ?? NO_LOOK;
+    // Ripe fruit is what the player looks for: it never hides behind blossom or on a bare tree.
+    return state === 'fruiting' && look !== NO_LOOK ? { tint: look.tint } : look;
   }
 
   private _placeShadow(geometry: TreeGeometry): void {
     const { textures, config } = this._ctx;
     this.shadow.texture = textures.get(TREE_SHADOW_KEY);
-    this.shadow.alpha = config.tree.shadowAlpha;
+    this.refreshShadow();
     this.shadow.scale.set((geometry.box.width * SHADOW_WIDTH_FRACTION) / config.tileSize);
   }
 
@@ -326,9 +336,8 @@ export class TreeView extends Container {
       const jitter = slotJitter(config.worldSeed, this._x, this._y, slotIndex, config.tree.slotJitter);
       // A slot tilt uses the fruit drawn leaning at that angle, where the species has one (else it hangs upright).
       const tilt = Math.round(slot.tilt ?? 0);
-      // Each bloom of a flower plant with several colours picks one at random, seeded by tile and slot.
-      const colours = (isFlowerVisual(visual) ? visual.bloom.variantColors?.length ?? 0 : 0) + 1;
-      const looked = bloomVariantId(fruit!.fruitId, Math.floor(hashUnit(config.worldSeed, this._x, this._y, BLOOM_COLOR_SALT + slotIndex) * colours));
+      // All blooms of a plant share the colour it was planted with.
+      const looked = bloomVariantId(fruit!.fruitId, this.colorIndex);
       const fruitId = this._lookup.has(fruitKey(looked, ripeness)) ? looked : fruit!.fruitId;
       sprite.configure(fruitId, ripeness, tilt !== 0 && this._lookup.has(fruitKey(fruitId, ripeness, tilt)) ? tilt : 0);
       const at = variantSlotPosition({ x: slot.x * fit.x + jitter.x, y: slot.y * fit.y + jitter.y }, config.tree.unitPx, layout.base, layout.geometry, layout.shape, layout.boughs);

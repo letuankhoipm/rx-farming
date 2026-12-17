@@ -176,6 +176,11 @@ export type ClimbingVisualDefinition = TreeVisualDefinition & Required<Pick<Tree
 /** A plant grown for its flowers: each "fruit" is a bloom on its own stem. */
 export type FlowerVisualDefinition = TreeVisualDefinition & Required<Pick<TreeVisualDefinition, 'bloom' | 'fruit'>>;
 
+/** How many bloom colours a plant can take (its own plus `variantColors`); 1 for any plant without a choice. */
+export function bloomColorCount(visual: TreeVisualDefinition | undefined): number {
+  return visual && isFlowerVisual(visual) ? (visual.bloom.variantColors?.length ?? 0) + 1 : 1;
+}
+
 export function isFlowerVisual(visual: TreeVisualDefinition): visual is FlowerVisualDefinition {
   return visual.fruit?.shape === 'bloom' && visual.bloom !== undefined;
 }

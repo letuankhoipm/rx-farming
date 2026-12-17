@@ -1,6 +1,8 @@
+import { PestConfig, PestConfigValues } from '../config/pest.config';
+import { SeasonConfig, SeasonConfigValues } from '../config/season.config';
 import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
-import { CropDefinition, CropInstance, GrowthModifier, Plot } from '../model/types';
+import { CropDefinition, CropInstance, GrowthModifier, Plot, Season } from '../model/types';
 import { Calendar, GameClock, Rng, WeatherSource } from '../ports/ports';
 import { CropRegistry } from './crop-registry';
 import { rollFruitSet } from './fruit-set';
@@ -17,7 +19,14 @@ export interface GrowthServiceDeps {
   rng?: Rng;
   /** Weather at ripening shifts the fruit set, and `growthDays` sets what a day is worth; without it only the season counts. */
   weather?: WeatherSource;
+  /** Growth in a season the crop does not prefer. */
+  seasons?: Pick<SeasonConfigValues, 'offSeasonGrowthRate'>;
+  /** Growth of an infested crop. */
+  pests?: Pick<PestConfigValues, 'growthRate'>;
 }
+
+/** Growth is counted in fractions of a day; this drops the rounding errors of adding them up. */
+const DAY_PRECISION = 1e6;
 
 /** Day rollover (§6.2). Growth advances in real-time between day boundaries. */
 export class GrowthService {
@@ -29,6 +38,8 @@ export class GrowthService {
   private readonly _growthModifiers: readonly GrowthModifier[];
   private readonly _rng?: Rng;
   private readonly _weather?: WeatherSource;
+  private readonly _offSeasonRate: number;
+  private readonly _pestRate: number;
 
   constructor(deps: GrowthServiceDeps) {
     this._grid = deps.grid;
@@ -39,6 +50,8 @@ export class GrowthService {
     this._growthModifiers = deps.growthModifiers ?? [];
     this._rng = deps.rng;
     this._weather = deps.weather;
+    this._offSeasonRate = (deps.seasons ?? SeasonConfig).offSeasonGrowthRate;
+    this._pestRate = (deps.pests ?? PestConfig).growthRate;
   }
 
   /**
@@ -134,6 +147,8 @@ export class GrowthService {
   public endDay(): void {
     // The calendar advances first so the loop knows the new season; nothing in the loop reads the day.
     const previousSeason = this._calendar.currentSeason;
+    // What the ending day was worth belongs to its own season, so it is read before the calendar moves.
+    const growthDays = this._weather?.growthDays ?? 1;
     this._calendar.advanceDay();
     const newSeason = this._calendar.currentSeason;
     const seasonChanged = newSeason !== previousSeason;
@@ -142,14 +157,14 @@ export class GrowthService {
       const crop = plot.crop;
       const definition = crop && this._registry.get(crop.cropId);
       if (!crop || !definition) continue;
-      this._processCrop(plot, crop, definition, seasonChanged);
+      this._processCrop(plot, crop, definition, seasonChanged, growthDays * this._cropRate(crop, definition, previousSeason));
     }
 
     for (const plot of this._grid.plots) plot.watered = false;
     this._bus.emit({ type: 'DayEnded', day: this._calendar.currentDay, season: newSeason, seasonChanged });
   }
 
-  private _processCrop(plot: Plot, crop: CropInstance, definition: CropDefinition, seasonChanged: boolean): void {
+  private _processCrop(plot: Plot, crop: CropInstance, definition: CropDefinition, seasonChanged: boolean, growthDays: number): void {
     if (crop.withered) return;
 
     if (seasonChanged && !definition.seasons.includes(this._calendar.currentSeason)) {
@@ -166,33 +181,46 @@ export class GrowthService {
 
     if (watered) {
       crop.consecutiveDryDays = 0;
-      const days = this._weather?.growthDays ?? 1;
-      for (let i = 0; i < days && crop.stageIndex < definition.stages.length - 1; i++) this._growOneDay(plot, crop, definition);
+      this._grow(plot, crop, definition, growthDays);
     } else {
       crop.consecutiveDryDays++;
       if (crop.consecutiveDryDays > definition.maxWitherDays) this._wither(plot, crop, 'drought');
     }
   }
 
-  private _growOneDay(plot: Plot, crop: CropInstance, definition: CropDefinition): void {
-    crop.daysInStage++;
-    const required = crop.requiredDaysOverride ?? definition.stages[crop.stageIndex].daysRequired;
-    if (crop.daysInStage < required) return;
-    crop.stageIndex++;
-    crop.daysInStage = 0;
-    delete crop.requiredDaysOverride;
-    this.setFruit(crop);
-    this._bus.emit({
-      type: 'CropStageAdvanced',
-      x: plot.x,
-      y: plot.y,
-      cropId: crop.cropId,
-      newStageIndex: crop.stageIndex,
-    });
+  /** The crop's own part of its growth rate: whether it likes the season, and pests. */
+  private _cropRate(crop: CropInstance, definition: CropDefinition, season: Season): number {
+    const liked = definition.preferredSeasons?.includes(season) ?? true;
+    return (liked ? 1 : this._offSeasonRate) * (crop.pestDays === undefined ? 1 : this._pestRate);
+  }
+
+  /** Adds `days` (a fraction, too) of growth; what is left over after a stage counts for the next one. */
+  private _grow(plot: Plot, crop: CropInstance, definition: CropDefinition, days: number): void {
+    crop.daysInStage = round(crop.daysInStage + days);
+    while (crop.stageIndex < definition.stages.length - 1) {
+      // A stage that needs no days still takes one, as it does at any other speed.
+      const required = Math.max(1, crop.requiredDaysOverride ?? definition.stages[crop.stageIndex].daysRequired);
+      if (crop.daysInStage < required) return;
+      crop.stageIndex++;
+      crop.daysInStage = crop.stageIndex === definition.stages.length - 1 ? 0 : round(crop.daysInStage - required);
+      delete crop.requiredDaysOverride;
+      this.setFruit(crop);
+      this._bus.emit({
+        type: 'CropStageAdvanced',
+        x: plot.x,
+        y: plot.y,
+        cropId: crop.cropId,
+        newStageIndex: crop.stageIndex,
+      });
+    }
   }
 
   private _wither(plot: Plot, crop: CropInstance, reason: 'drought' | 'season'): void {
     crop.withered = true;
     this._bus.emit({ type: 'CropWithered', x: plot.x, y: plot.y, cropId: crop.cropId, reason });
   }
+}
+
+function round(days: number): number {
+  return Math.round(days * DAY_PRECISION) / DAY_PRECISION;
 }

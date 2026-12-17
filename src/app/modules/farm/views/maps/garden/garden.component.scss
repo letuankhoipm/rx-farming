@@ -1,6 +1,19 @@
 .fx-garden {
   position: relative;
   background-color: lighten($color: #176e1d, $amount: 5%);
+  transition: background-color 3s;
+
+  &[data-season='summer'] {
+    background-color: #6f8a1f;
+  }
+
+  &[data-season='autumn'] {
+    background-color: #7a6a35;
+  }
+
+  &[data-season='winter'] {
+    background-color: #b9cede;
+  }
 }
 
 .rxf--actions {
@@ -23,6 +36,29 @@
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: 0.85rem;
+}
+
+// The day before a storm: the last chance to save the crops.
+.rxf--storm-warning {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  z-index: 1040;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: min(360px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border: 3px solid #2a0f24;
+  background: #f6e7c1;
+  color: #3d1f1c;
+  font-family: 'Pixelify Sans', monospace;
+  text-align: center;
+
+  strong {
+    color: #b3211f;
+  }
 }
 
 .rxf--removal {

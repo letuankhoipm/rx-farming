@@ -2,7 +2,9 @@ import { CropDataEntry } from './model/types';
 import cropsData from './data/crops.json';
 
 export * from './config/environment.config';
+export * from './config/pest.config';
 export * from './config/planting.config';
+export * from './config/season.config';
 export * from './config/weather.config';
 export * from './events/planting-events';
 export * from './logic/calendar-date';
@@ -17,8 +19,12 @@ export * from './model/plot-grid';
 export * from './model/tree-visual';
 export * from './model/types';
 export * from './persistence/planting-save';
+export * from './pests/pest.service';
 export * from './ports/in-memory';
 export * from './ports/ports';
+export * from './season/season-date';
+export * from './season/season-manager';
+export * from './weather/storm-cover.service';
 export * from './weather/storm.service';
 
 /** Default crops from `data/crops.json` (prototype-based entries are resolved by `CropRegistry`); adding a crop only needs a data change. */

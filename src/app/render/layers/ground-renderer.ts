@@ -1,18 +1,27 @@
-import { Container, Graphics, Sprite } from 'pixi.js';
-import { bankTextureKey, decorFor, decorKey, tileKey } from '../util/decor.func';
+import { Season, SeasonBlend } from '@farming/index';
+import { AlphaFilter, Container, Graphics, Sprite } from 'pixi.js';
+import { bankTextureKey, decorFor, decorKey, DecorSpec, tileKey } from '../util/decor.func';
+import { seasonKey } from '../util/season-look.func';
 import { grassVariant } from '../util/seeded-random.func';
 import { RenderContext } from './render-context';
 
 const BORDER_COLOR = 0x2f6b1f;
 const BORDER_WIDTH = 2;
+const FADE_KEY = 'season:ground';
 
 /**
  * Static grass, decor and the field's front bank, placed upright at projected positions (the art is already drawn for
  * the view mode). Not baked with `cacheAsTexture`: a bake has the screen's resolution, which would blur the texels that
- * trees keep crisp. Decor lives in `Map<tileKey, Sprite>` so it can be hidden when its tile is tilled.
+ * trees keep crisp. Decor is kept by tile so it can be hidden when its tile is tilled.
  */
 export class GroundRenderer {
-  private readonly _decor = new Map<string, Sprite>();
+  private readonly _decor = new Map<string, { sprite: Sprite; spec: DecorSpec }>();
+  /** Grass and banks, with their key before the season is added. */
+  private _tiles: { sprite: Sprite; key: string }[] = [];
+  private _season: Season = 'spring';
+  private _blend: SeasonBlend = { from: 'spring', to: 'summer', t: 0 };
+  /** The lawn of the season that is coming, over the present one; only there during a change. */
+  private _over: { layer: Container; fade: AlphaFilter; season: Season } | null = null;
 
   constructor(
     private readonly _ground: Container,
@@ -24,29 +33,33 @@ export class GroundRenderer {
     return this._decor.size;
   }
 
+  public get season(): Season {
+    return this._season;
+  }
+
+  /** How far the next season's lawn shows through, 0..1. */
+  public get turned(): number {
+    return this._over?.fade.alpha ?? 0;
+  }
+
   public build(): void {
     this.clear();
     const { config, state, textures, projection } = this._ctx;
     const size = config.tileSize;
-    this._buildBanks();
+    this._season = this._blend.from;
+    this._tiles = this._lay(this._ground, this._season);
 
     for (let y = 0; y < state.height; y++) {
       for (let x = 0; x < state.width; x++) {
-        const grass = new Sprite(textures.get(`grass_${grassVariant(config.worldSeed, x, y, config.grassVariants)}`));
-        const center = projection.toScreen((x + 0.5) * size, (y + 0.5) * size);
-        grass.anchor.set(0.5);
-        grass.position.set(center.x, center.y);
-        this._ground.addChild(grass);
-
-        const decor = decorFor(config.worldSeed, x, y, config);
-        if (decor) {
-          const sprite = new Sprite(textures.get(decorKey(decor)));
-          const foot = projection.toScreen((x + decor.offsetX) * size, (y + decor.offsetY) * size);
-          sprite.anchor.set(0.5, 1);
-          sprite.position.set(foot.x, foot.y);
-          this._decorLayer.addChild(sprite);
-          this._decor.set(tileKey(x, y), sprite);
-        }
+        const spec = decorFor(config.worldSeed, x, y, config);
+        if (!spec) continue;
+        const sprite = new Sprite(textures.get(this._decorKey(spec)));
+        const foot = projection.toScreen((x + spec.offsetX) * size, (y + spec.offsetY) * size);
+        sprite.anchor.set(0.5, 1);
+        sprite.position.set(foot.x, foot.y);
+        this._decorLayer.addChild(sprite);
+        this._decor.set(tileKey(x, y), { sprite, spec });
+        this.reconcile(x, y);
       }
     }
 
@@ -58,33 +71,116 @@ export class GroundRenderer {
         .stroke({ width: BORDER_WIDTH, color: BORDER_COLOR });
       this._ground.addChild(border);
     }
+    if (this._blend.t > 0) this._fadeTo(this._blend.to, this._blend.t);
   }
 
-  /** Decor is visible only while the tile is untilled. */
+  /** Turns the lawn toward a mix of two seasons: the coming one fades in over the present one. */
+  public setSeason(blend: SeasonBlend): void {
+    this._blend = blend;
+    // Before the field is built there is nothing to turn.
+    if (this._tiles.length === 0) return;
+    const { from, to, t } = blend;
+    const { tweens } = this._ctx;
+    tweens.complete(FADE_KEY);
+    const turnOn = () => {
+      if (t > 0) this._fadeTo(to, t);
+      else if (this._over) this._fadeTo(this._over.season, 0, () => this._dropOver());
+    };
+    if (from === this._season) {
+      turnOn();
+      return;
+    }
+    this._fadeTo(from, 1, () => {
+      this._season = from;
+      this._retexture();
+      this._dropOver();
+      turnOn();
+    });
+  }
+
+  /** Decor is visible only while the tile is untilled, and flowers only in the seasons that have them. */
   public reconcile(x: number, y: number): void {
-    const sprite = this._decor.get(tileKey(x, y));
-    if (!sprite) return;
-    sprite.visible = this._ctx.state.getPlot(x, y)?.state === 'untilled';
+    const decor = this._decor.get(tileKey(x, y));
+    if (!decor) return;
+    const { flowers } = this._ctx.config.season.looks[this._season].ground;
+    decor.sprite.visible = this._ctx.state.getPlot(x, y)?.state === 'untilled' && (flowers || decor.spec.kind !== 'flower');
   }
 
   public clear(): void {
+    this._ctx.tweens.cancel(FADE_KEY);
+    this._dropOver();
+    this._tiles = [];
     this._ground.removeChildren().forEach((child) => child.destroy());
     this._decorLayer.removeChildren().forEach((child) => child.destroy());
     this._decor.clear();
   }
 
-  /** Earth side of the field along its two front edges; the top-down view has none. */
-  private _buildBanks(): void {
+  private _fadeTo(season: Season, alpha: number, onDone?: () => void): void {
+    if (this._over?.season !== season) {
+      this._dropOver();
+      const layer = new Container();
+      // As one picture: faded sprite by sprite, the overlapping edges of the tiles would show.
+      const fade = new AlphaFilter({ alpha: 0 });
+      fade.resolution = 'inherit';
+      layer.filters = [fade];
+      this._lay(layer, season);
+      this._ground.addChild(layer);
+      this._over = { layer, fade, season };
+    }
+    const { fade } = this._over!;
+    const start = fade.alpha;
+    this._ctx.tweens.start(FADE_KEY, this._ctx.config.season.fadeMs, (v) => (fade.alpha = start + (alpha - start) * v), undefined, onDone);
+  }
+
+  private _dropOver(): void {
+    if (!this._over) return;
+    this._over.layer.destroy({ children: true });
+    this._over.fade.destroy();
+    this._over = null;
+  }
+
+  private _retexture(): void {
+    const { textures } = this._ctx;
+    this._tiles.forEach(({ sprite, key }) => (sprite.texture = textures.get(seasonKey(key, this._season))));
+    this._decor.forEach(({ sprite, spec }, key) => {
+      sprite.texture = textures.get(this._decorKey(spec));
+      const [x, y] = key.split(',').map(Number);
+      this.reconcile(x, y);
+    });
+  }
+
+  private _decorKey(spec: DecorSpec): string {
+    return spec.kind === 'tuft' ? seasonKey(decorKey(spec), this._season) : decorKey(spec);
+  }
+
+  /** The banks, then one grass sprite per tile. */
+  private _lay(layer: Container, season: Season): { sprite: Sprite; key: string }[] {
     const { config, state, textures, projection } = this._ctx;
-    if (projection.mode !== 'isometric') return;
     const size = config.tileSize;
-    const addBank = (side: 'left' | 'right', wx: number, wy: number, rise: number) => {
-      const bank = new Sprite(textures.get(bankTextureKey(side)));
-      const start = projection.toScreen(wx, wy);
-      bank.position.set(start.x, start.y - rise);
-      this._ground.addChild(bank);
+    const tiles: { sprite: Sprite; key: string }[] = [];
+    const add = (key: string): Sprite => {
+      const sprite = new Sprite(textures.get(seasonKey(key, season)));
+      layer.addChild(sprite);
+      tiles.push({ sprite, key });
+      return sprite;
     };
-    for (let x = 0; x < state.width; x++) addBank('left', x * size, state.height * size, 0);
-    for (let y = 0; y < state.height; y++) addBank('right', state.width * size, (y + 1) * size, size * config.isoSquash);
+    // Earth side of the field along its two front edges; the top-down view has none.
+    if (projection.mode === 'isometric') {
+      const addBank = (side: 'left' | 'right', wx: number, wy: number, rise: number) => {
+        const start = projection.toScreen(wx, wy);
+        add(bankTextureKey(side)).position.set(start.x, start.y - rise);
+      };
+      for (let x = 0; x < state.width; x++) addBank('left', x * size, state.height * size, 0);
+      for (let y = 0; y < state.height; y++) addBank('right', state.width * size, (y + 1) * size, size * config.isoSquash);
+    }
+    for (let y = 0; y < state.height; y++) {
+      for (let x = 0; x < state.width; x++) {
+        const grass = add(`grass_${grassVariant(config.worldSeed, x, y, config.grassVariants)}`);
+        const center = projection.toScreen((x + 0.5) * size, (y + 0.5) * size);
+        grass.anchor.set(0.5);
+        grass.position.set(center.x, center.y);
+      }
+    }
+    return tiles;
   }
 }

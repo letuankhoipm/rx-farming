@@ -1,9 +1,10 @@
 import { STORM_WEATHER, StormConfig } from '../config/weather.config';
 import { CropRegistry } from '../logic/crop-registry';
 import { PlotGrid } from '../model/plot-grid';
-import { CropInstance, Plot, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
+import { bloomColorCount } from '../model/tree-visual';
+import { CropInstance, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
 
-export const PLANTING_SAVE_VERSION = 2;
+export const PLANTING_SAVE_VERSION = 3;
 
 export interface PlantingSaveData {
   version: number;
@@ -11,6 +12,8 @@ export interface PlantingSaveData {
   plots: Plot[];
   /** Since version 2. */
   weather?: WeatherState;
+  /** Since version 3. */
+  season?: SeasonState;
 }
 
 export interface SaveLogger {
@@ -23,18 +26,20 @@ export interface LoadReport {
   repairs: string[];
   /** For `EnvironmentService.restoreWeather`; `null` when the save has no usable weather, so the current one stays. */
   weather: WeatherState | null;
+  /** For `SeasonManager.restore`, before the weather is restored; `null` when the save has no usable date. */
+  season: SeasonState | null;
 }
 
 const TILE_STATES: readonly TileState[] = ['untilled', 'tilled', 'planted'];
 
-/** Brings an older save to the current version. Version 1 had no weather, which is optional, so only the number changes. */
+/** Brings an older save to the current version. Version 1 had no weather and version 2 no date; both are optional, so only the number changes. */
 export function migrate(data: PlantingSaveData): PlantingSaveData {
   return data.version === PLANTING_SAVE_VERSION ? data : { ...data, version: PLANTING_SAVE_VERSION };
 }
 
-export function serialize(grid: PlotGrid, weather?: WeatherState): PlantingSaveData {
+export function serialize(grid: PlotGrid, weather?: WeatherState, season?: SeasonState): PlantingSaveData {
   const plots = grid.plots.filter((p) => p.state !== 'untilled' || p.watered || p.crop !== null);
-  return JSON.parse(JSON.stringify({ version: PLANTING_SAVE_VERSION, plots, weather })) as PlantingSaveData;
+  return JSON.parse(JSON.stringify({ version: PLANTING_SAVE_VERSION, plots, weather, season })) as PlantingSaveData;
 }
 
 /**
@@ -48,7 +53,7 @@ export function load(
   logger: SaveLogger = console,
 ): LoadReport {
   const save = readBlob(data);
-  const report: LoadReport = { repairs: [], weather: null };
+  const report: LoadReport = { repairs: [], weather: null, season: null };
   const repair = (log: (m: string) => void, message: string) => {
     report.repairs.push(message);
     log.call(logger, message);
@@ -87,6 +92,17 @@ export function load(
           delete plot.crop.fruitCount;
           repair(logger.warn, `Plot ${at}: invalid fruitCount ${JSON.stringify(fruitCount)}; it will be rolled again`);
         }
+        const pestDays: unknown = plot.crop.pestDays;
+        if (pestDays !== undefined && !isCount(pestDays, 0)) {
+          delete plot.crop.pestDays;
+          repair(logger.warn, `Plot ${at}: invalid pestDays ${JSON.stringify(pestDays)}; pests removed`);
+        }
+        const colorIndex: unknown = plot.crop.colorIndex;
+        if (colorIndex !== undefined && !(Number.isInteger(colorIndex) && (colorIndex as number) >= 0 && (colorIndex as number) < bloomColorCount(registry.get(plot.crop.cropId)?.visual))) {
+          // Only the colour is wrong: the plant keeps the species' own.
+          delete plot.crop.colorIndex;
+          repair(logger.warn, `Plot ${at}: invalid colorIndex ${JSON.stringify(colorIndex)}; the plant takes its own colour`);
+        }
       }
     }
 
@@ -97,14 +113,30 @@ export function load(
     report.weather = readWeather(save.weather);
     if (!report.weather) repair(logger.warn, `Invalid weather ${JSON.stringify(save.weather)}; the current weather stays`);
   }
+  if (save.season !== undefined) {
+    report.season = readSeason(save.season);
+    if (!report.season) repair(logger.warn, `Invalid date ${JSON.stringify(save.season)}; the current date stays`);
+  }
   return report;
 }
 
 function readWeather(data: unknown): WeatherState | null {
-  const { weather, storm } = (data ?? {}) as Partial<WeatherState>;
+  const { weather, storm, tomorrow: forecast } = (data ?? {}) as Partial<WeatherState>;
   if (!weather || !WEATHERS.includes(weather)) return null;
-  if (weather !== STORM_WEATHER) return storm ? null : { weather, storm: null };
-  return isStorm(storm) ? { weather, storm: { startedOnDay: storm.startedOnDay, daysLeft: storm.daysLeft } } : null;
+  // A missing or unknown forecast is simply rolled again.
+  const tomorrow = forecast && WEATHERS.includes(forecast) ? { tomorrow: forecast } : {};
+  if (weather !== STORM_WEATHER) return storm ? null : { weather, storm: null, ...tomorrow };
+  return isStorm(storm) ? { weather, storm: { startedOnDay: storm.startedOnDay, daysLeft: storm.daysLeft }, ...tomorrow } : null;
+}
+
+function readSeason(data: unknown): SeasonState | null {
+  const { day, season, dayInSeason } = (data ?? {}) as Partial<SeasonState>;
+  if (!season || !SEASONS.includes(season) || !isCount(day, 1) || !isCount(dayInSeason, 1)) return null;
+  return { day, season, dayInSeason };
+}
+
+function isCount(value: unknown, min: number): value is number {
+  return Number.isInteger(value) && (value as number) >= min;
 }
 
 function isStorm(storm: StormState | null | undefined): storm is StormState {

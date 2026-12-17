@@ -8,8 +8,8 @@ describe('calendarDate', () => {
   });
 
   it('starts a new year, on day 1, after all four seasons', () => {
-    expect(calendarDate(4 * 28)).toEqual({ day: 112, year: 1 });
-    expect(calendarDate(4 * 28 + 1)).toEqual({ day: 1, year: 2 });
+    expect(calendarDate(4 * 15)).toEqual({ day: 60, year: 1 });
+    expect(calendarDate(4 * 15 + 1)).toEqual({ day: 1, year: 2 });
     expect(calendarDate(9, 2)).toEqual({ day: 1, year: 2 });
   });
 
@@ -19,6 +19,6 @@ describe('calendarDate', () => {
       calendar.advanceDay();
     }
     expect(calendar.currentSeason).toBe('spring');
-    expect(calendar.currentDay).toBe(113);
+    expect(calendar.currentDay).toBe(61);
   });
 });

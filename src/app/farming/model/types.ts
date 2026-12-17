@@ -19,7 +19,10 @@ export interface CropDefinition {
   displayName: string;
   seedItemId: string;
   harvestItemId: string;
+  /** Seasons it can be planted in and survives; it dies when any other one begins. */
   seasons: Season[];
+  /** Those of `seasons` in which it grows at full speed; all of them when left out. */
+  preferredSeasons?: Season[];
   /** Ordered, length >= 2, last stage = mature. */
   stages: CropStageDefinition[];
   yield: { min: number; max: number };
@@ -52,8 +55,9 @@ export interface FruitSetDefinition {
 }
 
 /** Crop definition as read from a data file; optional fields get defaults in `CropRegistry`. */
-export interface RawCropDefinition extends Omit<CropDefinition, 'seasons' | 'requiredFarmingLevel' | 'maxWitherDays' | 'visual'> {
+export interface RawCropDefinition extends Omit<CropDefinition, 'seasons' | 'preferredSeasons' | 'requiredFarmingLevel' | 'maxWitherDays' | 'visual'> {
   seasons: string[];
+  preferredSeasons?: string[];
   requiredFarmingLevel?: number;
   maxWitherDays?: number;
   visual?: RawTreeVisualDefinition;
@@ -86,6 +90,17 @@ export interface StormState {
 export interface WeatherState {
   weather: Weather;
   storm: StormState | null;
+  /** Tomorrow's weather, as the forecast shows it; rolled again when left out. */
+  tomorrow?: Weather;
+}
+
+/** The date, as a save keeps it. */
+export interface SeasonState {
+  /** Absolute game day. */
+  day: number;
+  season: Season;
+  /** 1-based. */
+  dayInSeason: number;
 }
 
 export interface TimeOfDay {
@@ -101,7 +116,7 @@ export type TileState = 'untilled' | 'tilled' | 'planted';
 export interface CropInstance {
   cropId: string;
   stageIndex: number;
-  /** Watered days accumulated in the current stage. */
+  /** Watered days accumulated in the current stage; a fraction, because seasons speed growth up or slow it down. */
   daysInStage: number;
   consecutiveDryDays: number;
   withered: boolean;
@@ -116,6 +131,12 @@ export interface CropInstance {
   stageProgress?: number;
   /** Fruit clusters set when the crop reached its last stage (crops with `fruitSet` only); cleared on regrow. */
   fruitCount?: number;
+  /** Which bloom colour this plant has: 0 = the species' own, i = `bloom.variantColors[i - 1]`; absent = the own colour. */
+  colorIndex?: number;
+  /** Days since pests settled on the crop; absent = none. */
+  pestDays?: number;
+  /** Under a net until the next storm is over: the storm cannot kill it. */
+  covered?: boolean;
 }
 
 export interface Plot {
@@ -141,7 +162,9 @@ export type FailureReason =
   | 'INVENTORY_FULL'
   | 'INSUFFICIENT_ENERGY'
   | 'UNKNOWN_CROP'
-  | 'STORM_ACTIVE';
+  | 'STORM_ACTIVE'
+  | 'NO_STORM_COMING'
+  | 'NO_PESTS';
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; reason: FailureReason };
 

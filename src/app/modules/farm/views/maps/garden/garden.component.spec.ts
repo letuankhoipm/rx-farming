@@ -17,7 +17,7 @@ type HoverHandler = (tile: { x: number; y: number } | null) => void;
   providers: [{ provide: FarmCanvasComponent, useExisting: forwardRef(() => StubCanvasComponent) }],
 })
 class StubCanvasComponent {
-  public readonly renderer = jasmine.createSpyObj('renderer', ['on', 'setLabels', 'setHoverTile', 'clearHover', 'setSelectMode', 'setSweepMode', 'setWeather', 'syncAll']);
+  public readonly renderer = jasmine.createSpyObj('renderer', ['on', 'setLabels', 'setHoverTile', 'clearHover', 'setSelectMode', 'setSweepMode', 'setWeather', 'setSeason', 'syncAll']);
 }
 
 describe('GardenComponent', () => {

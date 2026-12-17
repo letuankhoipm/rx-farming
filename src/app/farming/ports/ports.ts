@@ -19,6 +19,9 @@ export interface PlayerStats {
 export interface Calendar {
   readonly currentDay: number;
   readonly currentSeason: Season;
+  /** 1-based position inside the current season. */
+  readonly dayInSeason: number;
+  readonly daysPerSeason: number;
   /** Moves to the next day, rolling the season when the season length is reached. */
   advanceDay(): void;
 }
@@ -26,7 +29,7 @@ export interface Calendar {
 /** Current weather (`EnvironmentService` provides it). */
 export interface WeatherSource {
   readonly weather: Weather;
-  /** Days of growth a watered crop gains when this day ends; 1 when left out. */
+  /** Days of growth a watered crop gains when this day ends, season and weather included; 1 when left out. */
   readonly growthDays?: number;
 }
 

@@ -1,4 +1,4 @@
-import { CropDefinition } from '@farming/index';
+import { CropDefinition, Season } from '@farming/index';
 import { Graphics, Rectangle, Renderer, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
 import { FLOOD_JOINTS, FLOOD_LEVELS, FloodJoint, floodJointKey, floodJointRipples, floodTextureKey, SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
@@ -7,8 +7,11 @@ import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
 import { bankTextureKey } from '../util/decor.func';
 import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
+import { NET_KEY, PEST_KEY } from '../layers/crop-mark-renderer';
+import { HAZE_KEY } from '../layers/season-light-renderer';
+import { AmbientKind, ambientKey, seasonKey } from '../util/season-look.func';
 import { precipitationKey, PrecipitationKind, WIND_STREAK_KEY, windLeafKey } from '../util/weather.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, lawnTones, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
 
@@ -33,6 +36,23 @@ const LEAF_COLORS: readonly Readonly<Record<string, number>>[] = [
   { o: 0x1f3d1a, l: 0x8fc44e, m: 0x5a9a36 },
   { o: 0x4a3214, l: 0xe0b04a, m: 0xb07a2c },
 ];
+/** Art of what drifts through the air, one texture per colour set. */
+const AMBIENT_ART: Readonly<Record<AmbientKind, { rows: readonly string[]; scale: number; colors: readonly Readonly<Record<string, number>>[] }>> = {
+  petal: { rows: ['.pp.', 'pppl', '.ppl'], scale: 2, colors: [{ p: 0xff9cc2, l: 0xffdbe8 }, { p: 0xffd0e2, l: 0xffffff }] },
+  mote: { rows: ['.o.', 'owo', '.o.'], scale: 1, colors: [{ o: 0xffe27a, w: 0xffffff }] },
+  leaf: {
+    rows: ['...oo..', '..ollo.', '.ollmo.', 'olmmo..', 'ommo...', '.oo....'],
+    scale: 2,
+    colors: [{ o: 0x5a1f14, l: 0xf0683a, m: 0xc23a22 }, { o: 0x5a3414, l: 0xffc94d, m: 0xe08a24 }, { o: 0x4a2a14, l: 0xc98a4a, m: 0x94552a }],
+  },
+  breath: { rows: ['..ww..', '.wwww.', 'wwwwww', 'wwwwww', '.wwww.', '..ww..'], scale: 2, colors: [{ w: 0xffffff }] },
+};
+const PEST_ROWS = ['k.....k.', '.kk.kk..', '.krrrkkk', 'krdrrdkk', 'krrrrrwk', '.krdrrkk', '.k.k.k..'];
+const PEST_COLORS: Readonly<Record<string, number>> = { k: 0x1c0f18, r: 0xd8322c, d: 0x3a0d12, w: 0xffffff };
+const NET_COLOR = 0xf4f7ff;
+const NET_FRAME = 0x6b7a94;
+/** Dry grass standing out of the snow. */
+const FROZEN_TUFT = 0x9aa58c;
 const FALLBACK_COLOR = 0xff00ff;
 const FX_SIZE_DIVISOR = 5;
 const CROP_HUE_STEP = 40;
@@ -53,7 +73,8 @@ export class PlaceholderTextureFactory {
     const textures = new Map<string, Texture>();
     const add = (key: string, texture: Texture) => textures.set(key, texture);
 
-    this._addGround(add);
+    this._addGround(add, 'spring');
+    for (let i = 0; i < this._config.flowerVariants; i++) add(`grass_decor_flower_${i}`, this._pixel(DECOR_WIDTH, DECOR_HEIGHT, (px, k) => paintFlower(px, k, i)));
     this._addFlood(add);
 
     const trees = new TreeTextureFactory((width, height, paint, resolution) => this._draw(width, height, paint, resolution), this._config);
@@ -79,9 +100,20 @@ export class PlaceholderTextureFactory {
     add('fx_water_drop', this._waterDrop());
     this._addPrecipitation(add);
     this._addWind(add);
+    this._addAmbient(add);
+    add(PEST_KEY, this._rows(PEST_ROWS, PEST_COLORS, 2));
+    add(NET_KEY, this._net());
+    add(HAZE_KEY, this._hazeWaves());
 
     add('ui_hover_tile', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill(0xffffff)));
     add('ui_dry_warning', this._draw(8, 10, (g) => g.poly([4, 0, 8, 6, 4, 10, 0, 6]).fill(0x4da6ff)));
+    return textures;
+  }
+
+  /** The ground art of one season. Spring is part of `createAll`; the others are painted when they come up. */
+  public createSeason(season: Season): Map<string, Texture> {
+    const textures = new Map<string, Texture>();
+    this._addGround((key, texture) => textures.set(key, texture), season);
     return textures;
   }
 
@@ -133,25 +165,71 @@ export class PlaceholderTextureFactory {
   }
 
   /** Small pixel art, one character per logical pixel; a character without a colour stays empty. */
-  private _rows(rows: readonly string[], colors: Readonly<Record<string, number>>): Texture {
+  private _rows(rows: readonly string[], colors: Readonly<Record<string, number>>, scale = 1): Texture {
     const px = new PixelCanvas(rows[0].length, rows.length);
     rows.forEach((row, y) => [...row].forEach((c, x) => c in colors && px.set(x, y, colors[c])));
-    return this._draw(px.width, px.height, (g) => px.paint(g));
+    return this._draw(px.width * scale, px.height * scale, (g) => px.paint(g, scale));
   }
 
-  private _addGround(add: (key: string, texture: Texture) => void): void {
+  private _addAmbient(add: (key: string, texture: Texture) => void): void {
+    (Object.keys(AMBIENT_ART) as AmbientKind[]).forEach((kind) =>
+      AMBIENT_ART[kind].colors.forEach((colors, i) => add(ambientKey(kind, i), this._rows(AMBIENT_ART[kind].rows, colors, AMBIENT_ART[kind].scale))),
+    );
+  }
+
+  /** A low tunnel of netting over one plot: two hoops and a mesh that lets the crop show through. */
+  private _net(): Texture {
+    const width = Math.round(this._size * 1.1);
+    const height = Math.round(this._size * 0.62);
+    return this._draw(width, height, (g) => {
+      const top = (x: number) => Math.round((height - 4) * Math.pow(Math.abs((x + 0.5) / width - 0.5) * 2, 2.6)) + 2;
+      for (let x = 0; x < width; x += 2) {
+        const y = top(x);
+        g.rect(x, y, 2, 2).fill(NET_FRAME);
+        for (let down = y + 2; down < height; down += 2) {
+          const mesh = (x + down) % 8 === 0 || (x - down + 800) % 8 === 0;
+          g.rect(x, down, 2, 2).fill({ color: NET_COLOR, alpha: mesh ? 0.75 : 0.14 });
+        }
+      }
+      g.rect(0, height - 2, width, 2).fill(NET_FRAME);
+    });
+  }
+
+  /** Displacement map of the hot air: red and green are how far a pixel shifts sideways and up; 0.5 = not at all. It repeats. */
+  private _hazeWaves(): Texture {
+    const size = 64;
+    const turn = (Math.PI * 2) / size;
+    const texture = this._draw(size, size, (g) => {
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const a = Math.sin(y * turn * 3 + Math.sin(x * turn) * 1.5);
+          const b = Math.sin(y * turn * 5 + Math.cos(x * turn * 2));
+          const level = (wave: number) => Math.round(127.5 + wave * 127.5);
+          g.rect(x, y, 1, 1).fill((level(a) << 16) | (level(b) << 8) | 0x80);
+        }
+      }
+    });
+    texture.source.scaleMode = 'linear';
+    texture.source.addressMode = 'repeat';
+    return texture;
+  }
+
+  private _addGround(addArt: (key: string, texture: Texture) => void, season: Season): void {
+    const add = (key: string, texture: Texture) => addArt(seasonKey(key, season), texture);
+    const look = this._config.season.looks[season].ground;
+    const lawn = lawnTones(look.grass, look.snow);
+    const blades = season === 'spring' ? undefined : [lawn.root, lawn.mid, lawn.tip];
     const frame: TileFrame = { mode: this._config.viewMode, size: this._size, squash: this._config.isoSquash };
     const { width, height } = tileTextureSize(frame);
-    for (let i = 0; i < this._config.grassVariants; i++) add(`grass_${i}`, this._pixel(width, height, (px, k) => paintGrassTile(px, k, frame, i)));
-    for (let i = 0; i < this._config.tuftVariants; i++) add(`grass_decor_tuft_${i}`, this._pixel(DECOR_WIDTH, DECOR_HEIGHT, (px, k) => paintTuft(px, k, i)));
-    for (let i = 0; i < this._config.flowerVariants; i++) add(`grass_decor_flower_${i}`, this._pixel(DECOR_WIDTH, DECOR_HEIGHT, (px, k) => paintFlower(px, k, i)));
+    for (let i = 0; i < this._config.grassVariants; i++) add(`grass_${i}`, this._pixel(width, height, (px, k) => paintGrassTile(px, k, frame, i, lawn)));
+    for (let i = 0; i < this._config.tuftVariants; i++) add(`grass_decor_tuft_${i}`, this._pixel(DECOR_WIDTH, DECOR_HEIGHT, (px, k) => paintTuft(px, k, i, look.snow ? FROZEN_TUFT : look.grass)));
     if (frame.mode === 'isometric') {
       const bankHeight = Math.ceil(this._size * this._config.isoSquash) + BANK_HEIGHT;
-      (['left', 'right'] as const).forEach((side) => add(bankTextureKey(side), this._pixel(this._size, bankHeight, (px, k) => paintBank(px, k, frame, side === 'left'))));
+      (['left', 'right'] as const).forEach((side) => add(bankTextureKey(side), this._pixel(this._size, bankHeight, (px, k) => paintBank(px, k, frame, side === 'left', lawn))));
     }
     for (let mask = 0; mask < SOIL_MASK_COUNT; mask++) {
-      add(soilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, false)));
-      add(wetSoilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, true)));
+      add(soilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, false, blades)));
+      add(wetSoilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, true, blades)));
     }
   }
 

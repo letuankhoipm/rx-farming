@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Weather } from '@farming/index';
+import { Season, Weather } from '@farming/index';
 import { EnvControlComponent } from './env-control.component';
 
 describe('EnvControlComponent', () => {
@@ -7,8 +7,8 @@ describe('EnvControlComponent', () => {
   const DAY = { hour: 9, minute: 5, isNight: false };
   const NIGHT = { hour: 22, minute: 30, isNight: true };
 
-  const render = (inputs: Partial<Pick<EnvControlComponent, 'date' | 'weather' | 'timeOfDay' | 'wateringCountdown' | 'wateringPaused'>> = {}): HTMLElement => {
-    const all = { date: { day: 1, year: 1 }, weather: 'sunny', timeOfDay: DAY, wateringCountdown: 60, wateringInterval: 60, ...inputs };
+  const render = (inputs: Partial<Pick<EnvControlComponent, 'date' | 'season' | 'weather' | 'tomorrow' | 'stormComing' | 'heat' | 'timeOfDay' | 'wateringCountdown' | 'wateringPaused'>> = {}): HTMLElement => {
+    const all = { date: { day: 1, year: 1 }, season: { season: 'spring', dayInSeason: 1, days: 15 }, tomorrow: 'sunny', weather: 'sunny', timeOfDay: DAY, wateringCountdown: 60, wateringInterval: 60, ...inputs };
     Object.entries(all).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     fixture.detectChanges();
     return fixture.nativeElement;
@@ -25,6 +25,31 @@ describe('EnvControlComponent', () => {
     expect(label(1, 1)).toBe('Day 1, I A.D');
     expect(label(2, 1)).toBe('Days 2, I A.D');
     expect(label(112, 4)).toBe('Days 112, IV A.D');
+  });
+
+  it('shows the season with its icon and the day in it (RXF-011)', () => {
+    const labels: Record<Season, string> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
+    (Object.keys(labels) as Season[]).forEach((season) => {
+      const el = render({ season: { season, dayInSeason: 4, days: 15 } });
+      expect(el.querySelector('.env-control__season')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${labels[season]}Day 4/15`);
+      expect(iconOf(el, 'season').getAttribute('src')).toBe(`/assets/icons/env/${season}.png`);
+    });
+  });
+
+  it('shows the weather of tomorrow and warns of a storm (RXF-011)', () => {
+    const row = (el: HTMLElement) => el.querySelector('.env-control__tomorrow')!;
+    const calm = row(render({ tomorrow: 'rainy' }));
+    expect(calm.textContent).toContain('Rainy');
+    expect(calm.classList).not.toContain('env-control__tomorrow--storm');
+    expect(row(render({ tomorrow: 'stormy', stormComing: true })).classList).toContain('env-control__tomorrow--storm');
+  });
+
+  it('counts the waterings of a scorching day only (RXF-011)', () => {
+    expect(render().querySelector('.env-control__heat')).toBeNull();
+    const heat = render({ heat: { done: 1, needed: 2 } }).querySelector('.env-control__heat')!;
+    expect(heat.textContent).toContain('1/2');
+    expect(heat.classList).toContain('env-control__heat--dry');
+    expect(render({ heat: { done: 2, needed: 2 } }).querySelector('.env-control__heat--dry')).toBeNull();
   });
 
   it('shows an icon and a label for every weather', () => {

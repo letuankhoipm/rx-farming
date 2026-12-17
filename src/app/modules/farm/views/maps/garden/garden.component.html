@@ -1,4 +1,4 @@
-<div class="fx-garden vh-100" [appKeyboardPan]="panView" [panEnabled]="ui.shortcutsEnabled()">
+<div class="fx-garden vh-100" [attr.data-season]="environment.view().season.season" [appKeyboardPan]="panView" [panEnabled]="ui.shortcutsEnabled()">
   <app-farm-canvas
     [grid]="farm.grid"
     [registry]="farm.registry"
@@ -16,7 +16,14 @@
   <div class="rxf--actions">
     <button type="button" class="btn btn-primary" (click)="session.endDay()">Next day</button>
     @if (isDev) {
-      <button type="button" class="btn btn-secondary" [disabled]="environment.weather() === 'stormy'" (click)="session.startStorm()">Dev: start storm</button>
+      <app-season-debug
+        [season]="environment.view().season.season"
+        [weather]="environment.weather()"
+        [shortcutsEnabled]="ui.shortcutsEnabled()"
+        (skipDays)="session.skipDays($event)"
+        (seasonChosen)="session.skipToSeason($event)"
+        (weatherChosen)="session.forceWeather($event)"
+      ></app-season-debug>
       <label class="rxf--dev-tools form-check form-switch">
         <input
           type="checkbox"
@@ -33,12 +40,26 @@
 @let env = environment.view();
 <env-control
   [date]="env.date"
+  [season]="env.season"
+  [tomorrow]="env.tomorrow"
+  [stormComing]="env.stormComing"
+  [heat]="env.heat"
   [weather]="env.weather"
   [timeOfDay]="env.timeOfDay"
   [wateringPaused]="env.isRaining"
   [wateringCountdown]="env.wateringCountdown"
   [wateringInterval]="env.wateringInterval"
 ></env-control>
+
+@if (env.stormComing) {
+  <div class="rxf--storm-warning" role="alert">
+    <strong>A storm comes tomorrow!</strong>
+    <span>Harvest what is ripe, or put nets over your crops.</span>
+    <button type="button" class="btn btn-sm btn-primary" [disabled]="env.uncovered === 0" (click)="onCoverCrops()">
+      {{ env.uncovered === 0 ? 'All crops covered' : 'Cover crops (' + env.uncovered + ')' }}
+    </button>
+  </div>
+}
 
 <app-toolbar
   [warehouseCount]="warehouse.count()"

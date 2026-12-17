@@ -14,11 +14,13 @@ const SWELL_RATE = 0.37;
 const SWELL_DEPTH = 0.3;
 
 /**
- * Wind of the current weather: rises and settles over `windFadeMs`. It keeps its own clock, which runs faster in a
+ * Wind of the current weather, or the breeze of the season in weather without one: rises and settles over `windFadeMs`,
+ * also when one wind follows another. It keeps its own clock, which runs faster in a
  * strong wind, so plants change pace without jumping.
  */
 export class Wind {
   private _weather: Weather = 'sunny';
+  private _breeze: WindConfig | undefined;
   private _wind: WindConfig | undefined;
   private _strength = 0;
   private _timeMs = 0;
@@ -39,13 +41,18 @@ export class Wind {
     this._weather = weather;
   }
 
+  /** Wind on days whose weather has none of its own. */
+  public setBreeze(breeze: WindConfig | undefined): void {
+    this._breeze = breeze;
+  }
+
   public update(deltaMs: number): void {
     const { wind, windFadeMs } = this._config.weather;
-    const target = wind[this._weather];
+    const target = wind[this._weather] ?? this._breeze;
     const step = deltaMs / windFadeMs;
-    // The old wind settles as it was; a new one takes over its strength.
-    this._wind = target ?? this._wind;
-    this._strength = target ? Math.min(1, this._strength + step) : Math.max(0, this._strength - step);
+    // The old wind settles as it was before a new one rises, so plants never jump from one lean to another.
+    if (this._strength === 0) this._wind = target;
+    this._strength = target && target === this._wind ? Math.min(1, this._strength + step) : Math.max(0, this._strength - step);
     this._timeMs += deltaMs * (1 + ((this._wind?.swaySpeed ?? 1) - 1) * this._strength);
   }
 }

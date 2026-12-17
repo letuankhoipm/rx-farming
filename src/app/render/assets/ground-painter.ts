@@ -22,7 +22,9 @@ const TILE_MARGIN = 4;
 /** How far a tile paints past its own edges (logical px), so neighbours never show a seam at fractional zoom. */
 const TILE_BLEED = 0.5;
 
-const GRASS_BASE = 0x64ad3e;
+export const GRASS_BASE = 0x64ad3e;
+const SNOW_SHADE = 0x7fa3c8;
+const SNOW_LIGHT = 0xffffff;
 const GRASS_PATCHES = 7;
 const GRASS_DARK_BELOW = 0.32;
 const GRASS_LIGHT_ABOVE = 0.7;
@@ -90,6 +92,25 @@ const FLOWER_HEART = 0xd98a2b;
 export const DECOR_WIDTH = 14;
 export const DECOR_HEIGHT = 14;
 
+/** Colours of the lawn in one season. */
+export interface LawnTones {
+  dark: number;
+  mid: number;
+  light: number;
+  /** Root and tip of the short blades. */
+  root: number;
+  tip: number;
+}
+
+/** Tones of a lawn, or of the snow lying on it. */
+export function lawnTones(base: number = GRASS_BASE, snow = false): LawnTones {
+  if (snow) {
+    return { dark: lerpColor(base, SNOW_SHADE, 0.22), mid: base, light: lerpColor(base, SNOW_LIGHT, 0.7), root: lerpColor(base, SNOW_SHADE, 0.45), tip: SNOW_LIGHT };
+  }
+  const leaves = leafTones(base);
+  return { dark: lerpColor(leaves.mid, leaves.dark, GRASS_CONTRAST * 1.4), mid: leaves.mid, light: lerpColor(leaves.mid, leaves.light, GRASS_CONTRAST), root: leaves.dark, tip: leaves.light };
+}
+
 /** Logical texture size of one ground tile; the tile is centred in it. */
 export function tileTextureSize({ mode, size, squash }: TileFrame): { width: number; height: number } {
   const margin = TILE_MARGIN * 2;
@@ -97,10 +118,7 @@ export function tileTextureSize({ mode, size, squash }: TileFrame): { width: num
 }
 
 /** Lawn tile: soft patches of three leaf tones with short blades. Patches match at the borders of every variant. */
-export function paintGrassTile(px: PixelCanvas, k: number, frame: TileFrame, variant: number): void {
-  const leaves = leafTones(GRASS_BASE);
-  const dark = lerpColor(leaves.mid, leaves.dark, GRASS_CONTRAST * 1.4);
-  const light = lerpColor(leaves.mid, leaves.light, GRASS_CONTRAST);
+export function paintGrassTile(px: PixelCanvas, k: number, frame: TileFrame, variant: number, { dark, mid, light, root: bladeRoot, tip }: LawnTones = lawnTones()): void {
   // Lattice points on the tile border come from a shared seed so that any two variants join smoothly.
   const lattice = (i: number, j: number) => {
     const border = i % GRASS_PATCHES === 0 || j % GRASS_PATCHES === 0;
@@ -108,7 +126,7 @@ export function paintGrassTile(px: PixelCanvas, k: number, frame: TileFrame, var
   };
   forEachTileTexel(px, k, frame, (x, y, u, v) => {
     const value = patchNoise(wrap(u) * GRASS_PATCHES, wrap(v) * GRASS_PATCHES, lattice) + (hashUnit(GRASS_SEED + variant, x, y, 1) - 0.5) * GRASS_DITHER;
-    px.set(x, y, value < GRASS_DARK_BELOW ? dark : value > GRASS_LIGHT_ABOVE ? light : leaves.mid);
+    px.set(x, y, value < GRASS_DARK_BELOW ? dark : value > GRASS_LIGHT_ABOVE ? light : mid);
   });
 
   const rand = createSeededRandom(GRASS_SEED + variant);
@@ -117,16 +135,17 @@ export function paintGrassTile(px: PixelCanvas, k: number, frame: TileFrame, var
     const blades = 2 + Math.floor(rand() * 2);
     for (let b = 0; b < blades; b++) {
       const middle = b === 1;
-      blade(px, root.x + (b - 1) * k, root.y, Math.round((1.5 + rand() * (middle ? 2 : 1)) * k), b - 1, leaves.dark, middle ? leaves.light : light);
+      blade(px, root.x + (b - 1) * k, root.y, Math.round((1.5 + rand() * (middle ? 2 : 1)) * k), b - 1, bladeRoot, middle ? tip : light);
     }
   }
 }
 
 /**
  * Tilled bed for an autotile `mask` (a set bit = soil continues on that side). Open sides get a ragged, outlined bank;
- * grass overlaps the front ones. `wet` paints the same bed in the colours of watered soil.
+ * grass overlaps the front ones. `wet` paints the same bed in the colours of watered soil; `blades` are the root, middle and tip of
+ * the grass around it.
  */
-export function paintSoilTile(px: PixelCanvas, k: number, frame: TileFrame, mask: number, wet: boolean): void {
+export function paintSoilTile(px: PixelCanvas, k: number, frame: TileFrame, mask: number, wet: boolean, blades: readonly number[] = GRASS_BLADE_TONES): void {
   const tones = barkTones(wet ? lerpColor(SOIL_BASE, WET_TINT, WET_AMOUNT) : SOIL_BASE);
   if (wet) tones.light = lerpColor(tones.mid, tones.light, WET_LIGHT);
 
@@ -157,8 +176,8 @@ export function paintSoilTile(px: PixelCanvas, k: number, frame: TileFrame, mask
       const lean = rand() < 0.5 ? -1 : 1;
       if (mask & edge) continue;
       const { x, y } = toTexel(px, k, frame, ...root(t));
-      blade(px, x, y, tall, lean, GRASS_BLADE_TONES[0], GRASS_BLADE_TONES[2]);
-      blade(px, x + k * lean, y, Math.max(2, tall - k), -lean, GRASS_BLADE_TONES[0], GRASS_BLADE_TONES[1]);
+      blade(px, x, y, tall, lean, blades[0], blades[2]);
+      blade(px, x + k * lean, y, Math.max(2, tall - k), -lean, blades[0], blades[1]);
     }
   };
   fringe(MASK_SOUTH, (t) => [t, 1 - BED_INSET / frame.size]);
@@ -266,9 +285,8 @@ export function paintFloodJoint(px: PixelCanvas, k: number, frame: TileFrame, { 
 }
 
 /** Earth bank below one tile of the field's front edge: `left` faces the light, the right one is in shade. Isometric only. */
-export function paintBank(px: PixelCanvas, k: number, frame: TileFrame, left: boolean): void {
+export function paintBank(px: PixelCanvas, k: number, frame: TileFrame, left: boolean, lawn: LawnTones = lawnTones()): void {
   const soil = barkTones(SOIL_BASE);
-  const leaves = leafTones(GRASS_BASE);
   for (let x = 0; x < px.width; x++) {
     const t = (x + 0.5) / px.width;
     const top = Math.floor((left ? t : 1 - t) * frame.size * frame.squash * k);
@@ -279,7 +297,7 @@ export function paintBank(px: PixelCanvas, k: number, frame: TileFrame, left: bo
       const grain = hashUnit(SOIL_SEED, Math.floor(x / 3), d, 7) > 0.82;
       let color: number;
       if (d > bottom - k) color = PIXEL_OUTLINE;
-      else if (d < turf) color = left && d < turf - k ? leaves.mid : leaves.dark;
+      else if (d < turf) color = left && d < turf - k ? lawn.mid : lawn.root;
       else if (d < turf + k) color = soil.crevice;
       else if (d < strata) color = left ? (grain ? soil.light : soil.mid) : grain ? soil.mid : soil.shadow;
       else color = left ? (grain ? soil.mid : soil.shadow) : grain ? soil.shadow : soil.crevice;
@@ -289,8 +307,8 @@ export function paintBank(px: PixelCanvas, k: number, frame: TileFrame, left: bo
 }
 
 /** Outlined clump of tall grass standing on the bottom row. */
-export function paintTuft(px: PixelCanvas, k: number, variant: number): void {
-  const leaves = leafTones(GRASS_BASE);
+export function paintTuft(px: PixelCanvas, k: number, variant: number, base: number = GRASS_BASE): void {
+  const leaves = leafTones(base);
   const rand = createSeededRandom(GRASS_SEED + 50 + variant);
   const count = 6 + (variant % 3);
   const floor = px.height - 2;

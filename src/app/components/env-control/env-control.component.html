@@ -1,7 +1,15 @@
 <div class="env-control__date">{{ dateLabel }}</div>
+<div class="env-control__row env-control__season">
+  <img class="env-control__icon" [src]="seasonIcon.src" alt="" />
+  <span>{{ seasonIcon.label }}<small>Day {{ season.dayInSeason }}/{{ season.days }}</small></span>
+</div>
 <div class="env-control__row env-control__weather">
   <img class="env-control__icon" [src]="weatherIcon.src" [alt]="weatherIcon.label" [attr.aria-label]="weatherIcon.label" />
   <span aria-hidden="true">{{ weatherIcon.label }}</span>
+</div>
+<div class="env-control__row env-control__tomorrow" [class.env-control__tomorrow--storm]="stormComing">
+  <img class="env-control__icon" [src]="tomorrowIcon.src" alt="" />
+  <span><small>Tomorrow</small>{{ tomorrowIcon.label }}</span>
 </div>
 <div class="env-control__row env-control__time">
   <img class="env-control__icon" [src]="dayIcon.src" [alt]="dayIcon.label" [attr.aria-label]="dayIcon.label" />
@@ -14,3 +22,6 @@
     <div class="env-control__bar-fill" [style.width.%]="remainingPercent"></div>
   </div>
 </div>
+@if (heat; as heat) {
+  <div class="env-control__heat" [class.env-control__heat--dry]="heat.done < heat.needed">Scorching: {{ heat.done }}/{{ heat.needed }} waterings</div>
+}

@@ -13,4 +13,6 @@ export interface RenderContext {
   readonly state: ReadonlyFarmState;
   /** Flat tile space → screen plane; ground layers are skewed by its matrix, upright sprites use `standPoint`. */
   readonly projection: Projection;
+  /** Light of the season; `shadow` scales `tree.shadowAlpha`. */
+  readonly light?: { shadow: number };
 }

@@ -11,10 +11,18 @@ export type PlantingEvent =
   | { type: 'DayEnded'; day: number; season: Season; seasonChanged: boolean }
   | { type: 'WeatherChanged'; weather: Weather; previous: Weather }
   | { type: 'StormStarted'; day: number; days: number }
-  | { type: 'StormEnded'; day: number };
+  | { type: 'StormEnded'; day: number }
+  /** A new day began, after everything of the day before is settled (`SeasonManager`). */
+  | { type: 'DayChanged'; day: number; season: Season; dayInSeason: number }
+  /** A new season began; follows its `DayChanged`. */
+  | { type: 'SeasonChanged'; season: Season; previous: Season }
+  | { type: 'PestsAppeared'; x: number; y: number; cropId: string }
+  | { type: 'PestsRemoved'; x: number; y: number; cropId: string }
+  | { type: 'CropCovered'; x: number; y: number; cropId: string }
+  | { type: 'CropUncovered'; x: number; y: number; cropId: string };
 
-/** String union so more reasons (e.g. "pest") can be added without changing consumers' structure (§12). */
-export type WitherReason = 'drought' | 'season' | 'storm';
+/** String union so more reasons can be added without changing consumers' structure (§12). */
+export type WitherReason = 'drought' | 'season' | 'storm' | 'pest';
 
 export type PlantingEventName = PlantingEvent['type'];
 export type PlantingEventOf<K extends PlantingEventName> = Extract<PlantingEvent, { type: K }>;

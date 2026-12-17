@@ -116,4 +116,20 @@ describe('SoilRenderer', () => {
     expect(t.layer.children.length).toBe(0);
     t.soil.destroy();
   });
+
+  it('the grass around every bed, dry or wet, changes with the season', () => {
+    const t = setup();
+    t.till(1, 1);
+    t.till(3, 3);
+    t.farm.grid.get(3, 3)!.watered = true;
+    t.soil.syncAll();
+    const get = spyOn(t.textures, 'get').and.callThrough();
+    t.soil.setSeason('winter');
+    const keys = get.calls.allArgs().map(([key]) => String(key));
+    expect(keys.length).toBeGreaterThanOrEqual(3);
+    expect(keys.every((key) => key.endsWith('_winter'))).toBeTrue();
+    get.calls.reset();
+    t.soil.setSeason('winter');
+    expect(get).not.toHaveBeenCalled();
+  });
 });

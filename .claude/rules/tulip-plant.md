@@ -16,7 +16,7 @@ Tulip là cây mẫu của model hoa. Mọi quy tắc chung nằm ở [flower-pl
 | `trunk` | cao 0.9 tile, màu `#5b9a52` | Cuống nhẵn, thẳng, không phân nhánh; chỉ hơi gục khi còn là nụ |
 | `leaf` | `lanceolate`, 1 / 5 / 9 lá, `spread` 0.6, màu `#4f9a62` | Xanh lam phủ sáp, gân giữa nhạt. `canopy.baseColor` đặt cùng màu |
 | `canopy.sizeByState` | sapling 0.4 × 0.5, young 1.2 × 0.9, mature 1.8 × 1.2, withered 1.4 × 0.8 | Chỉ là khóm lá; bông nằm cao hơn |
-| `bloom` | `cup`, 6 cánh, `size` 9, màu mặc định `#d8283c` | Bông 9 × 11 px, hình trứng. Cánh trong sáng hơn cánh ngoài, đáy bông có đốm tối |
+| `bloom` | `cup`, 6 cánh, `size` 9, màu mặc định của `tulip_plant` `#d8283c`; entry `tulip` ghi đè bằng bảng 9 màu (`color` + 8 `variantColors`): `#e53806` đỏ rực, `#da4c4d` đỏ tulip đậm, `#ff878d` san hô, `#ee6c3c` cam cháy, `#f49a5f` cam sáng, `#f2bc39` vàng nắng, `#fff4e5` vàng kem, `#a47f4c` nâu gỗ, `#41282d` nâu trầm. Mỗi cây (mỗi ô đất) một màu trong 9 màu này, tung ngẫu nhiên mỗi lần chọn hạt tulip; xem flower-plant.md | Bông 9 × 11 px, hình trứng. Cánh trong sáng hơn cánh ngoài, đáy bông có đốm tối |
 | `fruit.slots` | 15 slot, 3 hàng so le: sau 4 (`y` 0.27), giữa 5 (`y` 0.44), trước 6 (`y` 0.6) | Trong một hàng, bông cách nhau khoảng 10 px. Chỉ dùng `tilt` 2, ±4, ±10, ±16 để ít texture |
 | `fruit.maxVisible` | 15 | |
 | `fruitSet` | 10–15 bông, `perFruit` 1 | Xuân +1, hạ -1, thu 0, đông -1; bão -1, tuyết -1 |

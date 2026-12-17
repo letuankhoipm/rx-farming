@@ -2,6 +2,7 @@ import { Weather } from '@farming/index';
 import { FloodLevel } from '../util/autotile.func';
 import { ViewMode } from '../util/projection.func';
 import { PrecipitationKind } from '../util/weather.func';
+import { SeasonLookConfig, SeasonRenderConfig } from './season-look.config';
 
 export interface RenderConfigValues {
   /** `isometric` skews the ground plane for a 2.5D look (RXF-003 follow-up); `flat` is top-down. */
@@ -67,6 +68,7 @@ export interface RenderConfigValues {
   wetOverlayAlpha: number;
   flood: FloodRenderConfig;
   weather: WeatherRenderConfig;
+  season: SeasonRenderConfig;
   tree: TreeRenderConfig;
 }
 
@@ -264,6 +266,7 @@ export const RenderConfig: RenderConfigValues = {
     },
     floods: ['stormy'],
   },
+  season: SeasonLookConfig,
   tree: {
     treeStagePulseMs: 220,
     stagePulseScale: 1.08,
@@ -277,7 +280,7 @@ export const RenderConfig: RenderConfigValues = {
     idleSwayPeriodMs: 3000,
     maxSwayedTreesPerFrame: 400,
     enableAppleFall: false,
-    enableSeasonalVisuals: false,
+    enableSeasonalVisuals: true,
     shadowAlpha: 0.25,
     slotJitter: 0.04,
     appleSizeByRipeness: { unripe: 0.1875, ripening: 0.21875, ripe: 0.25 },
@@ -309,6 +312,7 @@ export function createRenderConfig(overrides: Partial<RenderConfigValues> = {}):
     animation: { ...RenderConfig.animation, ...overrides.animation },
     flood: { ...RenderConfig.flood, ...overrides.flood },
     weather: { ...RenderConfig.weather, ...overrides.weather },
+    season: { ...RenderConfig.season, ...overrides.season },
     tree: { ...RenderConfig.tree, ...overrides.tree },
   };
 }

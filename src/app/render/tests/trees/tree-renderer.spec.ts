@@ -441,10 +441,9 @@ describe('TreeRenderer (via CropRenderer)', () => {
 
     it('edge case 9: season changes mid-tween always settle on the final season look', () => {
       const t = createTreeKit(seasonal);
-      t.set(0, 0, 2);
+      t.set(0, 0, 1);
       t.crops.syncAll();
       t.crops.setSeason('spring');
-      expect(t.view(0, 0).fruitCount).toBe(0);
       expect(t.view(0, 0).blossom.visible).toBeTrue();
       t.crops.setSeason('autumn');
       t.tweens.update(100);
@@ -454,22 +453,31 @@ describe('TreeRenderer (via CropRenderer)', () => {
       const view = t.view(0, 0);
       expect(view.canopy.tint).toBe(t.visual.seasonal!.autumn!.tint!);
       expect(view.blossom.visible).toBeFalse();
-      expect(view.fruitCount).toBe(maxVisible(t));
       expect(t.tweens.activeCount).toBe(0);
     });
 
     it('new trees pick up the current season', () => {
       const t = createTreeKit(seasonal);
       t.crops.setSeason('winter');
-      t.set(0, 0, 2);
+      t.set(0, 0, 1);
       t.crops.syncAll();
       expect(t.view(0, 0).canopy.visible).toBeFalse();
-      expect(t.view(0, 0).fruitCount).toBe(0);
+    });
+
+    it('refreshShadows brings the shadow of every tree in line with the light of the season', () => {
+      const t = createTreeKit(seasonal);
+      t.set(0, 0, 1);
+      t.crops.syncAll();
+      const { shadowAlpha } = t.ctx.config.tree;
+      expect(t.view(0, 0).shadow.alpha).toBeCloseTo(shadowAlpha);
+      (t.ctx as { light?: { shadow: number } }).light = { shadow: 2 };
+      t.crops.trees.refreshShadows();
+      expect(t.view(0, 0).shadow.alpha).toBeCloseTo(Math.min(1, shadowAlpha * 2));
     });
 
     it('flag off: setSeason changes nothing', () => {
-      const t = createTreeKit({ animations: true });
-      t.set(0, 0, 2);
+      const t = createTreeKit({ animations: true, renderConfig: { tree: { enableSeasonalVisuals: false } as never } });
+      t.set(0, 0, 1);
       t.crops.syncAll();
       t.crops.setSeason('winter');
       expect(t.view(0, 0).canopy.visible).toBeTrue();

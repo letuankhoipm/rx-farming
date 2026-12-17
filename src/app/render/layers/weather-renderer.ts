@@ -1,4 +1,4 @@
-import { Weather } from '@farming/index';
+import { Season, Weather } from '@farming/index';
 import { Container, Sprite, Texture } from 'pixi.js';
 import { PrecipitationConfig } from '../config/render.config';
 import { createSeededRandom } from '../util/seeded-random.func';
@@ -20,18 +20,22 @@ interface Particle {
 /**
  * Rain, storm and snow over the whole view, in screen space: it keeps its size at any zoom. Each weather has its own
  * look in `config.weather.precipitation`; a weather without an entry there is dry. Changing weather fades the old one
- * out before the new one comes in. With animations off only the sky tint shows.
+ * out before the new one comes in. A season may change the look of a weather (`config.season`): drizzle in spring, heavy
+ * rain in autumn. With animations off only the sky tint shows.
  */
 export class WeatherRenderer {
   private readonly _tint: Sprite;
   private readonly _particles: Particle[] = [];
   private readonly _rand: () => number;
-  private _target: Weather = 'sunny';
-  private _shown: Weather = 'sunny';
+  private _weather: Weather = 'sunny';
+  private _season: Season = 'spring';
+  private _target: PrecipitationConfig | undefined;
+  private _shown: PrecipitationConfig | undefined;
 
   constructor(
     private readonly _layer: Container,
     private readonly _ctx: RenderContext,
+    private readonly _share = 1,
   ) {
     this._rand = createSeededRandom(_ctx.config.worldSeed);
     this._tint = new Sprite(Texture.WHITE);
@@ -45,22 +49,30 @@ export class WeatherRenderer {
   }
 
   public setWeather(weather: Weather): void {
-    this._target = weather;
+    if (weather === this._weather) return;
+    this._weather = weather;
+    this._target = this._look();
+  }
+
+  public setSeason(season: Season): void {
+    if (season === this._season) return;
+    this._season = season;
+    this._target = this._look();
   }
 
   public update(deltaMs: number, view: { width: number; height: number }): void {
     const { fadeMs } = this._ctx.config.weather;
     if (this._shown !== this._target) {
-      this._layer.alpha = this._look() ? Math.max(0, this._layer.alpha - deltaMs / fadeMs) : 0;
+      this._layer.alpha = this._shown ? Math.max(0, this._layer.alpha - deltaMs / fadeMs) : 0;
       if (this._layer.alpha === 0) {
         this._clearParticles();
         this._shown = this._target;
       }
-    } else if (this._look()) {
+    } else if (this._shown) {
       this._layer.alpha = Math.min(1, this._layer.alpha + deltaMs / fadeMs);
     }
 
-    const look = this._look();
+    const look = this._shown;
     this._layer.visible = !!look;
     if (!look) return;
     this._tint.tint = look.tint;
@@ -69,7 +81,7 @@ export class WeatherRenderer {
     this._tint.height = view.height;
 
     const { maxParticles } = this._ctx.config.weather;
-    const wanted = this._ctx.tweens.enabled ? Math.min(maxParticles, Math.round((view.width * view.height * look.density) / DENSITY_AREA_PX)) : 0;
+    const wanted = this._ctx.tweens.enabled ? Math.min(maxParticles, Math.round((view.width * view.height * look.density * this._share) / DENSITY_AREA_PX)) : 0;
     while (this._particles.length < wanted) this._particles.push(this._spawn(look, view));
     while (this._particles.length > wanted) this._particles.pop()!.sprite.destroy();
     this._particles.forEach((particle) => this._move(particle, look, deltaMs, view));
@@ -81,7 +93,9 @@ export class WeatherRenderer {
   }
 
   private _look(): PrecipitationConfig | undefined {
-    return this._ctx.config.weather.precipitation[this._shown];
+    const { weather, season } = this._ctx.config;
+    const base = weather.precipitation[this._weather];
+    return base && { ...base, ...season.looks[this._season].precipitation[this._weather] };
   }
 
   private _spawn(look: PrecipitationConfig, view: { width: number; height: number }): Particle {

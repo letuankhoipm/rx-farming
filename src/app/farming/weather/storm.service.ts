@@ -39,10 +39,10 @@ export class StormService {
     return this._storm;
   }
 
-  /** Starts a storm on `day` and kills its share of the crops, once for the whole storm. */
-  public start(day: number): void {
+  /** Starts a storm on `day`, for at most `maxDays`, and kills its share of the uncovered crops, once for the whole storm. */
+  public start(day: number, maxDays = Number.POSITIVE_INFINITY): void {
     const { min, max } = this._config.durationDays;
-    const daysLeft = this._rng.int(min, max);
+    const daysLeft = Math.min(this._rng.int(min, max), maxDays);
     this._storm = { startedOnDay: day, daysLeft };
     this._bus.emit({ type: 'StormStarted', day, days: daysLeft });
     this._killCrops();
@@ -61,10 +61,17 @@ export class StormService {
     this._storm = storm && { ...storm };
   }
 
+  /** Ends the storm before its time (dev tools). */
+  public stop(day: number): void {
+    if (!this._storm) return;
+    this._storm = null;
+    this._bus.emit({ type: 'StormEnded', day });
+  }
+
   private _killCrops(): void {
     const livingByCrop = new Map<string, Plot[]>();
     for (const plot of this._grid.plots) {
-      if (!plot.crop || plot.crop.withered) continue;
+      if (!plot.crop || plot.crop.withered || plot.crop.covered) continue;
       const living = livingByCrop.get(plot.crop.cropId);
       if (living) living.push(plot);
       else livingByCrop.set(plot.crop.cropId, [plot]);

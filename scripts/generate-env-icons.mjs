@@ -16,6 +16,10 @@ const PALETTE = {
   b: '#4da6ff', B: '#2f74c9', l: '#e8f6ff', // water
   m: '#f4ecc4', M: '#d3c48c', // moon
   e: '#68bb48', E: '#2c7436', // grass
+  p: '#ff9cc2', P: '#ffd0e2', q: '#d9578c', // blossom
+  r: '#ee4b3a', R: '#ff8a70', // melon
+  a: '#e8792b', A: '#f9b04a', n: '#b0451c', // autumn leaf
+  i: '#a9dcff', I: '#4f9fe0', // ice
 };
 
 /** The cloud body shared by the cloudy, rainy, stormy and snowy icons. */
@@ -38,6 +42,22 @@ const ICONS = {
   rainy: [BLANK, ...cloud('h', 'g', 'G'), '..kk...kk...kk..', '.kbbk.kbbk.kbbk.', '.kbBk.kbBk.kbBk.', '..kk...kk...kk..', '....kk...kk.....', '...kbbk.kbbk....', '....kk...kk.....'],
   stormy: [BLANK, ...cloud('g', 'G', 'G'), '.......kyyk.....', '..kk..kyyk..kk..', '.kbBkkyyykkkbBk.', '..kkkyyyyykkkk..', '....kkkyyk......', '......kyk.......', '......kk........'],
   snowy: [BLANK, ...cloud('w', 'c', 'C'), '..k....k....k...', '.kwk..kwk..kwk..', '..k....k....k...', '....k....k......', '...kwk..kwk.....', '....k....k......', BLANK],
+  spring: [
+    BLANK, '......kkkk......', '.....kPPppk.....', '.....kPpppk.....', '..kkkkPpppkkkk..', '.kPPppkppqkPPppk', '.kPpppqYyqpppppk', '.kppppyYYyqpppqk',
+    '..kpqqyyyyqqpqk.', '...kkqqyyqqqkk..', '..kPpppqqpPppk..', '..kPpppkkPpppk..', '..kppqqkkppqqk..', '...kkkk..kkkk...', BLANK, BLANK,
+  ],
+  summer: [
+    BLANK, BLANK, BLANK, '.kkkkkkkkkkkkkk.', 'kEwRRRRRRRRRRwEk', 'kEwRrrkrrrkrrwEk', 'kEwrrrrrrrrrrwEk', '.kEwrkrrrkrrwEk.',
+    '.kEwrrrrrrrrwEk.', '..kEwrrkrrrwEk..', '..kEewrrrrweEk..', '...kEewwwweEk...', '....kEEeeEEk....', '.....kkkkkk.....', BLANK, BLANK,
+  ],
+  autumn: [
+    '.......kk.......', '......kAAk......', '..kk.kAAaak.kk..', '..kAkkAaaakkak..', '.kkAAaAaaaaaakk.', 'kAAAAaAaaaaaaank', '.kAAaaAaaaaaank.', '..kAAaAaaaaank..',
+    '.kAAaaAaaaaannk.', '.kaaaaAaaannnnk.', '..kkkaaannnkkk..', '.....kknnkk.....', '.......nn.......', '.......kn.......', '........nk......', '........k.......',
+  ],
+  winter: [
+    '.......kk.......', '...kk.kiik.kk...', '..kiikkiikkiik..', '..kiiIkiikIiik..', '...kIikiikiIk...', '.kkkkiiwwiikkkk.', 'kiiiiiwIIwiiiiik', 'kiIIiwIwwIwiIIik',
+    'kiIIiwIwwIwiIIik', 'kiiiiiwIIwiiiiik', '.kkkkiiwwiikkkk.', '...kIikiikiIk...', '..kiiIkiikIiik..', '..kiikkiikkiik..', '...kk.kiik.kk...', '.......kk.......',
+  ],
   day: [
     BLANK, '.......kk.......', '.......oo.......', '..kk...kk...kk..', '..kok.kkkk.kok..', '...kkkyyyykkk...', '....kyYYyyyk....', '...kyYYyyyyok...',
     '.kkkyYyyyyyokkk.', 'kookyyyyyyyokook', '.kkkyyyyyyyokkk.', 'kkkkkkkkkkkkkkkk', 'keeeeeeeeeeeeeek', 'kEeeEEeeeEEeeEEk', 'kEEEEEEEEEEEEEEk', 'kkkkkkkkkkkkkkkk',

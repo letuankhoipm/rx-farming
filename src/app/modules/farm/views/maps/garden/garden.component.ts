@@ -82,6 +82,7 @@ export class GardenComponent implements AfterViewInit {
     });
     effect(() => renderer.setSelectMode(this.ui.isSelecting()), { injector: this._injector });
     effect(() => renderer.setSweepMode(this.ui.isSweeping()), { injector: this._injector });
+    effect(() => renderer.setSeason(this.environment.blend()), { injector: this._injector });
     effect(() => renderer.setWeather(this.environment.weather(), this.environment.isRaining()), { injector: this._injector });
   }
 
@@ -101,6 +102,11 @@ export class GardenComponent implements AfterViewInit {
       if (this.ui.removeTool() === 'single') this._removeAt(x, y);
       return;
     }
+    // Picking pests off needs no tool, so it works with the cursor too.
+    if (!this.ui.isHarvesting() && plot.crop?.pestDays !== undefined) {
+      this._removePests(x, y);
+      return;
+    }
     if (this.ui.isCursor()) return;
     if (this.ui.isHarvesting()) {
       // A click on an empty plot or an unripe crop does nothing; the sickle works through `tileSweep` instead.
@@ -113,7 +119,7 @@ export class GardenComponent implements AfterViewInit {
     } else if (plot.state === 'tilled') {
       const seed = this.ui.selectedSeed();
       if (seed && inventory.count(seed.seedItemId) > 0) {
-        planting.plant(x, y, seed.seedItemId);
+        planting.plant(x, y, seed.seedItemId, this.ui.seedColor());
         return;
       }
       const seedItemId = registry.all()[0].seedItemId;
@@ -162,6 +168,18 @@ export class GardenComponent implements AfterViewInit {
     if (result.ok) this.warehouse.showGain([result.value]);
   }
 
+  private _removePests(x: number, y: number): void {
+    const result = this.farm.pests.remove(x, y);
+    if (!result.ok && result.reason === 'INSUFFICIENT_ENERGY') this.ui.showNotice('Not enough energy to pick the pests off.');
+  }
+
+  /** Nets over every living crop, against the storm of tomorrow. */
+  public onCoverCrops(): void {
+    const result = this.farm.covers.coverAll();
+    if (!result.ok && result.reason === 'INSUFFICIENT_ENERGY') this.ui.showNotice('Not enough energy to cover more crops.');
+    this.environment.refresh();
+  }
+
   /** Harvests every ripe crop at once; the note adds up what they gave. */
   public onHarvestAll(): void {
     this.warehouse.showGain(this.farm.planting.harvestAll());
@@ -199,7 +217,7 @@ export class GardenComponent implements AfterViewInit {
     if (plot.state === 'untilled' && !planting.till(x, y).ok) return false;
 
     inventory.add(crop.seedItemId, 1);
-    if (!planting.plant(x, y, crop.seedItemId).ok) {
+    if (!planting.plant(x, y, crop.seedItemId, seed ? this.ui.seedColor() : undefined).ok) {
       inventory.remove(crop.seedItemId, 1);
       return false;
     }

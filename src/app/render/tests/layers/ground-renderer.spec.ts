@@ -66,4 +66,76 @@ describe('GroundRenderer', () => {
     new GroundRenderer(ground, kit.layer(), kit.ctx).build();
     expect(ground.children.length).toBe(4 * 4 + 1);
   });
+
+  describe('seasons', () => {
+    function seasonal(animations = true) {
+      const kit = createLayerKit({ width: 24, height: 16, animations });
+      const get = spyOn(kit.textures, 'get').and.callThrough();
+      const ground = kit.layer();
+      const decor = kit.layer();
+      const renderer = new GroundRenderer(ground, decor, kit.ctx);
+      const keys = () => get.calls.allArgs().map(([key]) => String(key));
+      return { ...kit, get, keys, ground, decor, renderer };
+    }
+
+    it('lays the ground of the season that was set before it is built', () => {
+      const t = seasonal();
+      t.renderer.setSeason({ from: 'winter', to: 'spring', t: 0 });
+      t.renderer.build();
+      expect(t.keys()).toContain('grass_0_winter');
+      expect(t.keys()).not.toContain('grass_0');
+    });
+
+    it('fades the next season in during a transition, then takes it over without a second lawn left behind', () => {
+      const t = seasonal();
+      t.renderer.build();
+      const tiles = t.ground.children.length;
+      t.renderer.setSeason({ from: 'spring', to: 'summer', t: 0.5 });
+      expect(t.renderer.turned).toBe(0);
+      t.tweens.update(t.ctx.config.season.fadeMs);
+      expect(t.renderer.turned).toBeCloseTo(0.5);
+      expect(t.ground.children.length).toBe(tiles + 1);
+
+      t.renderer.setSeason({ from: 'summer', to: 'autumn', t: 0 });
+      t.tweens.update(t.ctx.config.season.fadeMs);
+      expect(t.renderer.season).toBe('summer');
+      expect(t.renderer.turned).toBe(0);
+      expect(t.ground.children.length).toBe(tiles);
+    });
+
+    it('turns back when a transition is called off', () => {
+      const t = seasonal(false);
+      t.renderer.build();
+      const tiles = t.ground.children.length;
+      t.renderer.setSeason({ from: 'spring', to: 'summer', t: 0.5 });
+      t.renderer.setSeason({ from: 'spring', to: 'summer', t: 0 });
+      expect(t.renderer.season).toBe('spring');
+      expect(t.ground.children.length).toBe(tiles);
+    });
+
+    it('jumping to a season further on settles on that season, also in the middle of a fade', () => {
+      const t = seasonal();
+      t.renderer.build();
+      t.renderer.setSeason({ from: 'spring', to: 'summer', t: 0.5 });
+      t.tweens.update(100);
+      t.renderer.setSeason({ from: 'autumn', to: 'winter', t: 0 });
+      t.tweens.update(100);
+      t.renderer.setSeason({ from: 'winter', to: 'spring', t: 0 });
+      t.tweens.completeAll();
+      expect(t.renderer.season).toBe('winter');
+      expect(t.renderer.turned).toBe(0);
+    });
+
+    it('has flowers only in the seasons that have them', () => {
+      const t = seasonal(false);
+      t.renderer.build();
+      const shown = () => t.decor.children.filter((c) => c.visible).length;
+      const all = shown();
+      t.renderer.setSeason({ from: 'winter', to: 'spring', t: 0 });
+      expect(shown()).toBeLessThan(all);
+      expect(shown()).toBeGreaterThan(0);
+      t.renderer.setSeason({ from: 'spring', to: 'summer', t: 0 });
+      expect(shown()).toBe(all);
+    });
+  });
 });

@@ -1,20 +1,18 @@
-import { EnvironmentConfig, EnvironmentConfigValues, WATER_INTERVAL_MS } from '../config/environment.config';
-import { Season, Weather } from '../model/types';
-import { createFixture, plantAt } from '../testing/farming-test-kit';
+import { WATER_INTERVAL_MS } from '../config/environment.config';
+import { SeasonConfig, SeasonConfigValues } from '../config/season.config';
+import { SEASONS, Weather } from '../model/types';
+import { createFixture, FixtureOptions, plantAt, sameWeather } from '../testing/farming-test-kit';
 import { EnvironmentService } from './environment.service';
 import { GrowthService } from './growth.service';
 
 describe('EnvironmentService', () => {
-  function setup(config: Partial<EnvironmentConfigValues> = {}, season?: Season) {
-    const f = createFixture({ season });
-    const env = new EnvironmentService({ ...f, config: { ...EnvironmentConfig, ...config } });
+  function setup(seasons: SeasonConfigValues = SeasonConfig, options: FixtureOptions = {}) {
+    const f = createFixture(options);
+    const env = new EnvironmentService({ ...f, seasons });
     const waterAll = spyOn(f.watering, 'waterAll').and.callThrough();
     return { ...f, f, env, waterAll };
   }
-  const always = (weather: Weather) => {
-    const only = { [weather]: 1 };
-    return { weatherBySeason: { spring: only, summer: only, autumn: only, winter: only } };
-  };
+  const always = (weather: Weather) => sameWeather({}, weather);
   const msPerGameHour = 3_600_000 / 24;
 
   describe('automatic watering', () => {
@@ -80,7 +78,7 @@ describe('EnvironmentService', () => {
     });
 
     it('pauses the automatic countdown and resumes it where it stopped', () => {
-      const t = setup({ ...always('sunny'), weatherChangeMinutes: Number.POSITIVE_INFINITY });
+      const t = setup(always('sunny'));
       const weather = (value: Weather) => ((t.env as unknown as { _weather: Weather })._weather = value);
       t.env.advance(20_000);
       expect(t.env.wateringCountdown).toBe(40);
@@ -96,7 +94,7 @@ describe('EnvironmentService', () => {
     });
 
     it('makes the day worth 3 days of growth, even when the rain has stopped, and the next dry day 1 again', () => {
-      const t = setup({ ...always('sunny'), weatherChangeMinutes: Number.POSITIVE_INFINITY });
+      const t = setup(always('sunny'));
       expect(t.env.growthDays).toBe(1);
       (t.env as unknown as { _weather: Weather })._weather = 'rainy';
       t.env.advance(250);
@@ -147,26 +145,109 @@ describe('EnvironmentService', () => {
     });
   });
 
-  describe('weather', () => {
-    it('only picks weathers that the season allows', () => {
-      const t = setup({}, 'winter');
-      const seen = new Set<Weather>();
-      for (let i = 0; i < 100; i++) {
-        seen.add(t.env.weather);
-        t.env.advance(msPerGameHour * 6);
+  describe('weather (RXF-011)', () => {
+    /** The weather of `days` days in a row. */
+    const weathers = (t: ReturnType<typeof setup>, days: number) => Array.from({ length: days }, () => (t.growth.endDay(), t.env.weather));
+
+    it('lasts the whole day and changes only with a new one', () => {
+      const t = setup(sameWeather({ rainy: 0.5 }, 'sunny'));
+      for (let day = 0; day < 20; day++) {
+        const today = t.env.weather;
+        for (let i = 0; i < 4; i++) {
+          t.env.advance(msPerGameHour * 6);
+          expect(t.env.weather).toBe(today);
+        }
+        t.growth.endDay();
       }
-      expect([...seen].sort()).toEqual(['cloudy', 'snowy', 'sunny']);
     });
 
-    it('rolls every weatherChangeMinutes and on a new day', () => {
-      const t = setup();
-      const roll = spyOn(t.rng, 'int').and.callThrough();
-      t.env.advance(msPerGameHour * 5.9);
-      expect(roll).not.toHaveBeenCalled();
-      t.env.advance(msPerGameHour * 0.2);
-      expect(roll).toHaveBeenCalledTimes(1);
+    it('comes as the forecast said, storms included', () => {
+      const t = setup(SeasonConfig, { season: 'autumn' });
+      let storms = 0;
+      for (let day = 0; day < 300; day++) {
+        const { forecast, stormComing } = t.env;
+        if (stormComing) storms++;
+        t.growth.endDay();
+        expect(t.env.weather).toBe(forecast);
+      }
+      expect(storms).toBeGreaterThan(0);
+    });
+
+    it('happens as often as the season says', () => {
+      const days = 4000;
+      const share = (season: 'spring' | 'summer' | 'autumn' | 'winter', weather: Weather) => {
+        // One endless season: no transition, no change.
+        const t = setup(SeasonConfig, { season, daysPerSeason: days + 10 });
+        return weathers(t, days).filter((w) => w === weather).length / days;
+      };
+      expect(share('spring', 'rainy')).toBeCloseTo(0.4, 1);
+      expect(share('summer', 'rainy')).toBeCloseTo(0.1, 1);
+      expect(share('autumn', 'rainy')).toBeCloseTo(0.6, 1);
+      expect(share('winter', 'snowy')).toBeCloseTo(0.5, 1);
+      expect(share('winter', 'rainy')).toBeCloseTo(0.15, 1);
+      expect(share('spring', 'snowy') + share('summer', 'stormy') + share('winter', 'stormy')).toBe(0);
+    });
+
+    it('a storm ends with autumn, also when it starts on the last day', () => {
+      let storms = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        const t = setup(SeasonConfig, { season: 'autumn', dayInSeason: 14, seed });
+        t.growth.endDay();
+        if (t.env.weather !== 'stormy') continue;
+        storms++;
+        expect(t.env.forecast).not.toBe('stormy');
+        t.growth.endDay();
+        expect([t.calendar.currentSeason, t.env.weather]).not.toContain('stormy');
+      }
+      expect(storms).toBeGreaterThan(0);
+    });
+
+    it('dev: can be changed by hand, which starts and ends storms', () => {
+      const t = setup(always('sunny'));
+      t.env.forceWeather('snowy');
+      expect(t.env.weather).toBe('snowy');
+      t.env.forceWeather('stormy');
+      expect(t.env.weatherState.storm).not.toBeNull();
+      t.env.forceWeather('rainy');
+      expect(t.env.weatherState).toEqual({ weather: 'rainy', storm: null, tomorrow: 'sunny' });
+      expect(t.events.map((e) => e.type).filter((type) => type.startsWith('Storm'))).toEqual(['StormStarted', 'StormEnded']);
+    });
+  });
+
+  describe('growth of a day (RXF-011)', () => {
+    it('is the season times the weather', () => {
+      const rates = SEASONS.map((season) => setup(SeasonConfig, { season }).env);
+      rates.forEach((env) => env.forceWeather('cloudy'));
+      expect(rates.map((env) => env.growthDays)).toEqual([1.3, 1, 0.9, 0.4]);
+      rates.forEach((env) => {
+        env.forceWeather('rainy');
+        env.advance(250);
+      });
+      expect(rates.map((env) => +env.growthDays.toFixed(6))).toEqual([3.9, 3, 2.7, 1.2]);
+    });
+
+    it('drops on a scorching day until the field was watered often enough', () => {
+      const t = setup(SeasonConfig, { season: 'summer' });
+      t.env.forceWeather('sunny');
+      expect(t.env.heat).toEqual({ done: 0, needed: 2 });
+      expect(t.env.growthDays).toBe(0.6);
+      t.env.advance(WATER_INTERVAL_MS);
+      expect([t.env.heat!.done, t.env.growthDays]).toEqual([1, 0.6]);
+      t.env.advance(WATER_INTERVAL_MS);
+      expect([t.env.heat!.done, t.env.growthDays]).toEqual([2, 1]);
+      t.env.advance(WATER_INTERVAL_MS * 5);
+      expect(t.env.heat!.done).toBe(2);
       t.growth.endDay();
-      expect(roll).toHaveBeenCalledTimes(2);
+      t.env.forceWeather('sunny');
+      expect(t.env.heat!.done).toBe(0);
+    });
+
+    it('knows no heat outside summer or on a cloudy day', () => {
+      const spring = setup(SeasonConfig, { season: 'spring' }).env;
+      spring.forceWeather('sunny');
+      const summer = setup(SeasonConfig, { season: 'summer' }).env;
+      summer.forceWeather('cloudy');
+      expect([spring.heat, summer.heat]).toEqual([null, null]);
     });
   });
 });

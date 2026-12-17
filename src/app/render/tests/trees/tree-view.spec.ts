@@ -198,22 +198,25 @@ describe('TreeView', () => {
     expect(view.fruitCount).toBe(0);
   });
 
-  it('gives the tulips of one plant and of different tiles several bloom colours, the same ones every time', () => {
+  it('draws every bloom of a plant in the one colour it was planted with, and a missing colour as the plant\'s own', () => {
     const t = setup();
     const visual = new CropRegistry([...DEFAULT_CROPS]).get('tulip')!.visual!;
     registerTreePlaceholders(t.textures, visual);
     const get = spyOn(t.textures, 'get').and.callThrough();
-    const looks = (x: number, y: number): string[] => {
+    const looks = (colorIndex: number): string[] => {
       get.calls.reset();
       const view = new TreeView(t.ctx, t.fruitPool);
-      view.bind(visual, x, y);
-      view.setState('fruiting', undefined, 5);
+      view.bind(visual, 1, 3);
+      view.colorIndex = colorIndex;
+      view.setState('fruiting', undefined, 12);
       return get.calls.allArgs().map(([key]) => String(key)).filter((key) => key.startsWith('fruit_tulip') && key.endsWith('_ripe'));
     };
-    const tiles = Array.from({ length: 6 }, (_, i) => looks(i, 3));
 
-    expect(new Set(tiles.flat()).size).toBeGreaterThan(2);
-    expect(looks(2, 3)).toEqual(tiles[2]);
+    expect(new Set(looks(3)).size).toBe(1);
+    expect(looks(3)[0]).toContain('~c3');
+    expect(new Set(looks(0)).size).toBe(1);
+    expect(looks(0)[0]).not.toContain('~c');
+    expect(looks(99)[0]).not.toContain('~c');
   });
 
   it('only fruiting trees carry apples', () => {
@@ -395,24 +398,32 @@ describe('TreeView', () => {
   describe('seasonal visuals', () => {
     const seasonal = { renderConfig: { tree: { enableSeasonalVisuals: true } as never } };
 
-    it('spring: blossoms on the canopy and no apples; autumn: tint; winter: bare and no apples', () => {
+    it('spring: blossoms on the canopy; autumn: tint; winter: bare', () => {
       const t = setup(seasonal);
       const view = t.make();
-      view.setState('fruiting', 'spring');
+      view.setState('mature', 'spring');
       expect(view.blossom.visible).toBeTrue();
       expect(view.blossom.children.length).toBe(t.ctx.config.tree.blossomCount);
-      expect(view.fruitCount).toBe(0);
 
-      view.setState('fruiting', 'autumn');
+      view.setState('mature', 'autumn');
       expect(view.canopy.tint).toBe(t.visual.seasonal!.autumn!.tint!);
       expect(view.boughs.tint).toBe(t.visual.seasonal!.autumn!.tint!);
-      expect(view.fruitCount).toBe(t.visual.fruit!.maxVisible);
       expect(view.blossom.visible).toBeFalse();
 
-      view.setState('fruiting', 'winter');
+      view.setState('mature', 'winter');
       expect(view.canopy.visible).toBeFalse();
       expect(view.boughs.visible).toBeFalse();
-      expect(view.fruitCount).toBe(0);
+    });
+
+    it('ripe fruit shows in every season: never behind blossom, never on a bare tree', () => {
+      const t = setup(seasonal);
+      const view = t.make();
+      (['spring', 'summer', 'autumn', 'winter'] as const).forEach((season) => {
+        view.setState('fruiting', season);
+        expect(view.fruitCount).withContext(season).toBe(t.visual.fruit!.maxVisible);
+        expect(view.canopy.visible).withContext(season).toBeTrue();
+        expect(view.blossom.visible).withContext(season).toBeFalse();
+      });
     });
 
     it('does not apply seasonal looks to young trees', () => {
@@ -423,10 +434,9 @@ describe('TreeView', () => {
     });
 
     it('flag off: seasons change nothing and no blossom sprites are ever created', () => {
-      const t = setup();
+      const t = setup({ renderConfig: { tree: { enableSeasonalVisuals: false } as never } });
       const view = t.make();
-      view.setState('fruiting', 'spring');
-      expect(view.fruitCount).toBe(t.visual.fruit!.maxVisible);
+      view.setState('mature', 'spring');
       expect(view.blossom.visible).toBeFalse();
       expect(view.blossom.children.length).toBe(0);
     });

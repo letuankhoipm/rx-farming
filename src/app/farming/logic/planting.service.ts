@@ -3,6 +3,7 @@ import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
 import { ActionResult, CropInstance, fail, ok, Plot, YieldModifier } from '../model/types';
 import { Calendar, GameClock, Inventory, PlayerStats, Rng, WeatherSource } from '../ports/ports';
+import { bloomColorCount } from '../model/tree-visual';
 import { CropRegistry } from './crop-registry';
 import { rollFruitSet } from './fruit-set';
 
@@ -68,7 +69,8 @@ export class PlantingService {
     return ok();
   }
 
-  public plant(x: number, y: number, seedItemId: string): ActionResult {
+  /** `colorIndex` picks the bloom colour of a flower with several; left out (or out of range) it is rolled. */
+  public plant(x: number, y: number, seedItemId: string, colorIndex?: number): ActionResult {
     const plot = this._grid.get(x, y);
     if (!plot) return fail('OUT_OF_BOUNDS');
     if (plot.state === 'untilled') return fail('TILE_NOT_TILLED');
@@ -81,6 +83,8 @@ export class PlantingService {
     if (!definition.seasons.includes(this._calendar.currentSeason)) return fail('WRONG_SEASON');
     if (!this._hasEnergy(this._config.plantEnergyCost)) return fail('INSUFFICIENT_ENERGY');
 
+    const colors = bloomColorCount(definition.visual);
+    const color = colorIndex !== undefined && Number.isInteger(colorIndex) && colorIndex >= 0 && colorIndex < colors ? colorIndex : colors > 1 ? this._rng.int(0, colors - 1) : undefined;
     this._inventory.remove(seedItemId, 1);
     this._stats.spendEnergy(this._config.plantEnergyCost);
     plot.crop = {
@@ -93,6 +97,7 @@ export class PlantingService {
       harvestsDone: 0,
       plantedAtRealTime: this._clock.now,
       stageProgress: 0,
+      ...(color === undefined ? {} : { colorIndex: color }),
     };
     plot.state = 'planted';
     this._bus.emit({ type: 'CropPlanted', x, y, cropId: definition.id });
@@ -185,6 +190,7 @@ export class PlantingService {
     crop.consecutiveDryDays = 0;
     crop.requiredDaysOverride = daysToRegrow;
     delete crop.fruitCount;
+    delete crop.pestDays;
     crop.stageProgress = 0;
     crop.plantedAtRealTime = this._clock.now;
   }

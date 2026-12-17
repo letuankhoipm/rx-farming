@@ -13,6 +13,16 @@ describe('seed-option.func', () => {
     expect(buildSeedOptions(registry, new InMemoryInventory())).toEqual([]);
   });
 
+  it('tells how many bloom colours a flower seed gives, and nothing for the others', () => {
+    const inventory = new InMemoryInventory();
+    ['tulip_bulb', registry.all()[0].seedItemId].forEach((seed) => inventory.add(seed, 1));
+
+    const [other, tulip] = buildSeedOptions(registry, inventory).sort((a, b) => Number(a.cropId === 'tulip') - Number(b.cropId === 'tulip'));
+
+    expect(tulip.colors).toBe(9);
+    expect('colors' in other).toBeFalse();
+  });
+
   it('lists only seeds with a positive count, with their counts', () => {
     const inventory = new InMemoryInventory();
     const [first, , third] = registry.all();

@@ -1,4 +1,4 @@
-import { EventBus, PlantingEventName, PlantingEventOf, Weather } from '@farming/index';
+import { EventBus, PlantingEventName, PlantingEventOf, Season, SeasonBlend, Weather } from '@farming/index';
 import { Application, Container, Graphics, Matrix, Sprite, Text, Texture, Ticker } from 'pixi.js';
 import { AtlasLoader, DEFAULT_MANIFEST_URL } from '../assets/atlas-loader';
 import { PlaceholderTextureFactory } from '../assets/placeholder-texture-factory';
@@ -6,15 +6,19 @@ import { TextureProvider } from '../assets/texture-provider';
 import { createRenderConfig, RenderConfigValues } from '../config/render.config';
 import { createTextureGallery } from '../dev/texture-gallery';
 import { PerfOverlay } from '../dev/perf-overlay';
+import { AmbientRenderer } from '../layers/ambient-renderer';
+import { CropMarkRenderer } from '../layers/crop-mark-renderer';
 import { CropHint, CropRenderer } from '../layers/crop-renderer';
 import { EffectsRenderer } from '../layers/effects-renderer';
 import { FloodRenderer } from '../layers/flood-renderer';
 import { GroundRenderer } from '../layers/ground-renderer';
 import { LightningRenderer } from '../layers/lightning-renderer';
 import { RenderContext } from '../layers/render-context';
+import { SeasonLightRenderer } from '../layers/season-light-renderer';
 import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
 import { WeatherRenderer } from '../layers/weather-renderer';
 import { WindRenderer } from '../layers/wind-renderer';
+import { isTouchDevice } from '../util/season-look.func';
 import { createProjection, Projection } from '../util/projection.func';
 import { CameraController, Size } from './camera-controller';
 import { FarmViewEvents, ReadonlyFarmState, TileLabel, TileRect } from './farm-state';
@@ -62,6 +66,10 @@ export class FarmRenderer {
   private _sweepMode = false;
   private _weather: Weather = 'sunny';
   private _rainWaters = false;
+  private _season: SeasonBlend = { from: 'spring', to: 'summer', t: 0 };
+  private readonly _light = { shadow: 1 };
+  /** Seasons whose ground art is painted. */
+  private readonly _painted = new Set<Season>(['spring']);
   private _elapsedMs = 0;
   private _view: Size = { width: 0, height: 0 };
 
@@ -80,14 +88,18 @@ export class FarmRenderer {
   private _hover: Sprite | null = null;
   private _selection: Graphics | null = null;
   private _textures!: TextureProvider<Texture>;
+  private _factory!: PlaceholderTextureFactory;
   private _ground!: GroundRenderer;
   private _soil!: SoilRenderer;
   private _flood!: FloodRenderer;
   private _crops!: CropRenderer;
+  private _marks!: CropMarkRenderer;
   private _effects!: EffectsRenderer;
   private _sky!: WeatherRenderer;
   private _windSky!: WindRenderer;
   private _lightning!: LightningRenderer;
+  private _ambient!: AmbientRenderer;
+  private _seasonLight!: SeasonLightRenderer;
   private _camera!: CameraController;
   private _input!: InputAdapter;
   private _perf: PerfOverlay | null = null;
@@ -100,6 +112,9 @@ export class FarmRenderer {
     this._wind.update(ticker.deltaMS);
     const { gust } = this._wind;
     this._crops.updateIdle(this._wind.timeMs, gust);
+    this._marks.update(this._elapsedMs);
+    this._ambient.update(ticker.deltaMS, this._view);
+    this._seasonLight.update(ticker.deltaMS, this._view);
     this._sky.update(ticker.deltaMS, this._view);
     this._windSky.update(ticker.deltaMS, this._view, gust);
     this._lightning.update(ticker.deltaMS, this._view);
@@ -144,7 +159,7 @@ export class FarmRenderer {
     container.appendChild(app.canvas);
     this._view = { width: app.screen.width, height: app.screen.height };
 
-    const factory = new PlaceholderTextureFactory(app.renderer, this.config);
+    const factory = (this._factory = new PlaceholderTextureFactory(app.renderer, this.config));
     this._textures = new TextureProvider<Texture>(() => factory.createFallback());
     factory.createAll(state.getCropDefinitions()).forEach((texture, key) => this._textures.registerPlaceholder(key, texture));
     const manifestUrl = this._options.manifestUrl === undefined ? DEFAULT_MANIFEST_URL : this._options.manifestUrl;
@@ -157,6 +172,7 @@ export class FarmRenderer {
       config: this.config,
       textures: this._textures,
       tweens: this._tweens,
+      light: this._light,
       get state() {
         return self._state;
       },
@@ -168,8 +184,7 @@ export class FarmRenderer {
     this._wire(app);
     this._ready = true;
 
-    const season = state.getSeason?.();
-    if (season) this._crops.setSeason(season);
+    this._crops.setSeason(state.getSeason?.() ?? this._season.from);
     this.syncAll();
     this._camera.reset();
     if (this._options.devFlags?.gallery) this.showGallery(true);
@@ -186,6 +201,7 @@ export class FarmRenderer {
     this._soil.syncAll();
     this._flood.syncAll();
     this._crops.syncAll();
+    this._marks.syncAll();
   }
 
   /** Swaps in a state with a different grid size; old display objects are destroyed and layers rebuilt. */
@@ -196,6 +212,7 @@ export class FarmRenderer {
     this._projection = this._createProjection();
     this._applyPlaneMatrix();
     this._crops.clear();
+    this._marks.clear();
     this._soil.clear();
     this._flood.clear();
     this._effects.clear();
@@ -234,6 +251,17 @@ export class FarmRenderer {
     this._rainWaters = rainWaters;
     this._wind.setWeather(weather);
     if (this._ready) this._applyWeather();
+  }
+
+  /**
+   * Shows the season: ground, trees, light, what drifts through the air and how its weather looks. A change fades in over
+   * `season.fadeMs`; `t` mixes in the next season during a transition. May be set before `init` finishes.
+   */
+  public setSeason(season: SeasonBlend): void {
+    this._season = season;
+    if (!this._ready) return;
+    this._applySeason();
+    this._crops.setSeason(season.from);
   }
 
   /** Writes names on the ground, each ending at its tile. May be set before `init` finishes. */
@@ -299,6 +327,9 @@ export class FarmRenderer {
     this._gallery?.destroy({ children: true });
     this._tweens.destroy();
     this._crops.destroy();
+    this._marks.destroy();
+    this._ambient.destroy();
+    this._seasonLight.destroy();
     this._soil.destroy();
     this._flood.destroy();
     this._effects.destroy();
@@ -329,18 +360,21 @@ export class FarmRenderer {
     const soil = layer();
     const flood = layer();
     const crop = layer();
+    const marks = layer();
     const labels = (this._labelLayer = layer());
     labels.eventMode = 'none';
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, soil, flood, crop, labels, effects, overlay);
+    this._world.addChild(ground, groundDecor, soil, flood, crop, marks, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     const windSky = layer();
     const lightning = layer();
-    [windSky, lightning].forEach((over) => (over.eventMode = 'none'));
-    app.stage.addChild(this._world, sky, windSky, lightning);
+    const light = layer();
+    const ambient = layer();
+    [windSky, lightning, light, ambient].forEach((over) => (over.eventMode = 'none'));
+    app.stage.addChild(this._world, light, ambient, sky, windSky, lightning);
     // Only the hover / selection overlay is skewed by the projection: ground art is already drawn for the view mode.
     this._applyPlaneMatrix();
 
@@ -354,15 +388,22 @@ export class FarmRenderer {
     this._selection.eventMode = 'none';
     overlay.addChild(this._selection);
 
+    const touch = isTouchDevice();
+    const { particles, haze } = this.config.season.touch;
+    const share = touch ? particles : 1;
     this._ground = new GroundRenderer(ground, groundDecor, ctx);
-    this._ground.build();
     this._soil = new SoilRenderer(soil, ctx);
     this._flood = new FloodRenderer(flood, ctx);
     this._crops = new CropRenderer(crop, ctx);
+    this._marks = new CropMarkRenderer(marks, ctx);
     this._effects = new EffectsRenderer(effects, ctx);
-    this._sky = new WeatherRenderer(sky, ctx);
+    this._ambient = new AmbientRenderer(ambient, ctx, share);
+    this._seasonLight = new SeasonLightRenderer(this._world, light, ctx, (shadow) => this._applyShadow(shadow), !touch || haze);
+    this._sky = new WeatherRenderer(sky, ctx, share);
     this._windSky = new WindRenderer(windSky, ctx);
     this._lightning = new LightningRenderer(lightning, ctx, (strike) => this._emitView('lightning', strike));
+    this._applySeason();
+    this._ground.build();
     this._applyWeather();
     this._buildLabels();
 
@@ -384,7 +425,33 @@ export class FarmRenderer {
     this._input.attach(app.screen);
   }
 
+  private _applySeason(): void {
+    const { from, to, t } = this._season;
+    this._paintSeason(from);
+    if (t > 0) this._paintSeason(to);
+    this._ground.setSeason(this._season);
+    this._soil.setSeason(from);
+    this._ambient.setSeason(this._season);
+    this._seasonLight.setSeason(this._season);
+    this._sky.setSeason(from);
+    this._wind.setBreeze(this.config.season.looks[from].breeze);
+  }
+
+  /** Ground art is painted when its season first comes up, not all at the start. */
+  private _paintSeason(season: Season): void {
+    if (this._painted.has(season)) return;
+    this._painted.add(season);
+    this._factory.createSeason(season).forEach((texture, key) => this._textures.registerPlaceholder(key, texture));
+  }
+
+  private _applyShadow(shadow: number): void {
+    this._light.shadow = shadow;
+    this._crops.trees.refreshShadows();
+  }
+
   private _applyWeather(): void {
+    this._ambient.setWeather(this._weather);
+    this._seasonLight.setWeather(this._weather);
     this._sky.setWeather(this._weather);
     this._lightning.setWeather(this._weather);
     this._flood.setFlooded(this.config.weather.floods.includes(this._weather));
@@ -421,6 +488,7 @@ export class FarmRenderer {
       this._effects.sparkles(e.x, e.y);
     });
     this._bind('CropCleared', (e) => this._reconcile(e.x, e.y, { crop: 'clear' }));
+    for (const name of ['PestsAppeared', 'PestsRemoved', 'CropCovered', 'CropUncovered'] as const) this._bind(name, (e) => this._marks.reconcile(e.x, e.y));
     this._bind('DayEnded', (e) => {
       this._soil.fadeOutWet();
       this._crops.setSeason(e.season);
@@ -440,6 +508,7 @@ export class FarmRenderer {
     this._flood.reconcile(x, y);
     this._ground.reconcile(x, y);
     this._crops.reconcile(x, y, hints.crop);
+    this._marks.reconcile(x, y);
   }
 
   private _emitView<K extends keyof FarmViewEvents>(name: K, payload: FarmViewEvents[K]): void {

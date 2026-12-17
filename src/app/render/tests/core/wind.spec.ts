@@ -56,4 +56,23 @@ describe('Wind', () => {
     expect(peak(0).sway).toBe(0);
     expect(peak(0, { strength: 1, wind: storm }).sway).toBeCloseTo(full.sway);
   });
+
+  it('a season breeze blows on days without a wind of their own, and gives way to a storm only after it has settled', () => {
+    const breeze = config.season.looks.autumn.breeze!;
+    const wind = new Wind(config);
+    wind.setBreeze(breeze);
+    run(wind, config.weather.windFadeMs * 2);
+    expect(wind.gust).toEqual({ strength: 1, wind: breeze });
+
+    wind.setWeather('stormy');
+    run(wind, config.weather.windFadeMs / 2);
+    expect(wind.gust!.wind).toBe(breeze);
+    run(wind, config.weather.windFadeMs * 3);
+    expect(wind.gust).toEqual({ strength: 1, wind: storm });
+
+    wind.setWeather('sunny');
+    wind.setBreeze(undefined);
+    run(wind, config.weather.windFadeMs * 2);
+    expect(wind.gust).toBeUndefined();
+  });
 });

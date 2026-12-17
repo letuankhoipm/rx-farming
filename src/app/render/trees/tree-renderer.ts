@@ -91,6 +91,7 @@ export class TreeRenderer {
     if (!entry) {
       const view = this._pool.acquire();
       view.bind(definition.visual, x, y, crop.plantedOnDay);
+      view.colorIndex = crop.colorIndex ?? 0;
       const stand = projection.standPoint(x, y);
       view.position.set(stand.x, stand.y);
       view.zIndex = projection.depth(x, y);
@@ -103,6 +104,7 @@ export class TreeRenderer {
     }
 
     this._settle(entry);
+    entry.view.colorIndex = crop.colorIndex ?? 0;
     const previous = entry.state;
     entry.state = state;
     entry.fruits = crop.fruitCount;
@@ -200,6 +202,11 @@ export class TreeRenderer {
       const to = view.canopy.tint;
       if (from !== to) tweens.start(`tree-season:${key}`, config.tree.seasonTintMs, (v) => view.setFoliageTint(lerpColor(from, to, v)));
     });
+  }
+
+  /** The light changed: redraws every shadow. */
+  public refreshShadows(): void {
+    this._entries.forEach(({ view }) => view.refreshShadow());
   }
 
   public clear(): void {

@@ -53,6 +53,29 @@ $outline: #2a0f24;
   gap: 4px 8px;
 }
 
+small {
+  display: block;
+  font-size: 0.75em;
+}
+
+.env-control__tomorrow--storm {
+  color: #d4262c;
+}
+
+:host(.env-control--night) .env-control__tomorrow--storm,
+:host(.env-control--night) .env-control__heat--dry {
+  color: #ff8d7a;
+}
+
+.env-control__heat {
+  font-size: 0.75em;
+  text-align: center;
+}
+
+.env-control__heat--dry {
+  color: #b3470f;
+}
+
 // 16×16 art at a whole-number scale so every pixel stays square.
 .env-control__icon {
   width: 32px;

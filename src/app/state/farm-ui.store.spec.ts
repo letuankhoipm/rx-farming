@@ -32,6 +32,23 @@ describe('FarmUiStore', () => {
     expect([ui.selectedSeed(), ui.dialog(), ui.isCursor(), ui.isRemoving()]).toEqual([SEED, null, false, false]);
   });
 
+  it('rolls a bloom colour each time a flower seed is picked, and keeps it for every plot of one drag', () => {
+    const tulip = { ...SEED, colors: 9 };
+    const rolls = spyOn(Math, 'random').and.returnValues(0.5, 0.99);
+
+    ui.selectSeed(tulip);
+    expect(ui.seedColor()).toBe(4);
+    expect([ui.seedColor(), ui.seedColor()]).toEqual([4, 4]);
+    ui.selectSeed(tulip);
+    expect(ui.seedColor()).toBe(8);
+    expect(rolls).toHaveBeenCalledTimes(2);
+    ui.selectSeed(SEED);
+    expect(ui.seedColor()).toBeUndefined();
+    ui.selectSeed(tulip);
+    ui.selectCursor();
+    expect(ui.seedColor()).toBeUndefined();
+  });
+
   it('puts away the seed, the remove tool and the dev switch with the cursor', () => {
     ui.selectSeed(SEED);
     ui.setDevPlantMature(true);

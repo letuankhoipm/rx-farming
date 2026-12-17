@@ -1,0 +1,16 @@
+<div class="rxf--season-debug" role="group" aria-label="Dev: seasons">
+  <div class="rxf--season-debug-row">
+    <button type="button" class="btn btn-sm btn-secondary" title="N" (click)="skipDays.emit(1)">+1 day</button>
+    <button type="button" class="btn btn-sm btn-secondary" (click)="skipDays.emit(5)">+5 days</button>
+  </div>
+  <div class="rxf--season-debug-row">
+    @for (name of seasons; track name) {
+      <button type="button" class="btn btn-sm" [class.btn-primary]="name === season" [class.btn-secondary]="name !== season" title="M = next season" (click)="seasonChosen.emit(name)">{{ name }}</button>
+    }
+  </div>
+  <div class="rxf--season-debug-row">
+    @for (name of weathers; track name) {
+      <button type="button" class="btn btn-sm" [class.btn-primary]="name === weather" [class.btn-secondary]="name !== weather" title="B = next weather" (click)="weatherChosen.emit(name)">{{ name }}</button>
+    }
+  </div>
+</div>
