@@ -179,35 +179,33 @@ const ICONS = {
       .line(COCONUT[3], [12, 25], [13, 24.8], [14.5, 24])
       .add(ellipse(10.5, 17.2, 6.4, 4.9, 0.1), COCONUT_MEAT, { outline: COCONUT[0], bias: 0.9, inside: true })
       .add(ellipse(10.7, 17.6, 4.1, 2.8, 0.1), COCONUT_MEAT, { outline: null, bias: -0.35, inside: true }),
-  // Three golden ears fanned out of one point, tips to the upper left, each a spindle of grains whose rows form
-  // dark chevrons pointing at the tip.
+  // One golden ear nodding over its thin stalk, grains in slantwise rows with dark creases between them, and a long leaf
+  // curling up beside it.
   rice_plant: () => {
     const brown = { outline: RICE[0] };
-    const base = [23, 27.5];
-    const icon = new Icon();
-    const ear = (c, tip, bias) => {
-      const at = (t) => {
-        const s = 1 - t;
-        return [s * s * base[0] + 2 * s * t * c[0] + t * t * tip[0] + 1, s * s * base[1] + 2 * s * t * c[1] + t * t * tip[1] + 0.5];
-      };
-      const from = 0.3;
-      const dots = Array.from({ length: 41 }, (_, i) => {
-        const t = from + ((1 - from) * i) / 40, u = (t - from) / (1 - from);
-        return [...at(t), 0.7 + 1.55 * sin(PI * min(1, 0.1 + u * 0.9)) ** 0.7];
-      });
-      icon.add((x, y) => dots.reduce((d, [px, py, r]) => min(d, hypot(x - px, y - py) - r), Infinity), RICE, { ...brown, bias });
-      // Chevrons: two short dark strokes from the midrib back toward the root on either side, a V pointing at the tip.
-      for (let i = 0; i < 7; i++) {
-        const t = from + 0.1 + i * 0.1, [x, y] = at(t), [x2, y2] = at(t + 0.02);
-        const dx = x2 - x, dy = y2 - y, len = hypot(dx, dy), tx = dx / len, ty = dy / len, nx = -ty, ny = tx;
-        icon.line(RICE[0], [x + nx * 1.9 - tx * 1.9, y + ny * 1.9 - ty * 1.9], [x + nx * 1 - tx * 0.8, y + ny * 1 - ty * 0.8], [x, y]);
-        icon.line(RICE[0], [x - nx * 1.9 - tx * 1.9, y - ny * 1.9 - ty * 1.9], [x - nx * 1 - tx * 0.8, y - ny * 1 - ty * 0.8], [x, y]);
-        
-      }
+    const a = [11, 31.5], c = [11, -3], b = [27, 21];
+    const at = (t) => {
+      const s = 1 - t;
+      return [s * s * a[0] + 2 * s * t * c[0] + t * t * b[0], s * s * a[1] + 2 * s * t * c[1] + t * t * b[1]];
     };
-    ear([15, 27], [2.5, 20.5], -0.25);
-    ear([20, 19], [3.5, 9.5], -0.1);
-    ear([25.5, 13], [15.5, 1.5], 0.05);
+    const tangent = (t) => {
+      const s = 1 - t, dx = 2 * s * (c[0] - a[0]) + 2 * t * (b[0] - c[0]), dy = 2 * s * (c[1] - a[1]) + 2 * t * (b[1] - c[1]), len = hypot(dx, dy);
+      return [dx / len, dy / len];
+    };
+    const icon = new Icon()
+      .add(leafShape([11, 31.5], [1, 24], [3, 6.5], 2.4), LEAF, { bias: -0.1 })
+      .line(LEAF[1], [10.5, 30], [3.5, 23], [4, 9])
+      .add(stroke(a, c, at(0.92), (t) => 0.9 - 0.25 * t), RICE, { ...brown, bias: -0.3 });
+    // Grains in two rows along the nodding part, from the tip back so each lies over the one before it, each a plump
+    // outlined ellipse leaning toward the tip, the outer row lit.
+    const grain = (t, side) => {
+      const [x, y] = at(t), [tx, ty] = tangent(t), reach = 1.9 + 0.5 * sin(PI * min(1, (t - 0.3) / 0.7));
+      const cx = x - ty * side * reach + tx * 1.4, cy = y + tx * side * reach + ty * 1.4;
+      icon.add(ellipse(cx, cy, 3.2, 1.75, Math.atan2(ty, tx) - side * 0.5), RICE, { ...brown, bias: side < 0 ? 0.25 : -0.1 });
+    };
+    for (let i = 9; i >= 0; i--) grain(0.36 + i * 0.07, i % 2 ? 1 : -1);
+    const [ex, ey] = at(1), [etx, ety] = tangent(1);
+    icon.add(ellipse(ex + etx * 1.3, ey + ety * 1.3, 3, 1.6, Math.atan2(ety, etx)), RICE, { ...brown, bias: 0.1 });
     return icon;
   },
   // Two jointed purple canes leaning on each other: a dark ring and a pale waxy band at every node, leaves on top.
