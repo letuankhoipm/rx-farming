@@ -98,6 +98,14 @@ describe('GameSessionService', () => {
     expect(farm.environment.weatherState.storm).toEqual(storm);
   });
 
+  it('starts unloaded, and knows when the screen has loaded or failed to', () => {
+    expect([session.loaded(), session.loadFailed()]).toEqual([false, false]);
+    session.markLoaded();
+    expect(session.loaded()).toBeTrue();
+    session.markLoadFailed();
+    expect(session.loadFailed()).toBeTrue();
+  });
+
   it('keeps the same view while nothing on screen changes', () => {
     pass(250);
     const view = environment.view();

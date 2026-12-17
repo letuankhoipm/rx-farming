@@ -1,1 +1,54 @@
-<p>login works!</p>
+<main class="rxf--login-screen">
+  <app-login-scene [title]="title" [tagline]="tagline"></app-login-scene>
+
+  <section class="rxf--login-panel">
+    <div class="rxf--login-board rxf--pixel-wood">
+      <div class="rxf--login-paper rxf--pixel-frame">
+        <h1 class="rxf--login-heading">Good morning, farmer!</h1>
+        <p class="rxf--login-sub">Sign in to your farm.</p>
+
+        <form novalidate [attr.aria-busy]="busy()" (submit)="onSubmit($event)">
+          <div class="rxf--login-field">
+            <label for="rxf-login-username">Farmer Name</label>
+            <input
+              #usernameInput
+              id="rxf-login-username"
+              name="username"
+              type="text"
+              placeholder="Your farmer name"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              aria-describedby="rxf-login-error"
+              [value]="username()"
+              [disabled]="busy()"
+              [attr.aria-invalid]="usernameInvalid()"
+              (input)="onUsername($event)"
+            />
+          </div>
+          <div class="rxf--login-field">
+            <label for="rxf-login-password">Secret Key</label>
+            <input
+              #passwordInput
+              id="rxf-login-password"
+              name="password"
+              type="password"
+              placeholder="Your secret key"
+              autocomplete="current-password"
+              required
+              aria-describedby="rxf-login-error"
+              [value]="password()"
+              [disabled]="busy()"
+              [attr.aria-invalid]="passwordInvalid()"
+              (input)="onPassword($event)"
+            />
+          </div>
+          <p class="rxf--login-error" id="rxf-login-error" role="alert">{{ error() }}</p>
+          <!-- Sound hook: play a pixel click here (no audio file is shipped). -->
+          <button type="submit" class="rxf--login-button" [disabled]="busy()">Start Farming</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>

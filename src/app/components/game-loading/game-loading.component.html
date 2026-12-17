@@ -1,0 +1,57 @@
+<div class="rxf--loading-panel rxf--pixel-frame">
+  <div class="rxf--loading-sign rxf--pixel-wood">{{ title }}</div>
+
+  <div class="rxf--loading-stage" aria-hidden="true">
+    @switch (stage()) {
+      @case ('seed') {
+        <svg class="rxf--loading-plant" data-stage="seed" viewBox="0 0 16 16">
+          <rect class="rxf--seed" x="7" y="10" width="2" height="2" />
+          <rect class="rxf--soil" x="3" y="12" width="10" height="1" />
+          <rect class="rxf--soil" x="1" y="13" width="14" height="3" />
+        </svg>
+      }
+      @case ('sprout') {
+        <svg class="rxf--loading-plant" data-stage="sprout" viewBox="0 0 16 16">
+          <rect class="rxf--leaf" x="7" y="8" width="2" height="4" />
+          <rect class="rxf--leaf" x="4" y="6" width="3" height="2" />
+          <rect class="rxf--leaf" x="9" y="5" width="3" height="2" />
+          <rect class="rxf--soil" x="3" y="12" width="10" height="1" />
+          <rect class="rxf--soil" x="1" y="13" width="14" height="3" />
+        </svg>
+      }
+      @default {
+        <svg class="rxf--loading-plant" data-stage="rice" viewBox="0 0 16 16">
+          <rect class="rxf--head" x="7" y="0" width="2" height="1" />
+          <rect class="rxf--gold" x="6" y="1" width="4" height="4" />
+          <rect class="rxf--leaf" x="7" y="5" width="2" height="7" />
+          <rect class="rxf--gold" x="3" y="2" width="3" height="4" />
+          <rect class="rxf--leaf" x="4" y="6" width="1" height="6" />
+          <rect class="rxf--gold" x="10" y="3" width="3" height="4" />
+          <rect class="rxf--leaf" x="11" y="7" width="1" height="5" />
+          <rect class="rxf--leaf" x="5" y="9" width="2" height="1" />
+          <rect class="rxf--leaf" x="9" y="10" width="2" height="1" />
+          <rect class="rxf--soil" x="3" y="12" width="10" height="1" />
+          <rect class="rxf--soil" x="1" y="13" width="14" height="3" />
+        </svg>
+      }
+    }
+  </div>
+
+  <div
+    class="rxf--loading-bar"
+    role="progressbar"
+    aria-label="Loading"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="percent()"
+  >
+    @for (n of blocks; track n) {
+      <span class="rxf--loading-block" [class.rxf--on]="n < filled()"></span>
+    }
+  </div>
+
+  <div class="rxf--loading-meta">
+    <span>{{ message }}</span>
+    <span class="rxf--loading-percent">{{ percent() }}%</span>
+  </div>
+</div>

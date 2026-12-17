@@ -1,4 +1,4 @@
-import { Inject, Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Inject, Injectable, NgZone, OnDestroy, signal } from '@angular/core';
 import { DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
 import { EnvironmentStore } from './environment.store';
 import { FARM } from './farm.token';
@@ -11,6 +11,12 @@ const CLOCK_TICK_MS = 250;
 export class GameSessionService implements OnDestroy {
   private _clockTimer: ReturnType<typeof setInterval> | null = null;
   private _lastTick = 0;
+  private readonly _loaded = signal(false);
+  private readonly _loadFailed = signal(false);
+
+  /** The screen has loaded what it draws with (the farm view reports it); the loading screen waits for this. */
+  public readonly loaded = this._loaded.asReadonly();
+  public readonly loadFailed = this._loadFailed.asReadonly();
 
   constructor(
     @Inject(FARM) private readonly _farm: DemoFarm,
@@ -24,6 +30,14 @@ export class GameSessionService implements OnDestroy {
       document.addEventListener('visibilitychange', this._onVisibility);
       this._onVisibility();
     });
+  }
+
+  public markLoaded(): void {
+    this._loaded.set(true);
+  }
+
+  public markLoadFailed(): void {
+    this._loadFailed.set(true);
   }
 
   public stop(): void {

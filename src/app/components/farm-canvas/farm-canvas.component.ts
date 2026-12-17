@@ -45,6 +45,10 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Output() tileSweep = new EventEmitter<FarmViewEvents['tileSweep']>();
   /** The sweep drag ended, by release, cancel or leaving sweep mode. */
   @Output() sweepEnd = new EventEmitter<void>();
+  /** The renderer loaded its textures and drew the field. */
+  @Output() ready = new EventEmitter<void>();
+  /** The renderer could not start. */
+  @Output() failed = new EventEmitter<void>();
 
   @ViewChild('host', { static: true }) private readonly _host!: ElementRef<HTMLElement>;
 
@@ -78,7 +82,13 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone
       .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry)))
-      .catch((error: unknown) => console.error('[farm-canvas] renderer init failed', error));
+      .then(() => {
+        if (!this._destroyed) this._zone.run(() => this.ready.emit());
+      })
+      .catch((error: unknown) => {
+        console.error('[farm-canvas] renderer init failed', error);
+        if (!this._destroyed) this._zone.run(() => this.failed.emit());
+      });
   }
 
   public ngOnDestroy(): void {

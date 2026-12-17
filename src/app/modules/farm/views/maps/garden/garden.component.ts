@@ -4,7 +4,7 @@ import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
-import { HarvestValue } from '@farming/index';
+import { CropInstance, HarvestValue } from '@farming/index';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { EnvironmentStore, FARM, FarmUiStore, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
@@ -33,6 +33,8 @@ export class GardenComponent implements AfterViewInit {
   private _sweepGain: HarvestValue[] = [];
   /** The shovel already told the player it ran out of energy in this drag. */
   private _sweepStopped = false;
+  /** Living plants the shovel passed over in this drag; only withered ones go at once. */
+  private _sweepLiving: { x: number; y: number; crop: CropInstance }[] = [];
 
   constructor(
     @Inject(FARM) public readonly farm: DemoFarm,
@@ -140,6 +142,10 @@ export class GardenComponent implements AfterViewInit {
   /** The drag is over: one note adds up everything it cut. */
   public onSweepEnd(): void {
     this._sweepStopped = false;
+    const living = this._sweepLiving;
+    this._sweepLiving = [];
+    // Only while the shovel is still in hand: leaving the tool mid-drag drops what it had reached.
+    if (living.length > 0 && this.ui.isRemoving() && this.ui.removeTool() === 'area') this.ui.askAreaRemoval({ targets: living });
     const cut = this._sweepGain;
     this._sweepGain = [];
     if (cut.length > 0) this.warehouse.showGain(cut);
@@ -229,14 +235,26 @@ export class GardenComponent implements AfterViewInit {
     return result.ok;
   }
 
-  /** The shovel passed over these tiles: it takes every plant there, and stops at the first one it has no energy for. */
+  /** The shovel passed over these tiles: withered plants go at once (it stops at the first one it has no energy for), living ones wait for the end of the drag. */
   private _sweepRemove(tiles: readonly { x: number; y: number }[]): void {
-    if (this._sweepStopped) return;
     for (const { x, y } of tiles) {
-      if (!canRemove(this.farm.grid, x, y).ok) continue;
-      if (this._remove(x, y)) continue;
-      this._sweepStopped = true;
-      return;
+      const check = canRemove(this.farm.grid, x, y);
+      if (!check.ok) continue;
+      if (!check.crop.withered) {
+        this._sweepLiving.push({ x, y, crop: check.crop });
+        continue;
+      }
+      if (this._sweepStopped) continue;
+      if (!this._remove(x, y)) this._sweepStopped = true;
+    }
+  }
+
+  /** The player agreed: takes the living plants the drag reached, unless another plant took the place of one. */
+  public onConfirmAreaRemoval(): void {
+    const pending = this.ui.pendingAreaRemoval();
+    this.ui.closeAreaRemoval();
+    for (const { x, y, crop } of pending?.targets ?? []) {
+      if (this.farm.grid.get(x, y)?.crop === crop && !this._remove(x, y)) break;
     }
   }
 

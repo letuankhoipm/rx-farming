@@ -1,0 +1,165 @@
+@use '../../../../../styles/farm-mixins' as farm;
+
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--farm-sky);
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+
+.rxf--sky { fill: var(--farm-sky); }
+.rxf--sky2 { fill: var(--farm-sky-2); }
+.rxf--sky3 { fill: var(--farm-sky-3); }
+.rxf--sun { fill: var(--farm-sun); }
+.rxf--cloud { fill: var(--farm-cloud); }
+.rxf--shade { fill: var(--farm-cloud-shade); }
+.rxf--far { fill: var(--farm-hill-far); }
+.rxf--near { fill: var(--farm-grass); }
+.rxf--soil { fill: var(--farm-soil); }
+.rxf--wall { fill: var(--farm-barn); }
+.rxf--roof { fill: var(--farm-barn-dark); }
+.rxf--door { fill: var(--farm-soil); }
+.rxf--stone { fill: var(--farm-stone); }
+.rxf--stone2 { fill: var(--farm-stone-dark); }
+.rxf--post { fill: var(--hud-edge); }
+.rxf--blade { fill: var(--farm-wood); }
+.rxf--ink { fill: var(--hud-text); }
+.rxf--head { fill: var(--farm-gold-light); }
+.rxf--gold { fill: var(--farm-gold); }
+.rxf--leaf { fill: var(--farm-leaf); }
+.rxf--pollen { fill: var(--farm-gold-light); }
+
+// Every motion moves in steps, so it reads as frames and not as a smooth glide.
+.rxf--drift {
+  animation: rxf-drift 90s steps(120) infinite;
+}
+
+.rxf--rice {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rxf-sway 1.2s steps(2) infinite alternate;
+}
+
+.rxf--blades {
+  transform-origin: 121px 45px;
+  animation: rxf-spin 6s steps(8) infinite;
+}
+
+.rxf--bird {
+  animation: rxf-fly 16s steps(80) infinite;
+}
+
+.rxf--flap-a {
+  animation: rxf-flap-a 0.6s steps(1) infinite;
+}
+
+.rxf--flap-b {
+  animation: rxf-flap-b 0.6s steps(1) infinite;
+}
+
+.rxf--pollen {
+  animation: rxf-float 3s steps(6) infinite;
+}
+
+@keyframes rxf-drift {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(170px); }
+}
+
+@keyframes rxf-sway {
+  to { transform: rotate(6deg); }
+}
+
+@keyframes rxf-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rxf-fly {
+  from { transform: translate(-12px, 20px); }
+  to { transform: translate(172px, 12px); }
+}
+
+@keyframes rxf-flap-a {
+  50% { opacity: 0; }
+}
+
+@keyframes rxf-flap-b {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes rxf-float {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-14px); opacity: 0; }
+}
+
+.rxf--sign {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 16px 28px 14px;
+  text-align: center;
+  @include farm.ropes(56px);
+}
+
+.rxf--sign-title {
+  display: block;
+  font-size: clamp(28px, 4.2vw, 60px);
+  line-height: 1;
+  letter-spacing: 2px;
+  color: var(--hud-bg);
+  text-shadow: 4px 4px 0 var(--hud-outline);
+}
+
+// A dark plate keeps the small line readable on the wood, like the level badge of the HUD.
+.rxf--sign-tag {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 8px;
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--hud-bg);
+  background: var(--hud-outline);
+}
+
+@media (max-width: 767.98px) {
+  .rxf--sign {
+    top: 40px;
+    padding: 12px 20px 10px;
+  }
+
+  .rxf--sign-title {
+    font-size: 28px;
+  }
+
+  .rxf--sign::before,
+  .rxf--sign::after {
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--drift,
+  .rxf--rice,
+  .rxf--blades,
+  .rxf--bird,
+  .rxf--flap-a,
+  .rxf--flap-b,
+  .rxf--pollen {
+    animation: none;
+  }
+
+  .rxf--flap-b {
+    opacity: 0;
+  }
+}

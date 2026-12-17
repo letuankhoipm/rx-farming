@@ -1,0 +1,182 @@
+@use '../../../../../styles/farm-mixins' as farm;
+
+:host {
+  display: block;
+  color: var(--hud-text);
+  font-family: var(--hud-font);
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.rxf--login-screen {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+}
+
+app-login-scene {
+  flex: 0 0 60%;
+}
+
+// Grass as a checkerboard of hard-edged squares.
+.rxf--login-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 24px 32px;
+  background: conic-gradient(var(--farm-grass) 25%, var(--farm-grass-dark) 0 50%, var(--farm-grass) 0 75%, var(--farm-grass-dark) 0) 0 0 / 24px 24px;
+}
+
+// A wooden board hanging on two ropes, with a sheet of paper nailed on it.
+.rxf--login-board {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 20px;
+  animation: rxf-login-drop 0.4s steps(5) both;
+  @include farm.ropes(40px);
+}
+
+@keyframes rxf-login-drop {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+
+.rxf--login-paper {
+  padding: 20px;
+}
+
+.rxf--login-heading {
+  margin: 0 0 4px;
+  font-size: 26px;
+  font-weight: 500;
+  text-shadow: 2px 2px 0 var(--hud-track);
+}
+
+.rxf--login-sub {
+  margin: 0 0 20px;
+  font-size: 16px;
+}
+
+.rxf--login-field {
+  margin-bottom: 16px;
+
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 16px;
+  }
+
+  // Inset field: dark top-left edge, hard border, no glow.
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--hud-text);
+    background: var(--hud-track);
+    border: 3px solid var(--hud-outline);
+    border-radius: 0;
+    box-shadow: inset 3px 3px 0 var(--hud-edge);
+    caret-color: var(--hud-highlight);
+    caret-shape: block;
+
+    &::placeholder {
+      color: #6b4a2f;
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--hud-highlight);
+      outline-offset: 0;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--hud-highlight);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+}
+
+.rxf--login-error {
+  margin: 0 0 12px;
+  font-size: 16px;
+
+  &:not(:empty) {
+    padding: 6px 8px;
+    color: #fff;
+    background: var(--hud-highlight);
+    border: 3px solid var(--hud-outline);
+  }
+}
+
+// Same button as the HUD: bevel, hard shadow, and it drops 2px when pressed. No easing.
+.rxf--login-button {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 12px;
+  font: inherit;
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--hud-text);
+  background: var(--hud-fill);
+  border: 3px solid var(--hud-outline);
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 45%),
+    inset -3px -3px 0 var(--hud-fill-edge),
+    0 4px 0 var(--hud-outline);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow:
+      inset 3px 3px 0 rgb(255 255 255 / 45%),
+      inset -3px -3px 0 var(--hud-fill-edge),
+      0 2px 0 var(--hud-outline);
+  }
+
+  &:focus-visible {
+    outline: 3px dashed var(--hud-highlight);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    background: var(--hud-track);
+    box-shadow: inset -3px -3px 0 var(--hud-edge), 0 4px 0 var(--hud-outline);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .rxf--login-screen {
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  app-login-scene {
+    flex: 0 0 240px;
+  }
+
+  .rxf--login-panel {
+    align-items: flex-start;
+    padding: 64px 16px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--login-board {
+    animation: none;
+  }
+}

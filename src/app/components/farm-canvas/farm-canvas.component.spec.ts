@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { createFixture } from '@farming/testing/farming-test-kit';
+import { FarmRenderer } from '@render/index';
 import { FarmCanvasComponent } from './farm-canvas.component';
 
 describe('FarmCanvasComponent', () => {
@@ -16,6 +17,55 @@ describe('FarmCanvasComponent', () => {
     fixture.detectChanges();
     expect(component).toBeTruthy();
     expect(component.renderer).toBeNull();
+  });
+
+  describe('loading', () => {
+    /** The renderer starts outside Angular's zone, so `whenStable` does not wait for it. */
+    const flush = () => new Promise<void>((resolve) => setTimeout(resolve));
+    const open = () => {
+      const farm = createFixture({ width: 4, height: 4 });
+      component.grid = farm.grid;
+      component.registry = farm.registry;
+      component.bus = farm.bus;
+      fixture.detectChanges();
+    };
+
+    it('says it is ready when the renderer has loaded, and not before', async () => {
+      let finish!: () => void;
+      spyOn(FarmRenderer.prototype, 'init').and.returnValue(new Promise<void>((resolve) => (finish = resolve)));
+      const ready = jasmine.createSpy('ready');
+      component.ready.subscribe(ready);
+      open();
+      expect(ready).not.toHaveBeenCalled();
+      finish();
+      await flush();
+      expect(ready).toHaveBeenCalledTimes(1);
+    });
+
+    it('says it failed when the renderer cannot start, and is not ready then', async () => {
+      spyOn(FarmRenderer.prototype, 'init').and.rejectWith(new Error('no WebGL'));
+      spyOn(console, 'error');
+      const ready = jasmine.createSpy('ready');
+      const failed = jasmine.createSpy('failed');
+      component.ready.subscribe(ready);
+      component.failed.subscribe(failed);
+      open();
+      await flush();
+      expect(failed).toHaveBeenCalledTimes(1);
+      expect(ready).not.toHaveBeenCalled();
+    });
+
+    it('says nothing when it is destroyed before the renderer has loaded', async () => {
+      let finish!: () => void;
+      spyOn(FarmRenderer.prototype, 'init').and.returnValue(new Promise<void>((resolve) => (finish = resolve)));
+      const ready = jasmine.createSpy('ready');
+      component.ready.subscribe(ready);
+      open();
+      fixture.destroy();
+      finish();
+      await flush();
+      expect(ready).not.toHaveBeenCalled();
+    });
   });
 
   describe('grab cursor', () => {

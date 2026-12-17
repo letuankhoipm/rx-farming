@@ -15,6 +15,11 @@ export type SweepCursor = 'sickle' | 'shovel';
 
 const NOTICE_MS = 2500;
 
+/** Living plants the shovel passed over in one drag, waiting for an answer. */
+export interface PendingAreaRemoval {
+  targets: { x: number; y: number; crop: CropInstance }[];
+}
+
 /** A living plant the player clicked with the remove tool, waiting for an answer. */
 export interface PendingRemoval {
   x: number;
@@ -36,6 +41,7 @@ export class FarmUiStore {
   private readonly _harvestTool = signal<HarvestTool>('single');
   private readonly _removeTool = signal<RemoveTool>('single');
   private readonly _pendingRemoveAll = signal<number | null>(null);
+  private readonly _pendingAreaRemoval = signal<PendingAreaRemoval | null>(null);
   private readonly _notice = signal<string | null>(null);
   private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly _devPlantMature = signal(false);
@@ -64,13 +70,15 @@ export class FarmUiStore {
   public readonly isSweeping = computed(() => this.sweepCursor() !== null);
   /** How many plants "remove all" waits to take away, while it asks the player. */
   public readonly pendingRemoveAll = this._pendingRemoveAll.asReadonly();
+  /** The living plants a shovel drag reached; they stay until the player confirms. */
+  public readonly pendingAreaRemoval = this._pendingAreaRemoval.asReadonly();
   /** A short message for the player (nothing to remove, out of energy...); it goes away by itself. */
   public readonly notice = this._notice.asReadonly();
   public readonly pendingRemoval = this._pendingRemoval.asReadonly();
 
   /** Dragging selects plots for dev planting only; with the remove tool on it pans the camera. */
   public readonly isSelecting = computed(() => this._devPlantMature() && !this._isRemoving() && !this._isHarvesting());
-  public readonly shortcutsEnabled = computed(() => !this._dialog() && !this._pendingRemoval() && this._pendingRemoveAll() === null);
+  public readonly shortcutsEnabled = computed(() => !this._dialog() && !this._pendingRemoval() && this._pendingRemoveAll() === null && !this._pendingAreaRemoval());
 
   public openDialog(dialog: FarmDialog): void {
     this._isHarvesting.set(false);
@@ -130,6 +138,14 @@ export class FarmUiStore {
 
   public closeRemoveAll(): void {
     this._pendingRemoveAll.set(null);
+  }
+
+  public askAreaRemoval(removal: PendingAreaRemoval): void {
+    this._pendingAreaRemoval.set(removal);
+  }
+
+  public closeAreaRemoval(): void {
+    this._pendingAreaRemoval.set(null);
   }
 
   public showNotice(text: string): void {

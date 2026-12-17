@@ -139,6 +139,15 @@ describe('FarmUiStore', () => {
       expect(ui.shortcutsEnabled()).toBeTrue();
     });
 
+    it('asks about the living plants a shovel drag reached, and turns the shortcuts off meanwhile', () => {
+      ui.askAreaRemoval({ targets: [] });
+      expect(ui.pendingAreaRemoval()).toEqual({ targets: [] });
+      expect(ui.shortcutsEnabled()).toBeFalse();
+      ui.closeAreaRemoval();
+      expect(ui.pendingAreaRemoval()).toBeNull();
+      expect(ui.shortcutsEnabled()).toBeTrue();
+    });
+
     it('shows a notice that goes away by itself, and a newer one replaces it', () => {
       jasmine.clock().install();
       try {

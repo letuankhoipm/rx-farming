@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Emberfall – Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== Theme: change these to re-skin the page ===== */
+    :root {
+      --bg: #07070d;
+      --bg-soft: #11111c;
+      --text: #eceaf5;
+      --text-dim: #9b98b0;
+      --accent: #f5c451;               /* gold glow */
+      --accent-strong: #ffdd85;
+      --danger: #ff6b6b;
+      --card-bg: rgba(24, 24, 38, 0.55);
+      --card-border: rgba(245, 196, 81, 0.25);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-display: "Cinzel Decorative", Georgia, serif;
+      --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --art-width: 60%;
+      /* PLACEHOLDER: set to a real key-art image, e.g. url("art/key-art.jpg").
+         Leave as "none" to use the gradient + SVG artwork below. */
+      --art-image: none;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ===== Login screen layout ===== */
+    .login-screen { display: flex; height: 100vh; height: 100dvh; }
+
+    .art-panel {
+      position: relative;
+      flex: 0 0 var(--art-width);
+      overflow: hidden;
+      background:
+        var(--art-image) center / cover no-repeat,
+        radial-gradient(ellipse at 70% 20%, #5b2a86 0%, transparent 55%),
+        radial-gradient(ellipse at 20% 80%, #7a2d1c 0%, transparent 55%),
+        linear-gradient(160deg, #141432 0%, #0a0a18 100%);
+    }
+    /* Swap-in alternative: <img class="art-img" src="PLACEHOLDER_URL" alt=""> inside .art-panel */
+    .art-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+    .art-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .art-panel::after { /* fade into the form side */
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 60%, var(--bg) 100%);
+      pointer-events: none;
+    }
+    .art-title {
+      position: absolute; left: 8%; bottom: 12%; z-index: 1;
+    }
+    .game-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2.4rem, 6vw, 5rem);
+      line-height: 1;
+      color: var(--accent-strong);
+      text-shadow: 0 0 24px rgba(245, 196, 81, 0.55), 0 4px 0 rgba(0, 0, 0, 0.4);
+    }
+    .tagline { margin-top: 0.75rem; color: var(--text-dim); letter-spacing: 0.25em; text-transform: uppercase; font-size: 0.8rem; }
+
+    .form-panel {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      padding: 2rem;
+      background: radial-gradient(circle at 50% 40%, var(--bg-soft), var(--bg) 70%);
+    }
+
+    /* ===== Login card ===== */
+    .card {
+      width: 100%; max-width: 380px;
+      padding: 2.25rem 2rem;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(245, 196, 81, 0.08);
+      animation: card-in 0.8s cubic-bezier(.2, .8, .2, 1) both;
+    }
+    @keyframes card-in { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+
+    .card h1 { font-family: var(--font-display); font-size: 1.5rem; margin-bottom: 0.35rem; color: var(--accent-strong); }
+    .card .sub { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    .field { margin-bottom: 1.1rem; }
+    .field label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 500; color: var(--text-dim); }
+    .field input {
+      width: 100%; padding: 0.8rem 0.95rem;
+      font: inherit; color: var(--text);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-sm);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field input::placeholder { color: #6c6a80; }
+    .field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.25); }
+    .field input[aria-invalid="true"] { border-color: var(--danger); }
+    .field input:disabled { opacity: .6; }
+
+    .error { min-height: 1.25rem; margin-bottom: 0.75rem; font-size: 0.85rem; color: var(--danger); }
+
+    .btn {
+      width: 100%; padding: 0.9rem;
+      font: inherit; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+      color: #1a1203;
+      background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+      border: 0; border-radius: var(--radius-sm); cursor: pointer;
+      box-shadow: 0 0 20px rgba(245, 196, 81, 0.35);
+      transition: transform .15s, box-shadow .2s, filter .2s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 32px rgba(245, 196, 81, 0.6); filter: brightness(1.05); }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+    .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .btn:disabled { cursor: not-allowed; filter: grayscale(.6) brightness(.8); box-shadow: none; }
+
+    /* ===== Full-screen overlays (loading + game) ===== */
+    .overlay {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 40%, #1a1030, var(--bg) 70%);
+      opacity: 0; visibility: hidden;
+      transition: opacity .6s ease, visibility .6s;
+    }
+    .overlay.is-visible { opacity: 1; visibility: visible; }
+
+    .loading .game-title { margin-bottom: 2.5rem; font-size: clamp(2rem, 6vw, 3.5rem); }
+    .progress { width: min(460px, 80vw); height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-strong)); box-shadow: 0 0 16px var(--accent); }
+    .loading-meta { display: flex; justify-content: space-between; width: min(460px, 80vw); margin-top: 0.8rem; font-size: 0.9rem; color: var(--text-dim); }
+    .percent { color: var(--accent-strong); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    .game { z-index: 20; text-align: center; }
+    .game h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 5vw, 3rem); color: var(--accent-strong); text-shadow: 0 0 24px rgba(245, 196, 81, .5); }
+    .game p { margin-top: .75rem; color: var(--text-dim); }
+
+    /* ===== Responsive: stack below 768px ===== */
+    @media (max-width: 767.98px) {
+      body { overflow: auto; }
+      .login-screen { flex-direction: column; height: auto; min-height: 100dvh; }
+      .art-panel { flex: 0 0 200px; }
+      .art-panel::after { background: linear-gradient(180deg, transparent 50%, var(--bg) 100%); }
+      .art-title { left: 6%; bottom: 14%; }
+      .form-panel { padding: 1.5rem 1rem 2.5rem; align-items: flex-start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card { animation: none; }
+      .overlay, .btn, .field input { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== Login screen ===== -->
+  <main class="login-screen" id="login-screen">
+    <section class="art-panel" aria-hidden="true">
+      <!-- PLACEHOLDER ART: replace with <img class="art-img" src="YOUR_IMAGE_URL" alt="">
+           or set --art-image in :root. Remove the SVG below if not needed. -->
+      <svg class="art-svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff4cf"/><stop offset="60%" stop-color="#f5c451"/><stop offset="100%" stop-color="#f5c451" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2150"/><stop offset="1" stop-color="#0d0b1e"/></linearGradient>
+          <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1538"/><stop offset="1" stop-color="#07070d"/></linearGradient>
+        </defs>
+        <circle cx="560" cy="170" r="150" fill="url(#moon)" opacity=".85"/>
+        <circle cx="560" cy="170" r="55" fill="#fff4cf"/>
+        <g fill="#fff" opacity=".8">
+          <circle cx="90" cy="70" r="1.6"/><circle cx="220" cy="130" r="1.2"/><circle cx="330" cy="50" r="1.8"/>
+          <circle cx="430" cy="110" r="1.2"/><circle cx="700" cy="80" r="1.6"/><circle cx="760" cy="210" r="1.2"/><circle cx="150" cy="220" r="1.4"/>
+        </g>
+        <path d="M0 380 L120 270 L210 340 L330 220 L450 350 L560 260 L690 360 L800 290 L800 600 L0 600Z" fill="url(#m1)"/>
+        <path d="M0 460 L100 400 L220 450 L340 380 L470 460 L600 400 L720 450 L800 420 L800 600 L0 600Z" fill="url(#m2)"/>
+        <!-- castle silhouette -->
+        <g fill="#05050b">
+          <rect x="330" y="300" width="14" height="90"/><rect x="326" y="290" width="22" height="14"/>
+          <rect x="360" y="320" width="40" height="70"/><rect x="415" y="285" width="16" height="105"/>
+          <path d="M411 285 L423 255 L435 285Z"/><path d="M326 290 L337 262 L348 290Z"/>
+        </g>
+      </svg>
+      <div class="art-title">
+        <div class="game-title">Emberfall</div>
+        <div class="tagline">Rise from the ashes</div>
+      </div>
+    </section>
+
+    <section class="form-panel">
+      <div class="card">
+        <h1>Welcome back</h1>
+        <p class="sub">Sign in to enter the realm.</p>
+
+        <form id="login-form" novalidate>
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" placeholder="Enter your username"
+                   autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="form-error" />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" placeholder="Enter your password"
+                   autocomplete="current-password" required aria-describedby="form-error" />
+          </div>
+          <p class="error" id="form-error" role="alert" aria-live="assertive"></p>
+          <button class="btn" id="login-btn" type="submit">Login</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Loading overlay ===== -->
+  <div class="overlay loading" id="loading" role="status" aria-live="polite" aria-hidden="true">
+    <div class="game-title">Emberfall</div>
+    <div class="progress" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="loading-meta">
+      <span id="status-text">Loading assets...</span>
+      <span class="percent" id="percent">0%</span>
+    </div>
+  </div>
+
+  <!-- ===== Placeholder game screen ===== -->
+  <div class="overlay game" id="game" aria-hidden="true">
+    <h2>Game started</h2>
+    <p>Placeholder screen. Plug your game in at <code>onGameReady()</code>.</p>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ---- Config ----
+      const LOAD_DURATION_MS = 2000;
+      const STATUS_MESSAGES = ['Loading assets...', 'Connecting to server...', 'Almost ready...'];
+      const FADE_MS = 600; // keep in sync with .overlay transition
+
+      // ---- Elements ----
+      const form = document.getElementById('login-form');
+      const userInput = document.getElementById('username');
+      const passInput = document.getElementById('password');
+      const button = document.getElementById('login-btn');
+      const errorEl = document.getElementById('form-error');
+      const loading = document.getElementById('loading');
+      const progress = document.getElementById('progress');
+      const fill = document.getElementById('progress-fill');
+      const percentEl = document.getElementById('percent');
+      const statusEl = document.getElementById('status-text');
+      const game = document.getElementById('game');
+
+      const show = (el) => { el.classList.add('is-visible'); el.setAttribute('aria-hidden', 'false'); };
+      const hide = (el) => { el.classList.remove('is-visible'); el.setAttribute('aria-hidden', 'true'); };
+
+      /** Client-side validation: both fields are required. Returns an error string or ''. */
+      function validate() {
+        const missing = [];
+        [userInput, passInput].forEach((input) => {
+          const empty = input.value.trim() === '';
+          input.setAttribute('aria-invalid', String(empty));
+          if (empty) missing.push(input);
+        });
+        if (missing.length === 2) return 'Please enter your username and password.';
+        if (missing.length === 1) return missing[0] === userInput ? 'Please enter your username.' : 'Please enter your password.';
+        return '';
+      }
+
+      /**
+       * MOCK LOGIN – replace the body with a real API call later.
+       * Must resolve on success and reject (throw) with an Error on failure.
+       */
+      async function handleLogin(username, password) {
+        // Example real call:
+        // const res = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+        // if (!res.ok) throw new Error('Invalid credentials');
+        return { username }; // any non-empty credentials are accepted
+      }
+
+      /** Animates the progress bar 0 → 100% over LOAD_DURATION_MS and rotates the status text. */
+      function runLoading() {
+        return new Promise((resolve) => {
+          const start = performance.now();
+          let lastMessage = -1;
+          const step = (now) => {
+            const t = Math.min((now - start) / LOAD_DURATION_MS, 1);
+            const pct = Math.round(t * 100);
+            fill.style.width = pct + '%';
+            percentEl.textContent = pct + '%';
+            progress.setAttribute('aria-valuenow', pct);
+            const idx = Math.min(Math.floor(t * STATUS_MESSAGES.length), STATUS_MESSAGES.length - 1);
+            if (idx !== lastMessage) { statusEl.textContent = STATUS_MESSAGES[idx]; lastMessage = idx; }
+            if (t < 1) requestAnimationFrame(step); else resolve();
+          };
+          requestAnimationFrame(step);
+        });
+      }
+
+      /**
+       * HOOK: called once loading finishes and the "Game started" screen is visible.
+       * Put the real game launch logic here (init engine, mount canvas, etc.).
+       */
+      function onGameReady(session) {
+        console.log('Game ready for', session.username);
+      }
+
+      function setBusy(busy) {
+        [userInput, passInput, button].forEach((el) => (el.disabled = busy));
+        form.setAttribute('aria-busy', String(busy));
+      }
+
+      form.addEventListener('submit', async (event) => { // Enter key submits the form natively
+        event.preventDefault();
+        const message = validate();
+        errorEl.textContent = message;
+        if (message) { (userInput.value.trim() === '' ? userInput : passInput).focus(); return; }
+
+        setBusy(true);
+        try {
+          const session = await handleLogin(userInput.value.trim(), passInput.value);
+          fill.style.width = '0%'; percentEl.textContent = '0%';
+          show(loading);
+          await runLoading();
+          show(game);
+          setTimeout(() => hide(loading), FADE_MS);
+          onGameReady(session);
+        } catch (err) {
+          hide(loading);
+          errorEl.textContent = err.message || 'Login failed. Please try again.';
+          setBusy(false);
+        }
+      });
+
+      // Clear the error state as soon as the user starts fixing it.
+      [userInput, passInput].forEach((input) =>
+        input.addEventListener('input', () => { input.setAttribute('aria-invalid', 'false'); errorEl.textContent = ''; })
+      );
+    })();
+  </script>
+</body>
+</html>

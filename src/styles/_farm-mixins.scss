@@ -1,0 +1,55 @@
+// Pixel-art building blocks. Colours come from the CSS variables of `_farm-theme.scss`, so nothing here is a literal.
+
+/// The HUD frame with the corners cut by one pixel: the outline is four straight shadows, so the corners stay empty.
+@mixin pixel-frame($fill: var(--hud-bg), $edge: var(--hud-edge)) {
+  background: $fill;
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 45%),
+    inset -3px -3px 0 $edge,
+    0 -3px 0 0 var(--hud-outline),
+    0 3px 0 0 var(--hud-outline),
+    -3px 0 0 0 var(--hud-outline),
+    3px 0 0 0 var(--hud-outline),
+    0 9px 0 0 rgb(42 15 36 / 35%);
+}
+
+/// Wood planks with hard seams and grain; `$nails` adds a nail in each corner.
+@mixin wood-plank($nails: false) {
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 10%) 0 6px, transparent 6px 24px),
+    repeating-linear-gradient(0deg, transparent 0 21px, var(--farm-wood-dark) 21px 24px),
+    var(--farm-wood);
+
+  @if $nails {
+    background:
+      linear-gradient(var(--hud-outline), var(--hud-outline)) 9px 9px / 6px 6px no-repeat,
+      linear-gradient(var(--hud-outline), var(--hud-outline)) calc(100% - 9px) 9px / 6px 6px no-repeat,
+      linear-gradient(var(--hud-outline), var(--hud-outline)) 9px calc(100% - 9px) / 6px 6px no-repeat,
+      linear-gradient(var(--hud-outline), var(--hud-outline)) calc(100% - 9px) calc(100% - 9px) / 6px 6px no-repeat,
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 10%) 0 6px, transparent 6px 24px),
+      repeating-linear-gradient(0deg, transparent 0 21px, var(--farm-wood-dark) 21px 24px),
+      var(--farm-wood);
+  }
+}
+
+/// Two ropes that hang the element from above.
+@mixin ropes($height) {
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    width: 6px;
+    height: $height;
+    background: repeating-linear-gradient(var(--hud-track) 0 6px, var(--hud-edge) 6px 12px);
+    box-shadow: 0 0 0 3px var(--hud-outline);
+  }
+
+  &::before {
+    left: 24px;
+  }
+
+  &::after {
+    right: 24px;
+  }
+}

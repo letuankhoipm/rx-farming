@@ -1,0 +1,51 @@
+@use 'hud';
+@use 'farm-mixins' as farm;
+
+// Tokens shared by the HUD and the login screen. The HUD components still declare their own copies on :host, with these
+// same values; anything new reads them from here. One design pixel is `--hud-px` (4px); borders are the HUD's 3px.
+:root {
+  --hud-bg: #{hud.$hud-bg};
+  --hud-outline: #{hud.$hud-outline};
+  --hud-edge: #{hud.$hud-edge};
+  --hud-text: #{hud.$hud-text};
+  --hud-font: #{hud.$hud-font};
+  --hud-border: #{hud.$hud-border-width};
+  --hud-track: #d9c08d;
+  --hud-fill: #5cb85a;
+  --hud-fill-edge: #35803a;
+  --hud-highlight: #d4262c;
+  --hud-px: 4px;
+
+  // Farm palette: earthy and warm.
+  --farm-sky: #8fd3ff;
+  --farm-sky-2: #a6dcff;
+  --farm-sky-3: #bde5ff;
+  --farm-sun: #ffe36e;
+  --farm-cloud: #fff;
+  --farm-cloud-shade: #dbeeff;
+  --farm-hill-far: #7cc46a;
+  --farm-grass: #5aa84a;
+  --farm-grass-dark: #4f9a41;
+  --farm-soil: #7a4f27;
+  --farm-wood: #9c6b3a;
+  --farm-wood-dark: #6f4724;
+  --farm-gold: #e8b73a;
+  --farm-gold-light: #f2cf5a;
+  --farm-leaf: #6aa84f;
+  --farm-barn: #b8402f;
+  --farm-barn-dark: #7a2a20;
+  --farm-stone: #e8d9b0;
+  --farm-stone-dark: #cbb98a;
+  --farm-seed: #d9a441;
+}
+
+// Surfaces used by several components, written once here instead of in each component's styles.
+.rxf--pixel-frame {
+  @include farm.pixel-frame;
+}
+
+// A signboard: nailed planks inside the HUD frame.
+.rxf--pixel-wood {
+  @include farm.pixel-frame(var(--hud-bg), var(--farm-wood-dark));
+  @include farm.wood-plank(true);
+}

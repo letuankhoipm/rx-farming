@@ -10,6 +10,8 @@
     (tileSelect)="onTileSelect($event)"
     (tileSweep)="onTileSweep($event)"
     (sweepEnd)="onSweepEnd()"
+    (ready)="session.markLoaded()"
+    (failed)="session.markLoadFailed()"
   ></app-farm-canvas>
   <div class="rxf--actions">
     <button type="button" class="btn btn-primary" (click)="session.endDay()">Next day</button>
@@ -83,6 +85,21 @@
   (cancelled)="ui.closeRemoveAll()"
 >
   <p class="mb-0">Remove all {{ ui.pendingRemoveAll() }} {{ ui.pendingRemoveAll() === 1 ? 'plant' : 'plants' }}? They give no harvest and this cannot be undone.</p>
+</app-confirm-modal>
+
+<app-confirm-modal
+  [open]="!!ui.pendingAreaRemoval()"
+  title="Remove living plants?"
+  confirmLabel="Remove"
+  (confirmed)="onConfirmAreaRemoval()"
+  (cancelled)="ui.closeAreaRemoval()"
+>
+  @if (ui.pendingAreaRemoval(); as area) {
+    <p class="mb-0">
+      The shovel passed over {{ area.targets.length }} living {{ area.targets.length === 1 ? 'plant' : 'plants' }}. Removing
+      {{ area.targets.length === 1 ? 'it gives' : 'them gives' }} no harvest and cannot be undone.
+    </p>
+  }
 </app-confirm-modal>
 
 @if (ui.notice(); as notice) {

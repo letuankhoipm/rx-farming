@@ -297,6 +297,15 @@ describe('GardenComponent with a canvas', () => {
     renderer = fixture.debugElement.query((el) => el.name === 'app-farm-canvas').componentInstance.renderer;
   });
 
+  it('tells the session when the canvas has loaded or failed to', () => {
+    const canvas = fixture.debugElement.query((el) => el.name === 'app-farm-canvas');
+    expect(component.session.loaded()).toBeFalse();
+    canvas.triggerEventHandler('ready');
+    expect(component.session.loaded()).toBeTrue();
+    canvas.triggerEventHandler('failed');
+    expect(component.session.loadFailed()).toBeTrue();
+  });
+
   it('highlights the hovered plot in the colour of the tool, without change detection', () => {
     const hover: HoverHandler = renderer.on.calls.argsFor(0)[1];
     const zone = TestBed.inject(NgZone);
@@ -519,21 +528,78 @@ describe('GardenComponent with a canvas', () => {
       expect(component.farm.grid.get(5, 0)!.state).toBe('untilled');
     });
 
-    it('area: a click does nothing, the sweep removes every plant it reached once', () => {
+    it('area: a click does nothing, the sweep removes withered plants at once and only once', () => {
       component.ui.setRemoveTool('area');
       click(1);
       expect(cropAt(1)).not.toBeNull();
 
-      component.onTileSweep({ tiles: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 4, y: 0 }] });
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }, { x: 4, y: 0 }] });
       expect(cropAt(0)).toBeNull();
-      expect(cropAt(1)).toBeNull();
-      expect(cropAt(2)).not.toBeNull();
-      expect(component.ui.pendingRemoval()).toBeNull();
-      expect(component.farm.grid.get(1, 0)!.state).toBe('tilled');
+      expect(component.farm.grid.get(0, 0)!.state).toBe('tilled');
+      expect(component.ui.pendingAreaRemoval()).toBeNull();
     });
 
-    it('area: stops at the first plant it has no energy for, says so once, and loses nothing', () => {
+    it('area: keeps the living plants it passed over and asks about them when the drag ends', () => {
       component.ui.setRemoveTool('area');
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }] });
+      expect(cropAt(1)).not.toBeNull();
+      expect(component.ui.pendingAreaRemoval()).toBeNull();
+
+      component.onSweepEnd();
+      expect(component.ui.pendingAreaRemoval()!.targets.map((t) => [t.x, t.y])).toEqual([[1, 0], [2, 0]]);
+      expect(component.ui.shortcutsEnabled()).toBeFalse();
+      expect(cropAt(1)).not.toBeNull();
+    });
+
+    it('area: removes the living plants once confirmed, and none when cancelled', () => {
+      component.ui.setRemoveTool('area');
+      component.onTileSweep({ tiles: [{ x: 1, y: 0 }, { x: 2, y: 0 }] });
+      component.onSweepEnd();
+      component.ui.closeAreaRemoval();
+      expect(cropAt(1)).not.toBeNull();
+
+      component.onTileSweep({ tiles: [{ x: 1, y: 0 }, { x: 2, y: 0 }] });
+      component.onSweepEnd();
+      component.onConfirmAreaRemoval();
+      expect([cropAt(1), cropAt(2)]).toEqual([null, null]);
+      expect(component.ui.pendingAreaRemoval()).toBeNull();
+    });
+
+    it('area: does not ask when the drag reached no living plant, and a new drag starts clean', () => {
+      component.ui.setRemoveTool('area');
+      component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
+      component.onSweepEnd();
+      expect(component.ui.pendingAreaRemoval()).toBeNull();
+
+      component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
+      component.onSweepEnd();
+      component.ui.closeAreaRemoval();
+      component.onSweepEnd();
+      expect(component.ui.pendingAreaRemoval()).toBeNull();
+    });
+
+    it('area: drops what the drag reached when the tool is put away before it ends', () => {
+      component.ui.setRemoveTool('area');
+      component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
+      component.ui.selectCursor();
+      component.onSweepEnd();
+      expect(component.ui.pendingAreaRemoval()).toBeNull();
+      expect(cropAt(1)).not.toBeNull();
+    });
+
+    it('area: does not remove a plant that was replaced while the question was open', () => {
+      component.ui.setRemoveTool('area');
+      component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
+      component.onSweepEnd();
+      const plot = component.farm.grid.get(1, 0)!;
+      plot.crop = { ...plot.crop! };
+      component.onConfirmAreaRemoval();
+      expect(cropAt(1)).not.toBeNull();
+    });
+
+    it('area: stops removing withered plants at the first one it has no energy for, says so once, and loses nothing', () => {
+      component.ui.setRemoveTool('area');
+      cropAt(1)!.withered = true;
       const refuse = spyOn(component.farm.planting, 'removeCrop').and.returnValue({ ok: false, reason: 'INSUFFICIENT_ENERGY' });
       component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
       component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
@@ -541,8 +607,6 @@ describe('GardenComponent with a canvas', () => {
       expect(component.ui.notice()).toBe('Not enough energy to remove more plants.');
       expect(cropAt(0)).not.toBeNull();
       expect(cropAt(1)).not.toBeNull();
-
-      component.onSweepEnd();
     });
 
     it('area: ignores a sweep when the shovel is not in hand', () => {

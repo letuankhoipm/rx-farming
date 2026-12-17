@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { GameLayoutsComponent } from './game-layouts.component';
 import { RouterModule, Routes } from '@angular/router';
 import { ToolbarModule } from '@components/toolbar/toolbar.module';
+import { GameLoadingModule } from '@components/game-loading/game-loading.module';
 import { HudResourcesModule } from '@components/hud-resources/hud-resources.module';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { PlayerStore } from '@state/index';
@@ -26,7 +27,7 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [GameLayoutsComponent],
-  imports: [CommonModule, RouterModule.forChild(routes), HudResourcesModule],
+  imports: [CommonModule, RouterModule.forChild(routes), HudResourcesModule, GameLoadingModule],
   providers: [PlayerStore, { provide: PlayerHudService, useExisting: PlayerStore }],
 })
 export class GameLayoutsModule {}
