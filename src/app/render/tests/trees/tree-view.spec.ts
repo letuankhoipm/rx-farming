@@ -1,3 +1,4 @@
+import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
 import { Texture } from 'pixi.js';
 import { TextureProvider } from '@render/assets/texture-provider';
 import { ObjectPool } from '@render/util/object-pool';
@@ -169,6 +170,50 @@ describe('TreeView', () => {
 
       expect(leaning).toEqual([2, -13, 13].map((tilt) => fruitKey(fruit.fruitId, 'ripe', tilt)));
     }
+  });
+
+  it('shows buds on a flower plant until it blooms, rooted on the ground at every size, then open flowers', () => {
+    const t = setup();
+    const visual = new CropRegistry([...DEFAULT_CROPS]).get('tulip')!.visual!;
+    const view = new TreeView(t.ctx, t.fruitPool);
+    view.bind(visual, 1, 2);
+    const root = () => view.fruitSprites.map((sprite) => view.crown.y + sprite.y);
+    // The rows of a clump stand behind one another, the first one on the foot of the plant.
+    const expectRooted = (state: string) => root().forEach((y) => {
+      expect(y).withContext(state).toBeGreaterThan(-14);
+      expect(y).withContext(state).toBeLessThan(3);
+    });
+
+    view.setState('sapling');
+    expect(view.fruitCount).toBe(0);
+    for (const state of ['young', 'mature'] as const) {
+      view.setState(state);
+      expect(view.fruitSprites.map((sprite) => sprite.ripeness)).withContext(state).toEqual(Array(8).fill('unripe'));
+      expectRooted(state);
+    }
+    view.setState('fruiting', undefined, 12);
+    expect(view.fruitSprites.map((sprite) => sprite.ripeness)).toEqual(Array(12).fill('ripe'));
+    expectRooted('fruiting');
+    view.setState('withered');
+    expect(view.fruitCount).toBe(0);
+  });
+
+  it('gives the tulips of one plant and of different tiles several bloom colours, the same ones every time', () => {
+    const t = setup();
+    const visual = new CropRegistry([...DEFAULT_CROPS]).get('tulip')!.visual!;
+    registerTreePlaceholders(t.textures, visual);
+    const get = spyOn(t.textures, 'get').and.callThrough();
+    const looks = (x: number, y: number): string[] => {
+      get.calls.reset();
+      const view = new TreeView(t.ctx, t.fruitPool);
+      view.bind(visual, x, y);
+      view.setState('fruiting', undefined, 5);
+      return get.calls.allArgs().map(([key]) => String(key)).filter((key) => key.startsWith('fruit_tulip') && key.endsWith('_ripe'));
+    };
+    const tiles = Array.from({ length: 6 }, (_, i) => looks(i, 3));
+
+    expect(new Set(tiles.flat()).size).toBeGreaterThan(2);
+    expect(looks(2, 3)).toEqual(tiles[2]);
   });
 
   it('only fruiting trees carry apples', () => {

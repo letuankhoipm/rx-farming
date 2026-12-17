@@ -24,6 +24,7 @@ import {
 } from '../model/tree-visual';
 import { SEASONS, Season } from '../model/types';
 import { normalizeClimbing } from './climbing-visual-validation';
+import { normalizeFlowerPlant } from './flower-visual-validation';
 
 /** Fruit drawn per tree when the data gives no `maxVisible`. */
 const DEFAULT_MAX_VISIBLE = 6;
@@ -133,13 +134,13 @@ export function normalizeTreeVisual(
     },
   };
 
-  if (raw.fruit) result.fruit = normalizeFruit(raw.fruit, color, fail);
+  if (raw.fruit) result.fruit = normalizeFruit(raw.fruit, color, fail, raw.fruit.shape === 'bloom' ? raw.bloom?.color : undefined);
   if (raw.seasonal) result.seasonal = normalizeSeasonal(raw.seasonal, color, fail);
   if (raw.flooded !== undefined) {
     if (typeof raw.flooded !== 'boolean') fail('flooded must be true or false');
     result.flooded = raw.flooded === true;
   }
-  Object.assign(result, normalizeClimbing(raw, result, color, fail));
+  Object.assign(result, normalizeClimbing(raw, result, color, fail), normalizeFlowerPlant(raw, result, color, fail));
   return result;
 }
 
@@ -177,6 +178,7 @@ function normalizeFruit(
   raw: NonNullable<RawTreeVisualDefinition['fruit']>,
   color: (value: unknown, label: string) => number,
   fail: (message: string) => void,
+  defaultColor?: unknown,
 ): NonNullable<TreeVisualDefinition['fruit']> {
   if (!raw.fruitId) fail('fruit.fruitId is required');
   const shape = (raw.shape ?? 'round') as FruitShape;
@@ -197,7 +199,7 @@ function normalizeFruit(
   if (slots.length > 0 && slots.length < maxVisible) fail(`fruit.slots has ${slots.length} entries, fewer than maxVisible ${maxVisible}`);
 
   const ripeness = {} as Record<Ripeness, number>;
-  for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level], `fruit.ripeness.${level}`);
+  for (const level of RIPENESS_LEVELS) ripeness[level] = color(raw.ripeness?.[level] ?? defaultColor, `fruit.ripeness.${level}`);
   return { fruitId: raw.fruitId, shape: FRUIT_SHAPES.includes(shape) ? shape : 'round', maxVisible, scale, bend, slots, ripeness, ...normalizeHangingFruit(raw, fail) };
 }
 

@@ -128,7 +128,7 @@ function normalizeFlower(raw: NonNullable<RawTreeVisualDefinition['flower']>, co
   };
 }
 
-function oneOf<T extends string>(value: string | undefined, allowed: readonly T[], fallback: T, label: string, fail: Fail): T {
+export function oneOf<T extends string>(value: string | undefined, allowed: readonly T[], fallback: T, label: string, fail: Fail): T {
   const found = allowed.find((name) => name === (value ?? fallback));
   if (found === undefined) fail(`${label} must be one of ${allowed.join(', ')}`);
   return found ?? fallback;
@@ -142,9 +142,9 @@ function upTo(value: number | undefined, max: number, fallback: number, label: s
   return fallback;
 }
 
-function wholeNumber(value: number | undefined, min: number, max: number, fallback: number, label: string, fail: Fail): number {
+export function wholeNumber(value: unknown, min: number, max: number, fallback: number, label: string, fail: Fail): number {
   const picked = value ?? fallback;
-  if (Number.isInteger(picked) && picked >= min && picked <= max) return picked;
+  if (typeof picked === 'number' && Number.isInteger(picked) && picked >= min && picked <= max) return picked;
   fail(`${label} must be an integer between ${min} and ${max}`);
   return fallback;
 }

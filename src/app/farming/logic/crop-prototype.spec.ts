@@ -1,4 +1,7 @@
+import { ClimbingLeaf } from '../model/tree-visual';
+import { PlotGrid } from '../model/plot-grid';
 import { CropDataEntry } from '../model/types';
+import { load } from '../persistence/planting-save';
 import { DEFAULT_CROPS, SUPPORT_KINDS } from '../index';
 import { DEFAULT_CROP_DATA } from '../testing/farming-test-kit';
 import { CropPrototypes, DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from './crop-prototype';
@@ -111,8 +114,9 @@ describe('crop prototypes', () => {
     expect(canopy.sizeByState.mature.height).toBeGreaterThan(canopy.sizeByState.mature.width);
     expect(fruit!.fruitId).toBe('durian');
     expect(fruit!.shape).toBe('durian');
-    expect(fruit!.scale).toBeGreaterThan(1.2);
-    expect(fruit!.maxVisible).toBe(10);
+    expect(fruit!.scale).toBeCloseTo(2.28, 3);
+    expect(fruit!.maxVisible).toBe(5);
+    expect(crop.fruitSet).toEqual(jasmine.objectContaining({ min: 2, max: 5, perFruit: 1 }));
     expect(fruit!.slots.length).toBeGreaterThanOrEqual(fruit!.maxVisible);
     expect(fruit!.ripeness.ripe).toBe(0xb8a040);
     fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
@@ -463,7 +467,7 @@ describe('crop prototypes', () => {
     expect(pumpkin.harvestItemId).toBe('pumpkin');
     expect(pumpkin.visual!.support).toEqual(jasmine.objectContaining({ kind: 'trellis', net: true }));
     expect(melon.visual!.support).toEqual(pumpkin.visual!.support);
-    expect({ ...melon.visual!.leaf!, frontRatio: 0 }).toEqual(pumpkin.visual!.leaf!);
+    expect({ ...(melon.visual!.leaf as ClimbingLeaf), frontRatio: 0 }).toEqual(pumpkin.visual!.leaf as ClimbingLeaf);
     expect({ ...melon.fruitSet!, min: 2 }).toEqual(pumpkin.fruitSet!);
     expect(pumpkin.visual!.fruit).toEqual(jasmine.objectContaining({ shape: 'melon', pattern: 'ribs', sling: 'cloth' }));
     expect(melon.visual!.fruit).toEqual(jasmine.objectContaining({ shape: 'cylinder', sling: 'cloth' }));
@@ -473,7 +477,7 @@ describe('crop prototypes', () => {
   it('always shows at least two pumpkins with no leaf over them', () => {
     const { fruitSet, visual } = new CropRegistry([...DEFAULT_CROPS]).get('pumpkin_vine')!;
 
-    expect(visual!.leaf!.frontRatio).toBe(0);
+    expect((visual!.leaf as ClimbingLeaf).frontRatio).toBe(0);
     (['spring', 'summer', 'autumn', 'winter'] as const).forEach((season) =>
       (['sunny', 'cloudy', 'rainy', 'stormy', 'snowy'] as const).forEach((weather) =>
         expect(rollFruitSet(fruitSet!, season, weather, { int: (min) => min })).withContext(`${season} ${weather}`).toBeGreaterThanOrEqual(2),
@@ -544,6 +548,125 @@ describe('crop prototypes', () => {
       expect(fruitSet!.max).withContext(id).toBe(visual!.fruit!.maxVisible);
       expect(visual!.fruit!.slots.length).withContext(id).toBeGreaterThanOrEqual(visual!.fruit!.maxVisible);
       expect(harvest).withContext(id).toEqual({ min: fruitSet!.min * fruitSet!.perFruit, max: fruitSet!.max * fruitSet!.perFruit });
+    });
+  });
+
+  describe('flower_plant', () => {
+    const flower = (over: Partial<CropDataEntry> = {}): CropDataEntry => ({
+      id: 'daisy',
+      displayName: 'crop.daisy',
+      prototype: 'flower_plant',
+      seedItemId: 'daisy_seed',
+      harvestItemId: 'daisy',
+      ...over,
+      visual: { keyPrefix: 'tree_daisy', bloom: { color: '#f6f2ea' }, fruit: { fruitId: 'daisy' }, ...over.visual },
+    });
+
+    it('ships as a reusable model: basal leaves, cup blooms on thin green stems, evergreen, no tree blossom', () => {
+      const crop = new CropRegistry([flower()]).get('daisy')!;
+      const visual = crop.visual!;
+
+      expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+      expect(visual.trunk).toEqual({ width: 0.08, height: 0.8, color: 0x5f9a3a, style: 'stem' });
+      expect(visual.canopy.shape).toBe('basal_leaves');
+      expect(visual.leaf).toEqual({ shape: 'lanceolate', count: { sapling: 1, young: 2, mature: 3 }, color: 0x4f9a3a });
+      expect(visual.bloom).toEqual({ form: 'cup', color: 0xf6f2ea, petals: 6, size: 9 });
+      expect(visual.fruit!.shape).toBe('bloom');
+      expect(visual.fruit!.maxVisible).toBe(5);
+      expect(visual.seasonal).toEqual(jasmine.objectContaining({ spring: { blossom: false }, autumn: { tint: 0xffffff }, winter: { bare: false } }));
+    });
+
+    it('sets 1 to 3 blooms of one flower each, whatever the season and weather', () => {
+      const { fruitSet } = new CropRegistry([flower()]).get('daisy')!;
+
+      expect(fruitSet).toEqual(jasmine.objectContaining({ min: 1, max: 3, perFruit: 1 }));
+      expect([...Object.values(fruitSet!.season!), ...Object.values(fruitSet!.weather!)].every((shift) => shift === 0)).toBeTrue();
+    });
+
+    it('rejects a fruit set that is empty, upside down, larger than the plant can show, or shifted by more than 3', () => {
+      const withSet = (fruitSet: CropDataEntry['fruitSet']) => problemsOf([flower({ fruitSet })]).join();
+
+      expect(withSet({ min: 1, max: 5 })).toBe('');
+      expect(withSet({ min: 0 })).toContain('fruitSet min/max must be integers >= 1');
+      expect(withSet({ min: 4, max: 3 })).toContain('fruitSet.min must be <= fruitSet.max');
+      expect(withSet({ max: 6 })).toContain('fruitSet.max must be <= visual.fruit.maxVisible (5)');
+      expect(withSet({ perFruit: 0 })).toContain('fruitSet.perFruit must be an integer >= 1');
+      expect(withSet({ season: { spring: 4 } })).toContain('fruitSet.season.spring must be an integer between -3 and 3');
+    });
+  });
+
+  describe('tulip', () => {
+    const tulip = () => new CropRegistry([...DEFAULT_CROPS]).get('tulip')!;
+
+    it('ships from tulip_plant on the flower_plant model: red cups on taller, bluish stems over waxy leaves', () => {
+      const { visual, seedItemId, harvestItemId } = tulip();
+
+      expect([seedItemId, harvestItemId]).toEqual(['tulip_bulb', 'tulip']);
+      expect(visual!.trunk).toEqual({ width: 0.08, height: 0.9, color: 0x5b9a52, style: 'stem' });
+      expect(visual!.leaf).toEqual({ shape: 'lanceolate', count: { sapling: 1, young: 5, mature: 9 }, color: 0x4f9a62, spread: 0.6 });
+      expect(visual!.bloom).toEqual({ form: 'cup', color: 0xd8283c, petals: 6, size: 9, variantColors: [0xf2c230, 0xec6aa0, 0xf28a24, 0x8e4fb8, 0xf4efe6] });
+      expect(visual!.canopy.sizeByState).toEqual({
+        sapling: { width: 0.4, height: 0.5 },
+        young: { width: 1.2, height: 0.9 },
+        mature: { width: 1.8, height: 1.2 },
+        withered: { width: 1.4, height: 0.8 },
+      });
+    });
+
+    it('takes its growth, xp and level from the tomato plant until it is balanced', () => {
+      // TODO(spec): balance the tulip's growth days, regrowth, xp and level; these are the values of the nearest small soft-stemmed crop.
+      const crop = tulip();
+      const tomato = new CropRegistry([...DEFAULT_CROPS]).get('tomato_plant')!;
+
+      expect(crop.stages.map((s) => s.daysRequired)).toEqual(tomato.stages.map((s) => s.daysRequired));
+      expect([crop.xpOnHarvest, crop.requiredFarmingLevel, crop.maxWitherDays]).toEqual([tomato.xpOnHarvest, tomato.requiredFarmingLevel, tomato.maxWitherDays]);
+      expect(crop.regrow).toEqual(tomato.regrow);
+    });
+
+    it('sets 10 to 15 flowers, more in spring, fewer in summer, winter, storms and snow', () => {
+      const crop = tulip();
+      const set = crop.fruitSet!;
+
+      expect(set).toEqual({
+        min: 10,
+        max: 15,
+        perFruit: 1,
+        season: { spring: 1, summer: -1, autumn: 0, winter: -1 },
+        weather: { sunny: 0, cloudy: 0, rainy: 0, stormy: -1, snowy: -1 },
+      });
+      expect(crop.yield).toEqual({ min: set.min * set.perFruit, max: set.max * set.perFruit });
+    });
+
+    it('roots the middle stem first, then pairs left and right, each leaning to its own side', () => {
+      const { fruit, canopy } = tulip().visual!;
+      const { slots, maxVisible } = fruit!;
+
+      expect([slots.length, maxVisible]).toEqual([15, 15]);
+      slots.forEach((slot) => {
+        expect(Math.sign(slot.tilt!)).toBe(Math.sign(slot.x));
+        expect(slot.y).withContext('no stem roots below the foot of the plant').toBeLessThanOrEqual(canopy.sizeByState.mature.height / 2);
+      });
+      for (let i = 1; i < slots.length; i += 2) {
+        expect(slots[i].x).toBeLessThan(0);
+        expect(slots[i + 1]).toEqual({ x: -slots[i].x, y: slots[i].y, tilt: -slots[i].tilt! });
+      }
+    });
+
+    it('gives another tulip from a new bloom colour alone', () => {
+      const yellow: CropDataEntry = { id: 'yellow_tulip', displayName: 'crop.yellow_tulip', prototype: 'tulip_plant', seedItemId: 'yellow_tulip_bulb', harvestItemId: 'yellow_tulip', visual: { keyPrefix: 'tree_yellow_tulip', bloom: { color: '#f2c53a' }, fruit: { fruitId: 'yellow_tulip' } } };
+      const visual = new CropRegistry([yellow]).get('yellow_tulip')!.visual!;
+
+      expect(visual.bloom).toEqual({ form: 'cup', color: 0xf2c53a, petals: 6, size: 9 });
+      expect(visual.fruit!.ripeness.ripe).toBe(0xf2c53a);
+    });
+
+    it('still loads a save made before there were flowers', () => {
+      const grid = new PlotGrid(2, 1);
+      const crop = { cropId: 'banana_tree', stageIndex: 2, daysInStage: 0, consecutiveDryDays: 0, harvestsDone: 0, plantedOnDay: 1, withered: false, fruitCount: 2 };
+      const report = load({ version: 1, plots: [{ x: 0, y: 0, state: 'planted', watered: false, crop }] }, grid, new CropRegistry([...DEFAULT_CROPS]));
+
+      expect(report.repairs).toEqual([]);
+      expect(grid.get(0, 0)!.crop).toEqual(jasmine.objectContaining({ cropId: 'banana_tree', fruitCount: 2 }));
     });
   });
 

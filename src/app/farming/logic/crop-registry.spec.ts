@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip']);
   });
 
   describe('fruitSet', () => {
@@ -385,6 +385,47 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.canopy.shape = 'blades'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'panicle'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'stalk'))).toEqual([]);
+    });
+
+    describe('flower plant', () => {
+      const flower = (mutate: (v: NonNullable<RawCropDefinition['visual']>) => void): string => {
+        const tulip = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'tulip'))) as RawCropDefinition;
+        mutate(tulip.visual!);
+        try {
+          new CropRegistry([tulip]);
+        } catch (e) {
+          return (e as CropDefinitionError).problems.join();
+        }
+        return '';
+      };
+
+      it('fills in the leaves and the bloom, and takes every ripeness colour from the bloom', () => {
+        const tulip = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'tulip'))) as RawCropDefinition;
+        delete tulip.visual!.leaf;
+        tulip.visual!.bloom = { color: '#f0c030', center: '#202020' };
+        const visual = new CropRegistry([tulip]).get('tulip')!.visual!;
+        expect(visual.leaf).toEqual({ shape: 'lanceolate', count: { sapling: 1, young: 2, mature: 3 }, color: visual.canopy.baseColor });
+        expect(visual.bloom).toEqual({ form: 'cup', color: 0xf0c030, petals: 6, size: 9, center: 0x202020 });
+        expect(visual.fruit!.ripeness).toEqual({ unripe: 0xf0c030, ripening: 0xf0c030, ripe: 0xf0c030 });
+      });
+
+      const bad: [string, (v: NonNullable<RawCropDefinition['visual']>) => void][] = [
+        ['fruit.shape "bloom" needs bloom', (v) => delete v.bloom],
+        ['bloom.form', (v) => (v.bloom!.form = 'orchid')],
+        ['bloom.color', (v) => delete v.bloom!.color],
+        ['bloom.petals', (v) => (v.bloom!.petals = 2)],
+        ['bloom.size', (v) => (v.bloom!.size = 9.5)],
+        ['bloom.center', (v) => (v.bloom!.center = 'black')],
+        ['bloom.variantColors[0]', (v) => (v.bloom!.variantColors = ['blue-ish'])],
+        ['bloom.variantColors must be a list', (v) => (v.bloom!.variantColors = Array.from({ length: 9 }, () => '#ffffff'))],
+        ['leaf.shape', (v) => (v.leaf!.shape = 'heart')],
+        ['leaf.count', (v) => (v.leaf!.count = 3)],
+        ['leaf.count.young', (v) => (v.leaf!.count = { young: 0 })],
+        ['leaf.color', (v) => (v.leaf!.color = 'green')],
+        ['leaf.spread must be above 0 and at most 0.9', (v) => (v.leaf!.spread = 0)],
+        ['leaf.spread', (v) => (v.leaf!.spread = 1)],
+      ];
+      bad.forEach(([field, change]) => it(`rejects a flower with a bad ${field}`, () => expect(flower(change)).toContain(field)));
     });
 
     it('accepts the stem, fronds and crescent traits', () => {

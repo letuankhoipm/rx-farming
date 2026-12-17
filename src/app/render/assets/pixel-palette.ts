@@ -37,6 +37,26 @@ export function leafTones(base: number): LeafTones {
   };
 }
 
+export interface PetalTones {
+  light: number;
+  mid: number;
+  shadow: number;
+  rim: number;
+}
+
+/** Four petal tones, all derived from the flower's one colour. */
+export function petalTones(color: number): PetalTones {
+  return {
+    light: lerpColor(color, 0xffffff, 0.35),
+    mid: color,
+    shadow: lerpColor(color, PIXEL_OUTLINE, 0.3),
+    rim: lerpColor(color, PIXEL_OUTLINE, 0.68),
+  };
+}
+
+/** Leaves of a dead flower plant. */
+export const FADED_LEAF = 0xc9a343;
+
 /** Leaves turning in autumn: each leaf takes one of these as its base colour. */
 export const AUTUMN_LEAF_COLORS: readonly number[] = [0xe8b83a, 0xe89a30, 0xdc6a2a, 0xc2452a];
 

@@ -7,6 +7,9 @@ export const blossomKey = (index: number): string => `tree_blossom_${index}`;
 export const fruitKey = (fruitId: string, ripeness: Ripeness | 'fallen', tilt = 0): string =>
   `fruit_${fruitId}_${ripeness}${Math.round(tilt) !== 0 ? `_t${Math.round(tilt)}` : ''}`;
 
+/** Fruit id of the `index`th extra bloom colour of a flower plant; 0 is the plain colour and keeps the plain id. */
+export const bloomVariantId = (fruitId: string, index: number): string => (index > 0 ? `${fruitId}~c${index}` : fruitId);
+
 export const treeStateKey = (prefix: string, state: TreeTextureState): string => `${prefix}_${state}`;
 export const treeTrunkKey = (prefix: string, state: TreeTextureState): string => `${prefix}_trunk_${state}`;
 /** Shape variant 0 keeps the plain key, so atlases and older callers keep working. */

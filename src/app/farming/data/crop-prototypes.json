@@ -248,6 +248,102 @@
       }
     }
   },
+  "flower_plant": {
+    "prototype": "fruit_tree",
+    "seasons": ["spring", "summer", "autumn", "winter"],
+    "yield": { "min": 1, "max": 3 },
+    "fruitSet": {
+      "min": 1,
+      "max": 3,
+      "perFruit": 1,
+      "season": { "spring": 0, "summer": 0, "autumn": 0, "winter": 0 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 0, "stormy": 0, "snowy": 0 }
+    },
+    "visual": {
+      "trunk": { "width": 0.08, "height": 0.8, "color": "#5f9a3a", "style": "stem" },
+      "leaf": { "shape": "lanceolate", "count": { "sapling": 1, "young": 2, "mature": 3 }, "color": "#4f9a3a" },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.4, "height": 0.5 },
+          "young": { "width": 0.7, "height": 0.8 },
+          "mature": { "width": 0.9, "height": 1.1 },
+          "withered": { "width": 0.7, "height": 0.8 }
+        },
+        "baseColor": "#4f9a3a",
+        "variantColors": ["#ffffff", "#f0ffd0"],
+        "shape": "basal_leaves"
+      },
+      "bloom": { "form": "cup", "petals": 6, "size": 9 },
+      "fruit": {
+        "shape": "bloom",
+        "maxVisible": 5,
+        "slots": [
+          { "x": 0.01, "y": 0.52, "tilt": 2 },
+          { "x": -0.06, "y": 0.54, "tilt": -12 },
+          { "x": 0.06, "y": 0.54, "tilt": 12 },
+          { "x": -0.12, "y": 0.56, "tilt": -24 },
+          { "x": 0.12, "y": 0.56, "tilt": 24 }
+        ]
+      },
+      "seasonal": {
+        "spring": { "blossom": false },
+        "autumn": { "tint": "#ffffff" },
+        "winter": { "bare": false }
+      }
+    }
+  },
+  "tulip_plant": {
+    "prototype": "flower_plant",
+    "stages": [
+      { "name": "sapling", "daysRequired": 2 },
+      { "name": "young", "daysRequired": 3 },
+      { "name": "mature", "daysRequired": 0 }
+    ],
+    "yield": { "min": 10, "max": 15 },
+    "xpOnHarvest": 9,
+    "requiredFarmingLevel": 2,
+    "regrow": { "daysToRegrow": 3 },
+    "maxWitherDays": 3,
+    "fruitSet": {
+      "min": 10,
+      "max": 15,
+      "season": { "spring": 1, "summer": -1, "autumn": 0, "winter": -1 },
+      "weather": { "stormy": -1, "snowy": -1 }
+    },
+    "visual": {
+      "trunk": { "height": 0.9, "color": "#5b9a52" },
+      "leaf": { "count": { "young": 5, "mature": 9 }, "color": "#4f9a62", "spread": 0.6 },
+      "canopy": {
+        "sizeByState": {
+          "young": { "width": 1.2, "height": 0.9 },
+          "mature": { "width": 1.8, "height": 1.2 },
+          "withered": { "width": 1.4 }
+        },
+        "baseColor": "#4f9a62"
+      },
+      "bloom": { "color": "#d8283c" },
+      "fruit": {
+        "maxVisible": 15,
+        "slots": [
+          { "x": 0.01, "y": 0.44, "tilt": 2 },
+          { "x": -0.16, "y": 0.44, "tilt": -10 },
+          { "x": 0.16, "y": 0.44, "tilt": 10 },
+          { "x": -0.1, "y": 0.6, "tilt": -4 },
+          { "x": 0.1, "y": 0.6, "tilt": 4 },
+          { "x": -0.1, "y": 0.27, "tilt": -4 },
+          { "x": 0.1, "y": 0.27, "tilt": 4 },
+          { "x": -0.31, "y": 0.6, "tilt": -10 },
+          { "x": 0.31, "y": 0.6, "tilt": 10 },
+          { "x": -0.38, "y": 0.44, "tilt": -16 },
+          { "x": 0.38, "y": 0.44, "tilt": 16 },
+          { "x": -0.31, "y": 0.27, "tilt": -10 },
+          { "x": 0.31, "y": 0.27, "tilt": 10 },
+          { "x": -0.53, "y": 0.6, "tilt": -16 },
+          { "x": 0.53, "y": 0.6, "tilt": 16 }
+        ]
+      }
+    }
+  },
   "climbing_plant": {
     "prototype": "fruit_tree",
     "seasons": ["spring", "summer", "autumn", "winter"],

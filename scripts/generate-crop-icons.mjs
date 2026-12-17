@@ -36,6 +36,8 @@ const GRAPE = ['#26103c', '#40205c', '#5a2a78', '#7e4aa0', '#b48ad0'];
 const GREEN_GRAPE = ['#6a7a20', '#94a436', '#bccb50', '#d8e478', '#f2f8b4'];
 const WATERMELON = ['#123c22', '#1f5a30', '#3a8a44', '#5cac58', '#98d67c'];
 const MELON = ['#8a6a34', '#b88e4a', '#dcb868', '#ecd08c', '#f8e8b8'];
+const TULIP = ['#7c1230', '#ac1a30', '#d8283c', '#ee4a50', '#ff8a80'];
+const TULIP_LEAF = ['#1c4a38', '#2c6a4a', '#4f9a62', '#74b87c', '#a4d89c'];
 const LEAF = ['#1d5230', '#2c7436', '#429a3d', '#68bb48', '#9bda66'];
 const CABBAGE = ['#4c8a3a', '#70ad48', '#98cb60', '#bfe283', '#e2f4b4'];
 const WOOD = ['#3d1f1c', '#5c3222', '#7d482c', '#9c6238', '#b87d4c'];
@@ -395,6 +397,22 @@ const ICONS = {
       .add(leafShape([17, 10], [22, 5], [27, 8], 2), LEAF)
       .add(stroke([16, 11], [16, 7], [13, 4.5], (t) => 1.9 - 0.5 * t), LEAF)
       .dots('#ffffff', [6, 15], [14, 14], [14, 15]);
+  },
+  // One open cup on its stem: inner petals behind, three outer ones in front, broad waxy leaves from the foot.
+  tulip: () => {
+    const petal = (foot, belly, tip, width) => stroke(foot, belly, tip, (t) => 0.3 + width * sin(PI * min(1, 0.3 + 0.7 * t)));
+    return new Icon()
+      .add(stroke([16, 16], [16, 24], [15.5, 28.5], () => 1.3), TULIP_LEAF)
+      .add(leafShape([15.5, 28.5], [6.5, 26.5], [4.5, 16], 2.5), TULIP_LEAF)
+      .add(leafShape([16, 28.5], [25, 27.5], [27.5, 18], 2.3), TULIP_LEAF, { bias: -0.2 })
+      .line(TULIP_LEAF[4], [14, 27], [7.5, 25], [5.5, 18.5])
+      .line(TULIP_LEAF[3], [18, 27.5], [24.5, 26], [26.5, 20.5])
+      .add(union(petal([14, 14], [12.5, 9], [13, 2.5], 2.6), petal([18, 14], [19.5, 9], [19, 2.5], 2.6)), TULIP, { bias: 0.35 })
+      .add(petal([13, 15], [8.5, 11], [8.5, 2], 4), TULIP, { bias: 0.1 })
+      .add(petal([19, 15], [23.5, 11], [23.5, 2], 4), TULIP, { bias: -0.35 })
+      .add(petal([16, 15], [16, 10], [16, 3], 4.4), TULIP)
+      .dots(TULIP[0], [14, 18], [15, 18], [16, 18], [17, 18], [15, 17], [16, 17])
+      .dots('#ffffff', [14, 10], [14, 11]);
   },
   cabbage: () =>
     new Icon()

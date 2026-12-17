@@ -16,13 +16,13 @@ export const RIPENESS_LEVELS: readonly Ripeness[] = ['unripe', 'ripening', 'ripe
 
 /** `woody`: bark-textured trunk with a root flare; `stem`: smooth, ringed pseudo-stem (banana, papaya); `vine`: thin climbing stalk on an upright support (`visual.support`, required); `cane`: clump of jointed canes (sugarcane, bamboo). */
 export type TreeTrunkStyle = 'woody' | 'stem' | 'vine' | 'cane';
-/** `round`/`oval`: blobby leaf mass; `cone`: sparse tiers of leaf clumps narrowing to a point at the top (durian); `fronds`: long arching leaves from the stem top (banana, palms); `blades`: tuft of narrow pointed leaves from the ground (rice, grasses); `bush`: low dome of many small leaves (berries); `vines`: single leaves growing along a climbing vine (`visual.leaf`). */
-export type TreeCanopyShape = 'round' | 'oval' | 'cone' | 'fronds' | 'bush' | 'blades' | 'vines';
+/** `round`/`oval`: blobby leaf mass; `cone`: sparse tiers of leaf clumps narrowing to a point at the top (durian); `fronds`: long arching leaves from the stem top (banana, palms); `blades`: tuft of narrow pointed leaves from the ground (rice, grasses); `bush`: low dome of many small leaves (berries); `vines`: single leaves growing along a climbing vine (`visual.leaf`); `basal_leaves`: a few broad leaves from the ground (flowers, `visual.leaf`). */
+export type TreeCanopyShape = 'round' | 'oval' | 'cone' | 'fronds' | 'bush' | 'blades' | 'vines' | 'basal_leaves';
 /**
- * `round`: apple-like; `crescent`: curved finger fruit such as a banana; `coconut`: wide nut in a fibrous husk; `panicle`: ear of grain or plume; `stalk`: a whole grain stalk (rice), bending out of the root with its ear on top.
+ * `round`: apple-like; `crescent`: curved finger fruit such as a banana; `coconut`: wide nut in a fibrous husk; `panicle`: ear of grain or plume; `stalk`: a whole grain stalk (rice), bending out of the root with its ear on top; `bloom`: a whole flower stem (`visual.bloom`), rooted like a `stalk`.
  * On climbing plants only: `melon`, `gourd` (two bulbs and a waist), `cylinder`, `pod`, `cluster` (grapes), `dragon` (scaled), `passion`.
  */
-export type FruitShape = 'round' | 'crescent' | 'pear' | 'bunch' | 'coconut' | 'durian' | 'panicle' | 'stalk' | VineFruitShape;
+export type FruitShape = 'round' | 'crescent' | 'pear' | 'bunch' | 'coconut' | 'durian' | 'panicle' | 'stalk' | 'bloom' | VineFruitShape;
 export type VineFruitShape = 'melon' | 'gourd' | 'cylinder' | 'pod' | 'cluster' | 'dragon' | 'passion';
 
 /** `pole`: one post; `tripod`: three poles meeting at the top; `trellis`: two posts with crossbars and maybe a net; `arbor`: a post under an overhanging bar; `post_ring`: a thick post with a ring near its top that the stems hang over. */
@@ -30,18 +30,24 @@ export type SupportKind = 'pole' | 'tripod' | 'trellis' | 'arbor' | 'post_ring';
 export type SupportMaterial = 'bamboo' | 'wood' | 'concrete' | 'metal';
 /** `rib`: no leaves; flat edged stem joints take their place (dragon fruit). */
 export type LeafShape = 'heart' | 'lobed' | 'palmate' | 'pinnate' | 'trifoliate' | 'rib';
+/** Leaf of a `basal_leaves` canopy; `lanceolate`: a broad strap tapering to a point (tulip). */
+export type BasalLeafShape = 'lanceolate';
+/** Head of a `bloom`: `cup` (tulip), `daisy` (rays round a disc), `rosette` (rose), `spike` (florets up the stem), `trumpet` (lily). */
+export type BloomForm = 'cup' | 'daisy' | 'rosette' | 'spike' | 'trumpet';
 export type FlowerShape = 'star' | 'trumpet' | 'pea' | 'cluster' | 'bloom' | 'corona';
 /** Skin of a `melon` (`stripes`, `netted`, `ribs`) or a `cylinder` (`bumps`, `ribbed`). */
 export type FruitPattern = 'stripes' | 'netted' | 'ribs' | 'bumps' | 'ribbed';
 export type FruitSling = 'net' | 'cloth';
 
 export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'vine', 'cane'];
-export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'cone', 'fronds', 'bush', 'blades', 'vines'];
+export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'cone', 'fronds', 'bush', 'blades', 'vines', 'basal_leaves'];
 export const VINE_FRUIT_SHAPES: readonly VineFruitShape[] = ['melon', 'gourd', 'cylinder', 'pod', 'cluster', 'dragon', 'passion'];
-export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch', 'coconut', 'durian', 'panicle', 'stalk', ...VINE_FRUIT_SHAPES];
+export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch', 'coconut', 'durian', 'panicle', 'stalk', 'bloom', ...VINE_FRUIT_SHAPES];
 export const SUPPORT_KINDS: readonly SupportKind[] = ['pole', 'tripod', 'trellis', 'arbor', 'post_ring'];
 export const SUPPORT_MATERIALS: readonly SupportMaterial[] = ['bamboo', 'wood', 'concrete', 'metal'];
 export const LEAF_SHAPES: readonly LeafShape[] = ['heart', 'lobed', 'palmate', 'pinnate', 'trifoliate', 'rib'];
+export const BASAL_LEAF_SHAPES: readonly BasalLeafShape[] = ['lanceolate'];
+export const BLOOM_FORMS: readonly BloomForm[] = ['cup', 'daisy', 'rosette', 'spike', 'trumpet'];
 export const FLOWER_SHAPES: readonly FlowerShape[] = ['star', 'trumpet', 'pea', 'cluster', 'bloom', 'corona'];
 export const FRUIT_PATTERNS: readonly FruitPattern[] = ['stripes', 'netted', 'ribs', 'bumps', 'ribbed'];
 export const FRUIT_SLINGS: readonly FruitSling[] = ['net', 'cloth'];
@@ -140,8 +146,39 @@ export interface ClimbingFlower {
   size: number;
 }
 
+/** Leaves of a `basal_leaves` canopy, all growing from the foot of the plant. */
+export interface BasalLeaf {
+  shape: BasalLeafShape;
+  count: Record<TreeStageState, number>;
+  color: number;
+  /** Width of the strip the leaves are rooted in, over the crown width (0..0.9); absent = one foot. */
+  spread?: number;
+}
+
+/** The flower heads of a plant whose fruit is a `bloom`. */
+export interface BloomSettings {
+  form: BloomForm;
+  /** Every petal tone comes from this colour. */
+  color: number;
+  /** Petals of one head (rows of florets for `spike`). */
+  petals: number;
+  /** Width of an open head in px; its height follows from the form. */
+  size: number;
+  /** Disc, throat or base blotch; absent = a dark tone of the petals. */
+  center?: number;
+  /** Other head colours: each bloom of a plant picks one of these or `color` at random (seeded by tile and slot). */
+  variantColors?: number[];
+}
+
 /** A plant that grows on a support: the parts every climber has are present. */
-export type ClimbingVisualDefinition = TreeVisualDefinition & Required<Pick<TreeVisualDefinition, 'support' | 'vine' | 'leaf'>>;
+export type ClimbingVisualDefinition = TreeVisualDefinition & Required<Pick<TreeVisualDefinition, 'support' | 'vine'>> & { leaf: ClimbingLeaf };
+
+/** A plant grown for its flowers: each "fruit" is a bloom on its own stem. */
+export type FlowerVisualDefinition = TreeVisualDefinition & Required<Pick<TreeVisualDefinition, 'bloom' | 'fruit'>>;
+
+export function isFlowerVisual(visual: TreeVisualDefinition): visual is FlowerVisualDefinition {
+  return visual.fruit?.shape === 'bloom' && visual.bloom !== undefined;
+}
 
 export function isClimbingVisual(visual: TreeVisualDefinition): visual is ClimbingVisualDefinition {
   return visual.support !== undefined && visual.vine !== undefined && visual.leaf !== undefined;
@@ -198,8 +235,11 @@ export interface TreeVisualDefinition {
   /** Climbing plants (`trunk.style: 'vine'`): `support`, `vine` and `leaf` come together, the flower is optional. */
   support?: ClimbingSupport;
   vine?: ClimbingVine;
-  leaf?: ClimbingLeaf;
+  /** Leaves of a climber, or of a `basal_leaves` canopy. */
+  leaf?: ClimbingLeaf | BasalLeaf;
   flower?: ClimbingFlower;
+  /** Flower plants (`fruit.shape: 'bloom'`) only. */
+  bloom?: BloomSettings;
   /** Climbing plants only. true: the leaves of a mature plant turn yellow, orange and red in autumn (seasonal visuals); absent = evergreen. */
   autumnColor?: boolean;
 }
@@ -228,7 +268,8 @@ export interface RawTreeVisualDefinition {
     scale?: number;
     bend?: number;
     slots?: FruitSlot[];
-    ripeness: Record<string, RawColor>;
+    /** May be left out for a `bloom`: every level then takes `bloom.color`. */
+    ripeness?: Record<string, RawColor>;
     /** Fruit of a climbing plant always hangs: `down` is the only value. */
     hang?: string;
     stalk?: number;
@@ -262,13 +303,17 @@ export interface RawTreeVisualDefinition {
   leaf?: {
     shape?: string;
     size?: number;
-    count?: number;
+    /** One number for a climber, one per growth stage for `basal_leaves`. */
+    count?: number | Record<string, number>;
     lobes?: number;
     serrated?: boolean;
     veins?: boolean;
     color?: RawColor;
     frontRatio?: number;
+    /** `basal_leaves` only. */
+    spread?: number;
   };
   flower?: { shape?: string; color?: RawColor; size?: number };
+  bloom?: { form?: string; color?: RawColor; petals?: number; size?: number; center?: RawColor; variantColors?: RawColor[] };
   autumnColor?: boolean;
 }

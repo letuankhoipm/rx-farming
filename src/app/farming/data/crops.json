@@ -259,17 +259,41 @@
     "prototype": "fruit_tree",
     "seedItemId": "durian_sapling",
     "harvestItemId": "durian",
+    "yield": {
+      "min": 2,
+      "max": 5
+    },
+    "fruitSet": {
+      "min": 2,
+      "max": 5,
+      "perFruit": 1,
+      "season": { "spring": 0, "summer": 1, "autumn": 0, "winter": -1 },
+      "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -1 }
+    },
     "visual": {
       "keyPrefix": "tree_durian",
       "trunk": {
-        "width": 0.42
+        "width": 0.42,
+        "height": 1.16
       },
       "canopy": {
         "shape": "cone",
         "sizeByState": {
+          "sapling": {
+            "width": 0.5,
+            "height": 1.27
+          },
+          "young": {
+            "width": 0.875,
+            "height": 1.99
+          },
           "mature": {
             "width": 3.0,
-            "height": 3.3
+            "height": 4.8
+          },
+          "withered": {
+            "width": 1.25,
+            "height": 2.36
           }
         },
         "baseColor": "#4e6326"
@@ -277,19 +301,14 @@
       "fruit": {
         "fruitId": "durian",
         "shape": "durian",
-        "scale": 1.35,
-        "maxVisible": 10,
+        "scale": 2.28,
+        "maxVisible": 5,
         "slots": [
-          { "x": -0.3, "y": -0.95 },
-          { "x": 0.3, "y": -0.55 },
-          { "x": -0.6, "y": -0.2 },
-          { "x": 0.7, "y": 0.1 },
-          { "x": -0.1, "y": 0.0 },
-          { "x": -0.9, "y": 0.45 },
-          { "x": 0.35, "y": 0.45 },
-          { "x": 1.0, "y": 0.8 },
-          { "x": -0.45, "y": 0.85 },
-          { "x": 0.45, "y": 0.95 }
+          { "x": -0.35, "y": -1.2 },
+          { "x": 0.45, "y": -0.6 },
+          { "x": -0.65, "y": 0.0 },
+          { "x": 0.7, "y": 0.55 },
+          { "x": -0.1, "y": 1.05 }
         ],
         "ripeness": {
           "unripe": "#6f9a3c",
@@ -780,6 +799,22 @@
           "ripening": "#c4be74",
           "ripe": "#dcb868"
         }
+      }
+    }
+  },
+  {
+    "id": "tulip",
+    "displayName": "crop.tulip",
+    "prototype": "tulip_plant",
+    "seedItemId": "tulip_bulb",
+    "harvestItemId": "tulip",
+    "visual": {
+      "keyPrefix": "tree_tulip",
+      "bloom": {
+        "variantColors": ["#f2c230", "#ec6aa0", "#f28a24", "#8e4fb8", "#f4efe6"]
+      },
+      "fruit": {
+        "fruitId": "tulip"
       }
     }
   }

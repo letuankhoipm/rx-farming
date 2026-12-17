@@ -2,10 +2,11 @@ import { ClimbingVisualDefinition, CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STA
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfig } from '@render/config/render.config';
 import { climbHeight, supportFrame } from '@render/util/climbing-geometry.func';
-import { fruitKey, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
+import { bloomVariantId, fruitKey, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
 import { treeGeometry, tuftDepth } from '@render/util/tree-geometry.func';
 import { treeShapeVariant } from '@render/util/tree-variant.func';
 import { climberVisual } from '@render/tests/kits/climbing-test-kit';
+import { fallenBloomSize, flowerStemExtent } from '@render/assets/flower-painter';
 import { grainStalkExtent } from '@render/assets/herbaceous-painter';
 import { TreeTextureFactory } from '@render/assets/tree-texture-factory';
 
@@ -156,6 +157,29 @@ describe('TreeTextureFactory (species traits)', () => {
     const crescent = generate({ ...banana, fruit: { ...banana.fruit!, shape: 'crescent' } }).get(fruitKey('banana', 'ripe'))!;
 
     expect(crescent.width).toBeGreaterThan(crescent.height);
+  });
+
+  it('draws every tulip look again in each extra bloom colour, under its own fruit id', () => {
+    const tulip = visualOf('tulip');
+    const drawn = generate(tulip);
+    const colours = tulip.bloom!.variantColors!;
+
+    expect(colours.length).toBeGreaterThan(1);
+    colours.forEach((_, i) => {
+      const id = bloomVariantId(tulip.fruit!.fruitId, i + 1);
+      (['unripe', 'ripe', 'fallen'] as const).forEach((level) => expect(drawn.has(fruitKey(id, level))).withContext(`${id} ${level}`).toBeTrue());
+      tulip.fruit!.slots.filter((slot) => Math.round(slot.tilt ?? 0) !== 0).forEach((slot) => expect(drawn.has(fruitKey(id, 'ripe', slot.tilt!))).toBeTrue());
+    });
+    expect(bloomVariantId('tulip', 0)).toBe('tulip');
+    expect(drawn.has(fruitKey(bloomVariantId('tulip', colours.length + 1), 'ripe'))).toBeFalse();
+  });
+
+  it('draws a withered woody tree at its box size, with grain and cracks along the dead limbs', () => {
+    const apple = visualOf('apple_tree');
+    const withered = generate(apple).get(treeTrunkKey(apple.keyPrefix, 'withered'))!;
+
+    expect(withered).toEqual(jasmine.objectContaining(treeGeometry(apple, 'withered', tile).box));
+    expect(withered.instructions).toBeGreaterThan(700);
   });
 
   it('draws a withered herbaceous plant as a dead stem with hanging dry leaves', () => {
@@ -352,6 +376,35 @@ describe('TreeTextureFactory (species traits)', () => {
       expect(ripe).withContext(`tilt ${slot.tilt}`).toBeDefined();
       expect(Math.abs(slot.x) * tile + ripe.width / 2).toBeLessThanOrEqual(span - postWidth / 2);
     });
+  });
+
+  it('draws the tulip leaves from the ground at the canopy size, with leaves in front of the stems once there are three', () => {
+    const visual = visualOf('tulip');
+    const drawn = generate(visual);
+
+    (['sapling', 'young', 'mature'] as const).forEach((state) => {
+      const geometry = treeGeometry(visual, state, tile);
+      expect(geometry.canopyBase.y).toBe(0);
+      expect(geometry.canopy.height).toBe(geometry.box.height);
+      expect(drawn.get(treeCanopyKey(visual.keyPrefix, state))).toEqual(jasmine.objectContaining(geometry.canopy));
+    });
+    (['young', 'mature'] as const).forEach((state) => expect(drawn.get(treeFrontKey(visual.keyPrefix, state))).toEqual(jasmine.objectContaining(treeGeometry(visual, state, tile).canopy)));
+    expect(drawn.has(treeFrontKey(visual.keyPrefix, 'sapling'))).toBeFalse();
+    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'withered'))).toEqual(jasmine.objectContaining(treeGeometry(visual, 'withered', tile).box));
+  });
+
+  it('draws one whole tulip per slot tilt and ripeness, sized from its stem, and a picked one lying flat', () => {
+    const visual = visualOf('tulip');
+    const drawn = generate(visual);
+    const { fruitId, slots } = visual.fruit!;
+    const stem = { size: 9, stalk: visual.trunk.height * tile, thickness: visual.trunk.width * tile };
+
+    (['unripe', 'ripening', 'ripe'] as const).forEach((level) =>
+      [0, ...slots.map((slot) => slot.tilt!)].forEach((lean) => expect(drawn.get(fruitKey(fruitId, level, lean))).toEqual(jasmine.objectContaining(flowerStemExtent({ ...stem, lean }, 'cup', level)))),
+    );
+    const fallen = drawn.get(fruitKey(fruitId, 'fallen'))!;
+    expect(fallen).toEqual(jasmine.objectContaining(fallenBloomSize('cup', 9)));
+    expect(fallen.width).toBeGreaterThan(fallen.height);
   });
 
   it('draws the pixel-art apple and banana trees at pixelDetail resolution', () => {

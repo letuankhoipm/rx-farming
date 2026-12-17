@@ -1,11 +1,11 @@
-import { FruitSlot, Season, SeasonVisual, TreeStageState, TreeVisualDefinition, TreeVisualState } from '@farming/index';
+import { FruitSlot, isFlowerVisual, Ripeness, Season, SeasonVisual, TreeStageState, TreeVisualDefinition, TreeVisualState } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { RenderContext } from '../layers/render-context';
 import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.func';
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { blossomKey, bloomVariantId, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
 import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../util/tree-variant.func';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
@@ -15,8 +15,11 @@ const SHADOW_WIDTH_FRACTION = 0.8;
 const BLOSSOM_SPREAD = 0.7;
 const BLOSSOM_SALT = 200;
 const SWAY_SALT = 100;
+const BLOOM_COLOR_SALT = 300;
 const FULL_TURN = Math.PI * 2;
 const NO_LOOK: SeasonVisual = {};
+/** Buds on a flower plant that is not in bloom yet, over `fruit.maxVisible`. */
+const BUD_SHARE = 0.5;
 
 const warnedSlotShortage = new Set<string>();
 
@@ -148,6 +151,11 @@ export class TreeView extends Container {
     if (visual.flower) this._layoutFlowers(visual, geometry, state === 'young' || state === 'mature');
     else this._layoutBlossoms(geometry, look.blossom === true);
 
+    const budding = isFlowerVisual(visual) && (state === 'young' || state === 'mature');
+    if (budding) {
+      this._layoutFruits(visual, { base, geometry, shape, boughs: false }, Math.ceil(visual.fruit.maxVisible * BUD_SHARE), 'unripe');
+      return;
+    }
     const wanted = state === 'fruiting' && visual.fruit && !look.blossom && !look.bare ? (fruitCount ?? visual.fruit.maxVisible) : 0;
     this._layoutFruits(visual, { base, geometry, shape, boughs: textureState === 'mature' && hasHangingBoughs(visual) }, wanted);
   }
@@ -290,18 +298,22 @@ export class TreeView extends Container {
     visual: TreeVisualDefinition,
     layout: { base: TreeGeometry; geometry: TreeGeometry; shape: TreeShapeVariant; boughs: boolean },
     wanted: number,
+    ripeness: Ripeness = 'ripe',
   ): void {
     const fruit = visual.fruit;
     const { config } = this._ctx;
     const slots: readonly FruitSlot[] = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
     const shown = fruit ? Math.min(wanted, fruit.maxVisible, slots.length) : 0;
-    // Grain stalks and climbers fill their slots in data order, which keeps the plant even for any count; other fruit picks at random.
-    const chosen = fruit?.shape === 'stalk' || visual.canopy.shape === 'vines' ? Array.from({ length: shown }, (_, i) => i) : selectFruitSlots(slots.length, shown, config.worldSeed, this._x, this._y);
+    // Grain stalks, flowers and climbers fill their slots in data order, which keeps the plant even for any count; other fruit picks at random.
+    const chosen = fruit?.shape === 'stalk' || fruit?.shape === 'bloom' || visual.canopy.shape === 'vines' ? Array.from({ length: shown }, (_, i) => i) : selectFruitSlots(slots.length, shown, config.worldSeed, this._x, this._y);
     if (fruit && fruit.maxVisible > slots.length && !warnedSlotShortage.has(visual.keyPrefix)) {
       warnedSlotShortage.add(visual.keyPrefix);
       console.warn(`[render] "${visual.keyPrefix}" wants ${fruit.maxVisible} visible fruit but has ${slots.length} slots; using ${slots.length}`);
     }
 
+    // Slots are authored for the mature plant; the buds of a younger one keep their roots on the ground of its smaller crown.
+    const grown = treeGeometry(visual, 'mature', config.tree.unitPx).canopy;
+    const fit = ripeness === 'unripe' ? { x: layout.base.canopy.width / grown.width, y: layout.base.canopy.height / grown.height } : { x: 1, y: 1 };
     while (this._active.length > chosen.length) this._fruitPool.release(this._active.pop()!);
     chosen.forEach((slotIndex, i) => {
       let sprite = this._active[i];
@@ -314,8 +326,12 @@ export class TreeView extends Container {
       const jitter = slotJitter(config.worldSeed, this._x, this._y, slotIndex, config.tree.slotJitter);
       // A slot tilt uses the fruit drawn leaning at that angle, where the species has one (else it hangs upright).
       const tilt = Math.round(slot.tilt ?? 0);
-      sprite.configure(fruit!.fruitId, 'ripe', tilt !== 0 && this._lookup.has(fruitKey(fruit!.fruitId, 'ripe', tilt)) ? tilt : 0);
-      const at = variantSlotPosition({ x: slot.x + jitter.x, y: slot.y + jitter.y }, config.tree.unitPx, layout.base, layout.geometry, layout.shape, layout.boughs);
+      // Each bloom of a flower plant with several colours picks one at random, seeded by tile and slot.
+      const colours = (isFlowerVisual(visual) ? visual.bloom.variantColors?.length ?? 0 : 0) + 1;
+      const looked = bloomVariantId(fruit!.fruitId, Math.floor(hashUnit(config.worldSeed, this._x, this._y, BLOOM_COLOR_SALT + slotIndex) * colours));
+      const fruitId = this._lookup.has(fruitKey(looked, ripeness)) ? looked : fruit!.fruitId;
+      sprite.configure(fruitId, ripeness, tilt !== 0 && this._lookup.has(fruitKey(fruitId, ripeness, tilt)) ? tilt : 0);
+      const at = variantSlotPosition({ x: slot.x * fit.x + jitter.x, y: slot.y * fit.y + jitter.y }, config.tree.unitPx, layout.base, layout.geometry, layout.shape, layout.boughs);
       sprite.position.set(at.x, at.y);
       sprite.zIndex = sprite.y;
       sprite.swayPhase = hashUnit(config.worldSeed, this._x, this._y, SWAY_SALT + slotIndex) * FULL_TURN;

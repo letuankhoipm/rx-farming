@@ -3,7 +3,7 @@ import { Texture } from 'pixi.js';
 import { TextureProvider } from '@render/assets/texture-provider';
 import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 import { CropRenderer } from '@render/layers/crop-renderer';
-import { blossomKey, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
+import { blossomKey, bloomVariantId, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
 
 type KitOptions = NonNullable<Parameters<typeof createLayerKit>[0]>;
 
@@ -28,6 +28,10 @@ export function registerTreePlaceholders(textures: TextureProvider<Texture>, vis
   if (visual.fruit) {
     RIPENESS_LEVELS.forEach((level) => add(fruitKey(visual.fruit!.fruitId, level)));
     add(fruitKey(visual.fruit.fruitId, 'fallen'));
+    (visual.bloom?.variantColors ?? []).forEach((_, i) => {
+      RIPENESS_LEVELS.forEach((level) => add(fruitKey(bloomVariantId(visual.fruit!.fruitId, i + 1), level)));
+      add(fruitKey(bloomVariantId(visual.fruit!.fruitId, i + 1), 'fallen'));
+    });
   }
   add(TREE_SHADOW_KEY);
   for (let i = 0; i < 2; i++) add(blossomKey(i));

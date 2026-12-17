@@ -46,7 +46,8 @@ export function treeGeometry(
   const trunk = { width: px(visual.trunk.width * widthRatio), height: Math.min(box.height - 1, px(visual.trunk.height * heightRatio)) };
   const { shape, fronds } = visual.canopy;
   // A leaf fan (`fronds`, `blades`) can hang further down the stem (`fronds.drape`); its texture then reaches lower, toward the foot.
-  const overlap = Math.round(trunk.height * (shape === 'fronds' || shape === 'blades' ? Math.max(TRUNK_OVERLAP, fronds.drape) : TRUNK_OVERLAP));
+  // `basal_leaves` grow from the ground itself, so their texture stands there and covers the whole stem height.
+  const overlap = shape === 'basal_leaves' ? trunk.height : Math.round(trunk.height * (shape === 'fronds' || shape === 'blades' ? Math.max(TRUNK_OVERLAP, fronds.drape) : TRUNK_OVERLAP));
   const baseY = -(trunk.height - overlap) + Math.round(visual.canopy.offset.y * tileSize);
   // A wide tuft stands on a patch of ground round the plant's foot, so its front row is rooted below that foot.
   const depth = tuftDepth(visual, box.width);
