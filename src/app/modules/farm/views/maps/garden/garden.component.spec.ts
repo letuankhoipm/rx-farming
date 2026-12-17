@@ -670,4 +670,55 @@ describe('GardenComponent with a canvas', () => {
       expect(component.ui.isCursor()).toBeTrue();
     });
   });
+
+  describe('seasons', () => {
+    const plant = (x: number) => {
+      const { farm } = component;
+      const seed = farm.registry.all().find((crop) => crop.seasons.includes(farm.calendar.currentSeason))!.seedItemId;
+      Object.assign(farm.grid.get(x, 0)!, { state: 'tilled', crop: null });
+      farm.inventory.add(seed, 1);
+      expect(farm.planting.plant(x, 0, seed).ok).toBeTrue();
+      return farm.grid.get(x, 0)!.crop!;
+    };
+    const warning = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rxf--storm-warning');
+
+    it('a click picks the pests off a crop, also with the cursor in hand', () => {
+      const crop = plant(0);
+      crop.pestDays = 1;
+      expect(component.ui.isCursor()).toBeTrue();
+      component.onTileClick({ x: 0, y: 0, button: 0 } as any);
+      expect(crop.pestDays).toBeUndefined();
+      expect(component.ui.notice()).toBeNull();
+    });
+
+    it('says so when there is no energy left to pick the pests off, and leaves them', () => {
+      const crop = plant(0);
+      crop.pestDays = 1;
+      spyOn(component.farm.pests, 'remove').and.returnValue({ ok: false, reason: 'INSUFFICIENT_ENERGY' });
+      component.onTileClick({ x: 0, y: 0, button: 0 } as any);
+      expect(crop.pestDays).toBe(1);
+      expect(component.ui.notice()).toContain('Not enough energy');
+    });
+
+    it('warns the day before a storm and covers the crops from there', () => {
+      const crop = plant(0);
+      expect(warning()).toBeNull();
+      const { environment } = component.farm;
+      environment.restoreWeather({ ...environment.weatherState, weather: 'cloudy', tomorrow: 'stormy', storm: null });
+      component.environment.refresh();
+      fixture.detectChanges();
+      expect(warning()!.textContent).toContain('A storm comes tomorrow');
+      warning()!.querySelector('button')!.click();
+      fixture.detectChanges();
+      expect(crop.covered).toBeTrue();
+      expect(component.environment.view().uncovered).toBe(0);
+      expect(warning()!.querySelector('button')!.disabled).toBeTrue();
+    });
+
+    it('shows the season behind the field', () => {
+      component.session.skipToSeason('winter');
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.fx-garden')!.dataset['season']).toBe('winter');
+    });
+  });
 });

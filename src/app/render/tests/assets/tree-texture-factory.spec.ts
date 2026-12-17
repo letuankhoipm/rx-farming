@@ -2,7 +2,7 @@ import { ClimbingVisualDefinition, CropRegistry, DEFAULT_CROPS, TREE_TEXTURE_STA
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfig } from '@render/config/render.config';
 import { climbHeight, supportFrame } from '@render/util/climbing-geometry.func';
-import { bloomVariantId, fruitKey, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
+import { bloomVariantId, fruitKey, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
 import { treeGeometry, tuftDepth } from '@render/util/tree-geometry.func';
 import { treeShapeVariant } from '@render/util/tree-variant.func';
 import { climberVisual } from '@render/tests/kits/climbing-test-kit';
@@ -75,6 +75,19 @@ describe('TreeTextureFactory (species traits)', () => {
       }
       expect(drawn.has(treeCanopyKey(visual.keyPrefix, 'mature', shapeVariants))).toBeFalse();
     });
+  });
+
+  it('draws the mature crown of a tree with a leafColor again in that season, in the same shape, and of no other tree', () => {
+    const apple = visualOf('apple_tree');
+    const drawn = generate(apple);
+    for (let variant = 0; variant < RenderConfig.tree.shapeVariants; variant++) {
+      const crown = drawn.get(treeCanopyKey(apple.keyPrefix, 'mature', variant));
+      expect(crown).toBeDefined();
+      expect(drawn.get(treeCanopySeasonKey(apple.keyPrefix, 'mature', 'autumn', variant))).toEqual(crown);
+      expect(drawn.get(treeBoughsSeasonKey(apple.keyPrefix, 'mature', 'autumn', variant))).toEqual(drawn.get(treeBoughsKey(apple.keyPrefix, 'mature', variant)));
+    }
+    expect(drawn.has(treeCanopySeasonKey(apple.keyPrefix, 'young', 'autumn'))).toBeFalse();
+    expect([...generate(visualOf('orange_tree')).keys()].some((key) => key.includes('autumn'))).toBeFalse();
   });
 
   it('draws a single shape when variants are turned off', () => {

@@ -1,0 +1,134 @@
+import { TestBed } from '@angular/core/testing';
+import { AmbienceSynth } from './ambience-synth';
+import { AmbienceConfig } from './ambience.config';
+import { AmbienceService, AUDIO_CONTEXT_FACTORY } from './ambience.service';
+
+const SPRING = { from: 'spring', to: 'summer', t: 0 } as const;
+
+describe('AmbienceService', () => {
+  let contexts: AudioContext[];
+  const gesture = () => document.dispatchEvent(new Event('pointerdown'));
+  const make = (create: () => AudioContext | null = () => {
+    const context = new AudioContext();
+    spyOn(context, 'resume').and.resolveTo();
+    spyOn(context, 'suspend').and.resolveTo();
+    contexts.push(context);
+    return context;
+  }) => {
+    TestBed.configureTestingModule({ providers: [AmbienceService, { provide: AUDIO_CONTEXT_FACTORY, useValue: create }] });
+    return TestBed.inject(AmbienceService);
+  };
+
+  beforeEach(() => {
+    contexts = [];
+    localStorage.removeItem('rxf.sound.muted');
+  });
+
+  afterEach(() => localStorage.removeItem('rxf.sound.muted'));
+
+  it('waits for the first click or key, then starts once with the scene it was given', () => {
+    const setMix = spyOn(AmbienceSynth.prototype, 'setMix');
+    const service = make();
+    service.setScene(SPRING, 'sunny', false);
+    expect(contexts.length).toBe(0);
+    gesture();
+    gesture();
+    expect(contexts.length).toBe(1);
+    expect(setMix.calls.mostRecent().args[0].birds).toBe(AmbienceConfig.seasons.spring.birds);
+    service.setScene(SPRING, 'rainy', false);
+    expect(setMix.calls.mostRecent().args[0].rain).toBeGreaterThan(0);
+  });
+
+  it('muted: makes no sound, pauses what plays and is remembered', () => {
+    const service = make();
+    gesture();
+    service.toggleMuted();
+    expect(service.muted()).toBeTrue();
+    expect(contexts[0].suspend).toHaveBeenCalled();
+    TestBed.resetTestingModule();
+
+    const next = make();
+    expect(next.muted()).toBeTrue();
+    gesture();
+    expect(contexts.length).toBe(1);
+    next.toggleMuted();
+    expect(contexts.length).toBe(2);
+  });
+
+  it('is silent while the tab is hidden', () => {
+    make();
+    gesture();
+    const hide = (hidden: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    hide(true);
+    expect(contexts[0].suspend).toHaveBeenCalledTimes(1);
+    hide(false);
+    delete (document as { hidden?: boolean }).hidden;
+    expect(contexts[0].resume).toHaveBeenCalledTimes(2);
+  });
+
+  it('the game goes on without sound where the browser has no audio', () => {
+    const service = make(() => null);
+    gesture();
+    expect(() => {
+      service.setScene(SPRING, 'stormy', true);
+      service.thunder(1, 0);
+    }).not.toThrow();
+  });
+});
+
+describe('AmbienceSynth', () => {
+  const RATE = 22_050;
+  const FADED = { ...AmbienceConfig, fadeMs: 30 };
+  const SILENCE = { birds: 0, cicadas: 0, wind: 0, rain: 0 };
+
+  /** Renders one second without a speaker and measures how loud it is. */
+  async function loudness(play: (synth: AmbienceSynth) => void): Promise<number> {
+    const offline = new OfflineAudioContext(1, RATE, RATE);
+    const synth = new AmbienceSynth(offline as unknown as AudioContext, FADED);
+    play(synth);
+    const data = (await offline.startRendering()).getChannelData(0);
+    synth.destroy();
+    return Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length);
+  }
+
+  it('is silent when every sound is', async () => {
+    expect(await loudness((synth) => synth.setMix(SILENCE))).toBeLessThan(1e-4);
+  });
+
+  it('really makes wind, rain, cicadas and thunder, none of them too loud', async () => {
+    const plays: Record<string, (synth: AmbienceSynth) => void> = {
+      wind: (synth) => synth.setMix({ ...SILENCE, wind: 1 }),
+      rain: (synth) => synth.setMix({ ...SILENCE, rain: 1 }),
+      cicadas: (synth) => synth.setMix({ ...SILENCE, cicadas: 1 }),
+      thunder: (synth) => synth.thunder(1, 0),
+    };
+    for (const [name, play] of Object.entries(plays)) {
+      const level = await loudness(play);
+      expect(level).withContext(name).toBeGreaterThan(0.005);
+      expect(level).withContext(name).toBeLessThan(0.4);
+    }
+  });
+
+  it('sings now and then while there are birds, and stops when they are gone', () => {
+    jasmine.clock().install();
+    try {
+      const offline = new OfflineAudioContext(1, RATE, RATE);
+      Object.defineProperty(offline, 'state', { value: 'running' });
+      const synth = new AmbienceSynth(offline as unknown as AudioContext, FADED);
+      const voices = spyOn(offline, 'createOscillator').and.callThrough();
+      synth.setMix({ ...SILENCE, birds: 1 });
+      jasmine.clock().tick(AmbienceConfig.birdGapMs.max * 3);
+      const songs = voices.calls.count();
+      expect(songs).toBeGreaterThanOrEqual(2);
+      synth.setMix(SILENCE);
+      jasmine.clock().tick(60_000);
+      expect(voices.calls.count()).toBe(songs);
+      synth.destroy();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+});

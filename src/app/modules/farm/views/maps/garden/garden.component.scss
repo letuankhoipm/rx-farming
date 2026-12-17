@@ -59,6 +59,13 @@
   strong {
     color: #b3211f;
   }
+
+  // No room between the HUDs at the top: above the toolbar instead.
+  @media (max-width: 767.98px) {
+    top: auto;
+    bottom: 112px;
+    width: calc(100vw - 24px);
+  }
 }
 
 .rxf--removal {

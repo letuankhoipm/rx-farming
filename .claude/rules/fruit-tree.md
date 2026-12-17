@@ -18,7 +18,8 @@ Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chu�
   - `seedItemId` = `<loài>_sapling`, `harvestItemId` = `<loài>`.
   - `visual.keyPrefix` = `tree_<loài>`. Prefix này là duy nhất; `spriteKey` các giai đoạn tự sinh thành `<keyPrefix>_<stage>`.
   - `visual.fruit.fruitId` và `visual.fruit.ripeness` gồm `unripe`, `ripening`, `ripe` (màu hex `#rrggbb`).
-- Prototype `fruit_tree` (và `tree`) đã có sẵn: các mùa xuân, hạ, thu; giai đoạn sapling 3 ngày → young 5 ngày → mature; `regrow.daysToRegrow` 4; `yield` 3–6; `xpOnHarvest` 20; `requiredFarmingLevel` 4; `maxWitherDays` 5; hiệu ứng theo mùa (hoa mùa xuân, tint mùa thu, trụi lá mùa đông). Chỉ ghi đè khi loài thật sự khác.
+- Prototype `fruit_tree` (và `tree`) đã có sẵn: các mùa xuân, hạ, thu; giai đoạn sapling 3 ngày → young 5 ngày → mature; `regrow.daysToRegrow` 4; `yield` 3–6; `xpOnHarvest` 20; `requiredFarmingLevel` 4; `maxWitherDays` 5; hiệu ứng theo mùa (hoa mùa xuân, tint mùa thu, trụi lá mùa đông); `preferredSeasons` xuân, hạ. Chỉ ghi đè khi loài thật sự khác.
+- Cây rụng lá (táo, lê) đổi màu cả tán vào mùa thu: `"seasonal": { "autumn": { "leafColor": "#rrggbb", "tint": "#ffffff" } }`. Chọn màu khác hẳn màu quả chín để quả vẫn nổi. Cây thường xanh (cam, sầu riêng) không khai báo. Quả chín luôn hiện ở mọi mùa; hoa và cành trụi chỉ thấy giữa hai lần thu hoạch.
 
 ## 2. Thông số tham chiếu của cây táo
 

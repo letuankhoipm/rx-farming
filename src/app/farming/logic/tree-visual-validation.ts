@@ -237,6 +237,7 @@ function normalizeSeasonal(
     }
     const entry: SeasonVisual = {};
     if (visual.tint !== undefined) entry.tint = color(visual.tint, `seasonal.${name}.tint`);
+    if (visual.leafColor !== undefined) entry.leafColor = color(visual.leafColor, `seasonal.${name}.leafColor`);
     if (visual.blossom !== undefined) entry.blossom = visual.blossom;
     if (visual.bare !== undefined) entry.bare = visual.bare;
     result[name as Season] = entry;

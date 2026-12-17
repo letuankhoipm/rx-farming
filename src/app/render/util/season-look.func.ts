@@ -24,5 +24,6 @@ export function isTouchDevice(): boolean {
 }
 
 export function mix(from: number, to: number, t: number): number {
-  return from + (to - from) * t;
+  // Exact at both ends, so a finished fade lands on the configured value.
+  return from * (1 - t) + to * t;
 }

@@ -25,7 +25,9 @@ export const treeSupportKey = (prefix: string): string => `${prefix}_support`;
 export const treeWitheredKey = (prefix: string, stage: TreeStageState): string => `${prefix}_trunk_withered_${stage}`;
 /** A species' own flower, shown where its fruit will hang. */
 export const treeFlowerKey = (prefix: string): string => `${prefix}_flower`;
-export const treeCanopySeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_canopy_${state}_${season}`;
+export const treeCanopySeasonKey = (prefix: string, state: TreeTextureState, season: Season, variant = 0): string => `${prefix}_canopy_${state}_${season}${variantSuffix(variant)}`;
+/** Hanging boughs that go with a seasonal canopy. */
+export const treeBoughsSeasonKey = (prefix: string, state: TreeTextureState, season: Season, variant = 0): string => `${prefix}_boughs_${state}_${season}${variantSuffix(variant)}`;
 /** Season look of the foliage over the fruit; goes with a seasonal canopy. */
 export const treeFrontSeasonKey = (prefix: string, state: TreeTextureState, season: Season): string => `${prefix}_front_${state}_${season}`;
 

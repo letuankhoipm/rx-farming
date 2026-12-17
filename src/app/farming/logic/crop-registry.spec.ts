@@ -157,7 +157,8 @@ describe('CropRegistry', () => {
       expect(visual.trunk.color).toBe(0x7a4a21);
       expect(visual.canopy.offset).toEqual({ x: 0, y: 0 });
       expect(visual.fruit!.ripeness.ripe).toBe(0xd63a2f);
-      expect(visual.seasonal!.autumn!.tint).toBe(0xffd9a0);
+      expect(visual.seasonal!.autumn!.tint).toBe(0xffffff);
+      expect(visual.seasonal!.autumn!.leafColor).toBe(0xdda02c);
     });
 
     it('defaults keyPrefix to tree_<cropId> and fruit.maxVisible to 6', () => {

@@ -3,7 +3,7 @@ import { Texture } from 'pixi.js';
 import { TextureProvider } from '@render/assets/texture-provider';
 import { ObjectPool } from '@render/util/object-pool';
 import { FruitSprite } from '@render/trees/fruit-sprite';
-import { fruitKey, treeBoughsKey, treeCanopyKey } from '@render/util/tree-texture-key.func';
+import { fruitKey, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeCanopySeasonKey } from '@render/util/tree-texture-key.func';
 import { treeGeometry } from '@render/util/tree-geometry.func';
 import { treeShapeVariant, treeVariantIndex } from '@render/util/tree-variant.func';
 import { TreeView } from '@render/trees/tree-view';
@@ -424,6 +424,28 @@ describe('TreeView', () => {
         expect(view.canopy.visible).withContext(season).toBeTrue();
         expect(view.blossom.visible).withContext(season).toBeFalse();
       });
+    });
+
+    it('leafColor: the crown turns in its own shape, ripe or not, and back again', () => {
+      const t = setup(seasonal);
+      t.visual.seasonal = { ...t.visual.seasonal, autumn: { leafColor: 0xdda02c } };
+      const { keyPrefix } = t.visual;
+      const view = t.make();
+      const variant = (view as unknown as { _variant: number })._variant;
+      const textures = [treeCanopyKey(keyPrefix, 'mature', variant), treeCanopySeasonKey(keyPrefix, 'mature', 'autumn'), treeCanopySeasonKey(keyPrefix, 'mature', 'autumn', variant), treeBoughsSeasonKey(keyPrefix, 'mature', 'autumn', variant)];
+      const [green, , turned, boughs] = textures.map((key) => {
+        const texture = new Texture();
+        t.textures.registerPlaceholder(key, texture);
+        return t.textures.get(key);
+      });
+      view.setState('fruiting', 'summer');
+      expect(view.canopy.texture).toBe(green);
+      view.setState('fruiting', 'autumn');
+      expect(view.canopy.texture).toBe(turned);
+      expect(view.boughs.texture).toBe(boughs);
+      expect(view.fruitCount).toBe(t.visual.fruit!.maxVisible);
+      view.setState('fruiting', 'summer');
+      expect(view.canopy.texture).toBe(green);
     });
 
     it('does not apply seasonal looks to young trees', () => {

@@ -1,0 +1,10 @@
+<button type="button" class="rxf--sound" aria-label="Sound" [attr.aria-pressed]="!muted" [title]="muted ? 'Sound off' : 'Sound on'" (click)="toggled.emit()">
+  <svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">
+    <path d="M2 6h2v4H2zM4 5h2v6H4zM6 3h2v10H6z" fill="#3d1f1c" />
+    @if (muted) {
+      <path d="M10 6h1v1h-1zM11 7h2v2h-2zM13 6h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1z" fill="#b3211f" />
+    } @else {
+      <path d="M10 6h1v4h-1zM12 4h1v8h-1z" fill="#3d1f1c" />
+    }
+  </svg>
+</button>

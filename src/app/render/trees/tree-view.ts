@@ -5,7 +5,7 @@ import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, bloomVariantId, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { blossomKey, bloomVariantId, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
 import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../util/tree-variant.func';
 import { ObjectPool } from '../util/object-pool';
 import { FruitSprite } from './fruit-sprite';
@@ -121,9 +121,11 @@ export class TreeView extends Container {
     const look = this._look(visual, state, season);
     const parts = resolveTreeParts(visual.keyPrefix, textureState, look === NO_LOOK ? undefined : season, this._lookup);
     const base = treeGeometry(visual, textureState, config.tree.unitPx);
-    // The variant applies only where its texture exists (placeholder art); an atlas or seasonal canopy keeps the base shape.
-    const variantKey = treeCanopyKey(visual.keyPrefix, textureState, this._variant);
-    const varied = this._variant > 0 && parts.canopy === treeCanopyKey(visual.keyPrefix, textureState) && this._lookup.has(variantKey);
+    const turned = season !== undefined && parts.canopy === treeCanopySeasonKey(visual.keyPrefix, textureState, season);
+    const canopyKey = (index: number) => (turned ? treeCanopySeasonKey(visual.keyPrefix, textureState, season, index) : treeCanopyKey(visual.keyPrefix, textureState, index));
+    // The variant applies only where its texture exists (placeholder art); an atlas or the seasonal canopy of a climber keeps the base shape.
+    const variantKey = canopyKey(this._variant);
+    const varied = this._variant > 0 && parts.canopy === canopyKey(0) && this._lookup.has(variantKey);
     const variant = varied ? this._variant : 0;
     const shape = treeShapeVariant(visual.keyPrefix, variant, config.tree.shapeJitter);
     const geometry = varied ? treeGeometry(visual, textureState, config.tree.unitPx, shape) : base;
@@ -138,10 +140,10 @@ export class TreeView extends Container {
     this.trunk.tint = NO_TINT;
     this.canopy.visible = parts.canopy !== null && !look.bare;
     if (parts.canopy) this.canopy.texture = textures.get(varied ? variantKey : parts.canopy);
-    const boughsKey = treeBoughsKey(visual.keyPrefix, textureState, variant);
+    const seasonBoughs = turned ? treeBoughsSeasonKey(visual.keyPrefix, textureState, season, variant) : null;
+    const boughsKey = seasonBoughs && this._lookup.has(seasonBoughs) ? seasonBoughs : treeBoughsKey(visual.keyPrefix, textureState, variant);
     this.boughs.visible = this.canopy.visible && this._lookup.has(boughsKey);
     if (this.boughs.visible) this.boughs.texture = textures.get(boughsKey);
-    const turned = season !== undefined && parts.canopy === treeCanopySeasonKey(visual.keyPrefix, textureState, season);
     const frontKey = turned ? treeFrontSeasonKey(visual.keyPrefix, textureState, season) : treeFrontKey(visual.keyPrefix, textureState, variant);
     this.front.visible = this.canopy.visible && this._lookup.has(frontKey);
     if (this.front.visible) this.front.texture = textures.get(frontKey);
@@ -246,7 +248,7 @@ export class TreeView extends Container {
     if (state !== 'mature' && state !== 'fruiting') return NO_LOOK;
     const look = visual.seasonal?.[season] ?? NO_LOOK;
     // Ripe fruit is what the player looks for: it never hides behind blossom or on a bare tree.
-    return state === 'fruiting' && look !== NO_LOOK ? { tint: look.tint } : look;
+    return state === 'fruiting' && look !== NO_LOOK ? { tint: look.tint, leafColor: look.leafColor } : look;
   }
 
   private _placeShadow(geometry: TreeGeometry): void {

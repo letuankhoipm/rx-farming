@@ -16,7 +16,7 @@ Replaces manual watering (RXF-001 §5.3) with an automatic one, and adds a HUD f
 
 Fixed at the top right. Display only; data comes in through inputs (`date`, `weather`, `timeOfDay`, `wateringCountdown`, `wateringInterval`, `wateringPaused`).
 
-- **Date:** `Day 1, I A.D`, `Days 2, I A.D`: day of the year in Arabic numerals, year in Roman numerals. The game starts in year I; a year is four seasons (112 days), then the day starts over at 1. It moves on when the day ends ("Next day").
+- **Date:** `Day 1, I A.D`, `Days 2, I A.D`: day of the year in Arabic numerals, year in Roman numerals. The game starts in year I; a year is four seasons (60 days, RXF-011), then the day starts over at 1. It moves on when the day ends ("Next day").
 - **Weather:** pixel icon and label (sunny, cloudy, rainy, stormy, snowy; a sunny sky at night reads "Clear").
 - **Day / night:** sun or moon icon and the in-game clock; the panel is light by day and dark by night.
 - **Watering countdown:** number and bar; turns red and blinks at 10 seconds or less.
@@ -31,7 +31,7 @@ Fixed at the top right. Display only; data comes in through inputs (`date`, `wea
 | Rain visuals | Each weather has its own look in `RenderConfig.weather`: light rain, a dense slanted storm, snow. Reduced motion keeps only the sky tint |
 | Pause | A hidden browser tab is the only pause that exists; hidden time does not count |
 | In-game time | One game day is one real hour (`GameClock.msPerGameDay`). The day starts at 06:00, night at 18:00. Midnight does not end the day; "Next day" resets the clock to 06:00 |
-| Weather | Random per season (`EnvironmentConfig.weatherBySeason`), rolled every 6 in-game hours and on each new day. Its effects on crops are the watering and growth by rain |
+| Weather | Random per season, one per day, rolled a day ahead (RXF-011; it used to change every 6 in-game hours). Its effects on crops are the watering and growth by rain |
 | Dialogs | The HUD stays above the canvas and toolbar but below dialogs, so it never covers their close button |
 
 ## 5. Acceptance

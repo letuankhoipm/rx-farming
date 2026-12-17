@@ -1,0 +1,14 @@
+.rxf--sound {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid #2a0f24;
+  background: #f6e7c1;
+  cursor: pointer;
+
+  &:hover {
+    background: #fff3d4;
+  }
+}

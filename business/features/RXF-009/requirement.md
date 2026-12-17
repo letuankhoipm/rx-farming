@@ -4,8 +4,8 @@ Turns the `stormy` weather of RXF-005 into a real storm: it lasts whole days, fl
 
 ## 1. Life of a storm
 
-- Storms keep their chance in `EnvironmentConfig.weatherBySeason`, but a storm only **starts when a day starts**. The 6-hour weather change never brings one.
-- A storm lasts a random 1 to 2 whole days (`StormConfig.durationDays`). The 6-hour weather change is off meanwhile. Its days are counted inside `GrowthService.endDay()` (through `DayEnded`).
+- The chance of a storm is in `SeasonConfig` (RXF-011: autumn only). A storm only **starts when a day starts**, and is forecast the day before.
+- A storm lasts a random 1 to 2 whole days (`StormConfig.durationDays`). It never outlasts its season. Its days are counted inside `GrowthService.endDay()` (through `DayEnded`).
 - The day after a storm is never stormy, so two storms never run together.
 - The game never opens with a storm.
 

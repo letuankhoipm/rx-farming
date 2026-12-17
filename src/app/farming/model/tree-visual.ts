@@ -87,6 +87,8 @@ export interface FruitSlot {
 
 export interface SeasonVisual {
   tint?: number;
+  /** Woody trees: the leaves of a mature tree turn this colour, drawn in the shape of its own crown. */
+  leafColor?: number;
   blossom?: boolean;
   bare?: boolean;
 }
@@ -283,7 +285,7 @@ export interface RawTreeVisualDefinition {
     winged?: boolean;
     length?: number;
   };
-  seasonal?: Record<string, { tint?: RawColor; blossom?: boolean; bare?: boolean }>;
+  seasonal?: Record<string, { tint?: RawColor; leafColor?: RawColor; blossom?: boolean; bare?: boolean }>;
   flooded?: boolean;
   support?: {
     kind?: string;

@@ -11,6 +11,7 @@ import { FarmCanvasModule } from '@components/farm-canvas/farm-canvas.module';
 import { WarehouseModule } from '@modules/warehouse/warehouse.module';
 import { SeasonDebugModule } from '@components/season-debug/season-debug.module';
 import { SeedIconModule } from '@components/seed-icon/seed-icon.module';
+import { SoundToggleModule } from '@components/sound-toggle/sound-toggle.module';
 import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker-modal.module';
 
 const routes: Routes = [
@@ -34,6 +35,7 @@ const routes: Routes = [
     SeasonDebugModule,
     SeedIconModule,
     SeedPickerModalModule,
+    SoundToggleModule,
     WarehouseModule,
   ],
 })

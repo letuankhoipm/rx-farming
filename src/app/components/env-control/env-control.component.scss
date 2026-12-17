@@ -53,27 +53,19 @@ $outline: #2a0f24;
   gap: 4px 8px;
 }
 
-small {
+small,
+.env-control__heat {
   display: block;
   font-size: 0.75em;
 }
 
-.env-control__tomorrow--storm {
+.env-control__tomorrow--storm,
+.env-control__heat--dry {
   color: #d4262c;
 }
 
-:host(.env-control--night) .env-control__tomorrow--storm,
-:host(.env-control--night) .env-control__heat--dry {
-  color: #ff8d7a;
-}
-
 .env-control__heat {
-  font-size: 0.75em;
   text-align: center;
-}
-
-.env-control__heat--dry {
-  color: #b3470f;
 }
 
 // 16×16 art at a whole-number scale so every pixel stays square.
@@ -106,7 +98,7 @@ small {
   }
 }
 
-:host(.env-control--night) .env-control__watering--urgent {
+:host(.env-control--night) :is(.env-control__tomorrow--storm, .env-control__heat--dry, .env-control__watering--urgent) {
   color: #ff8d7a;
 }
 

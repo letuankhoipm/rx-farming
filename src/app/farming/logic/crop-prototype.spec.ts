@@ -53,6 +53,7 @@ describe('crop prototypes', () => {
     expect(apple.visual!.fruit!.scale).toBe(1.13);
     expect(apple.visual!.fruit!.slots!.length).toBe(14);
     expect(apple.visual!.seasonal!['winter']).toEqual({ bare: true });
+    expect(apple.visual!.seasonal!['autumn']).toEqual({ leafColor: '#dda02c', tint: '#ffffff' });
     expect('prototype' in apple).toBeFalse();
   });
 

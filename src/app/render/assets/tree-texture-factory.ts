@@ -1,4 +1,4 @@
-import { BasalLeaf, ClimbingVisualDefinition, FlowerVisualDefinition, FruitShape, isClimbingVisual, isFlowerVisual, Ripeness, RIPENESS_LEVELS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeStageState, TreeTextureState, TreeVisualDefinition } from '@farming/index';
+import { BasalLeaf, ClimbingVisualDefinition, FlowerVisualDefinition, FruitShape, isClimbingVisual, isFlowerVisual, Ripeness, RIPENESS_LEVELS, Season, SEASONS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeStageState, TreeTextureState, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
@@ -13,7 +13,7 @@ import { climbHeight, frontLeaves, fruitShoots, supportFrame, vineLeaves } from 
 import { createSeededRandom, hashString, hashUnit } from '../util/seeded-random.func';
 import { canopyCentre, TreeGeometry, treeGeometry, tuftDepth } from '../util/tree-geometry.func';
 import { BoughShape, boughFrame, boughPoint, hasHangingBoughs, treeShapeVariant, TreeShapeVariant, variantSlotPosition } from '../util/tree-variant.func';
-import { blossomKey, bloomVariantId, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
+import { blossomKey, bloomVariantId, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '../util/tree-texture-key.func';
 
 /** Draws into a fresh texture of the given logical size (provided by `PlaceholderTextureFactory`); `resolution` texels per logical px, default 1. */
 export type DrawTexture = (width: number, height: number, paint: (g: Graphics) => void, resolution?: number) => Texture;
@@ -231,10 +231,15 @@ export class TreeTextureFactory {
         const shape = treeShapeVariant(visual.keyPrefix, variant, shapeJitter);
         const shaped = variant === 0 ? geometry : treeGeometry(visual, state, unitPx, shape);
         const random = variant === 0 ? rand : createSeededRandom(hashString(visual.keyPrefix) + index + variant * VARIANT_SEED_STEP);
-        add(treeCanopyKey(visual.keyPrefix, state, variant), this._canopyTexture(visual, state, shaped, random, shape));
-        if (state === 'mature' && hasHangingBoughs(visual)) {
-          const boughSeed = Math.floor(random() * SEED_RANGE);
-          add(treeBoughsKey(visual.keyPrefix, state, variant), this._hangingBoughs(visual, shaped, boughSeed, shape.boughs));
+        const tape = new RandomTape(random);
+        add(treeCanopyKey(visual.keyPrefix, state, variant), this._canopyTexture(visual, state, shaped, tape.record, shape));
+        const boughSeed = state === 'mature' && hasHangingBoughs(visual) ? Math.floor(random() * SEED_RANGE) : null;
+        if (boughSeed !== null) add(treeBoughsKey(visual.keyPrefix, state, variant), this._hangingBoughs(visual, shaped, boughSeed, shape.boughs));
+        if (state === 'mature') {
+          turnedLeaves(visual).forEach(([season, turned]) => {
+            add(treeCanopySeasonKey(visual.keyPrefix, state, season, variant), this._canopyTexture(turned, state, shaped, tape.replay(), shape));
+            if (boughSeed !== null) add(treeBoughsSeasonKey(visual.keyPrefix, state, season, variant), this._hangingBoughs(turned, shaped, boughSeed, shape.boughs));
+          });
         }
         if (visual.canopy.shape === 'basal_leaves' && hasFrontLeaf((visual.leaf as BasalLeaf).count[state])) {
           add(treeFrontKey(visual.keyPrefix, state, variant), this._basalLeaves(visual, state, shaped.canopy, 'front'));
@@ -1295,4 +1300,30 @@ interface FruitLobe {
 
 function evenRound(value: number): number {
   return Math.round(value / 2) * 2;
+}
+
+/** Remembers the random numbers that drew a crown, so that the same crown can be drawn again in another colour. */
+class RandomTape {
+  private readonly _values: number[] = [];
+
+  constructor(private readonly _rand: () => number) {}
+
+  public readonly record = (): number => {
+    const value = this._rand();
+    this._values.push(value);
+    return value;
+  };
+
+  public replay(): () => number {
+    let next = 0;
+    return () => this._values[next++];
+  }
+}
+
+/** The seasons in which the leaves of a tree have a colour of their own, each with the tree in that colour. */
+function turnedLeaves(visual: TreeVisualDefinition): [Season, TreeVisualDefinition][] {
+  return SEASONS.flatMap((season): [Season, TreeVisualDefinition][] => {
+    const baseColor = visual.seasonal?.[season]?.leafColor;
+    return baseColor === undefined ? [] : [[season, { ...visual, canopy: { ...visual.canopy, baseColor } }]];
+  });
 }

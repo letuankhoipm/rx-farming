@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, ChangeDetectionStrategy, effect, Inject, Injector, HostListener, ViewChild, isDevMode } from '@angular/core';
+import { AmbienceService } from '@audio/index';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-target.func';
 import { isEditableTarget } from '@core/input/pan-controller.func';
@@ -20,6 +21,7 @@ const RIPE_TINT = 0x7cfc5a;
     selector: 'app-garden',
     templateUrl: './garden.component.html',
     styleUrls: ['./garden.component.scss'],
+    providers: [AmbienceService],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
@@ -42,6 +44,7 @@ export class GardenComponent implements AfterViewInit {
     public readonly environment: EnvironmentStore,
     public readonly warehouse: WarehouseStore,
     public readonly ui: FarmUiStore,
+    public readonly ambience: AmbienceService,
     private readonly _injector: Injector,
   ) {}
 
@@ -64,6 +67,7 @@ export class GardenComponent implements AfterViewInit {
   public readonly panView = (dx: number, dy: number): void => this._canvas?.renderer?.camera.panBy(dx, dy);
 
   ngAfterViewInit(): void {
+    effect(() => this.ambience.setScene(this.environment.blend(), this.environment.weather(), this.environment.isNight()), { injector: this._injector });
     const renderer = this._canvas?.renderer;
     if (!renderer) return;
     renderer.setLabels(this.farm.labels);
@@ -80,6 +84,7 @@ export class GardenComponent implements AfterViewInit {
       } else if (tile) renderer.setHoverTile(tile.x, tile.y, undefined);
       else renderer.clearHover();
     });
+    renderer.on('lightning', ({ power, thunderDelayMs }) => this.ambience.thunder(power, thunderDelayMs));
     effect(() => renderer.setSelectMode(this.ui.isSelecting()), { injector: this._injector });
     effect(() => renderer.setSweepMode(this.ui.isSweeping()), { injector: this._injector });
     effect(() => renderer.setSeason(this.environment.blend()), { injector: this._injector });

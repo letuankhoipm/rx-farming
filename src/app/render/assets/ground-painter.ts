@@ -23,7 +23,7 @@ const TILE_MARGIN = 4;
 const TILE_BLEED = 0.5;
 
 export const GRASS_BASE = 0x64ad3e;
-const SNOW_SHADE = 0x7fa3c8;
+const SNOW_SHADE = 0x9db4cf;
 const SNOW_LIGHT = 0xffffff;
 const GRASS_PATCHES = 7;
 const GRASS_DARK_BELOW = 0.32;

@@ -98,6 +98,37 @@ describe('GameSessionService', () => {
     expect(farm.environment.weatherState.storm).toEqual(storm);
   });
 
+  it('dev: skips days without letting the crops dry out', () => {
+    const plot = plantOne();
+    session.skipDays(3);
+    expect(environment.view().date).toEqual({ day: 4, year: 1 });
+    expect(environment.view().season).toEqual({ season: 'spring', dayInSeason: 4, days: 15 });
+    expect(plot.crop!.withered).toBeFalse();
+    expect(plot.crop!.stageIndex + plot.crop!.daysInStage).toBeGreaterThan(0);
+  });
+
+  it('dev: jumps to the first day of a season, also to the one that is on now', () => {
+    (['autumn', 'winter', 'spring', 'spring'] as const).forEach((season) => {
+      session.skipToSeason(season);
+      expect(environment.view().season).toEqual({ season, dayInSeason: 1, days: 15 });
+    });
+  });
+
+  it('dev: changes the weather of today', () => {
+    session.forceWeather('snowy');
+    expect(environment.weather()).toBe('snowy');
+    session.forceWeather('sunny');
+    expect(environment.weather()).toBe('sunny');
+  });
+
+  it('the mix of seasons stays the same object until a day changes it', () => {
+    const blend = environment.blend();
+    pass(5_000);
+    expect(environment.blend()).toBe(blend);
+    session.skipDays(13);
+    expect(environment.blend().t).toBeGreaterThan(0);
+  });
+
   it('starts unloaded, and knows when the screen has loaded or failed to', () => {
     expect([session.loaded(), session.loadFailed()]).toEqual([false, false]);
     session.markLoaded();

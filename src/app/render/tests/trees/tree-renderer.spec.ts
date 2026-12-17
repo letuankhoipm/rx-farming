@@ -437,11 +437,13 @@ describe('TreeRenderer (via CropRenderer)', () => {
   });
 
   describe('seasonal visuals (flag on)', () => {
+    // Between two harvests a tree is full-grown without ripe fruit: the state that blossoms and goes bare.
+    const regrowing = { harvestsDone: 1 };
     const seasonal = { animations: true, renderConfig: { tree: { enableSeasonalVisuals: true } as never } };
 
     it('edge case 9: season changes mid-tween always settle on the final season look', () => {
       const t = createTreeKit(seasonal);
-      t.set(0, 0, 1);
+      t.set(0, 0, 1, regrowing);
       t.crops.syncAll();
       t.crops.setSeason('spring');
       expect(t.view(0, 0).blossom.visible).toBeTrue();
@@ -459,14 +461,14 @@ describe('TreeRenderer (via CropRenderer)', () => {
     it('new trees pick up the current season', () => {
       const t = createTreeKit(seasonal);
       t.crops.setSeason('winter');
-      t.set(0, 0, 1);
+      t.set(0, 0, 1, regrowing);
       t.crops.syncAll();
       expect(t.view(0, 0).canopy.visible).toBeFalse();
     });
 
     it('refreshShadows brings the shadow of every tree in line with the light of the season', () => {
       const t = createTreeKit(seasonal);
-      t.set(0, 0, 1);
+      t.set(0, 0, 1, regrowing);
       t.crops.syncAll();
       const { shadowAlpha } = t.ctx.config.tree;
       expect(t.view(0, 0).shadow.alpha).toBeCloseTo(shadowAlpha);
@@ -477,7 +479,7 @@ describe('TreeRenderer (via CropRenderer)', () => {
 
     it('flag off: setSeason changes nothing', () => {
       const t = createTreeKit({ animations: true, renderConfig: { tree: { enableSeasonalVisuals: false } as never } });
-      t.set(0, 0, 1);
+      t.set(0, 0, 2);
       t.crops.syncAll();
       t.crops.setSeason('winter');
       expect(t.view(0, 0).canopy.visible).toBeTrue();

@@ -41,7 +41,7 @@ const AMBIENT_ART: Readonly<Record<AmbientKind, { rows: readonly string[]; scale
   petal: { rows: ['.pp.', 'pppl', '.ppl'], scale: 2, colors: [{ p: 0xff9cc2, l: 0xffdbe8 }, { p: 0xffd0e2, l: 0xffffff }] },
   mote: { rows: ['.o.', 'owo', '.o.'], scale: 1, colors: [{ o: 0xffe27a, w: 0xffffff }] },
   leaf: {
-    rows: ['...oo..', '..ollo.', '.ollmo.', 'olmmo..', 'ommo...', '.oo....'],
+    rows: ['...o...', '.o.l.o.', '.olllo.', 'olllmmo', '.olmmo.', '.o.m.o.', '...o...', '...o...'],
     scale: 2,
     colors: [{ o: 0x5a1f14, l: 0xf0683a, m: 0xc23a22 }, { o: 0x5a3414, l: 0xffc94d, m: 0xe08a24 }, { o: 0x4a2a14, l: 0xc98a4a, m: 0x94552a }],
   },
