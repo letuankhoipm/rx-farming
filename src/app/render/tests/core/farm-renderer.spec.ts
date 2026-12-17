@@ -120,7 +120,7 @@ describe('FarmRenderer', () => {
     crop.covered = true;
     farm.bus.emit({ type: 'CropCovered', x: 1, y: 1, cropId: crop.cropId });
     expect(marks.counts).toEqual({ pests: 1, nets: 1 });
-    farm.planting.clear(1, 1);
+    farm.planting.removeCrop(1, 1);
     expect(marks.counts).toEqual({ pests: 0, nets: 0 });
     renderer.destroy();
   });
