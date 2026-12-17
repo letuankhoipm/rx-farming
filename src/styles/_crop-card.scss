@@ -26,8 +26,9 @@ $shadow: hsl(var(--bk-shadow-color));
 
 @mixin picture {
   display: flex;
+  align-items: center;
   justify-content: center;
-  padding: 1.25rem 0 0.5rem;
+  padding: 1rem 0.5rem;
   background: hsl(90 48% 88%);
 }
 

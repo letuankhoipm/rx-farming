@@ -29,7 +29,7 @@ export type GrowthStage = 'seed' | 'sprout' | 'rice';
 export class GameLoadingComponent implements OnInit, OnDestroy {
   @Input() title = '';
   /** The least time the screen stays, so that it does not flash when the game loads at once. */
-  @Input() durationMs = 4000;
+  @Input() durationMs = 2000;
   @Input() messages: readonly string[] = DEFAULT_MESSAGES;
   /** The game has what it needs. Read on every frame, so it may turn true at any time. */
   @Input() ready = true;
