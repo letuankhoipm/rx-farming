@@ -25,6 +25,8 @@ export interface SeasonLook {
     /** Snow-covered: `grass` is the colour of the snow. */
     snow: boolean;
     flowers: boolean;
+    /** Part of each tilled bed under snow (0..1) on a day of this season, and in the weathers that change it. */
+    soilSnow?: { cover: number; weather?: Partial<Record<Weather, number>> };
   };
   light: {
     /** Multiplied with the colours of the whole field: 0xffffff = daylight. */
@@ -52,6 +54,8 @@ export interface SeasonRenderConfig {
   ambientPausedBy: readonly Weather[];
   /** Savings on touch devices: share of all particles, and whether the hot air is drawn. */
   touch: { particles: number; haze: boolean };
+  /** Time for snow to settle on the beds as it starts to snow, and to melt away. */
+  soilSnow: { settleMs: number; meltMs: number };
   looks: Record<Season, SeasonLook>;
 }
 
@@ -59,6 +63,7 @@ export const SeasonLookConfig: SeasonRenderConfig = {
   fadeMs: 4000,
   ambientPausedBy: ['rainy', 'stormy', 'snowy'],
   touch: { particles: 0.5, haze: false },
+  soilSnow: { settleMs: 14_000, meltMs: 8000 },
   looks: {
     // Warm light, fresh green, drizzle, petals in the air.
     spring: {
@@ -93,7 +98,8 @@ export const SeasonLookConfig: SeasonRenderConfig = {
     },
     // Pale blue light over snow, puffs of cold breath.
     winter: {
-      ground: { grass: 0xf1f5f9, snow: true, flowers: false },
+      // A little snow left in the furrows; a snowy day covers most of the beds, rain washes it away.
+      ground: { grass: 0xf1f5f9, snow: true, flowers: false, soilSnow: { cover: 0.2, weather: { snowy: 0.8, rainy: 0 } } },
       light: { tint: 0xe3edfb, glow: 0xcfe4ff, glowAlpha: 0.04 },
       shadow: 0.6,
       ambient: { kind: 'breath', density: 0.05, driftX: -8, driftY: -12, swayPx: 4, spin: 0, scale: { from: 0.5, to: 2.2 }, alpha: 0.5, lifeMs: 3600 },

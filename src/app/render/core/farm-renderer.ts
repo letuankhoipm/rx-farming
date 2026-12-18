@@ -12,6 +12,7 @@ import { CropMarkRenderer } from '../layers/crop-mark-renderer';
 import { CropHint, CropRenderer } from '../layers/crop-renderer';
 import { EffectsRenderer } from '../layers/effects-renderer';
 import { FloodRenderer } from '../layers/flood-renderer';
+import { SoilSnowRenderer } from '../layers/soil-snow-renderer';
 import { GroundRenderer } from '../layers/ground-renderer';
 import { LightningRenderer } from '../layers/lightning-renderer';
 import { RenderContext } from '../layers/render-context';
@@ -19,7 +20,7 @@ import { SeasonLightRenderer } from '../layers/season-light-renderer';
 import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
 import { WeatherRenderer } from '../layers/weather-renderer';
 import { WindRenderer } from '../layers/wind-renderer';
-import { isTouchDevice } from '../util/season-look.func';
+import { isTouchDevice, soilSnowCover } from '../util/season-look.func';
 import { createProjection, Projection } from '../util/projection.func';
 import { CameraController, Size } from './camera-controller';
 import { FarmViewEvents, ReadonlyFarmState, TileLabel, TileRect } from './farm-state';
@@ -95,6 +96,7 @@ export class FarmRenderer {
   private _factory!: PlaceholderTextureFactory;
   private _ground!: GroundRenderer;
   private _soil!: SoilRenderer;
+  private _soilSnow!: SoilSnowRenderer;
   private _flood!: FloodRenderer;
   private _crops!: CropRenderer;
   private _marks!: CropMarkRenderer;
@@ -207,6 +209,7 @@ export class FarmRenderer {
       for (let x = 0; x < this._state.width; x++) this._ground.reconcile(x, y);
     }
     this._soil.syncAll();
+    this._soilSnow.syncAll();
     this._flood.syncAll();
     this._crops.syncAll();
     this._marks.syncAll();
@@ -222,6 +225,7 @@ export class FarmRenderer {
     this._crops.clear();
     this._marks.clear();
     this._soil.clear();
+    this._soilSnow.clear();
     this._flood.clear();
     this._effects.clear();
     this._ground.build();
@@ -339,6 +343,7 @@ export class FarmRenderer {
     this._ambient.destroy();
     this._seasonLight.destroy();
     this._soil.destroy();
+    this._soilSnow.destroy();
     this._flood.destroy();
     this._effects.destroy();
     this._sky.destroy();
@@ -366,6 +371,7 @@ export class FarmRenderer {
     const ground = layer();
     const groundDecor = layer();
     const soil = layer();
+    const soilSnow = layer();
     const flood = layer();
     const crop = layer();
     const marks = layer();
@@ -374,7 +380,7 @@ export class FarmRenderer {
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, soil, flood, crop, marks, labels, effects, overlay);
+    this._world.addChild(ground, groundDecor, soil, soilSnow, flood, crop, marks, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     const windSky = layer();
@@ -401,6 +407,7 @@ export class FarmRenderer {
     const share = touch ? particles : 1;
     this._ground = new GroundRenderer(ground, groundDecor, ctx);
     this._soil = new SoilRenderer(soil, ctx);
+    this._soilSnow = new SoilSnowRenderer(soilSnow, ctx);
     this._flood = new FloodRenderer(flood, ctx);
     this._crops = new CropRenderer(crop, ctx);
     this._marks = new CropMarkRenderer(marks, ctx);
@@ -443,6 +450,14 @@ export class FarmRenderer {
     this._seasonLight.setSeason(this._season);
     this._sky.setSeason(from);
     this._wind.setBreeze(this.config.season.looks[from].breeze);
+    this._applySoilSnow();
+  }
+
+  /** Snow on the beds, of the season that has the larger share of the day; it settles and melts slowly once the farm is open. */
+  private _applySoilSnow(): void {
+    const { from, to, t } = this._season;
+    const season = t >= 0.5 ? to : from;
+    this._soilSnow.setCover(season, soilSnowCover(this.config.season.looks[season], this._weather), !this._ready);
   }
 
   /** Ground art is painted when its season first comes up, not all at the start. */
@@ -463,6 +478,7 @@ export class FarmRenderer {
     this._seasonLight.setWeather(this._weather);
     this._sky.setWeather(this._weather);
     this._lightning.setWeather(this._weather);
+    this._applySoilSnow();
     if (!this.config.weather.floods.includes(this._weather)) {
       this._floodAtMs = null;
       this._flood.setFlooded(false);
@@ -521,6 +537,7 @@ export class FarmRenderer {
   /** Reads the tile from state and brings every layer in line, then plays the event's animation. */
   private _reconcile(x: number, y: number, hints: { soil?: SoilHint; crop?: CropHint }): void {
     this._soil.reconcileWithNeighbours(x, y, hints.soil);
+    this._soilSnow.reconcileWithNeighbours(x, y);
     this._flood.reconcile(x, y);
     this._ground.reconcile(x, y);
     this._crops.reconcile(x, y, hints.crop);

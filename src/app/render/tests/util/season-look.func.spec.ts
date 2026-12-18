@@ -1,4 +1,5 @@
-import { ambientKey, ambientVariants, isTouchDevice, mix, seasonKey } from '@render/util/season-look.func';
+import { SeasonLookConfig } from '@render/config/season-look.config';
+import { ambientKey, ambientVariants, isTouchDevice, mix, seasonKey, soilSnowCover, soilSnowCovers, soilSnowKey } from '@render/util/season-look.func';
 
 describe('season look helpers', () => {
   it('spring uses the plain key, other seasons add their name', () => {
@@ -9,6 +10,17 @@ describe('season look helpers', () => {
   it('numbers of particles wrap around their variants', () => {
     expect(ambientVariants('leaf')).toBe(3);
     expect(ambientKey('leaf', 4)).toBe('fx_leaf_1');
+  });
+
+  it('a little snow lies on the beds in winter, most of them are white on a snowy day, rain washes it away', () => {
+    const { winter, spring } = SeasonLookConfig.looks;
+    expect(soilSnowCover(winter, 'sunny')).toBe(0.2);
+    expect(soilSnowCover(winter, 'snowy')).toBe(0.8);
+    expect(soilSnowCover(winter, 'rainy')).toBe(0);
+    expect(soilSnowCover(spring, 'snowy')).toBe(0);
+    expect(soilSnowCovers(winter)).toEqual([0.2, 0.8]);
+    expect(soilSnowCovers(spring)).toEqual([]);
+    expect(soilSnowKey(5, 0.8, 'winter')).toBe('soil_snow_80_5_winter');
   });
 
   it('mixes linearly', () => {

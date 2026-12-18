@@ -1,6 +1,6 @@
 import { RenderConfig } from '@render/config/render.config';
 import { FLOOD_JOINTS, FloodJoint, MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '@render/util/autotile.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from '@render/assets/ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from '@render/assets/ground-painter';
 import { PixelCanvas } from '@render/assets/pixel-canvas';
 
 describe('ground painter', () => {
@@ -61,6 +61,22 @@ describe('ground painter', () => {
       const wet = pixels(tile(iso, (px) => paintSoilTile(px, k, iso, mask, true)));
       expect(wet.map((c) => c < 0)).toEqual(dry.map((c) => c < 0));
       expect(wet).not.toEqual(dry);
+    }
+  });
+
+  it('lays snow on the bed only, on the part asked for, and more snow only adds to less', () => {
+    for (const mask of [0, MASK_EAST | MASK_WEST, FULL_MASK]) {
+      const bed = pixels(tile(iso, (px) => paintSoilTile(px, k, iso, mask, false)));
+      const snow = (cover: number) => pixels(tile(iso, (px) => paintSoilSnow(px, k, iso, mask, cover)));
+      const light = snow(0.2);
+      const heavy = snow(0.8);
+      const lying = (art: number[]) => art.filter((c) => c >= 0).length;
+      expect(heavy.every((c, i) => c < 0 || bed[i] >= 0)).withContext(`mask ${mask}`).toBeTrue();
+      expect(light.every((c, i) => c < 0 || heavy[i] >= 0)).withContext(`mask ${mask}`).toBeTrue();
+      expect(lying(heavy) / lying(light)).toBeCloseTo(4, 1);
+      // At least a fifth of the soil stays bare, and the rim of a bed on its own.
+      expect(lying(heavy)).toBeLessThanOrEqual(Math.ceil(lying(bed) * 0.8));
+      expect(lying(snow(0))).toBe(0);
     }
   });
 

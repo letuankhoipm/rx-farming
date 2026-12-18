@@ -9,9 +9,9 @@ import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
 import { NET_KEY, PEST_KEY } from '../layers/crop-mark-renderer';
 import { HAZE_KEY } from '../layers/season-light-renderer';
-import { AmbientKind, ambientKey, seasonKey } from '../util/season-look.func';
+import { AmbientKind, ambientKey, seasonKey, soilSnowCovers, soilSnowKey } from '../util/season-look.func';
 import { precipitationKey, PrecipitationKind, WIND_STREAK_KEY, windLeafKey } from '../util/weather.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, lawnTones, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, lawnTones, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
 
@@ -232,7 +232,8 @@ export class PlaceholderTextureFactory {
 
   private _addGround(addArt: (key: string, texture: Texture) => void, season: Season): void {
     const add = (key: string, texture: Texture) => addArt(seasonKey(key, season), texture);
-    const look = this._config.season.looks[season].ground;
+    const seasonLook = this._config.season.looks[season];
+    const look = seasonLook.ground;
     const lawn = lawnTones(look.grass, look.snow);
     const blades = season === 'spring' ? undefined : [lawn.root, lawn.mid, lawn.tip];
     const frame: TileFrame = { mode: this._config.viewMode, size: this._size, squash: this._config.isoSquash };
@@ -246,6 +247,7 @@ export class PlaceholderTextureFactory {
     for (let mask = 0; mask < SOIL_MASK_COUNT; mask++) {
       add(soilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, false, blades)));
       add(wetSoilTextureKey(mask), this._pixel(width, height, (px, k) => paintSoilTile(px, k, frame, mask, true, blades)));
+      for (const cover of soilSnowCovers(seasonLook)) addArt(soilSnowKey(mask, cover, season), this._pixel(width, height, (px, k) => paintSoilSnow(px, k, frame, mask, cover)));
     }
   }
 

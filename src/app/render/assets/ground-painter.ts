@@ -55,6 +55,16 @@ const BED_BANK = 2.5;
 const EDGE_STEPS = 12;
 const EDGE_BLADES = 9;
 
+/** Snow lying on a bed: sunlit tops, the snow itself and the shade under each drift's front edge. */
+const BED_SNOW_LIGHT = 0xffffff;
+const BED_SNOW_MID = 0xe8eff7;
+const BED_SNOW_SHADE = 0xb4c6db;
+const BED_SNOW_SEED = 2203;
+/** Patches of snow across a bed (whole, so they run on into the next plot), and how much the snow keeps to the furrows. */
+const BED_SNOW_PATCHES = 3;
+const BED_SNOW_FURROW = 0.6;
+const BED_SNOW_DITHER = 0.18;
+
 /** Paddy water, from the deep middle to the sunlit crests. */
 const WATER_DEEP = 0x2c6a86;
 const WATER_MID = 0x3a86a2;
@@ -182,6 +192,34 @@ export function paintSoilTile(px: PixelCanvas, k: number, frame: TileFrame, mask
   };
   fringe(MASK_SOUTH, (t) => [t, 1 - BED_INSET / frame.size]);
   fringe(MASK_EAST, (t) => [1 - BED_INSET / frame.size, t]);
+}
+
+/**
+ * Snow lying on a tilled bed for an autotile `mask`: exactly `cover` (0..1) of the inside of the bed, in patches that
+ * settle in the furrows first. Every texel snowed on at a lower cover is also snowed on at a higher one, so more snow
+ * only adds to what lies there.
+ */
+export function paintSoilSnow(px: PixelCanvas, k: number, frame: TileFrame, mask: number, cover: number): void {
+  const lattice = (i: number, j: number) => hashUnit(BED_SNOW_SEED, i % BED_SNOW_PATCHES, j % BED_SNOW_PATCHES);
+  const texels: { x: number; y: number; depth: number }[] = [];
+  forEachTileTexel(px, k, frame, (x, y, u, v) => {
+    if (bedInset(u, v, frame.size, mask).depth < BED_RIM) return;
+    const row = wrap(v * FURROWS + (wave(wrap(u), SOIL_SEED + 1) - 0.5) * FURROW_WOBBLE);
+    // 1 at the bottom of a furrow, 0 on top of a ridge.
+    const furrow = 1 - Math.min(Math.abs(row - 0.09), 1 - Math.abs(row - 0.09)) * 2;
+    const patch = patchNoise(wrap(u) * BED_SNOW_PATCHES, wrap(v) * BED_SNOW_PATCHES, lattice);
+    const dither = hashUnit(BED_SNOW_SEED, Math.floor(x / k), Math.floor(y / k), 1);
+    texels.push({ x, y, depth: patch * (1 - BED_SNOW_FURROW) + furrow * BED_SNOW_FURROW + (dither - 0.5) * BED_SNOW_DITHER });
+  });
+  const count = Math.round(texels.length * Math.min(1, Math.max(0, cover)));
+  if (!count) return;
+  texels.sort((a, b) => b.depth - a.depth);
+  const snow = new Set(texels.slice(0, count).map(({ x, y }) => y * px.width + x));
+  const at = (x: number, y: number) => snow.has(y * px.width + x);
+  for (const { x, y } of texels.slice(0, count)) {
+    const tone = !at(x, y + k) ? BED_SNOW_SHADE : !at(x, y - k) || !at(x - k, y) ? BED_SNOW_LIGHT : BED_SNOW_MID;
+    px.set(x, y, tone);
+  }
 }
 
 /**
