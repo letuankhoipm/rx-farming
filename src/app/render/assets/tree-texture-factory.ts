@@ -7,7 +7,10 @@ import { BarkTones, barkTones, FADED_LEAF, GRASS_BLADE_TONES, LeafTones, leafTon
 import { BloomHead, fallenBloomSize, FlowerStem, flowerStemExtent, hasFrontLeaf, paintBasalLeaves, paintFallenBloom, paintFlowerStem, paintWitheredFlower } from './flower-painter';
 import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, grainStalkExtent, paintGrainStalk, paintPanicle, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { paintClimbers, paintRibs, RibStem, ribStems } from './cactus-painter';
+import { paintColumnCrown } from './column-painter';
+import { paintTwistedTrunk, TWISTED_BEND } from './twisted-trunk-painter';
 import { paintUmbrellaCrown } from './umbrella-painter';
+import { barkTone } from './bark-grain';
 import { isTiltedVineFruit, isVineFruit, paintVineFlower, paintVineFruit, vineFruitSize } from './vine-fruit-painter';
 import { paintSupport, paintVine, paintVineLeaves, vineThickness, witheredLeaves } from './vine-painter';
 import { climbHeight, frontLeaves, fruitShoots, supportFrame, vineLeaves } from '../util/climbing-geometry.func';
@@ -64,6 +67,14 @@ const CROWN_DROOP = 0.08;
 const CROWN_SIDE_MARGIN = 1.35;
 /** How much the crown narrows toward its top (0 = round dome): clumps in the upper half move toward the centre by this fraction, most at the very top. */
 const CROWN_POINT = 0.4;
+/** Open crown (`canopy.sparse`, olive): clumps per state, their size over a dense crown's, how far apart they stay (in summed radii), the lowest a clump may sit (fraction of the height), and how full each clump is. */
+const SPARSE_CLUMPS: Record<'young' | 'mature', number> = { young: 7, mature: 16 };
+const SPARSE_CLUMP_SCALE = 1.2;
+const SPARSE_GAP = 0.6;
+const SPARSE_UNDERSIDE = 0.68;
+const SPARSE_TRIES = 400;
+const SPARSE_DENSITY = 1.05;
+const SPARSE_BODY = 0.85;
 /** Cone canopy (durian): tiers of clumps from the apex down, spacing between clumps of a tier (in clump radii), and how thin the leaves are. */
 const CONE_TIERS: Record<'young' | 'mature', number> = { young: 4, mature: 7 };
 const CONE_SPACING = 1.9;
@@ -96,12 +107,7 @@ const ROOT_START = 0.55;
 const TRUNK_LEAN = 0.12;
 /** The trunk stays straight above this fraction of its height, where the canopy's trunk stub joins it. */
 const LEAN_START = 0.35;
-const BARK_RIDGE_CHANCE = 0.3;
-const BARK_GRAIN_CHANCE = 0.2;
 const GRASS_SPACING = 2.5;
-const BARK_RUN_PX = 4;
-/** Pale, weathered bark patches on the lit side of a mature trunk (noise threshold, higher = fewer). */
-const PALE_BARK_THRESHOLD = 0.45;
 /** Hollow and knot positions as fractions of the trunk texture height (the top quarter hides under the crown). */
 const HOLLOW_HEIGHT = 0.46;
 const KNOT_HEIGHT = 0.7;
@@ -308,6 +314,8 @@ export class TreeTextureFactory {
         return this._bush(visual, state, geometry.canopy, rand);
       case 'umbrella':
         return state === 'sapling' ? this._twig(visual, geometry.canopy, leafTones(visual.canopy.baseColor)) : this._umbrella(visual, state, geometry, rand);
+      case 'column':
+        return this._column(visual, geometry.canopy, rand);
       case 'vines':
         return isClimbingVisual(visual) ? this._climbingFoliage(visual, state, geometry, variant, 'behind') : this._canopy(visual, state, geometry, rand);
       default:
@@ -501,6 +509,12 @@ export class TreeTextureFactory {
         seed,
       }),
     );
+  }
+
+  /** Columnar crown (Italian cypress): a tall, narrow flame of dense sprays, the same at every growth state; see `column-painter.ts`. */
+  private _column(visual: TreeVisualDefinition, size: TextureSize, rand: () => number): Texture {
+    const seed = Math.floor(rand() * SEED_RANGE);
+    return this._pixelTexture(size.width, size.height, (px, k) => paintColumnCrown(px, k, leafTones(visual.canopy.baseColor), { seed }));
   }
 
   /** Herbaceous pseudo-stem (see `herbaceous-painter.ts`) in tones derived from `trunk.color`, a little wider than the stem for its flared foot and the grass. */
@@ -753,7 +767,9 @@ export class TreeTextureFactory {
     const seed = Math.floor(rand() * SEED_RANGE);
     const body = state === 'sapling' ? geometry.trunk.width : Math.max(MIN_TRUNK_PX, geometry.trunk.width);
     const roots = body * TRUNK_ROOT_SPREAD[state];
-    const rootWidth = evenRound(body + roots * 2) + GRASS_MARGIN_PX * 2;
+    // A twisted trunk bends in an S, so its texture leaves room for the bend on both sides.
+    const bend = visual.trunk.twisted && state !== 'sapling' ? body * TWISTED_BEND * 2 : 0;
+    const rootWidth = evenRound(body + roots * 2 + bend) + GRASS_MARGIN_PX * 2;
     const width = state === 'sapling' ? evenRound(geometry.box.width * SAPLING_GROUND_WIDTH) : rootWidth;
 
     return this._pixelTexture(width, geometry.trunk.height, (px, k) => {
@@ -761,8 +777,9 @@ export class TreeTextureFactory {
         this._stemColumn(px, px.width / 2, 0, px.height - 1, bark, 2 * k);
       } else {
         const pale = state === 'mature';
-        this._paintTrunk(px, bark, k, { cx: px.width / 2, top: 0, bottom: px.height - 1, body: body * k, spread: roots * k, seed, pale });
-        if (pale && !visual.trunk.smooth) {
+        if (visual.trunk.twisted) paintTwistedTrunk(px, k, bark, { cx: px.width / 2, top: 0, bottom: px.height - 1, body: body * k, spread: roots * k, seed, hollows: pale && !visual.trunk.smooth });
+        else this._paintTrunk(px, bark, k, { cx: px.width / 2, top: 0, bottom: px.height - 1, body: body * k, spread: roots * k, seed, pale });
+        if (pale && !visual.trunk.smooth && !visual.trunk.twisted) {
           this._hollow(px, bark, px.width / 2 - body * k * 0.08, px.height * HOLLOW_HEIGHT, body * k * 0.2, px.height * 0.11, k);
           this._hollow(px, bark, px.width / 2 + body * k * 0.18, px.height * KNOT_HEIGHT, body * k * 0.09, px.height * 0.05, k);
         }
@@ -865,14 +882,7 @@ export class TreeTextureFactory {
       const right = Math.round(o.cx + lean + half);
       for (let x = left; x < right; x++) {
         const u = (x - left + 0.5) / (right - left);
-        let tone = u < 0.28 ? bark.light : u < 0.64 ? bark.mid : bark.shadow;
-        const column = hashUnit(o.seed, x - lean, 0);
-        const run = hashUnit(o.seed, x - lean, Math.floor((y + column * 9) / (BARK_RUN_PX * k))) < 0.8;
-        if (run && column < BARK_RIDGE_CHANCE && u > 0.15 && u < 0.9) tone = tone === bark.light ? bark.mid : bark.crevice;
-        else if (run && column > 1 - BARK_GRAIN_CHANCE && tone === bark.mid) tone = bark.light;
-        if (o.pale && u > 0.1 && u < 0.42 && hashUnit(o.seed + 5, Math.floor((x - lean) / (2 * k)), Math.floor(y / (3 * k))) > PALE_BARK_THRESHOLD) {
-          tone = u < 0.3 ? bark.pale : bark.light;
-        }
+        let tone = barkTone(bark, k, o.seed, u, x - lean, y, o.pale);
         if (flare > 0.5 && (Math.abs(u - 0.32) < 0.035 || Math.abs(u - 0.7) < 0.035)) tone = bark.crevice;
         px.set(x, y, tone);
       }
@@ -925,6 +935,7 @@ export class TreeTextureFactory {
     const seed = Math.floor(rand() * SEED_RANGE);
     const { outer, inner, radius } = CANOPY_CLUMPS[state];
     const cone = visual.canopy.shape === 'cone';
+    const sparse = !cone && visual.canopy.sparse === true;
 
     return this._pixelTexture(geometry.canopy.width, geometry.canopy.height, (px, k) => {
       const { width: w, height: h } = px;
@@ -950,6 +961,8 @@ export class TreeTextureFactory {
             clumps.push({ x: centre.x + side * half + jitter, y: apex + t * (base - apex) + (rand() - 0.5) * coneR * 0.4 + Math.abs(side) * coneR * 0.35, r: coneR * (0.9 + rand() * 0.2) });
           }
         }
+      } else if (sparse) {
+        clumps.push(...this._sparseClumps(w, h, r, state, rand));
       } else {
         const underside = (x: number) => centre.y + (h / 2 - r) * CROWN_UNDERSIDE + ((x - centre.x) / (w / 2)) ** 2 * h * CROWN_DROOP;
         clumps.push({ x: centre.x, y: centre.y, r });
@@ -978,7 +991,7 @@ export class TreeTextureFactory {
       clumps.forEach((c) => {
         const lower = ((c.y - centre.y) / (h / 2)) * 0.8 + ((c.x - centre.x) / (w / 2)) * 0.3;
         const tuftR = Math.max(2.5, c.r * TUFT_RADIUS);
-        const count = Math.max(2, Math.round((c.r / tuftR) ** 2 * TUFT_DENSITY * (cone ? CONE_DENSITY : 1)));
+        const count = Math.max(2, Math.round((c.r / tuftR) ** 2 * TUFT_DENSITY * (cone ? CONE_DENSITY : sparse ? SPARSE_DENSITY : 1)));
         const tufts = Array.from({ length: count }, () => {
           const angle = rand() * FULL_TURN;
           const reach = Math.sqrt(rand()) * (c.r - tuftR * 0.6);
@@ -986,7 +999,8 @@ export class TreeTextureFactory {
         }).sort((a, b) => b.y - a.y);
 
         // Dark clump body first, so the gaps between tufts read as depth instead of holes.
-        px.fillEllipse(c.x, c.y, c.r * (cone ? CONE_BODY : 0.92), c.r * (cone ? CONE_BODY : 0.92), (_nx, ny) => (ny < -0.3 - lower * 0.3 ? leaves.dark : leaves.deep));
+        const body = c.r * (cone ? CONE_BODY : sparse ? SPARSE_BODY : 0.92);
+        px.fillEllipse(c.x, c.y, body, body, (_nx, ny) => (ny < -0.3 - lower * 0.3 ? leaves.dark : leaves.deep));
         tufts.forEach((t) => {
           for (let y = Math.floor(t.y - tuftR - 1); y <= Math.ceil(t.y + tuftR + 1); y++) {
             for (let x = Math.floor(t.x - tuftR - 1); x <= Math.ceil(t.x + tuftR + 1); x++) {
@@ -1018,6 +1032,10 @@ export class TreeTextureFactory {
         branches.push({ x0, y0, x1, y1, thick: (from + to) / 2 });
       };
       if (state === 'mature') UNDER_LIMBS.forEach(([tx, ty]) => branch(w / 2, h * 0.95, w * tx, h * ty, limb, Math.max(3, Math.round(limb * 0.7))));
+      if (sparse) {
+        // Each clump sits on a limb of its own, which shows through the gaps of the open crown.
+        clumps.forEach((c) => branch(w / 2, h * 0.95, c.x, c.y + c.r * 0.35, Math.max(3, Math.round(limb * 0.85)), Math.max(2, Math.round(limb * 0.4))));
+      }
       if (cone) {
         // A central leader up to the apex and a limb to every clump, so no leaf cluster hangs in the air.
         const apexY = Math.min(...clumps.map((c) => c.y));
@@ -1033,7 +1051,8 @@ export class TreeTextureFactory {
       branches.forEach((b, index) => this._woodGrain(wood, bark, b, seed + 101 * (index + 1), visual.trunk.smooth === true));
       wood.outline(PIXEL_OUTLINE, true);
       const stub = new PixelCanvas(w, h);
-      this._paintTrunk(stub, bark, k, { cx: w / 2, top: forkY, bottom: h - 1, body: trunkBody * 0.85, spread: 0, seed, pale: state === 'mature' });
+      if (visual.trunk.twisted) paintTwistedTrunk(stub, k, bark, { cx: w / 2, top: forkY, bottom: h - 1, body: trunkBody * 0.85, spread: 0, seed });
+      else this._paintTrunk(stub, bark, k, { cx: w / 2, top: forkY, bottom: h - 1, body: trunkBody * 0.85, spread: 0, seed, pale: state === 'mature' });
       stub.outline(PIXEL_OUTLINE, true);
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
@@ -1043,6 +1062,28 @@ export class TreeTextureFactory {
       }
       px.outline(PIXEL_OUTLINE, true);
     });
+  }
+
+  /**
+   * Open crown (`canopy.sparse`): separate clumps scattered over the dome, kept apart so the sky and the limbs show
+   * between them. One clump crowns the top; the others are tried at random spots and kept only when far enough from all.
+   */
+  private _sparseClumps(w: number, h: number, r: number, state: 'young' | 'mature', rand: () => number): { x: number; y: number; r: number }[] {
+    const cr = r * SPARSE_CLUMP_SCALE;
+    const rx = w / 2 - cr * CROWN_SIDE_MARGIN;
+    const ry = h / 2 - cr * 1.15;
+    const centre = { x: w / 2, y: h / 2 - cr * 0.2 };
+    const clumps = [{ x: centre.x, y: centre.y - ry * 0.85, r: cr }];
+    for (let tries = 0; tries < SPARSE_TRIES && clumps.length < SPARSE_CLUMPS[state]; tries++) {
+      const angle = rand() * FULL_TURN;
+      const reach = Math.sqrt(rand());
+      const x = centre.x + Math.cos(angle) * reach * rx;
+      // The flat underside stays clear for the limbs.
+      const y = Math.min(centre.y + Math.sin(angle) * reach * ry, h * SPARSE_UNDERSIDE);
+      const size = cr * (0.8 + rand() * 0.35);
+      if (clumps.every((c) => Math.hypot(c.x - x, c.y - y) >= (c.r + size) * SPARSE_GAP)) clumps.push({ x, y, r: size });
+    }
+    return clumps;
   }
 
   /** Sapling crown: a slim outlined stem with alternate side shoots, each carrying small outlined leaves. */

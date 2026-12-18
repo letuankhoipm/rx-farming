@@ -13,6 +13,7 @@ import { PerfOverlay } from '../dev/perf-overlay';
 import { AmbientRenderer } from '../layers/ambient-renderer';
 import { CropMarkRenderer } from '../layers/crop-mark-renderer';
 import { CropHint, CropRenderer } from '../layers/crop-renderer';
+import { DepthLayer } from '../layers/depth-layer';
 import { EffectsRenderer } from '../layers/effects-renderer';
 import { FloodRenderer } from '../layers/flood-renderer';
 import { SoilSnowRenderer } from '../layers/soil-snow-renderer';
@@ -460,18 +461,15 @@ export class FarmRenderer {
     const soil = layer();
     const soilSnow = layer();
     const flood = layer();
-    const crop = layer();
-    // Upright things that are not plants: the house, its props, and the actors later (sorted by `projection.depth`).
-    const structures = layer();
-    structures.sortableChildren = true;
-    structures.eventMode = 'none';
+    // Upright things share one layer so they sort together: crops, trees, the house and its walls (and actors later).
+    const crop = new DepthLayer();
     const marks = layer();
     const labels = (this._labelLayer = layer());
     labels.eventMode = 'none';
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, landPlane, soil, soilSnow, flood, crop, structures, marks, landIcons, labels, effects, overlay);
+    this._world.addChild(ground, groundDecor, landPlane, soil, soilSnow, flood, crop, marks, landIcons, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     const windSky = layer();
@@ -509,7 +507,7 @@ export class FarmRenderer {
       this._house = new HouseRenderer({
         ctx,
         service: houseService,
-        layer: structures,
+        layer: crop,
         plane: landPlane,
         bake: (sprite) => this._bakePainted(app, sprite),
         register: (key, texture) => this._textures.registerPlaceholder(key, texture),

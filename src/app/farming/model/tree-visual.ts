@@ -17,7 +17,7 @@ export const RIPENESS_LEVELS: readonly Ripeness[] = ['unripe', 'ripening', 'ripe
 /** `woody`: bark-textured trunk with a root flare; `stem`: smooth, ringed pseudo-stem (banana, papaya); `vine`: thin climbing stalk on an upright support (`visual.support`, required); `cane`: clump of jointed canes (sugarcane, bamboo). */
 export type TreeTrunkStyle = 'woody' | 'stem' | 'vine' | 'cane';
 /** `round`/`oval`: blobby leaf mass; `cone`: sparse tiers of leaf clumps narrowing to a point at the top (durian); `fronds`: long arching leaves from the stem top (banana, palms); `blades`: tuft of narrow pointed leaves from the ground (rice, grasses); `bush`: low dome of many small leaves (berries); `vines`: single leaves growing along a climbing vine (`visual.leaf`); `basal_leaves`: a few broad leaves from the ground (flowers, `visual.leaf`). */
-export type TreeCanopyShape = 'round' | 'oval' | 'cone' | 'fronds' | 'bush' | 'blades' | 'vines' | 'basal_leaves' | 'umbrella';
+export type TreeCanopyShape = 'round' | 'oval' | 'cone' | 'fronds' | 'bush' | 'blades' | 'vines' | 'basal_leaves' | 'umbrella' | 'column';
 /**
  * `round`: apple-like; `crescent`: curved finger fruit such as a banana; `coconut`: wide nut in a fibrous husk; `panicle`: ear of grain or plume; `stalk`: a whole grain stalk (rice), bending out of the root with its ear on top; `bloom`: a whole flower stem (`visual.bloom`), rooted like a `stalk`.
  * On climbing plants only: `melon`, `gourd` (two bulbs and a waist), `cylinder`, `pod`, `cluster` (grapes), `dragon` (scaled), `passion`.
@@ -40,7 +40,7 @@ export type FruitPattern = 'stripes' | 'netted' | 'ribs' | 'bumps' | 'ribbed';
 export type FruitSling = 'net' | 'cloth';
 
 export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'vine', 'cane'];
-export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'cone', 'fronds', 'bush', 'blades', 'vines', 'basal_leaves', 'umbrella'];
+export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'cone', 'fronds', 'bush', 'blades', 'vines', 'basal_leaves', 'umbrella', 'column'];
 export const VINE_FRUIT_SHAPES: readonly VineFruitShape[] = ['melon', 'gourd', 'cylinder', 'pod', 'cluster', 'dragon', 'passion'];
 export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'pear', 'bunch', 'coconut', 'durian', 'panicle', 'stalk', 'bloom', ...VINE_FRUIT_SHAPES];
 export const SUPPORT_KINDS: readonly SupportKind[] = ['pole', 'tripod', 'trellis', 'arbor', 'post_ring'];
@@ -203,6 +203,8 @@ export interface TreeVisualDefinition {
     style: TreeTrunkStyle;
     /** Woody trunk only. true: clean bark without the hollow and knot; absent = gnarled. */
     smooth?: boolean;
+    /** Woody trunk only. true: an old, gnarled trunk that twists in an S with spiral bark furrows (olive); absent = straight. */
+    twisted?: boolean;
   };
   canopy: {
     /** Overall bounding box of the tree per texture state. */
@@ -217,6 +219,8 @@ export interface TreeVisualDefinition {
     offset: { x: number; y: number };
     /** Leafy boughs hang from the mature crown toward the base (drawn for a woody trunk under a round crown). */
     hangingBoughs: boolean;
+    /** `round` and `oval` crowns only. true: an open crown of separate leaf clumps with gaps where the limbs show (olive); absent = dense. */
+    sparse?: boolean;
   };
   fruit?: {
     fruitId: string;
@@ -258,7 +262,7 @@ export interface RawTreeVisualDefinition {
   kind: string;
   keyPrefix?: string;
   stageStates: string[];
-  trunk: { width: number; height: number; color: RawColor; style?: string; smooth?: boolean };
+  trunk: { width: number; height: number; color: RawColor; style?: string; smooth?: boolean; twisted?: boolean };
   canopy: {
     sizeByState: Record<string, TreeSize>;
     baseColor: RawColor;
@@ -267,6 +271,7 @@ export interface RawTreeVisualDefinition {
     fronds?: { count?: number; droop?: number; drape?: number; blade?: number; torn?: boolean; leaflets?: boolean; spread?: number };
     offset?: { x: number; y: number };
     hangingBoughs?: boolean;
+    sparse?: boolean;
   };
   fruit?: {
     fruitId: string;

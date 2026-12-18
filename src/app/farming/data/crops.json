@@ -842,5 +842,50 @@
         "variantColors": ["#ffffff", "#eef6f0", "#f4fff4"]
       }
     }
+  },
+  {
+    "id": "cypress_tree",
+    "displayName": "crop.cypress_tree",
+    "prototype": "ornamental_tree",
+    "seedItemId": "cypress_sapling",
+    "harvestItemId": "cypress",
+    "visual": {
+      "keyPrefix": "tree_cypress",
+      "trunk": { "width": 0.28, "height": 0.6, "color": "#6b4a32" },
+      "canopy": {
+        "shape": "column",
+        "sizeByState": {
+          "sapling": { "width": 0.45, "height": 1.3 },
+          "young": { "width": 0.8, "height": 2.6 },
+          "mature": { "width": 1.25, "height": 4.4 },
+          "withered": { "width": 1.0, "height": 2.6 }
+        },
+        "baseColor": "#2f5e36",
+        "variantColors": ["#ffffff", "#eef4ec", "#f2fbef"]
+      }
+    }
+  },
+  {
+    "id": "olive_tree",
+    "displayName": "crop.olive_tree",
+    "prototype": "ornamental_tree",
+    "seedItemId": "olive_sapling",
+    "harvestItemId": "olive",
+    "visual": {
+      "keyPrefix": "tree_olive",
+      "trunk": { "width": 0.45, "height": 0.95, "color": "#7a6e5e", "twisted": true },
+      "canopy": {
+        "shape": "round",
+        "sparse": true,
+        "sizeByState": {
+          "sapling": { "width": 0.6, "height": 1.0 },
+          "young": { "width": 2.2, "height": 2.1 },
+          "mature": { "width": 4.1, "height": 3.3 },
+          "withered": { "width": 1.8, "height": 2.1 }
+        },
+        "baseColor": "#8a9a6b",
+        "variantColors": ["#ffffff", "#eef2e6", "#f4f6ec"]
+      }
+    }
   }
 ]

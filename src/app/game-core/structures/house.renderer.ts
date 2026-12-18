@@ -1,4 +1,5 @@
 import { Season } from '@farming/index';
+import { DepthLayer } from '@render/layers/depth-layer';
 import { RenderContext } from '@render/layers/render-context';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { HOUSE_SKINS } from './house.config';
@@ -10,8 +11,8 @@ import { TilePoint } from './structure.types';
 export interface HouseRendererDeps {
   ctx: RenderContext;
   service: HouseService;
-  /** Sorted upright sprites (`sortableChildren`): the house, its props, and later every actor. */
-  layer: Container;
+  /** Upright things sorted by depth (crops, trees, and later every actor): the house is placed among them by its sides. */
+  layer: DepthLayer;
   /** The flat plane that is skewed like the ground: the shadow and the brick path to the door lie in it. */
   plane: Container;
   /** Turns a painted grid into a texture; the renderer owns the textures it makes. */
@@ -26,6 +27,8 @@ const GLOW_TWEEN = 'house:glow';
 const PATH_COLOR = 0xb5673b;
 const PATH_EDGE = 0x7f4326;
 const SHADOW_COLOR = 0x10200c;
+/** A wall run sorts this far (in tile depth) before the first row of tiles outside it. */
+const WALL_DEPTH_GAP = 1.5;
 
 /**
  * Draws the Roman domus: layers (`base`, the vine of the season, `roof` that fades, `glow` of the lamps at night) that sort
@@ -83,7 +86,7 @@ export class HouseRenderer {
     const size = ctx.config.tileSize;
     const depth = houseDepth(house);
     const at = (tx: number, ty: number) => ctx.projection.toScreen(tx * size, ty * size);
-    const place = (sprite: PaintedSprite, key: string, tx: number, ty: number, zIndex: number): Sprite => {
+    const place = (sprite: PaintedSprite, key: string, tx: number, ty: number, zIndex: number, part = true): Sprite => {
       const s = new Sprite(ctx.textures.get(key));
       s.anchor.set(sprite.anchor.x / sprite.canvas.width, sprite.anchor.y / sprite.canvas.height);
       s.scale.set(texel);
@@ -91,7 +94,8 @@ export class HouseRenderer {
       s.position.set(p.x, p.y);
       s.zIndex = zIndex;
       s.eventMode = 'none';
-      this._deps.layer.addChild(s);
+      if (part) this._deps.layer.addOccluderPart(s);
+      else this._deps.layer.addChild(s);
       this._sprites.push(s);
       return s;
     };
@@ -117,26 +121,34 @@ export class HouseRenderer {
     smoke.position.set(origin.x + (top.x - set.base.anchor.x) * texel, origin.y + (top.y - set.base.anchor.y) * texel);
     smoke.zIndex = depth + 0.15;
     smoke.eventMode = 'none';
-    this._deps.layer.addChild(smoke);
+    this._deps.layer.addOccluderPart(smoke);
     this._sprites.push(smoke);
     this._smoke = smoke;
     this._applySmoke();
     this._applyGlow(true);
 
-    // Low garden wall around the forecourt: each section sorts by its own tile, so a walker passes behind or in front.
+    // Low garden wall around the forecourt. A wall stands on a tile edge, so each run sorts just behind the first row of
+    // tiles outside it: a tree outside the front or the right wall is drawn over it, one outside the left wall under it.
     const { cols, rows } = house.footprint;
+    const tileOf = (item: Container) => {
+      const w = ctx.projection.toWorld(item.position.x, item.position.y);
+      return { x: w.x / size, y: w.y / size };
+    };
+    this._deps.layer.setOccluder({ x: ox, y: oy, cols, rows }, tileOf);
     const depthRows = config.forecourtTiles.depth;
     const frontY = oy + rows + depthRows;
     const doorCol = house.doorOffset.x;
     if (config.decor.lowWall && depthRows > 0) {
       const margin = config.forecourtTiles.margin;
-      for (let x = ox - margin; x < ox + cols + margin; x++) {
+      const left = ox - margin;
+      const right = ox + cols + margin;
+      for (let x = left; x < right; x++) {
         if (x - ox === doorCol) continue;
-        place(set.wallX, key('wall_x'), x, frontY, x + 0.5 + frontY);
+        place(set.wallX, key('wall_x'), x, frontY, left + frontY - WALL_DEPTH_GAP, false);
       }
       for (let y = oy + rows; y < frontY; y++) {
-        place(set.wallY, key('wall_y'), ox - margin, y, ox - margin + y + 0.5);
-        place(set.wallY, key('wall_y'), ox + cols + margin, y, ox + cols + margin + y + 0.5);
+        place(set.wallY, key('wall_y'), left, y, left + frontY - WALL_DEPTH_GAP, false);
+        place(set.wallY, key('wall_y'), right, y, right + oy + rows - WALL_DEPTH_GAP, false);
       }
     }
     this.cull(null);
@@ -221,6 +233,7 @@ export class HouseRenderer {
     this._label = null;
     this._roof = this._glow = this._smoke = this._vine = null;
     this._ground.clear();
+    this._deps.layer.setOccluder(null);
   }
 
   /** Paints the textures of the skin the first time it is needed and registers them. */

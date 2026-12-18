@@ -109,6 +109,10 @@ export function normalizeTreeVisual(
   const smooth = raw.trunk?.smooth;
   if (smooth !== undefined && typeof smooth !== 'boolean') fail('trunk.smooth must be true or false');
   const fronds = normalizeFronds(raw.canopy?.fronds, fail);
+  const twisted = raw.trunk?.twisted;
+  if (twisted !== undefined && typeof twisted !== 'boolean') fail('trunk.twisted must be true or false');
+  const sparse = raw.canopy?.sparse;
+  if (sparse !== undefined && typeof sparse !== 'boolean') fail('canopy.sparse must be true or false');
   const hangingBoughs = raw.canopy?.hangingBoughs ?? false;
   if (typeof hangingBoughs !== 'boolean') fail('canopy.hangingBoughs must be true or false');
 
@@ -122,6 +126,8 @@ export function normalizeTreeVisual(
       color: color(raw.trunk?.color, 'trunk.color'),
       style: TREE_TRUNK_STYLES.includes(trunkStyle) ? trunkStyle : 'woody',
       ...(typeof smooth === 'boolean' ? { smooth } : {}),
+      // Optional looks stay absent when not authored, so existing species keep their exact settings.
+      ...(typeof twisted === 'boolean' ? { twisted } : {}),
     },
     canopy: {
       sizeByState,
@@ -131,6 +137,7 @@ export function normalizeTreeVisual(
       fronds,
       offset: raw.canopy?.offset ?? { x: 0, y: 0 },
       hangingBoughs: hangingBoughs === true,
+      ...(typeof sparse === 'boolean' ? { sparse } : {}),
     },
   };
 

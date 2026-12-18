@@ -41,6 +41,11 @@ const TULIP_LEAF = ['#1c4a38', '#2c6a4a', '#4f9a62', '#74b87c', '#a4d89c'];
 const LEAF = ['#1d5230', '#2c7436', '#429a3d', '#68bb48', '#9bda66'];
 const CABBAGE = ['#4c8a3a', '#70ad48', '#98cb60', '#bfe283', '#e2f4b4'];
 const WOOD = ['#3d1f1c', '#5c3222', '#7d482c', '#9c6238', '#b87d4c'];
+const DRACAENA = ['#24402e', '#36603f', '#5a8f6c', '#7eae86', '#a9cfa6'];
+const DRACAENA_BARK = ['#4a4236', '#6e6454', '#9a8f7a', '#b8ae98', '#d8d0bc'];
+const CYPRESS = ['#12281a', '#1d3f24', '#2f5e36', '#467a45', '#6e9c5e'];
+const OLIVE = ['#3e4a30', '#5c6a46', '#8a9a6b', '#a9b88a', '#ccd8b0'];
+const OLIVE_BARK = ['#3a3128', '#584c3e', '#7a6e5e', '#9a8e7c', '#bcb2a0'];
 
 // Shapes are signed distance functions: negative inside, in pixels.
 const { hypot, min, max, sin, cos, sqrt, floor, PI } = Math;
@@ -414,6 +419,50 @@ const ICONS = {
       .dots(TULIP[0], [14, 18], [15, 18], [16, 18], [17, 18], [15, 17], [16, 17])
       .dots('#ffffff', [14, 10], [14, 11]);
   },
+  // Ornamental trees show the whole tree, as they bear no fruit.
+  // A stout pale trunk fanning out into many limbs, like the ribs of an umbrella, under a wide flat crown of rosettes.
+  dracaena_tree: () => {
+    const rosettes = [[4.5, 11, 3.6, 3.2], [9.5, 8.5, 4.6, 4], [16, 7.5, 5, 4.2], [22.5, 8.5, 4.6, 4], [27.5, 11, 3.6, 3.2]];
+    const crown = (x, y) => max(union(ellipse(16, 11, 14.5, 3.2), ...rosettes.map(([cx, cy, rx, ry]) => ellipse(cx, cy, rx, ry)))(x, y), y - 12.8);
+    const icon = new Icon().add(union(stroke([16, 29.5], [15.6, 25], [16, 20.5], () => 2.5), ellipse(16, 29.2, 4.8, 1.7)), DRACAENA_BARK);
+    [[5, 12], [10, 12], [16, 11.5], [22, 12], [27, 12]].forEach(([x, y], i) =>
+      icon.add(stroke([16 + (x - 16) * 0.08, 21.5], [16 + (x - 16) * 0.45, 16.5], [x, y], (t) => 1.5 - 0.5 * t), DRACAENA_BARK, { bias: x > 16 ? -0.25 : 0 }),
+    );
+    icon
+      .line(DRACAENA_BARK[1], [17.5, 29], [18, 25], [17.5, 21.5])
+      .add(crown, DRACAENA, { bias: 0.05 })
+      .line(DRACAENA[0], [2, 12], [16, 12.5], [30, 12]);
+    rosettes.forEach(([x, y]) => icon.line(DRACAENA[1], [x - 2.4, y + 1.6], [x, y - 0.4], [x + 2.4, y + 1.6]));
+    return icon.dots(DRACAENA[4], [8, 6], [9, 6], [15, 4], [16, 4], [21, 6], [4, 9]);
+  },
+  // A slim dark-green column tapering to a flame-like point on a short trunk, its sprays slanting up.
+  cypress_tree: () => {
+    const icon = new Icon()
+      .add(union(stroke([16, 31], [16, 28], [16, 25], () => 1.3), ellipse(16, 30.5, 3, 1.2)), WOOD)
+      .add(stroke([16, 27.5], [16, 14], [16.3, 1], (t) => 0.4 + 4.6 * sin(PI * min(1, t * 0.82 + 0.14)) ** 0.85), CYPRESS);
+    [[14, 24], [18, 21.5], [13.5, 18.5], [17.5, 15.5], [14.5, 12], [18, 9], [15.5, 5.5], [19, 25], [13, 14.5]].forEach(([x, y]) =>
+      icon.line(CYPRESS[1], [x - 1.6, y + 1.2], [x, y], [x + 1.4, y - 1.2]),
+    );
+    return icon.dots(CYPRESS[4], [13, 14], [13, 18], [14, 10], [13, 22], [15, 6]);
+  },
+  // A gnarled trunk twisting in an S under an open, silvery crown of separate clumps.
+  olive_tree: () =>
+    new Icon()
+      .add(union(stroke([15, 29], [22, 21.5], [14.5, 15], (t) => 2.6 - 0.9 * t), ellipse(15.5, 28.8, 5, 1.8)), OLIVE_BARK)
+      .line(OLIVE_BARK[0], [13, 27], [17, 24.5], [19, 21])
+      .line(OLIVE_BARK[0], [16, 23], [17.5, 20], [16, 16.5])
+      .line(OLIVE_BARK[4], [14, 25.5], [16.5, 23], [17.5, 20.5])
+      .add(stroke([14.5, 16], [10, 14], [6.5, 11], () => 1), OLIVE_BARK)
+      .add(stroke([15, 16], [19, 13], [23, 9], () => 1), OLIVE_BARK, { bias: -0.2 })
+      .add(stroke([14.5, 16], [14, 11], [14, 7], () => 0.9), OLIVE_BARK)
+      .add(ellipse(5, 14, 3.8, 3), OLIVE, { bias: -0.15 })
+      .add(ellipse(27, 13, 3.8, 3.2), OLIVE, { bias: -0.3 })
+      .add(ellipse(8, 9, 5, 3.8), OLIVE)
+      .add(ellipse(23.5, 7.5, 5.6, 4.2), OLIVE, { bias: -0.1 })
+      .add(ellipse(15, 5.5, 5.6, 4), OLIVE, { bias: 0.1 })
+      .add(ellipse(19.5, 13.5, 3.4, 2.6), OLIVE, { bias: -0.2 })
+      .dots(OLIVE[4], [6, 7], [13, 3], [21, 5], [4, 12], [26, 11])
+      .dots(OLIVE[1], [9, 11], [10, 10], [16, 8], [17, 7], [24, 10], [25, 9], [28, 15], [6, 16], [20, 15], [12, 6], [21, 8]),
   cabbage: () =>
     new Icon()
       .add(ellipse(8.5, 19.5, 6.2, 8, -0.35), CABBAGE, { bias: -0.35 })

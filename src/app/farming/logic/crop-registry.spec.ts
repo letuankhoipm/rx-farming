@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'dracaena_tree']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'dracaena_tree', 'cypress_tree', 'olive_tree']);
   });
 
   describe('fruitSet', () => {
@@ -87,6 +87,23 @@ describe('CropRegistry', () => {
 
   it('rejects fewer than 2 stages', () => {
     expect(problemsFor((c) => (c.stages = [c.stages[0]]))[0]).toContain('at least 2 stages');
+  });
+
+  it('rejects a twisted trunk or a sparse crown flag that is not a boolean', () => {
+    const olive = new CropRegistry(DEFAULT_CROP_DATA).get('olive_tree')!;
+    const problems = (mutate: (v: NonNullable<RawCropDefinition['visual']>) => void): string[] => {
+      const crop = JSON.parse(JSON.stringify(olive)) as RawCropDefinition;
+      mutate(crop.visual!);
+      try {
+        new CropRegistry([crop]);
+        return [];
+      } catch (e) {
+        return (e as CropDefinitionError).problems;
+      }
+    };
+    expect(problems(() => undefined)).toEqual([]);
+    expect(problems((v) => (v.trunk.twisted = 'yes' as unknown as boolean)).join()).toContain('trunk.twisted must be true or false');
+    expect(problems((v) => (v.canopy.sparse = 1 as unknown as boolean)).join()).toContain('canopy.sparse must be true or false');
   });
 
   it('lets an ornamental have its mature stage alone', () => {

@@ -105,6 +105,45 @@ describe('crop prototypes', () => {
     expect(seasonal?.winter?.bare).toBeFalse();
   });
 
+  it('ships the Italian cypress as an evergreen ornamental, grown only, with a tall narrow column crown and no fruit', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('cypress_tree')!;
+    const { trunk, canopy, fruit, stageStates } = crop.visual!;
+
+    expect(crop.ornamental).toBeTrue();
+    expect(crop.seedItemId).toBe('cypress_sapling');
+    expect(crop.harvestItemId).toBe('cypress');
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_cypress_mature']);
+    expect(stageStates).toEqual(['mature']);
+    expect(fruit).toBeUndefined();
+    expect(trunk.style).toBe('woody');
+    expect(canopy.shape).toBe('column');
+    expect(canopy.sizeByState.mature.height).toBeGreaterThan(canopy.sizeByState.mature.width * 3);
+    expect(canopy.baseColor).toBe(0x2f5e36);
+  });
+
+  it('ships the olive tree as an evergreen ornamental, grown only, with a wide, open, silver-green crown, a twisted gnarled trunk and no fruit', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('olive_tree')!;
+    const { trunk, canopy, fruit, stageStates, seasonal } = crop.visual!;
+
+    expect(crop.ornamental).toBeTrue();
+    expect(crop.seedItemId).toBe('olive_sapling');
+    expect(crop.harvestItemId).toBe('olive');
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_olive_mature']);
+    expect(stageStates).toEqual(['mature']);
+    expect(fruit).toBeUndefined();
+    expect(trunk.style).toBe('woody');
+    expect(trunk.smooth).toBeUndefined();
+    expect(trunk.twisted).toBeTrue();
+    expect(canopy.shape).toBe('round');
+    expect(canopy.sparse).toBeTrue();
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect(canopy.sizeByState.mature.width).toBeGreaterThan(canopy.sizeByState.mature.height);
+    expect(canopy.baseColor).toBe(0x8a9a6b);
+    expect(seasonal?.winter?.bare).toBeFalse();
+  });
+
   it('ships the pear tree from the fruit_tree prototype with pear-shaped fruit and a tall canopy', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('pear_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;

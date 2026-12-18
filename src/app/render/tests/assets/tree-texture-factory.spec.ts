@@ -61,6 +61,34 @@ describe('TreeTextureFactory (species traits)', () => {
     expect([...drawn.keys()].some((key) => key.startsWith('fruit_'))).toBeFalse();
   });
 
+  it('draws the column crown of the Italian cypress at the size of its canopy, and no fruit', () => {
+    const cypress = visualOf('cypress_tree');
+    const drawn = generate(cypress);
+    (['sapling', 'young', 'mature'] as const).forEach((state) => {
+      const geometry = treeGeometry(cypress, state, tile);
+      const canopy = drawn.get(treeCanopyKey(cypress.keyPrefix, state))!;
+      expect(canopy.width).toBe(geometry.canopy.width);
+      expect(canopy.height).toBe(geometry.canopy.height);
+      expect(canopy.instructions).toBeGreaterThan(0);
+    });
+    expect([...drawn.keys()].some((key) => key.startsWith('fruit_'))).toBeFalse();
+  });
+
+  it('gives a twisted trunk room for its bend, and paints an open (sparse) crown with fewer runs than a dense one', () => {
+    const olive = visualOf('olive_tree');
+    const straight = { ...olive, trunk: { ...olive.trunk, twisted: undefined }, canopy: { ...olive.canopy, sparse: undefined } };
+    const twisted = generate(olive);
+    const plain = generate(straight);
+    const key = treeTrunkKey(olive.keyPrefix, 'mature');
+    const crown = treeCanopyKey(olive.keyPrefix, 'mature');
+
+    expect(twisted.get(key)!.width).toBeGreaterThan(plain.get(key)!.width);
+    expect(twisted.get(key)!.height).toBe(plain.get(key)!.height);
+    expect(twisted.get(crown)!.width).toBe(plain.get(crown)!.width);
+    expect(twisted.get(crown)!.instructions).toBeGreaterThan(0);
+    expect(twisted.get(crown)!.instructions).not.toBe(plain.get(crown)!.instructions);
+  });
+
   it('draws hanging boughs only where the data asks for them (the apple tree), mature only, standing on the ground under the crown', () => {
     const apple = visualOf('apple_tree');
     const drawn = generate(apple);

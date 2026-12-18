@@ -1,4 +1,5 @@
 import { createSeededRandom } from '../util/seeded-random.func';
+import { barkTone } from './bark-grain';
 import { PixelCanvas } from './pixel-canvas';
 import { BarkTones, LeafTones, PIXEL_OUTLINE } from './pixel-palette';
 
@@ -36,8 +37,6 @@ const FIRST_FORK = 0.8;
 const SECOND_FORK = 0.6;
 /** Main limbs: how far apart they fork, as a fraction of the width. */
 const LIMB_SPREAD = 0.2;
-/** Dark mass under the rosettes, so the crown reads dense: centre height and radii over the texture size. */
-const UNDERSIDE = { y: 0.37, rx: 0.37, ry: 0.12 };
 /** Leaves of one rosette: the upright fan and the older ones that droop. */
 const FAN_LEAVES = 13;
 const DROOP_LEAVES = 6;
@@ -56,10 +55,9 @@ export function paintUmbrellaCrown(px: PixelCanvas, k: number, leaves: LeafTones
   const front = domeRow(w, h, Math.max(1, o.rosettes - 1), r * FRONT_ROW_DROP);
 
   const wood = new PixelCanvas(w, h);
-  paintLimbs(wood, h, w, o.trunk, back, bark);
+  paintLimbs(wood, k, h, w, o.trunk, back, bark, o.seed);
 
   const crown = new PixelCanvas(w, h);
-  crown.fillEllipse(w / 2, h * UNDERSIDE.y, w * UNDERSIDE.rx, h * UNDERSIDE.ry, leaves.deep);
   // Back to front: the back row first, then the lower front row over it.
   [...back, ...front].forEach((c) => paintRosette(crown, k, leaves, c, r, (c.y - h * DOME_TOP) / (h * (DOME_SIDE - DOME_TOP) + r), rand));
   crown.outline(PIXEL_OUTLINE);
@@ -75,20 +73,49 @@ function domeRow(w: number, h: number, count: number, drop: number): Point[] {
   });
 }
 
-/** Trunk stub, its first fork into three limbs, and a limb from the nearest of them to every rosette of the back row. */
-function paintLimbs(wood: PixelCanvas, h: number, w: number, trunk: number, tips: readonly Point[], bark: BarkTones): void {
+/**
+ * Trunk stub, its first fork into three limbs, and a limb from the nearest of them to every rosette of the back row.
+ * Thin limbs are painted first so each fork is covered by the thicker limb it grows from.
+ */
+function paintLimbs(wood: PixelCanvas, k: number, h: number, w: number, trunk: number, tips: readonly Point[], bark: BarkTones, seed: number): void {
   const base = { x: w / 2, y: h - 1 };
   const fork = { x: w / 2, y: h * FIRST_FORK };
   const thick = Math.max(3, trunk * 0.85);
-  wood.line(base.x, base.y, fork.x, fork.y, thick, thick * 0.8, bark.mid);
   const limbs = [-1, 0, 1].map((side) => ({ x: w / 2 + side * w * LIMB_SPREAD, y: h * SECOND_FORK + Math.abs(side) * h * 0.03 }));
-  limbs.forEach((limb) => wood.line(fork.x, fork.y, limb.x, limb.y, thick * 0.7, thick * 0.5, bark.mid));
-  tips.forEach((tip) => {
+  tips.forEach((tip, i) => {
     const from = limbs.reduce((best, limb) => (Math.abs(limb.x - tip.x) < Math.abs(best.x - tip.x) ? limb : best));
-    wood.line(from.x, from.y, tip.x, tip.y, thick * 0.45, Math.max(2, thick * 0.3), bark.mid);
+    paintLimb(wood, k, from, tip, thick * 0.45, Math.max(2, thick * 0.3), bark, seed + 17 * (i + 1));
   });
-  wood.shadeEdges(bark.mid, bark.light, bark.shadow);
+  limbs.forEach((limb, i) => paintLimb(wood, k, fork, limb, thick * 0.7, thick * 0.5, bark, seed + 211 * (i + 1)));
+  paintLimb(wood, k, base, fork, thick, thick * 0.8, bark, seed);
   wood.outline(PIXEL_OUTLINE, true);
+}
+
+/**
+ * One tapered limb from `a` (`from` px thick) to `b` (`to` px thick), in the trunk's bark (`barkTone`): lit on the side
+ * facing the upper left, shaded opposite, with ridges and grain running along it in columns that narrow with the taper.
+ */
+function paintLimb(wood: PixelCanvas, k: number, a: Point, b: Point, from: number, to: number, bark: BarkTones, seed: number): void {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length < 1) return;
+  const dx = (b.x - a.x) / length;
+  const dy = (b.y - a.y) / length;
+  // Normal (-dy, dx), signed so that positive points toward the light (upper left).
+  const lit = 0.6 * dy - 0.8 * dx >= 0 ? 1 : -1;
+  const pad = Math.max(from, to) / 2 + 1;
+  for (let y = Math.floor(Math.min(a.y, b.y) - pad); y <= Math.ceil(Math.max(a.y, b.y) + pad); y++) {
+    for (let x = Math.floor(Math.min(a.x, b.x) - pad); x <= Math.ceil(Math.max(a.x, b.x) + pad); x++) {
+      const px = x + 0.5 - a.x;
+      const py = y + 0.5 - a.y;
+      const along = Math.max(0, Math.min(length, px * dx + py * dy));
+      const half = (from + (to - from) * (along / length)) / 2;
+      const side = (-px * dy + py * dx) * lit;
+      const back = px * dx + py * dy - along;
+      if (side * side + back * back > half * half) continue;
+      const u = Math.max(0, Math.min(1, (1 - side / half) / 2));
+      wood.set(x, y, barkTone(bark, k, seed, u, Math.floor(u * from), along, true));
+    }
+  }
 }
 
 /**
