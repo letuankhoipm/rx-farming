@@ -17,6 +17,10 @@ export class CameraController {
     private readonly _config: RenderConfigValues,
     private readonly _projection: () => Projection,
     private readonly _viewSize: () => Size,
+    /** Tile the camera opens on; `null` centres the farm. */
+    private readonly _focus: () => Point | null = () => null,
+    /** Called after every move or zoom (the renderer culls what left the view). */
+    private readonly _onChange: () => void = () => undefined,
   ) {
     this._state = { x: 0, y: 0, zoom: _config.defaultZoom };
   }
@@ -47,11 +51,14 @@ export class CameraController {
     this._set(focusOnPoint(point.x, point.y, this._state.zoom, view.width, view.height));
   }
 
-  /** Default zoom, farm centred. */
+  /** Default zoom, on the focus tile (the playable land) or else the middle of the farm. */
   public reset(): void {
-    const { bounds } = this._projection();
+    const projection = this._projection();
     const view = this._viewSize();
-    this._set(focusOnPoint(bounds.width / 2, bounds.height / 2, this._config.defaultZoom, view.width, view.height));
+    const focus = this._focus();
+    const size = this._config.tileSize;
+    const point = focus ? projection.toScreen((focus.x + 0.5) * size, (focus.y + 0.5) * size) : { x: projection.bounds.width / 2, y: projection.bounds.height / 2 };
+    this._set(focusOnPoint(point.x, point.y, this._config.defaultZoom, view.width, view.height));
   }
 
   /** Keeps the world point at the view centre fixed across a viewport size change. */
@@ -71,5 +78,6 @@ export class CameraController {
     this._state = this._config.pixelArt ? { ...clamped, x: Math.round(clamped.x), y: Math.round(clamped.y) } : clamped;
     this._world.position.set(this._state.x, this._state.y);
     this._world.scale.set(this._state.zoom);
+    this._onChange();
   }
 }

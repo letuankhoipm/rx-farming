@@ -1,5 +1,5 @@
 import { EventBus, PlantingEventName, PlantingEventOf, Season, SeasonBlend, Weather } from '@farming/index';
-import { Application, Container, Graphics, Matrix, Sprite, Text, Texture, Ticker } from 'pixi.js';
+import { Application, Container, Culler, Graphics, Matrix, Sprite, Text, Texture, Ticker } from 'pixi.js';
 import { AtlasLoader, DEFAULT_MANIFEST_URL } from '../assets/atlas-loader';
 import { PlaceholderTextureFactory } from '../assets/placeholder-texture-factory';
 import { TextureProvider } from '../assets/texture-provider';
@@ -14,6 +14,7 @@ import { EffectsRenderer } from '../layers/effects-renderer';
 import { FloodRenderer } from '../layers/flood-renderer';
 import { SoilSnowRenderer } from '../layers/soil-snow-renderer';
 import { GroundRenderer } from '../layers/ground-renderer';
+import { LandRenderer } from '../layers/land-renderer';
 import { LightningRenderer } from '../layers/lightning-renderer';
 import { RenderContext } from '../layers/render-context';
 import { SeasonLightRenderer } from '../layers/season-light-renderer';
@@ -95,6 +96,13 @@ export class FarmRenderer {
   private _textures!: TextureProvider<Texture>;
   private _factory!: PlaceholderTextureFactory;
   private _ground!: GroundRenderer;
+  private _land!: LandRenderer;
+  /** Static grass and decor: the only layers big enough to cull, re-culled whenever the camera moves. */
+  private _cullLayers: Container[] = [];
+  private _cullDirty = true;
+  private _landPlane!: Container;
+  private _gridVisible = false;
+  private _perfVisible = false;
   private _soil!: SoilRenderer;
   private _soilSnow!: SoilSnowRenderer;
   private _flood!: FloodRenderer;
@@ -114,6 +122,8 @@ export class FarmRenderer {
   private _targetWidth: number | null = null;
 
   private readonly _tick = (ticker: Ticker) => {
+    // Before the pause check: a paused view still pans and resizes.
+    if (this._cullDirty) this._cull();
     // Paused: nothing moves (weather, wind, tweens), but Pixi still draws the last frame, so a resize does not leave it blank.
     if (this._paused) return;
     this._elapsedMs += ticker.deltaMS;
@@ -202,7 +212,8 @@ export class FarmRenderer {
     this.syncAll();
     this._camera.reset();
     if (this._options.devFlags?.gallery) this.showGallery(true);
-    if (this._options.devFlags?.perfOverlay) this._perf = new PerfOverlay(app.stage, this._world, app.ticker);
+    if (this._options.devFlags?.perfOverlay) this._perfVisible = true;
+    this._applyPerf();
   }
 
   /** Full re-sync from state (load / visibility change). Final visuals are correct even if tweens were skipped. */
@@ -233,9 +244,28 @@ export class FarmRenderer {
     this._flood.clear();
     this._effects.clear();
     this._ground.build();
+    this._land.build();
+    this._cullDirty = true;
     this._buildLabels();
     this.syncAll();
     this._camera.reset();
+  }
+
+  /** A click on land that cannot be used: a small shake or flash instead of an action. */
+  public nudgeTile(x: number, y: number): void {
+    this._land?.nudge(x, y);
+  }
+
+  /** Dev tools: lines around every tile. May be set before `init` finishes. */
+  public setGridVisible(visible: boolean): void {
+    this._gridVisible = visible;
+    this._land?.setGridVisible(visible);
+  }
+
+  /** Dev tools: FPS and display-object count in the corner. May be set before `init` finishes. */
+  public setPerfVisible(visible: boolean): void {
+    this._perfVisible = visible;
+    if (this._ready) this._applyPerf();
   }
 
   public setHoverTile(x: number, y: number, tint?: number): void {
@@ -361,6 +391,7 @@ export class FarmRenderer {
     this._soilSnow.destroy();
     this._flood.destroy();
     this._effects.destroy();
+    this._land.destroy();
     this._sky.destroy();
     this._windSky.destroy();
     this._lightning.destroy();
@@ -385,6 +416,11 @@ export class FarmRenderer {
     this._world = layer();
     const ground = layer();
     const groundDecor = layer();
+    this._cullLayers = [ground, groundDecor];
+    // Locked land: flat veils and frames over the grass (skewed like the overlay), locks standing up above the marks.
+    const landPlane = (this._landPlane = layer());
+    landPlane.eventMode = 'none';
+    const landIcons = layer();
     const soil = layer();
     const soilSnow = layer();
     const flood = layer();
@@ -395,7 +431,7 @@ export class FarmRenderer {
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, soil, soilSnow, flood, crop, marks, labels, effects, overlay);
+    this._world.addChild(ground, groundDecor, landPlane, soil, soilSnow, flood, crop, marks, landIcons, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     const windSky = layer();
@@ -421,6 +457,7 @@ export class FarmRenderer {
     const { particles, haze } = this.config.season.touch;
     const share = touch ? particles : 1;
     this._ground = new GroundRenderer(ground, groundDecor, ctx);
+    this._land = new LandRenderer(landPlane, landIcons, ctx);
     this._soil = new SoilRenderer(soil, ctx);
     this._soilSnow = new SoilSnowRenderer(soilSnow, ctx);
     this._flood = new FloodRenderer(flood, ctx);
@@ -434,10 +471,19 @@ export class FarmRenderer {
     this._lightning = new LightningRenderer(lightning, ctx, (strike) => this._emitView('lightning', strike));
     this._applySeason();
     this._ground.build();
+    this._land.build();
+    this._land.setGridVisible(this._gridVisible);
     this._applyWeather(true);
     this._buildLabels();
 
-    this._camera = new CameraController(this._world, this.config, () => this._projection, () => this._view);
+    this._camera = new CameraController(
+      this._world,
+      this.config,
+      () => this._projection,
+      () => this._view,
+      () => this._state.getFocusTile?.() ?? null,
+      () => (this._cullDirty = true),
+    );
     this._input = new InputAdapter(
       app.stage,
       app.canvas,
@@ -460,6 +506,8 @@ export class FarmRenderer {
     this._paintSeason(from);
     if (t > 0) this._paintSeason(to);
     this._ground.setSeason(this._season);
+    // A season change lays a second lawn over the first, whose sprites are not culled yet.
+    this._cullDirty = true;
     this._soil.setSeason(from);
     this._ambient.setSeason(this._season);
     this._seasonLight.setSeason(this._season);
@@ -520,6 +568,7 @@ export class FarmRenderer {
       const previous = this._view;
       this._view = { width, height };
       this._camera.onResize(previous, this._view);
+      this._cullDirty = true;
     });
 
     this._bind('TileTilled', (e) => this._reconcile(e.x, e.y, { soil: 'till' }));
@@ -535,6 +584,8 @@ export class FarmRenderer {
       this._effects.sparkles(e.x, e.y);
     });
     this._bind('CropCleared', (e) => this._reconcile(e.x, e.y, { crop: 'clear' }));
+    this._bind('PlotBlockUnlocked', () => this._land.build());
+    this._bind('PlotBlockLocked', () => this._land.build());
     for (const name of ['PestsAppeared', 'PestsRemoved', 'CropCovered', 'CropUncovered'] as const) this._bind(name, (e) => this._marks.reconcile(e.x, e.y));
     this._bind('DayEnded', (e) => {
       this._soil.fadeOutWet();
@@ -571,6 +622,28 @@ export class FarmRenderer {
   private _applyPlaneMatrix(): void {
     const [a, b, c, d, tx, ty] = this._projection.matrix;
     this._overlay.setFromMatrix(new Matrix(a, b, c, d, tx, ty));
+    this._landPlane.setFromMatrix(new Matrix(a, b, c, d, tx, ty));
+  }
+
+  /**
+   * Hides the grass and decor sprites outside the view, so a large world costs only what is on screen. Transforms are
+   * updated first: the camera has just moved.
+   */
+  private _cull(): void {
+    const app = this._app;
+    if (!app) return;
+    this._cullDirty = false;
+    for (const layer of this._cullLayers) Culler.shared.cull(layer, app.renderer.screen, false);
+  }
+
+  private _applyPerf(): void {
+    const app = this._app;
+    if (!app) return;
+    if (this._perfVisible && !this._perf) this._perf = new PerfOverlay(app.stage, this._world, app.ticker);
+    if (!this._perfVisible && this._perf) {
+      this._perf.destroy();
+      this._perf = null;
+    }
   }
 
   private _resolution(): number {

@@ -1,11 +1,16 @@
 import { inject, InjectionToken } from '@angular/core';
-import { createDemoFarm, DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
+import { createDemoFarm, DemoFarm, restoreFarm } from '@modules/farm/views/maps/garden/demo-farm';
+import { readJson } from '@settings/safe-storage';
+import { GAME_MODE } from './game-mode';
 import { InventoryStore } from './inventory.store';
 
 /** The farming domain of the running game. `PlotGrid` stays its only store of plots: never copy plots into a signal. */
 export const FARM = new InjectionToken<DemoFarm>('FARM');
 
-/** An empty field to start from, in dev and production alike. */
+/** The land of the running mode, from its save when there is one, else a new game: one block open, nothing tilled. */
 export function createFarm(): DemoFarm {
-  return createDemoFarm({ inventory: inject(InventoryStore) });
+  const mode = inject(GAME_MODE);
+  const farm = createDemoFarm({ inventory: inject(InventoryStore), map: mode.map });
+  if (mode.saveKey) restoreFarm(farm, readJson(mode.saveKey));
+  return farm;
 }

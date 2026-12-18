@@ -20,21 +20,26 @@ describe('GameAdjustSettingsComponent', () => {
 
   afterEach(() => localStorage.removeItem(SETTINGS_KEY));
 
-  it('has three volume sliders from 0 to 100 and two lists', () => {
+  it('has three volume sliders from 0 to 100 and three lists', () => {
     for (const id of ['masterVolume', 'musicVolume', 'effectsVolume']) {
       expect(slider(id).type).toBe('range');
       expect(slider(id).min).toBe('0');
       expect(slider(id).max).toBe('100');
       expect(slider(id).value).toBe('100');
     }
-    expect(['displayMode', 'resolution'].every((id) => select(id).tagName === 'SELECT')).toBeTrue();
+    expect(['displayMode', 'resolution', 'language'].every((id) => select(id).tagName === 'SELECT')).toBeTrue();
     expect(Array.from(root().querySelectorAll('label')).map((l) => l.textContent!.trim())).toEqual([
       'Master volume',
       'Background sound',
       'Sound effects',
       'Display mode',
       'Resolution',
+      'Language',
     ]);
+  });
+
+  it('offers English and Vietnamese, each named in itself', () => {
+    expect(Array.from(select('language').options).map((o) => o.textContent!.trim())).toEqual(['English', 'Tiếng Việt']);
   });
 
   it('offers windowed and full screen, and a list of resolutions', () => {

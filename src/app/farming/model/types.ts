@@ -176,7 +176,11 @@ export type FailureReason =
   | 'UNKNOWN_CROP'
   | 'STORM_ACTIVE'
   | 'NO_STORM_COMING'
-  | 'NO_PESTS';
+  | 'NO_PESTS'
+  | 'UNKNOWN_BLOCK'
+  | 'BLOCK_ALREADY_UNLOCKED'
+  | 'BLOCK_ALREADY_LOCKED'
+  | 'BLOCK_NOT_EMPTY';
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; reason: FailureReason };
 

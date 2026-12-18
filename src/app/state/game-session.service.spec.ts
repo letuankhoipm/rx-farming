@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
 import { EnvironmentStore, FARM, GAME_STATE_PROVIDERS, GameSessionService } from './index';
+import { provideOpenField } from './testing/game-mode.testing';
 
 describe('GameSessionService', () => {
   let session: GameSessionService;
@@ -9,7 +10,7 @@ describe('GameSessionService', () => {
   let now: number;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: GAME_STATE_PROVIDERS });
+    TestBed.configureTestingModule({ providers: [...GAME_STATE_PROVIDERS, provideOpenField()] });
     session = TestBed.inject(GameSessionService);
     environment = TestBed.inject(EnvironmentStore);
     farm = TestBed.inject(FARM);

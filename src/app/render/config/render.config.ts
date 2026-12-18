@@ -49,6 +49,8 @@ export interface RenderConfigValues {
   matureBobMs: number;
   /** Minimum farm area (fraction of the viewport) that must stay visible when panning. */
   cameraVisibleFraction: number;
+  /** How locked land looks (`LandRenderer`), and the dev tile grid. */
+  land: LandLook;
   maxResolution: number;
   animation: {
     plantPopMs: number;
@@ -200,6 +202,30 @@ export interface TreeRenderConfig {
   stageFadeFrom: number;
 }
 
+export interface LandLook {
+  /** Veil over grass that can never be used. */
+  lockedColor: number;
+  lockedAlpha: number;
+  /** Veil over a block waiting to be unlocked: lighter, so it reads as land that will come. */
+  purchasableColor: number;
+  purchasableAlpha: number;
+  /** Frame inside the edge of a block waiting to be unlocked (flat px, before the projection). */
+  borderColor: number;
+  borderAlpha: number;
+  borderWidth: number;
+  /** Whole-number scale of the 16 px lock icon, so its texels stay square. */
+  lockScale: number;
+  /** A click on locked land: the lock shakes, or the tile flashes. */
+  nudgeMs: number;
+  nudgePx: number;
+  flashColor: number;
+  flashAlpha: number;
+  /** Dev tile grid. */
+  gridColor: number;
+  gridAlpha: number;
+  gridWidth: number;
+}
+
 export const RenderConfig: RenderConfigValues = {
   viewMode: 'isometric',
   isoSquash: 0.5,
@@ -234,6 +260,23 @@ export const RenderConfig: RenderConfigValues = {
   matureBobAmplitude: 0.02,
   matureBobMs: 1200,
   cameraVisibleFraction: 0.25,
+  land: {
+    lockedColor: 0x10200c,
+    lockedAlpha: 0.32,
+    purchasableColor: 0x2a0f24,
+    purchasableAlpha: 0.16,
+    borderColor: 0xf6e7c1,
+    borderAlpha: 0.85,
+    borderWidth: 4,
+    lockScale: 3,
+    nudgeMs: 320,
+    nudgePx: 4,
+    flashColor: 0xd4262c,
+    flashAlpha: 0.35,
+    gridColor: 0xffffff,
+    gridAlpha: 0.35,
+    gridWidth: 1,
+  },
   maxResolution: 2,
   wetOverlayAlpha: 1,
   animation: {
@@ -318,5 +361,6 @@ export function createRenderConfig(overrides: Partial<RenderConfigValues> = {}):
     weather: { ...RenderConfig.weather, ...overrides.weather },
     season: { ...RenderConfig.season, ...overrides.season },
     tree: { ...RenderConfig.tree, ...overrides.tree },
+    land: { ...RenderConfig.land, ...overrides.land },
   };
 }

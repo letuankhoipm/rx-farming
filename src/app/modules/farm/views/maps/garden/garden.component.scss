@@ -1,3 +1,4 @@
+@use '../../../../../../styles/hud';
 .fx-garden {
   position: relative;
   background-color: lighten($color: #176e1d, $amount: 5%);
@@ -97,4 +98,29 @@
   color: var(--hud-text);
   font-family: var(--app-font);
   pointer-events: none;
+}
+
+// Tooltip of a block waiting to be unlocked: a small HUD label next to the pointer (`--rxf-tip-x/y` come from the garden).
+.rxf--land-tip {
+  @include hud.hud-panel;
+
+  position: fixed;
+  top: calc(var(--rxf-tip-y, -100px) + 20px);
+  left: calc(var(--rxf-tip-x, -100px) + 16px);
+  z-index: 1040;
+  display: none;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 6px 10px;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+
+  &.rxf--land-tip-on {
+    display: block;
+  }
+
+  @media (max-width: 575.98px) {
+    font-size: 14px;
+  }
 }

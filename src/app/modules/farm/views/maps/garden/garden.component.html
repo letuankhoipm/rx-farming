@@ -3,6 +3,7 @@
     [grid]="farm.grid"
     [registry]="farm.registry"
     [bus]="farm.bus"
+    [land]="farm.blocks"
     [defaultZoom]="farm.zoom"
     [grab]="ui.isCursor() && !ui.isRemoving()"
     [sweepCursor]="ui.sweepCursor()"
@@ -36,6 +37,10 @@
       </label>
     }
   </div>
+</div>
+
+<div class="rxf--land-tip" role="tooltip" [class.rxf--land-tip-on]="lockTip()" [attr.aria-hidden]="!lockTip()">
+  {{ i18n.t('land.lockedPurchasable') }}
 </div>
 
 @let env = environment.view();

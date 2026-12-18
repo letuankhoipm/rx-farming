@@ -1,7 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GardenComponent } from './garden.component';
-import { RouterModule, Routes } from '@angular/router';
 import { CroplandModule } from '@core/components/cropland/cropland.module';
 import { ConfirmModalModule } from '@components/confirm-modal/confirm-modal.module';
 import { EnvControlModule } from '@components/env-control/env-control.module';
@@ -14,19 +13,13 @@ import { SeedIconModule } from '@components/seed-icon/seed-icon.module';
 import { SoundToggleModule } from '@components/sound-toggle/sound-toggle.module';
 import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker-modal.module';
 
-const routes: Routes = [
-  {
-    path: '',
-    component: GardenComponent,
-  },
-];
-
+/** The game screen shared by the game routes (`MyLandModule`, `DemoFarmModule`): they differ only by their mode and page. */
 @NgModule({
   declarations: [GardenComponent],
+  exports: [GardenComponent],
   imports: [
     CommonModule,
     CroplandModule,
-    RouterModule.forChild(routes),
     ToolbarModule,
     ConfirmModalModule,
     EnvControlModule,

@@ -1,0 +1,51 @@
+@use '../../../../styles/hud';
+
+:host {
+  display: block;
+}
+
+// DEV marker in the bottom-left corner: the toolbar has the middle, the debug tools the right.
+.rxf--dev-badge {
+  @include hud.hud-panel;
+
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 1040;
+  padding: 6px 10px;
+  color: var(--hud-highlight);
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 2px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rxf--dev-open {
+  @include hud.hud-panel;
+
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1040;
+  padding: 6px 10px;
+  font-size: 16px;
+  line-height: 1;
+
+  &:focus-visible {
+    outline: 3px solid var(--hud-outline);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  // Above the toolbar, which takes the bottom middle.
+  .rxf--dev-badge,
+  .rxf--dev-open {
+    bottom: 112px;
+  }
+
+  .rxf--dev-badge {
+    font-size: 14px;
+  }
+}

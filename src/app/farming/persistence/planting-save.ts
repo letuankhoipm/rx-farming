@@ -1,10 +1,11 @@
 import { STORM_WEATHER, StormConfig } from '../config/weather.config';
+import { PlotBlockSave } from '../land/land.types';
 import { CropRegistry } from '../logic/crop-registry';
 import { PlotGrid } from '../model/plot-grid';
 import { bloomColorCount } from '../model/tree-visual';
 import { CropInstance, DoomedCrop, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
 
-export const PLANTING_SAVE_VERSION = 3;
+export const PLANTING_SAVE_VERSION = 4;
 
 export interface PlantingSaveData {
   version: number;
@@ -14,6 +15,11 @@ export interface PlantingSaveData {
   weather?: WeatherState;
   /** Since version 3. */
   season?: SeasonState;
+  /**
+   * Since version 4: the unlocked blocks of land. Give it to `PlotBlockService.restore` before `load`, so that plots on
+   * land that is locked are cleared.
+   */
+  blocks?: PlotBlockSave;
 }
 
 export interface SaveLogger {
@@ -32,14 +38,17 @@ export interface LoadReport {
 
 const TILE_STATES: readonly TileState[] = ['untilled', 'tilled', 'planted'];
 
-/** Brings an older save to the current version. Version 1 had no weather and version 2 no date; both are optional, so only the number changes. */
+/**
+ * Brings an older save to the current version. Version 1 had no weather, version 2 no date and version 3 no blocks of
+ * land; all are optional, so only the number changes.
+ */
 export function migrate(data: PlantingSaveData): PlantingSaveData {
   return data.version === PLANTING_SAVE_VERSION ? data : { ...data, version: PLANTING_SAVE_VERSION };
 }
 
-export function serialize(grid: PlotGrid, weather?: WeatherState, season?: SeasonState): PlantingSaveData {
+export function serialize(grid: PlotGrid, weather?: WeatherState, season?: SeasonState, blocks?: PlotBlockSave): PlantingSaveData {
   const plots = grid.plots.filter((p) => p.state !== 'untilled' || p.watered || p.crop !== null);
-  return JSON.parse(JSON.stringify({ version: PLANTING_SAVE_VERSION, plots, weather, season })) as PlantingSaveData;
+  return JSON.parse(JSON.stringify({ version: PLANTING_SAVE_VERSION, plots, weather, season, blocks })) as PlantingSaveData;
 }
 
 /**
@@ -67,6 +76,10 @@ export function load(
       continue;
     }
     const at = `(${plot.x}, ${plot.y})`;
+    if (saved.state !== 'untilled' && !grid.isTillable(plot.x, plot.y)) {
+      repair(logger.error, `Plot ${at} is on land that is locked; cleared`);
+      continue;
+    }
 
     plot.state = TILE_STATES.includes(saved.state) ? saved.state : 'untilled';
     if (plot.state !== saved.state) repair(logger.error, `Plot ${at} has invalid state "${saved.state}"; reset to untilled`);

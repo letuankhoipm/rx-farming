@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { GAME_STATE_PROVIDERS } from '@state/index';
+import { provideOpenField } from '@state/testing/game-mode.testing';
 import { GardenComponent } from './garden.component';
 
 type HoverHandler = (tile: { x: number; y: number } | null) => void;
@@ -16,7 +17,7 @@ type HoverHandler = (tile: { x: number; y: number } | null) => void;
   providers: [{ provide: FarmCanvasComponent, useExisting: forwardRef(() => StubCanvasComponent) }],
 })
 class StubCanvasComponent {
-  public readonly renderer = jasmine.createSpyObj('renderer', ['on', 'setLabels', 'setHoverTile', 'clearHover', 'setSelectMode', 'setSweepMode', 'setWeather', 'setSeason', 'syncAll', 'setPaused', 'setTargetWidth']);
+  public readonly renderer = jasmine.createSpyObj('renderer', ['on', 'setLabels', 'setHoverTile', 'clearHover', 'setSelectMode', 'setSweepMode', 'setWeather', 'setSeason', 'syncAll', 'setPaused', 'setTargetWidth', 'nudgeTile', 'setGridVisible', 'setPerfVisible']);
 }
 
 describe('GardenComponent', () => {
@@ -26,7 +27,8 @@ describe('GardenComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ GardenComponent ],
-      providers: GAME_STATE_PROVIDERS
+      // Farming on an open field: every tile can be used, as before the land had blocks.
+      providers: [...GAME_STATE_PROVIDERS, provideOpenField()]
     })
     .compileComponents();
   });
@@ -284,7 +286,7 @@ describe('GardenComponent with a canvas', () => {
   let renderer: StubCanvasComponent['renderer'];
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ declarations: [GardenComponent, StubCanvasComponent], providers: GAME_STATE_PROVIDERS }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [GardenComponent, StubCanvasComponent], providers: [...GAME_STATE_PROVIDERS, provideOpenField()] }).compileComponents();
     fixture = TestBed.createComponent(GardenComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

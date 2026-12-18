@@ -4,7 +4,7 @@ import { TranslationKey } from './i18n/translations.en';
  * The options of the settings tab. Adding one is a change here only: the tab draws every entry, the store keeps and saves
  * it. Give it a translation key in `i18n/`, and listen to `SettingsStore.changes$` (or read its signal) where it matters.
  */
-export type SettingId = 'masterVolume' | 'musicVolume' | 'effectsVolume' | 'displayMode' | 'resolution';
+export type SettingId = 'masterVolume' | 'musicVolume' | 'effectsVolume' | 'displayMode' | 'resolution' | 'language';
 
 /** `live`: takes effect (and is saved) as soon as it changes. `manual`: waits in the draft until "Apply". */
 export type SettingApply = 'live' | 'manual';
@@ -70,6 +70,18 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
       ...RESOLUTION_WIDTHS.map((width) => ({ value: String(width), label: `${width} × ${Math.round((width * 9) / 16)}` })),
     ],
     default: 'auto',
+  },
+  {
+    kind: 'select',
+    id: 'language',
+    labelKey: 'settings.language',
+    apply: 'live',
+    // Each language is named in itself, so it is not translated.
+    options: [
+      { value: 'en', label: 'English' },
+      { value: 'vi', label: 'Tiếng Việt' },
+    ],
+    default: 'en',
   },
 ];
 

@@ -1,6 +1,6 @@
 /**
- * Every string of the control panel; the UI is English only. `TranslationKey` comes from this list, so a typo in a key
- * fails the build. Placeholders look like `{name}`.
+ * Every string of the control panel, the land and the dev tools, in English. `TranslationKey` comes from this list, so a
+ * typo in a key fails the build; `translations.vi.ts` must have every key too. Placeholders look like `{name}`.
  */
 export const EN = {
   'panel.title': 'Control panel',
@@ -45,6 +45,43 @@ export const EN = {
   'settings.reset': 'Restore defaults',
   'settings.pending': 'Display changes wait for Apply.',
   'settings.fullscreenFailed': 'The browser did not allow full screen.',
+  'settings.language': 'Language',
+
+  'land.lockedPurchasable': 'Unlock from the Shop (coming soon)',
+
+  'dev.badge': 'DEV',
+  'dev.badgeLabel': 'Development build: demo farm',
+  'dev.title': 'Debug tools',
+  'dev.open': 'Debug tools ({key})',
+  'dev.close': 'Hide the debug tools',
+  'dev.grid': 'Tile grid',
+  'dev.fps': 'FPS counter',
+  'dev.hover': 'Tile',
+  'dev.hoverNone': 'Point at a tile',
+  'dev.hoverTile': '{x}, {y} ({access})',
+  'dev.access.available': 'available',
+  'dev.access.locked-purchasable': 'locked, can be bought',
+  'dev.access.locked': 'locked',
+  'dev.blocks': 'Land blocks ({tiles} usable tiles)',
+  'dev.block': 'Block {col}, {row}',
+  'dev.unlock': 'Unlock',
+  'dev.lock': 'Lock',
+  'dev.lockRefused': 'Clear the soil of the block before locking it.',
+  'dev.give': 'Test items',
+  'dev.giveSeeds': '+{n} of every seed',
+  'dev.giveMoney': '+{n} silver',
+  'dev.giveItems': '+{n} of every produce',
+  'dev.map': 'Map',
+  'dev.map.worldCols': 'World columns',
+  'dev.map.worldRows': 'World rows',
+  'dev.map.playableCols': 'Playable columns',
+  'dev.map.playableRows': 'Playable rows',
+  'dev.map.blockSize': 'Block size',
+  'dev.map.starterBlocks': 'Blocks open at start',
+  'dev.map.hint': 'Only for the demo farm. Applying clears its save.',
+  'dev.map.apply': 'Apply and restart',
+  'dev.map.defaults': 'Default map',
+  'dev.reset': 'Reset the demo farm',
 } as const;
 
 export type TranslationKey = keyof typeof EN;

@@ -1,0 +1,160 @@
+@use '../../../../../styles/hud';
+
+// Dev panel in the bottom-right corner, HUD look. Above the canvas, below dialogs.
+:host {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1040;
+  width: min(300px, calc(100vw - 24px));
+  user-select: none;
+}
+
+.rxf--devbar {
+  @include hud.hud-panel;
+
+  display: grid;
+  gap: 8px;
+  // The env-control HUD has the top-right corner.
+  max-height: calc(100vh - 220px);
+  padding: 10px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.rxf--devbar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rxf--devbar-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.rxf--devbar-heading {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.rxf--devbar-key {
+  padding: 2px 5px;
+  border: 2px solid var(--hud-outline);
+  background: #fff;
+  font-size: 12px;
+}
+
+.rxf--devbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.rxf--devbar-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rxf--devbar-hover,
+.rxf--devbar-hint {
+  margin: 0;
+  padding-block: 2px;
+}
+
+.rxf--devbar-label {
+  color: var(--hud-highlight);
+}
+
+.rxf--devbar-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rxf--devbar-map {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.rxf--devbar-field {
+  display: grid;
+  gap: 2px;
+
+  input {
+    width: 100%;
+    border: 2px solid var(--hud-outline);
+    background: #fff;
+    color: var(--hud-text);
+    font-family: var(--app-font);
+  }
+}
+
+.rxf--devbar-btn,
+.rxf--devbar-block,
+.rxf--devbar-close {
+  border: 2px solid var(--hud-outline);
+  background: var(--hud-track);
+  color: var(--hud-text);
+  font-family: var(--app-font);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hud-edge);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hud-outline);
+    outline-offset: 2px;
+  }
+}
+
+.rxf--devbar-btn {
+  padding: 5px 8px;
+}
+
+.rxf--devbar-close {
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+}
+
+.rxf--devbar-block {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 4px;
+
+  small {
+    font-size: 0.75em;
+  }
+}
+
+.rxf--devbar-block-open {
+  background: var(--hud-fill);
+  color: #fff;
+}
+
+.rxf--devbar-danger {
+  justify-self: start;
+  background: var(--hud-highlight);
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  // Above the toolbar, which takes the bottom middle.
+  :host {
+    bottom: 112px;
+  }
+
+  .rxf--devbar {
+    max-height: calc(100vh - 320px);
+  }
+}

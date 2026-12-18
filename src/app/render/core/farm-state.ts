@@ -1,4 +1,4 @@
-import { Calendar, CropDefinition, CropRegistry, Plot, PlotGrid, Season } from '@farming/index';
+import { Calendar, CropDefinition, CropRegistry, Plot, PlotBlock, PlotBlockService, PlotGrid, Season, TileAccess, TilePoint } from '@farming/index';
 
 /** Events the renderer emits; it never performs game actions itself. */
 export interface FarmViewEvents {
@@ -44,10 +44,23 @@ export interface ReadonlyFarmState {
   getCropDefinitions(): readonly Readonly<CropDefinition>[];
   /** Current season; only needed by the optional seasonal tree visuals. */
   getSeason?(): Season | undefined;
+  /** Who may use the tile; absent means every tile is available and no land is drawn locked. */
+  getTileAccess?(x: number, y: number): TileAccess;
+  /** The blocks of the playable area; those waiting to be unlocked get a frame and a lock. */
+  getPlotBlocks?(): readonly Readonly<PlotBlock>[];
+  /** Tile the camera opens on; absent means the middle of the farm. */
+  getFocusTile?(): TilePoint;
 }
 
-export function createFarmState(grid: PlotGrid, registry: CropRegistry, calendar?: Pick<Calendar, 'currentSeason'>): ReadonlyFarmState {
+/** What the view reads of the land. */
+export type LandSource = Pick<PlotBlockService, 'tileAccess' | 'blocks' | 'playableCenter'>;
+
+export function createFarmState(grid: PlotGrid, registry: CropRegistry, calendar?: Pick<Calendar, 'currentSeason'>, land?: LandSource): ReadonlyFarmState {
+  const landView: Partial<ReadonlyFarmState> = land
+    ? { getTileAccess: (x, y) => land.tileAccess(x, y), getPlotBlocks: () => land.blocks, getFocusTile: () => land.playableCenter }
+    : {};
   return {
+    ...landView,
     width: grid.width,
     height: grid.height,
     getPlot: (x, y) => grid.get(x, y),

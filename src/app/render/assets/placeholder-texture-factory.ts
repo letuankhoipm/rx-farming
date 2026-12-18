@@ -62,6 +62,27 @@ const PEST_ROWS = [
   '...k..k...kk..',
 ];
 /** 1 px per art pixel, shrunk by 1.3; drawn at a high resolution so the shrunk pixels stay even. */
+/** Padlock on a block of land waiting to be unlocked (16 x 16, lit from the top left; scaled by `land.lockScale`). */
+const LOCK_ROWS = [
+  '................',
+  '.....kkkkkk.....',
+  '....kssssssk....',
+  '...ksskkkkssk...',
+  '...ksk....ksk...',
+  '...ksk....ksk...',
+  '..kkkkkkkkkkkk..',
+  '..kyyyyyyyyyyk..',
+  '..kyhhhhhhhhyk..',
+  '..kyhhhkkhhhdk..',
+  '..kyhhkkkkhhdk..',
+  '..kyhhhkkhhhdk..',
+  '..kyhhhkkhhhdk..',
+  '..kydddddddddk..',
+  '..kkkkkkkkkkkk..',
+  '................',
+];
+const LOCK_COLORS: Readonly<Record<string, number>> = { k: 0x2a0f24, s: 0xc9c2b4, y: 0xffe07a, h: 0xf2bc39, d: 0xc7862a };
+export const LOCK_KEY = 'ui_lock';
 const PEST_SCALE = 1 / 1.3;
 const PEST_RESOLUTION = 4;
 const PEST_COLORS: Readonly<Record<string, number>> = { k: 0x1c0f18, r: 0xe0302a, h: 0xff7a62, d: 0x9c1a1c, s: 0x1c0f18, w: 0xffffff };
@@ -122,6 +143,7 @@ export class PlaceholderTextureFactory {
     add(HAZE_KEY, this._hazeWaves());
 
     add('ui_hover_tile', this._draw(this._size, this._size, (g) => g.rect(0, 0, this._size, this._size).fill(0xffffff)));
+    add(LOCK_KEY, this._rows(LOCK_ROWS, LOCK_COLORS));
     add('ui_dry_warning', this._draw(8, 10, (g) => g.poly([4, 0, 8, 6, 4, 10, 0, 6]).fill(0x4da6ff)));
     return textures;
   }

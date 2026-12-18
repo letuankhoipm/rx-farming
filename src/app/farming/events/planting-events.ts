@@ -19,7 +19,11 @@ export type PlantingEvent =
   | { type: 'PestsAppeared'; x: number; y: number; cropId: string }
   | { type: 'PestsRemoved'; x: number; y: number; cropId: string }
   | { type: 'CropCovered'; x: number; y: number; cropId: string }
-  | { type: 'CropUncovered'; x: number; y: number; cropId: string };
+  | { type: 'CropUncovered'; x: number; y: number; cropId: string }
+  /** A block of land opened (`PlotBlockService.unlockPlotBlock`): its tiles can be used. */
+  | { type: 'PlotBlockUnlocked'; blockId: string; col: number; row: number }
+  /** Dev tools only: a block was closed again. */
+  | { type: 'PlotBlockLocked'; blockId: string; col: number; row: number };
 
 /** String union so more reasons can be added without changing consumers' structure (§12). */
 export type WitherReason = 'drought' | 'season' | 'storm' | 'pest';

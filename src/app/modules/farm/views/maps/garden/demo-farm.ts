@@ -2,45 +2,52 @@ import {
   CropRegistry,
   DEFAULT_CROPS,
   EnvironmentService,
+  GAME_MAP_CONFIG,
+  GameMapConfig,
   GrowthService,
   InMemoryInventory,
   InMemoryPlayerStats,
   Inventory,
   PestService,
   PlantingConfig,
+  PlantingSaveData,
   PlantingService,
+  PlotBlockService,
   PlotGrid,
   RealTimeGameClock,
   SeasonManager,
+  SaveLogger,
   SeededRng,
+  serialize,
   SimpleEventBus,
   StormCoverService,
   StormService,
   WateringService,
+  load,
 } from '@farming/index';
 import { RenderConfig, TileLabel } from '@render/index';
 
-const GRID_WIDTH = 24;
-const GRID_HEIGHT = 16;
 const DEMO_ENERGY = 1_000_000;
 const DEMO_LEVEL = 99;
 const DEMO_SEED = 1;
 const DEMO_STARTER_SEEDS = 5;
 
 export interface DemoFarmOptions {
-  width?: number;
-  height?: number;
+  /** Shape of the land: the grid is the whole world, and only unlocked blocks can be tilled. */
+  map?: GameMapConfig;
   /** Where the items go; the game passes its own store. */
   inventory?: Inventory;
 }
 
-/** In-memory farm for the grass-land screen until saves and a real inventory exist: an empty field and a few seeds of every crop. */
-export function createDemoFarm({ width = GRID_WIDTH, height = GRID_HEIGHT, inventory = new InMemoryInventory() }: DemoFarmOptions = {}) {
-  const grid = new PlotGrid(width, height);
+/** The farming domain of one game: a world of grass, its blocks of land, and a few seeds of every crop. */
+export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemoryInventory() }: DemoFarmOptions = {}) {
+  const bus = new SimpleEventBus();
+  const blocks = new PlotBlockService({ config: map, bus });
+  // Tilling asks the blocks first, so no action can ever use a locked tile.
+  const grid = new PlotGrid(blocks.layout.worldCols, blocks.layout.worldRows, (x, y) => blocks.isUsable(x, y));
   const registry = new CropRegistry([...DEFAULT_CROPS]);
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
   const clock = new RealTimeGameClock();
-  const bus = new SimpleEventBus();
   const calendar = new SeasonManager({ bus });
   const stats = new InMemoryPlayerStats(DEMO_ENERGY, DEMO_LEVEL);
   const planting = new PlantingService({
@@ -64,7 +71,34 @@ export function createDemoFarm({ width = GRID_WIDTH, height = GRID_HEIGHT, inven
   const covers = new StormCoverService({ grid, stats, bus, forecast: environment });
   /** Names shown on the ground. */
   const labels: TileLabel[] = [];
-  return { grid, registry, inventory, calendar, bus, planting, growth, environment, pests, covers, labels, zoom: RenderConfig.defaultZoom };
+  return { grid, blocks, registry, inventory, calendar, bus, planting, growth, environment, pests, covers, labels, zoom: RenderConfig.defaultZoom };
 }
 
 export type DemoFarm = ReturnType<typeof createDemoFarm>;
+
+/** The save of a farm: plots, date, weather and unlocked blocks. The inventory is not part of it yet. */
+// TODO(spec): should the inventory (seeds, produce) and the player (level, money) be saved too? Today they start over.
+export function snapshotFarm(farm: DemoFarm): PlantingSaveData {
+  return serialize(farm.grid, farm.environment.weatherState, farm.calendar.state, farm.blocks.toSave());
+}
+
+/**
+ * Puts a save back into a new farm. Never throws: bad parts are repaired by `load`, and a blob that is not a save at all
+ * leaves a new game. Returns whether a save was used.
+ */
+export function restoreFarm(farm: DemoFarm, data: unknown, logger: SaveLogger = console): boolean {
+  if (data === null || data === undefined) return false;
+  try {
+    // Blocks first: plots that lie on land that is locked are then cleared by `load`.
+    farm.blocks.restore((data as Partial<PlantingSaveData>).blocks).forEach((message) => logger.warn(message));
+    const report = load(data, farm.grid, farm.registry, logger);
+    if (report.season) farm.calendar.restore(report.season);
+    if (report.weather) farm.environment.restoreWeather(report.weather);
+    return true;
+  } catch (error) {
+    logger.error(`Save not loaded, a new game starts: ${error instanceof Error ? error.message : String(error)}`);
+    farm.blocks.reset();
+    farm.grid.reset();
+    return false;
+  }
+}

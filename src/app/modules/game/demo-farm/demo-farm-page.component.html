@@ -1,0 +1,13 @@
+<app-garden></app-garden>
+
+<div class="rxf--dev-badge" role="note" [attr.aria-label]="i18n.t('dev.badgeLabel')" [title]="i18n.t('dev.badgeLabel')">
+  {{ i18n.t('dev.badge') }}
+</div>
+
+@if (dev.open()) {
+  <app-dev-toolbar (closed)="dev.toggleOpen()"></app-dev-toolbar>
+} @else {
+  <button type="button" class="rxf--dev-open" (click)="dev.toggleOpen()" [title]="i18n.t('dev.open', { key: toggleKey })">
+    {{ i18n.t('dev.open', { key: toggleKey }) }}
+  </button>
+}

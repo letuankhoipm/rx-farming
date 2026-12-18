@@ -3,6 +3,7 @@ export * from './hotkey.config';
 export * from './hotkey.store';
 export * from './i18n/i18n.service';
 export * from './i18n/translations.en';
+export * from './i18n/translations.vi';
 export * from './key-label.func';
 export * from './settings-applier.service';
 export * from './settings.config';

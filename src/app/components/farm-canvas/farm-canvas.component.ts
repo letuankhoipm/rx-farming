@@ -12,7 +12,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CropRegistry, EventBus, PlotGrid } from '@farming/index';
-import { createFarmState, FarmRenderer, FarmViewEvents, RenderConfig } from '@render/index';
+import { createFarmState, FarmRenderer, FarmViewEvents, LandSource, RenderConfig } from '@render/index';
 
 /**
  * Hosts the PixiJS farm view. The renderer runs outside the Angular zone; clicks and selections re-enter it.
@@ -29,6 +29,8 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() grid?: PlotGrid;
   @Input() registry?: CropRegistry;
   @Input() bus?: EventBus;
+  /** Who may use which tile; without it every tile is available and nothing is drawn locked. */
+  @Input() land?: LandSource;
   /** Zoom the view opens with. */
   @Input() defaultZoom = RenderConfig.defaultZoom;
   /** Dev flags; `?gallery` / `?perf` in the URL enable them too. */
@@ -81,7 +83,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     });
     renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone
-      .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry)))
+      .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry, undefined, this.land)))
       .then(() => {
         if (!this._destroyed) this._zone.run(() => this.ready.emit());
       })

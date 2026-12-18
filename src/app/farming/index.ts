@@ -2,11 +2,15 @@ import { CropDataEntry } from './model/types';
 import cropsData from './data/crops.json';
 
 export * from './config/environment.config';
+export * from './config/game-map.config';
 export * from './config/pest.config';
 export * from './config/planting.config';
 export * from './config/season.config';
 export * from './config/weather.config';
 export * from './events/planting-events';
+export * from './land/land.types';
+export * from './land/map-layout';
+export * from './land/plot-block.service';
 export * from './logic/calendar-date';
 export * from './logic/crop-prototype';
 export * from './logic/crop-registry';

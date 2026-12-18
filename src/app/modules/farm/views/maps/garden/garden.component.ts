@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ChangeDetectionStrategy, effect, Inject, Injector, HostListener, ViewChild, isDevMode } from '@angular/core';
+import { AfterViewInit, Component, ChangeDetectionStrategy, effect, ElementRef, Inject, Injector, HostListener, NgZone, OnDestroy, ViewChild, isDevMode, signal, inject } from '@angular/core';
 import { AmbienceService } from '@audio/index';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-target.func';
@@ -7,8 +7,8 @@ import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
 import { CropInstance, HarvestValue } from '@farming/index';
 import { FarmViewEvents, TileRect } from '@render/index';
-import { AdjustPanelStore, resolutionWidth, SettingsStore } from '@settings/index';
-import { EnvironmentStore, FARM, FarmUiStore, GameSessionService, WarehouseStore } from '@state/index';
+import { AdjustPanelStore, I18nService, resolutionWidth, SettingsStore } from '@settings/index';
+import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
 
 /** Colour of the hovered plot while the remove tool is on. */
@@ -17,7 +17,10 @@ const REMOVE_TINT = 0xff4d4d;
 /** Colour of the hovered plot while the harvest tool is on and the crop there is ripe. */
 const RIPE_TINT = 0x7cfc5a;
 
-/** The garden screen: turns clicks on the field into farming actions. All state lives in the stores of `@state`. */
+/**
+ * The game screen of every game route: turns clicks on the field into farming actions. All state lives in the stores of
+ * `@state`. Only tiles of unlocked blocks answer; a click on locked land gets a small shake or flash and nothing else.
+ */
 @Component({
     selector: 'app-garden',
     templateUrl: './garden.component.html',
@@ -26,9 +29,13 @@ const RIPE_TINT = 0x7cfc5a;
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class GardenComponent implements AfterViewInit {
-  /** Dev tools are shown only in development builds. */
-  public readonly isDev = isDevMode();
+export class GardenComponent implements AfterViewInit, OnDestroy {
+  /** Dev tools are shown only in development builds, and only in a mode that has them (the demo farm). */
+  public readonly isDev: boolean;
+  /** The debug tools of the demo farm, when its page provides them. */
+  private readonly _dev = inject(DevToolsStore, { optional: true });
+  /** The pointer is over a block waiting to be unlocked: its tooltip shows. */
+  public readonly lockTip = signal(false);
 
   @ViewChild(FarmCanvasComponent) private readonly _canvas?: FarmCanvasComponent;
 
@@ -47,9 +54,15 @@ export class GardenComponent implements AfterViewInit {
     public readonly ui: FarmUiStore,
     public readonly ambience: AmbienceService,
     public readonly panel: AdjustPanelStore,
+    public readonly i18n: I18nService,
+    @Inject(GAME_MODE) mode: GameModeConfig,
     private readonly _settings: SettingsStore,
     private readonly _injector: Injector,
-  ) {}
+    private readonly _zone: NgZone,
+    private readonly _host: ElementRef<HTMLElement>,
+  ) {
+    this.isDev = isDevMode() && mode.devTools;
+  }
 
   /** H flips the "Dev: plant mature" switch (development builds only). Reads the physical key, like the toolbar shortcuts. */
   @HostListener('document:keydown', ['$event'])
@@ -78,9 +91,22 @@ export class GardenComponent implements AfterViewInit {
     effect(() => renderer.setPaused(this.panel.isOpen()), { injector: this._injector });
     effect(() => renderer.setTargetWidth(resolutionWidth(this._settings.values().resolution)), { injector: this._injector });
     renderer.setLabels(this.farm.labels);
+    const dev = this._dev;
+    if (dev) {
+      effect(() => renderer.setGridVisible(dev.gridVisible()), { injector: this._injector });
+      effect(() => renderer.setPerfVisible(dev.perfVisible()), { injector: this._injector });
+    }
+    // The tooltip of a locked block follows the pointer without change detection.
+    this._zone.runOutsideAngular(() => this._host.nativeElement.addEventListener('pointermove', this._onPointerMove));
     // Straight from the renderer, outside the zone: the highlight is drawn by Pixi and needs no change detection.
     renderer.on('tileHover', (tile) => {
-      if (this.ui.isHarvesting()) {
+      this._dev?.setHoverTile(tile);
+      const access = tile ? this.farm.blocks.tileAccess(tile.x, tile.y) : null;
+      this.lockTip.set(access === 'locked-purchasable');
+      if (!tile || access !== 'available') {
+        // Only land that can be used lights up.
+        renderer.clearHover();
+      } else if (this.ui.isHarvesting()) {
         // Only a ripe crop lights up, and only for the single tool: the sickle cuts whatever it passes over.
         if (tile && this.ui.harvestTool() === 'single' && this._isRipe(tile.x, tile.y)) renderer.setHoverTile(tile.x, tile.y, RIPE_TINT);
         else renderer.clearHover();
@@ -98,6 +124,16 @@ export class GardenComponent implements AfterViewInit {
     effect(() => renderer.setWeather(this.environment.weather(), this.environment.isRaining()), { injector: this._injector });
   }
 
+  public ngOnDestroy(): void {
+    this._host.nativeElement.removeEventListener('pointermove', this._onPointerMove);
+  }
+
+  private readonly _onPointerMove = (event: PointerEvent): void => {
+    const style = this._host.nativeElement.style;
+    style.setProperty('--rxf-tip-x', `${event.clientX}px`);
+    style.setProperty('--rxf-tip-y', `${event.clientY}px`);
+  };
+
   /** Demo controller: the renderer only reports clicks; the action is decided here. */
   public onTileClick({ x, y, button }: FarmViewEvents['tileClick']): void {
     if (button === 2 && this.ui.isRemoving()) {
@@ -106,6 +142,12 @@ export class GardenComponent implements AfterViewInit {
       return;
     }
     if (button !== 0) return;
+    if (!this.farm.blocks.isUsable(x, y)) {
+      // Locked land: no action and no error, only a hint that it is closed.
+      this._canvas?.renderer?.nudgeTile(x, y);
+      this.lockTip.set(this.farm.blocks.tileAccess(x, y) === 'locked-purchasable');
+      return;
+    }
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
     if (!plot) return;
@@ -145,7 +187,8 @@ export class GardenComponent implements AfterViewInit {
   }
 
   /** The sickle passed over these tiles: every ripe crop among them is cut now. */
-  public onTileSweep({ tiles }: FarmViewEvents['tileSweep']): void {
+  public onTileSweep({ tiles: reached }: FarmViewEvents['tileSweep']): void {
+    const tiles = reached.filter(({ x, y }) => this.farm.blocks.isUsable(x, y));
     if (this.ui.isRemoving() && this.ui.removeTool() === 'area') {
       this._sweepRemove(tiles);
       return;
@@ -222,7 +265,7 @@ export class GardenComponent implements AfterViewInit {
   private _devPlantMature(x: number, y: number, sync = true): boolean {
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
-    if (!plot || plot.crop) return false;
+    if (!plot || plot.crop || !this.farm.blocks.isUsable(x, y)) return false;
     const seed = this.ui.selectedSeed();
     const crop = (seed && registry.get(seed.cropId)) || registry.all().find((c) => c.visual?.kind === 'tree') || registry.all()[0];
     if (!crop) return false;

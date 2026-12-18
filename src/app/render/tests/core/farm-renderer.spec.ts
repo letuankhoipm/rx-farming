@@ -1,3 +1,4 @@
+import { PlotBlockService } from '@farming/index';
 import { createFixture } from '@farming/testing/farming-test-kit';
 import { createFarmState } from '@render/core/farm-state';
 import { FarmRenderer } from '@render/core/farm-renderer';
@@ -80,7 +81,7 @@ describe('FarmRenderer', () => {
       return off;
     }) as never);
     const { renderer } = await start(farm);
-    expect(offs.length).toBe(12);
+    expect(offs.length).toBe(14);
     renderer.destroy();
     offs.forEach((off) => expect(off).toHaveBeenCalledTimes(1));
     expect(container.querySelector('canvas')).toBeNull();
@@ -132,6 +133,31 @@ describe('FarmRenderer', () => {
     renderer.destroy();
     await init;
     expect(container.querySelector('canvas')).toBeNull();
+  });
+
+  it('draws locked land, opens on the playable area, and redraws when a block opens', async () => {
+    const farm = createFixture({ width: 12, height: 8 });
+    const blocks = new PlotBlockService({
+      config: { worldCols: 12, worldRows: 8, playableCols: 8, playableRows: 4, blockSize: 4, playableOrigin: { x: 2, y: 2 }, starterBlocks: [{ col: 0, row: 0 }] },
+      bus: farm.bus,
+    });
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null, config: { animationsEnabled: false } });
+    renderer.setGridVisible(true);
+    renderer.setPerfVisible(true);
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry, undefined, blocks));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+      return;
+    }
+    renderer.nudgeTile(6, 2);
+    renderer.nudgeTile(0, 0);
+    expect(blocks.unlockPlotBlock('block-1-0').ok).toBeTrue();
+    renderer.setPerfVisible(false);
+    renderer.setGridVisible(false);
+    renderer.camera.panBy(40, 0);
+    renderer.destroy();
   });
 
   it('edge case 11: setState rebuilds layers for a new grid size', async () => {

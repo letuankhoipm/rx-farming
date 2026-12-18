@@ -19,8 +19,9 @@ describe('GameLayoutsComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [ GameLayoutsComponent ],
       imports: [ HudResourcesModule, GameLoadingModule, GameAdjustModule ],
-      providers: [ { provide: PlayerHudService, useValue: { state: signal(state) } } ]
     })
+    // The layout provides the player of its game itself; the spec puts a fixed one in its place.
+    .overrideProvider(PlayerHudService, { useValue: { state: signal(state) } })
     .compileComponents();
   });
 

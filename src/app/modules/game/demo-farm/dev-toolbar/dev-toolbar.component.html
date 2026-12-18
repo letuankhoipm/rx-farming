@@ -1,0 +1,70 @@
+<section class="rxf--devbar" [attr.aria-label]="i18n.t('dev.title')">
+  <header class="rxf--devbar-head">
+    <h2 class="rxf--devbar-title">{{ i18n.t('dev.title') }} <span class="rxf--devbar-key">{{ toggleKey }}</span></h2>
+    <button type="button" class="rxf--devbar-close" [attr.aria-label]="i18n.t('dev.close')" [title]="i18n.t('dev.close')" (click)="closed.emit()">×</button>
+  </header>
+
+  <div class="rxf--devbar-row">
+    <label class="rxf--devbar-check">
+      <input type="checkbox" [checked]="dev.gridVisible()" (change)="dev.setGridVisible($any($event.target).checked)" />
+      {{ i18n.t('dev.grid') }}
+    </label>
+    <label class="rxf--devbar-check">
+      <input type="checkbox" [checked]="dev.perfVisible()" (change)="dev.setPerfVisible($any($event.target).checked)" />
+      {{ i18n.t('dev.fps') }}
+    </label>
+  </div>
+
+  <p class="rxf--devbar-hover" aria-live="polite">
+    <span class="rxf--devbar-label">{{ i18n.t('dev.hover') }}</span> {{ hoverText() }}
+  </p>
+
+  <h3 class="rxf--devbar-heading">{{ i18n.t('dev.blocks', { tiles: land.usableTiles() }) }}</h3>
+  <ul class="rxf--devbar-blocks">
+    @for (block of land.blocks(); track block.id) {
+      <li>
+        <button
+          type="button"
+          class="rxf--devbar-block"
+          [class.rxf--devbar-block-open]="block.status === 'unlocked'"
+          [attr.aria-pressed]="block.status === 'unlocked'"
+          [title]="blockLabel(block)"
+          (click)="toggleBlock(block)"
+        >
+          <span>{{ block.col }},{{ block.row }}</span>
+          <small>{{ i18n.t(block.status === 'unlocked' ? 'dev.lock' : 'dev.unlock') }}</small>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <h3 class="rxf--devbar-heading">{{ i18n.t('dev.give') }}</h3>
+  <div class="rxf--devbar-row">
+    <button type="button" class="rxf--devbar-btn" (click)="giveSeeds()">{{ i18n.t('dev.giveSeeds', { n: gifts.seeds }) }}</button>
+    <button type="button" class="rxf--devbar-btn" (click)="giveProduce()">{{ i18n.t('dev.giveItems', { n: gifts.produce }) }}</button>
+    <button type="button" class="rxf--devbar-btn" (click)="giveMoney()">{{ i18n.t('dev.giveMoney', { n: gifts.silver }) }}</button>
+  </div>
+
+  <h3 class="rxf--devbar-heading">{{ i18n.t('dev.map') }}</h3>
+  <p class="rxf--devbar-hint">{{ i18n.t('dev.map.hint') }}</p>
+  <div class="rxf--devbar-map">
+    @for (field of mapFields; track field.key) {
+      <label class="rxf--devbar-field">
+        <span>{{ i18n.t(field.labelKey) }}</span>
+        <input
+          type="number"
+          min="1"
+          [max]="field.max"
+          [value]="draft()[field.key]"
+          (change)="setDraft(field.key, $any($event.target).valueAsNumber)"
+        />
+      </label>
+    }
+  </div>
+  <div class="rxf--devbar-row">
+    <button type="button" class="rxf--devbar-btn" (click)="applyMap()">{{ i18n.t('dev.map.apply') }}</button>
+    <button type="button" class="rxf--devbar-btn" (click)="defaultMap()">{{ i18n.t('dev.map.defaults') }}</button>
+  </div>
+
+  <button type="button" class="rxf--devbar-btn rxf--devbar-danger" (click)="reset()">{{ i18n.t('dev.reset') }}</button>
+</section>

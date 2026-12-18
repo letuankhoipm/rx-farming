@@ -149,13 +149,13 @@ describe('planting save', () => {
     for (const bad of [null, 'x', {}, { version: 1 }, { plots: [] }]) {
       expect(() => load(bad, grid, registry, logger)).toThrowError('Invalid planting save data');
     }
-    expect(() => load({ version: 4, plots: [] }, grid, registry, logger)).toThrowError(/Unsupported planting save version 4/);
+    expect(() => load({ version: 5, plots: [] }, grid, registry, logger)).toThrowError(/Unsupported planting save version 5/);
   });
 
   it('migrates version 1, which had no weather, and leaves the current version alone', () => {
     const old = blob([{ x: 1, y: 1, state: 'tilled', watered: false, crop: null }]);
-    expect(migrate(old)).toEqual({ version: 3, plots: old.plots });
-    const current = { ...old, version: 3 };
+    expect(migrate(old)).toEqual({ version: 4, plots: old.plots });
+    const current = { ...old, version: 4 };
     expect(migrate(current)).toBe(current);
     expect(load(old, grid, registry, logger)).toEqual({ repairs: [], weather: null, season: null });
     expect(grid.get(1, 1)!.state).toBe('tilled');
@@ -183,5 +183,32 @@ describe('planting save', () => {
     const error = spyOn(console, 'error');
     load(blob([{ x: 9, y: 9, state: 'tilled', watered: false, crop: null }]), grid, registry);
     expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('version 4 keeps the unlocked blocks of land', () => {
+    const data = serialize(grid, undefined, undefined, { unlocked: ['block-0-0', 'block-1-0'] });
+
+    expect(data.version).toBe(4);
+    expect(JSON.parse(JSON.stringify(data)).blocks).toEqual({ unlocked: ['block-0-0', 'block-1-0'] });
+  });
+
+  it('a version 3 save, which has no blocks, still loads', () => {
+    const report = load({ version: 3, plots: [{ x: 1, y: 1, state: 'tilled', watered: false, crop: null }] }, grid, registry, logger);
+
+    expect(report.repairs).toEqual([]);
+    expect(grid.get(1, 1)!.state).toBe('tilled');
+  });
+
+  it('clears a saved plot that lies on locked land instead of crashing', () => {
+    const locked = new PlotGrid(3, 3, (x) => x > 0);
+    const report = load(blob([
+      { x: 0, y: 0, state: 'tilled', watered: true, crop: null },
+      { x: 1, y: 0, state: 'tilled', watered: false, crop: null },
+    ]), locked, registry, logger);
+
+    expect(report.repairs.length).toBe(1);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(locked.get(0, 0)).toEqual({ x: 0, y: 0, state: 'untilled', watered: false, crop: null });
+    expect(locked.get(1, 0)!.state).toBe('tilled');
   });
 });

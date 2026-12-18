@@ -54,6 +54,7 @@ export class GroundRenderer {
         const spec = decorFor(config.worldSeed, x, y, config);
         if (!spec) continue;
         const sprite = new Sprite(textures.get(this._decorKey(spec)));
+        sprite.cullable = true;
         const foot = projection.toScreen((x + spec.offsetX) * size, (y + spec.offsetY) * size);
         sprite.anchor.set(0.5, 1);
         sprite.position.set(foot.x, foot.y);
@@ -160,6 +161,8 @@ export class GroundRenderer {
     const tiles: { sprite: Sprite; key: string }[] = [];
     const add = (key: string): Sprite => {
       const sprite = new Sprite(textures.get(seasonKey(key, season)));
+      // The world can be far larger than the view: `FarmRenderer` culls these.
+      sprite.cullable = true;
       layer.addChild(sprite);
       tiles.push({ sprite, key });
       return sprite;
