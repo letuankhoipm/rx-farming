@@ -42,6 +42,6 @@ export interface Rng {
 export interface GameClock {
   /** Current timestamp in ms (performance.now()). */
   readonly now: number;
-  /** Milliseconds per game day (1 hour = 3600000ms). */
+  /** Milliseconds per game day (the real game: 20 minutes = 1200000ms). */
   readonly msPerGameDay: number;
 }

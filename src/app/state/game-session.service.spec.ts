@@ -47,23 +47,23 @@ describe('GameSessionService', () => {
 
   it('waters the crops when the countdown runs out, then starts over', () => {
     const plot = plantOne();
-    pass(59_000);
+    pass(19_000);
     expect(environment.view().wateringCountdown).toBe(1);
     expect(plot.watered).toBeFalse();
     pass(1_000);
-    expect(environment.view().wateringCountdown).toBe(60);
+    expect(environment.view().wateringCountdown).toBe(20);
     expect(plot.watered).toBeTrue();
   });
 
   it('pauses the countdown while it rains, and the rain waters instead', () => {
     const plot = plantOne();
-    pass(10_000);
+    pass(5_000);
     setWeather('rainy');
     pass(1_000);
     expect(plot.watered).toBeTrue();
     pass(30_000);
     expect(environment.view().isRaining).toBeTrue();
-    expect(environment.view().wateringCountdown).toBe(50);
+    expect(environment.view().wateringCountdown).toBe(15);
   });
 
   it('pauses while the tab is hidden and does not count the hidden time', () => {
@@ -72,9 +72,9 @@ describe('GameSessionService', () => {
     pass(30_000);
     setHidden(false);
     delete (document as any).hidden;
-    expect(environment.view().wateringCountdown).toBe(50);
+    expect(environment.view().wateringCountdown).toBe(10);
     pass(5_000);
-    expect(environment.view().wateringCountdown).toBe(45);
+    expect(environment.view().wateringCountdown).toBe(5);
   });
 
   it('releases the timer and the listener when destroyed', () => {
@@ -82,7 +82,7 @@ describe('GameSessionService', () => {
     pass(5_000);
     document.dispatchEvent(new Event('visibilitychange'));
     pass(5_000);
-    expect(farm.environment.wateringCountdown).toBe(60);
+    expect(farm.environment.wateringCountdown).toBe(20);
   });
 
   it('moves the date on with every day that ends', () => {
@@ -148,16 +148,16 @@ describe('GameSessionService', () => {
   describe('pause (the control panel is open)', () => {
     it('stops the clock, and the paused time does not count', () => {
       const plot = plantOne();
-      pass(10_000);
+      pass(5_000);
       session.setPaused(true);
       expect(session.paused()).toBeTrue();
       expect((session as any)._clockTimer).toBeNull();
       now += 120_000;
       jasmine.clock().tick(120_000);
       session.setPaused(false);
-      expect(environment.view().wateringCountdown).toBe(50);
+      expect(environment.view().wateringCountdown).toBe(15);
       pass(1_000);
-      expect(environment.view().wateringCountdown).toBe(49);
+      expect(environment.view().wateringCountdown).toBe(14);
       expect(plot.watered).toBeFalse();
     });
 

@@ -48,6 +48,8 @@ export interface ReadonlyFarmState {
   getTileAccess?(x: number, y: number): TileAccess;
   /** The blocks of the playable area; those waiting to be unlocked get a frame and a lock. */
   getPlotBlocks?(): readonly Readonly<PlotBlock>[];
+  /** A tile of a lot (a house and its yard): it is cleared of the veil of locked land. */
+  isLotTile?(x: number, y: number): boolean;
   /** Tile the camera opens on; absent means the middle of the farm. */
   getFocusTile?(): TilePoint;
 }
@@ -55,12 +57,21 @@ export interface ReadonlyFarmState {
 /** What the view reads of the land. */
 export type LandSource = Pick<PlotBlockService, 'tileAccess' | 'blocks' | 'playableCenter'>;
 
-export function createFarmState(grid: PlotGrid, registry: CropRegistry, calendar?: Pick<Calendar, 'currentSeason'>, land?: LandSource): ReadonlyFarmState {
+export function createFarmState(
+  grid: PlotGrid,
+  registry: CropRegistry,
+  calendar?: Pick<Calendar, 'currentSeason'>,
+  land?: LandSource,
+  isLotTile?: (x: number, y: number) => boolean,
+  focusTile?: () => TilePoint,
+): ReadonlyFarmState {
   const landView: Partial<ReadonlyFarmState> = land
     ? { getTileAccess: (x, y) => land.tileAccess(x, y), getPlotBlocks: () => land.blocks, getFocusTile: () => land.playableCenter }
     : {};
   return {
     ...landView,
+    ...(isLotTile ? { isLotTile } : {}),
+    ...(focusTile ? { getFocusTile: focusTile } : {}),
     width: grid.width,
     height: grid.height,
     getPlot: (x, y) => grid.get(x, y),

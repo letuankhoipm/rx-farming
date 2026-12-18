@@ -16,27 +16,27 @@ describe('EnvironmentService', () => {
   const msPerGameHour = 3_600_000 / 24;
 
   describe('automatic watering', () => {
-    it('waters the crops after exactly 60 seconds and restarts the countdown', () => {
+    it('waters the crops after exactly 20 seconds and restarts the countdown', () => {
       const t = setup(always('sunny'));
       plantAt(t.f, 0, 0, 'carrot');
-      expect(WATER_INTERVAL_MS).toBe(60_000);
-      expect(t.env.wateringCountdown).toBe(60);
-      expect(t.env.wateringInterval).toBe(60);
+      expect(WATER_INTERVAL_MS).toBe(20_000);
+      expect(t.env.wateringCountdown).toBe(20);
+      expect(t.env.wateringInterval).toBe(20);
 
-      t.env.advance(59_000);
+      t.env.advance(19_000);
       expect(t.env.wateringCountdown).toBe(1);
       expect(t.waterAll).not.toHaveBeenCalled();
 
       t.env.advance(1_000);
       expect(t.waterAll).toHaveBeenCalledTimes(1);
       expect(t.grid.get(0, 0)!.watered).toBeTrue();
-      expect(t.env.wateringCountdown).toBe(60);
+      expect(t.env.wateringCountdown).toBe(20);
     });
 
-    it('keeps a steady 60-second rhythm when ticks overshoot', () => {
+    it('keeps a steady 20-second rhythm when ticks overshoot', () => {
       const t = setup(always('sunny'));
       for (let i = 0; i < 100; i++) t.env.advance(1_700); // 170 s
-      expect(t.waterAll).toHaveBeenCalledTimes(2);
+      expect(t.waterAll).toHaveBeenCalledTimes(8);
       expect(t.env.wateringCountdown).toBe(10);
     });
 
@@ -44,13 +44,13 @@ describe('EnvironmentService', () => {
       const t = setup(always('sunny'));
       t.env.advance(185_000);
       expect(t.waterAll).toHaveBeenCalledTimes(1);
-      expect(t.env.wateringCountdown).toBe(55);
+      expect(t.env.wateringCountdown).toBe(15);
     });
 
     it('ignores zero, negative and invalid time', () => {
       const t = setup(always('sunny'));
       [0, -5_000, NaN].forEach((ms) => t.env.advance(ms));
-      expect(t.env.wateringCountdown).toBe(60);
+      expect(t.env.wateringCountdown).toBe(20);
     });
   });
 
@@ -80,14 +80,14 @@ describe('EnvironmentService', () => {
     it('pauses the automatic countdown and resumes it where it stopped', () => {
       const t = setup(always('sunny'));
       const weather = (value: Weather) => ((t.env as unknown as { _weather: Weather })._weather = value);
-      t.env.advance(20_000);
-      expect(t.env.wateringCountdown).toBe(40);
+      t.env.advance(5_000);
+      expect(t.env.wateringCountdown).toBe(15);
       weather('rainy');
       t.env.advance(50_000);
-      expect(t.env.wateringCountdown).toBe(40);
+      expect(t.env.wateringCountdown).toBe(15);
       t.waterAll.calls.reset();
       weather('cloudy');
-      t.env.advance(39_000);
+      t.env.advance(14_000);
       expect(t.waterAll).not.toHaveBeenCalled();
       t.env.advance(1_000);
       expect(t.waterAll).toHaveBeenCalledTimes(1);

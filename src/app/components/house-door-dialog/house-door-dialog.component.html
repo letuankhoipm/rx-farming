@@ -1,0 +1,25 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div
+    class="modal d-block rxf--house-dialog"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rxf-house-title"
+    aria-describedby="rxf-house-body"
+    (click)="closed.emit()"
+  >
+    <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-house-title">{{ i18n.t('house.dialog.title') }}</h5>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closed.emit()"></button>
+        </div>
+        <div class="modal-body" id="rxf-house-body">{{ i18n.t('house.dialog.body') }}</div>
+        <div class="modal-footer">
+          <button #okButton type="button" class="btn btn-primary" (click)="closed.emit()">{{ i18n.t('house.dialog.close') }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

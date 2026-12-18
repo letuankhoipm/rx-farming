@@ -1,5 +1,8 @@
 import { EventBus, PlantingEventName, PlantingEventOf, Season, SeasonBlend, Weather } from '@farming/index';
-import { Application, Container, Culler, Graphics, Matrix, Sprite, Text, Texture, Ticker } from 'pixi.js';
+import { HouseRenderer } from '@game-core/structures/house.renderer';
+import { HouseService } from '@game-core/structures/house.service';
+import { PaintedSprite } from '@game-core/structures/house-painter';
+import { Application, Container, Culler, Graphics, Matrix, Rectangle, Sprite, Text, Texture, Ticker } from 'pixi.js';
 import { AtlasLoader, DEFAULT_MANIFEST_URL } from '../assets/atlas-loader';
 import { PlaceholderTextureFactory } from '../assets/placeholder-texture-factory';
 import { TextureProvider } from '../assets/texture-provider';
@@ -34,6 +37,8 @@ export interface FarmRendererOptions {
   config?: Partial<RenderConfigValues>;
   /** Atlas manifest URL; `null` skips atlas loading. */
   manifestUrl?: string | null;
+  /** The player's house; absent means the map has no building. */
+  house?: HouseService;
   /** Dev flags (RXF-003 G3 / G10). */
   devFlags?: { gallery?: boolean; perfOverlay?: boolean };
 }
@@ -97,6 +102,9 @@ export class FarmRenderer {
   private _factory!: PlaceholderTextureFactory;
   private _ground!: GroundRenderer;
   private _land!: LandRenderer;
+  private _house: HouseRenderer | null = null;
+  private _housePreview: Graphics | null = null;
+  private _night = false;
   /** Static grass and decor: the only layers big enough to cull, re-culled whenever the camera moves. */
   private _cullLayers: Container[] = [];
   private _cullDirty = true;
@@ -137,6 +145,7 @@ export class FarmRenderer {
     const { gust } = this._wind;
     this._crops.updateIdle(this._wind.timeMs, gust);
     this._marks.update(this._elapsedMs);
+    this._house?.update(this._elapsedMs);
     this._ambient.update(ticker.deltaMS, this._view);
     this._seasonLight.update(ticker.deltaMS, this._view);
     this._sky.update(ticker.deltaMS, this._view);
@@ -245,6 +254,7 @@ export class FarmRenderer {
     this._effects.clear();
     this._ground.build();
     this._land.build();
+    this._house?.build();
     this._cullDirty = true;
     this._buildLabels();
     this.syncAll();
@@ -277,6 +287,30 @@ export class FarmRenderer {
 
   public clearHover(): void {
     if (this._hover) this._hover.visible = false;
+  }
+
+  /** Windows of the house glow at night. May be set before `init` finishes. */
+  public setNight(night: boolean): void {
+    this._night = night;
+    this._house?.setNight(night);
+  }
+
+  /** Where the actors stand (tiles): the roof of the house fades while one is hidden by it. */
+  public setHouseActors(tiles: readonly { x: number; y: number }[]): void {
+    this._house?.setActors(tiles);
+  }
+
+  /** Dev: the footprint of the house at `origin`, green when it may stand there and red when not; `null` clears it. */
+  public setHousePreview(origin: { x: number; y: number } | null, valid = true): void {
+    const g = this._housePreview;
+    const house = this._options.house?.house;
+    if (!g || !house) return;
+    g.clear();
+    g.visible = origin !== null;
+    if (!origin) return;
+    const size = this.config.tileSize;
+    const color = valid ? 0x4cd964 : 0xd4262c;
+    g.rect(origin.x * size, origin.y * size, house.footprint.cols * size, house.footprint.rows * size).fill({ color, alpha: 0.38 }).stroke({ width: 4, color, alpha: 0.95 });
   }
 
   /** While on, a left-button drag selects tiles (`tileSelect`) instead of panning the camera. May be set before `init` finishes. */
@@ -392,6 +426,7 @@ export class FarmRenderer {
     this._flood.destroy();
     this._effects.destroy();
     this._land.destroy();
+    this._house?.destroy();
     this._sky.destroy();
     this._windSky.destroy();
     this._lightning.destroy();
@@ -425,13 +460,17 @@ export class FarmRenderer {
     const soilSnow = layer();
     const flood = layer();
     const crop = layer();
+    // Upright things that are not plants: the house, its props, and the actors later (sorted by `projection.depth`).
+    const structures = layer();
+    structures.sortableChildren = true;
+    structures.eventMode = 'none';
     const marks = layer();
     const labels = (this._labelLayer = layer());
     labels.eventMode = 'none';
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, landPlane, soil, soilSnow, flood, crop, marks, landIcons, labels, effects, overlay);
+    this._world.addChild(ground, groundDecor, landPlane, soil, soilSnow, flood, crop, structures, marks, landIcons, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     const windSky = layer();
@@ -452,12 +491,30 @@ export class FarmRenderer {
     this._selection.visible = false;
     this._selection.eventMode = 'none';
     overlay.addChild(this._selection);
+    this._housePreview = new Graphics();
+    this._housePreview.visible = false;
+    this._housePreview.eventMode = 'none';
+    overlay.addChild(this._housePreview);
 
     const touch = isTouchDevice();
     const { particles, haze } = this.config.season.touch;
     const share = touch ? particles : 1;
     this._ground = new GroundRenderer(ground, groundDecor, ctx);
     this._land = new LandRenderer(landPlane, landIcons, ctx);
+    const houseService = this._options.house;
+    if (houseService) {
+      this._house = new HouseRenderer({
+        ctx,
+        service: houseService,
+        layer: structures,
+        plane: landPlane,
+        bake: (sprite) => this._bakePainted(app, sprite),
+        register: (key, texture) => this._textures.registerPlaceholder(key, texture),
+        appFont: appFontFamily,
+      });
+      this._house.setNight(this._night);
+      this._unsubscribers.push(houseService.on('houseMoved', () => this._onHouseMoved()));
+    }
     this._soil = new SoilRenderer(soil, ctx);
     this._soilSnow = new SoilSnowRenderer(soilSnow, ctx);
     this._flood = new FloodRenderer(flood, ctx);
@@ -473,6 +530,8 @@ export class FarmRenderer {
     this._ground.build();
     this._land.build();
     this._land.setGridVisible(this._gridVisible);
+    this._house?.build();
+    this._house?.setSeason(this._season.from);
     this._applyWeather(true);
     this._buildLabels();
 
@@ -506,6 +565,7 @@ export class FarmRenderer {
     this._paintSeason(from);
     if (t > 0) this._paintSeason(to);
     this._ground.setSeason(this._season);
+    this._house?.setSeason(from);
     // A season change lays a second lawn over the first, whose sprites are not culled yet.
     this._cullDirty = true;
     this._soil.setSeason(from);
@@ -626,6 +686,24 @@ export class FarmRenderer {
     this._landPlane.setFromMatrix(new Matrix(a, b, c, d, tx, ty));
   }
 
+  /** The house stands somewhere else: its sprites, its yard and the veil of locked land around it are redrawn. */
+  private _onHouseMoved(): void {
+    this._house?.build();
+    this._land.build();
+    this._cullDirty = true;
+  }
+
+  /** A painted grid (`PixelCanvas`) as a nearest-neighbour texture, one texel per pixel. */
+  private _bakePainted(app: Application, sprite: PaintedSprite): Texture {
+    const g = new Graphics();
+    sprite.canvas.paint(g, 1);
+    const { width, height } = sprite.canvas;
+    const texture = app.renderer.generateTexture({ target: g, frame: new Rectangle(0, 0, width, height), resolution: 1 });
+    texture.source.scaleMode = 'nearest';
+    g.destroy();
+    return texture;
+  }
+
   private _onLandChanged(): void {
     this._land.build();
     this.syncAll();
@@ -640,6 +718,7 @@ export class FarmRenderer {
     if (!app) return;
     this._cullDirty = false;
     for (const layer of this._cullLayers) Culler.shared.cull(layer, app.renderer.screen, false);
+    this._house?.cull(app.renderer.screen);
   }
 
   private _applyPerf(): void {

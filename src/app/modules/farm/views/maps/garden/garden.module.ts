@@ -11,6 +11,7 @@ import { WarehouseModule } from '@modules/warehouse/warehouse.module';
 import { SeasonDebugModule } from '@components/season-debug/season-debug.module';
 import { SeedIconModule } from '@components/seed-icon/seed-icon.module';
 import { SoundToggleModule } from '@components/sound-toggle/sound-toggle.module';
+import { HouseDoorDialogModule } from '@components/house-door-dialog/house-door-dialog.module';
 import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker-modal.module';
 
 /** The game screen shared by the game routes (`MyLandModule`, `DemoFarmModule`): they differ only by their mode and page. */
@@ -24,6 +25,7 @@ import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker
     ConfirmModalModule,
     EnvControlModule,
     FarmCanvasModule,
+    HouseDoorDialogModule,
     InputModule,
     SeasonDebugModule,
     SeedIconModule,

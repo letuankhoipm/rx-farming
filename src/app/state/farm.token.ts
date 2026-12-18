@@ -10,7 +10,7 @@ export const FARM = new InjectionToken<DemoFarm>('FARM');
 /** The land of the running mode, from its save when there is one, else a new game: one block open, nothing tilled. */
 export function createFarm(): DemoFarm {
   const mode = inject(GAME_MODE);
-  const farm = createDemoFarm({ inventory: inject(InventoryStore), map: mode.map });
+  const farm = createDemoFarm({ inventory: inject(InventoryStore), map: mode.map, houseMovable: mode.devTools });
   if (mode.saveKey) restoreFarm(farm, readJson(mode.saveKey));
   return farm;
 }

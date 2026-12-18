@@ -158,3 +158,11 @@
     max-height: calc(100vh - 320px);
   }
 }
+
+.rxf--devbar-bad {
+  color: var(--hud-highlight);
+}
+
+.rxf--devbar-btn[aria-pressed='true'] {
+  background: var(--hud-fill);
+}

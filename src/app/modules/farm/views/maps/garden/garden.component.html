@@ -4,6 +4,7 @@
     [registry]="farm.registry"
     [bus]="farm.bus"
     [land]="farm.blocks"
+    [house]="farm.house"
     [defaultZoom]="farm.zoom"
     [grab]="ui.isCursor() && !ui.isRemoving()"
     [sweepCursor]="ui.sweepCursor()"
@@ -139,6 +140,8 @@
   [gain]="warehouse.gain()"
   (closed)="ui.closeDialog()"
 ></app-warehouse>
+
+<app-house-door-dialog [open]="ui.dialog() === 'house'" (closed)="ui.closeDialog()"></app-house-door-dialog>
 
 <app-seed-picker-modal
   [open]="ui.dialog() === 'seeds'"

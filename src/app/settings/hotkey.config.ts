@@ -15,6 +15,7 @@ export type HotkeyActionId =
   | 'tool.store'
   | 'tool.warehouse'
   | 'tool.cursor'
+  | 'interact'
   | 'useTool'
   | 'openPanel';
 
@@ -38,6 +39,7 @@ export const HOTKEY_ACTIONS: readonly HotkeyActionDef[] = [
   { id: 'tool.store', labelKey: 'action.tool.store', defaultCode: 'Digit4' },
   { id: 'tool.warehouse', labelKey: 'action.tool.warehouse', defaultCode: 'Digit5' },
   { id: 'tool.cursor', labelKey: 'action.tool.cursor', defaultCode: 'Digit6' },
+  { id: 'interact', labelKey: 'action.interact', defaultCode: 'KeyE' },
   { id: 'useTool', labelKey: 'action.useTool', defaultCode: null, fixed: { labelKey: 'hotkeys.mouseLeft' } },
   { id: 'openPanel', labelKey: 'action.openPanel', defaultCode: 'Escape', fixed: { label: 'Esc' } },
 ];

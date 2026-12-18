@@ -4,9 +4,9 @@ Replaces manual watering (RXF-001 §5.3) with an automatic one, and adds a HUD f
 
 ## 1. Automatic watering
 
-- Every living crop is watered every 60 seconds (`WATER_INTERVAL_MS`), except while it rains (see Decisions). Withered crops and empty plots are skipped.
+- Every living crop is watered every 20 seconds (`WATER_INTERVAL_MS`), except while it rains (see Decisions). Withered crops and empty plots are skipped.
 - One timer drives everything. It is cleared when the screen is destroyed and while the game is paused.
-- Each round sets `plot.watered`, plays falling pixel drops over each crop and restarts the countdown at 60 seconds.
+- Each round sets `plot.watered`, plays falling pixel drops over each crop and restarts the countdown at 20 seconds.
 
 ## 2. No manual watering
 
@@ -36,7 +36,7 @@ Fixed at the top right. Display only; data comes in through inputs (`date`, `wea
 
 ## 5. Acceptance
 
-- [x] Crops are watered every 60 seconds and the countdown matches the real watering.
+- [x] Crops are watered every 20 seconds and the countdown matches the real watering.
 - [x] No manual watering is left.
 - [x] The HUD shows the weather, day/night and the countdown.
 - [x] All icons are sharp pixel art.

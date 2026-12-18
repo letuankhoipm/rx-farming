@@ -10,11 +10,14 @@ export class DevToolsStore {
   private readonly _open = signal(true);
   private readonly _gridVisible = signal(false);
   private readonly _perfVisible = signal(false);
+  private readonly _housePlacing = signal(false);
   private readonly _hoverTile = signal<TilePoint | null>(null, { equal: (a, b) => a?.x === b?.x && a?.y === b?.y });
 
   public readonly open = this._open.asReadonly();
   public readonly gridVisible = this._gridVisible.asReadonly();
   public readonly perfVisible = this._perfVisible.asReadonly();
+  /** The house follows the pointer and a click puts it down. */
+  public readonly housePlacing = this._housePlacing.asReadonly();
   /** Any tile, locked or not; `null` off the map. */
   public readonly hoverTile = this._hoverTile.asReadonly();
 
@@ -24,6 +27,10 @@ export class DevToolsStore {
 
   public setGridVisible(visible: boolean): void {
     this._gridVisible.set(visible);
+  }
+
+  public setHousePlacing(placing: boolean): void {
+    this._housePlacing.set(placing);
   }
 
   public setPerfVisible(visible: boolean): void {

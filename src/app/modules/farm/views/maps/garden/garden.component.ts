@@ -5,9 +5,10 @@ import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
-import { CropInstance, FailureReason, HarvestValue } from '@farming/index';
+import { CropInstance, FailureReason, HarvestValue, TilePoint } from '@farming/index';
+import { PlacementFailure } from '@game-core/structures';
 import { FarmViewEvents, TileRect } from '@render/index';
-import { AdjustPanelStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
+import { AdjustPanelStore, HotkeyStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
 import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
 
@@ -47,6 +48,11 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   private _sweepLiving: { x: number; y: number; crop: CropInstance }[] = [];
   /** Why the seed bag stopped sowing in this drag (out of seeds, energy...); told once, when the drag ends. */
   private _sowStopped: SowStop | null = null;
+  private readonly _offHouse: (() => void)[] = [];
+  /** Tile under the pointer: stands in for the farmer until a character walks the map. */
+  private _pointerTile: TilePoint | null = null;
+  /** Where the house would go while the dev tools place it (centred on the pointer). */
+  private _placeOrigin: TilePoint | null = null;
 
   constructor(
     @Inject(FARM) public readonly farm: DemoFarm,
@@ -57,6 +63,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     public readonly ambience: AmbienceService,
     public readonly panel: AdjustPanelStore,
     public readonly i18n: I18nService,
+    private readonly _hotkeys: HotkeyStore,
     @Inject(GAME_MODE) mode: GameModeConfig,
     private readonly _settings: SettingsStore,
     private readonly _injector: Injector,
@@ -73,6 +80,18 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (event.code !== 'KeyH' || isEditableTarget(event.target)) return;
     event.preventDefault();
     this.ui.setDevPlantMature(!this.ui.devPlantMature());
+  }
+
+  /**
+   * The Interact key uses the door of the house when the farmer stands near it. No character walks the map yet, so the
+   * pointer is the farmer; `HouseService.interactDoor` takes any tile, so a character can call it the same way.
+   */
+  @HostListener('document:keydown', ['$event'])
+  public onInteractKey(event: KeyboardEvent): void {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isEditableTarget(event.target)) return;
+    if (this._hotkeys.actionFor(event.code) !== 'interact' || !this.ui.shortcutsEnabled() || !this._pointerTile) return;
+    // The dialog opens from the `houseDoorInteracted` event, so a character can trigger the same thing.
+    if (this.farm.house.interactDoor(this._pointerTile)) event.preventDefault();
   }
 
   /** Escape puts the remove tool away (the dialogs have their own Escape and switch the shortcuts off). */
@@ -93,16 +112,30 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     effect(() => renderer.setPaused(this.panel.isOpen()), { injector: this._injector });
     effect(() => renderer.setTargetWidth(resolutionWidth(this._settings.values().resolution)), { injector: this._injector });
     renderer.setLabels(this.farm.labels);
+    effect(() => renderer.setNight(this.environment.isNight()), { injector: this._injector });
+    const house = this.farm.house;
+    const off = house.on('houseDoorInteracted', () => this._zone.run(() => this.ui.openDialog('house')));
+    this._offHouse.push(off);
+    house.announce();
     const dev = this._dev;
     if (dev) {
       effect(() => renderer.setGridVisible(dev.gridVisible()), { injector: this._injector });
       effect(() => renderer.setPerfVisible(dev.perfVisible()), { injector: this._injector });
+      effect(() => { if (!dev.housePlacing()) renderer.setHousePreview(null); }, { injector: this._injector });
     }
     // The tooltip of a locked block follows the pointer without change detection.
     this._zone.runOutsideAngular(() => this._host.nativeElement.addEventListener('pointermove', this._onPointerMove));
     // Straight from the renderer, outside the zone: the highlight is drawn by Pixi and needs no change detection.
     renderer.on('tileHover', (tile) => {
       this._dev?.setHoverTile(tile);
+      this._pointerTile = tile ? { x: tile.x, y: tile.y } : null;
+      // In the demo farm the roof fades for the pointer too, so the effect can be seen without a character.
+      if (this.isDev) renderer.setHouseActors(tile ? [tile] : []);
+      if (this._dev?.housePlacing() && house.movable) {
+        this._previewHouse(tile);
+        renderer.clearHover();
+        return;
+      }
       const access = tile ? this.farm.blocks.tileAccess(tile.x, tile.y) : null;
       this.lockTip.set(access === 'locked-purchasable');
       if (!tile || access !== 'available') {
@@ -127,6 +160,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   }
 
   public ngOnDestroy(): void {
+    this._offHouse.splice(0).forEach((off) => off());
     this._host.nativeElement.removeEventListener('pointermove', this._onPointerMove);
   }
 
@@ -136,6 +170,34 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     style.setProperty('--rxf-tip-y', `${event.clientY}px`);
   };
 
+  /** Dev: the footprint follows the pointer, green where the house may stand and red where it may not. */
+  private _previewHouse(tile: TilePoint | null): void {
+    const renderer = this._canvas?.renderer;
+    if (!renderer) return;
+    if (!tile) {
+      this._placeOrigin = null;
+      renderer.setHousePreview(null);
+      return;
+    }
+    const { footprint } = this.farm.house.config;
+    this._placeOrigin = { x: tile.x - Math.floor(footprint.cols / 2), y: tile.y - Math.floor(footprint.rows / 2) };
+    renderer.setHousePreview(this._placeOrigin, this.farm.house.validate(this._placeOrigin).ok);
+  }
+
+  /** Dev: puts the house down where the footprint shows, or says why it cannot stand there. */
+  private _dropHouse(x: number, y: number): void {
+    this._previewHouse({ x, y });
+    const origin = this._placeOrigin;
+    if (!origin) return;
+    const result = this.farm.house.moveTo(origin);
+    if (!result.ok) {
+      this.ui.showNotice(this.i18n.t(`house.badPlace.${result.reason}` satisfies `house.badPlace.${PlacementFailure}`));
+      return;
+    }
+    this._dev?.setHousePlacing(false);
+    this._canvas?.renderer?.setHousePreview(null);
+  }
+
   /** Demo controller: the renderer only reports clicks; the action is decided here. */
   public onTileClick({ x, y, button }: FarmViewEvents['tileClick']): void {
     if (button === 2 && this.ui.isRemoving()) {
@@ -144,6 +206,10 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       return;
     }
     if (button !== 0) return;
+    if (this._dev?.housePlacing() && this.farm.house.movable) {
+      this._dropHouse(x, y);
+      return;
+    }
     if (!this.farm.blocks.isUsable(x, y)) {
       // Locked land: no action and no error, only a hint that it is closed.
       this._canvas?.renderer?.nudgeTile(x, y);

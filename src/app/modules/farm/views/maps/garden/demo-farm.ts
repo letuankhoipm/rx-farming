@@ -26,6 +26,7 @@ import {
   WateringService,
   load,
 } from '@farming/index';
+import { HouseSave, HouseService } from '@game-core/structures';
 import { RenderConfig, TileLabel } from '@render/index';
 
 const DEMO_ENERGY = 1_000_000;
@@ -38,15 +39,21 @@ export interface DemoFarmOptions {
   map?: GameMapConfig;
   /** Where the items go; the game passes its own store. */
   inventory?: Inventory;
+  /** The dev tools may move the house; in the player's land it stays where the config puts it. */
+  houseMovable?: boolean;
 }
+
+/** What a save holds: the planting data and the position of the house. */
+export type FarmSaveData = PlantingSaveData & { house?: HouseSave | null };
 
 /**
  * The farming domain of one game: a world of grass, its blocks of land (the unlocked ones are fields of soil, ready to
  * sow) and a few seeds of every crop.
  */
-export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemoryInventory() }: DemoFarmOptions = {}) {
+export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemoryInventory(), houseMovable = false }: DemoFarmOptions = {}) {
   const bus = new SimpleEventBus();
-  const { worldCols, worldRows } = resolveMapLayout(map);
+  const layout = resolveMapLayout(map);
+  const { worldCols, worldRows } = layout;
   // Tilling asks the blocks first, so no action can ever use a locked tile. `blocks` exists by the time anything tills.
   const grid: PlotGrid = new PlotGrid(worldCols, worldRows, (x, y) => blocks.isUsable(x, y));
   const blocks: PlotBlockService = new PlotBlockService({ config: map, bus, grid });
@@ -74,17 +81,19 @@ export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemory
   const growth = new GrowthService({ grid, registry, calendar, clock, bus, rng: new SeededRng(Date.now() + 1), weather: environment });
   const pests = new PestService({ grid, stats, rng: new SeededRng(Date.now() + 3), bus });
   const covers = new StormCoverService({ grid, stats, bus, forecast: environment });
+  // The house stands outside the playable area; it checks its place against the layout of this map.
+  const house = new HouseService({ layout, movable: houseMovable });
   /** Names shown on the ground. */
   const labels: TileLabel[] = [];
-  return { grid, blocks, registry, inventory, calendar, bus, planting, growth, environment, pests, covers, labels, zoom: RenderConfig.defaultZoom };
+  return { grid, blocks, registry, inventory, calendar, bus, planting, growth, environment, pests, covers, house, labels, zoom: RenderConfig.defaultZoom };
 }
 
 export type DemoFarm = ReturnType<typeof createDemoFarm>;
 
 /** The save of a farm: plots, date, weather and unlocked blocks. The inventory is not part of it yet. */
 // TODO(spec): should the inventory (seeds, produce) and the player (level, money) be saved too? Today they start over.
-export function snapshotFarm(farm: DemoFarm): PlantingSaveData {
-  return serialize(farm.grid, farm.environment.weatherState, farm.calendar.state, farm.blocks.toSave());
+export function snapshotFarm(farm: DemoFarm): FarmSaveData {
+  return { ...serialize(farm.grid, farm.environment.weatherState, farm.calendar.state, farm.blocks.toSave()), house: farm.house.toSave() };
 }
 
 /**
@@ -94,6 +103,8 @@ export function snapshotFarm(farm: DemoFarm): PlantingSaveData {
 export function restoreFarm(farm: DemoFarm, data: unknown, logger: SaveLogger = console): boolean {
   if (data === null || data === undefined) return false;
   try {
+    // Only the demo farm takes its house position from the save; the player's house follows the config.
+    farm.house.restore((data as Partial<FarmSaveData>).house);
     // Blocks first: plots that lie on land that is locked are then cleared by `load`.
     farm.blocks.restore((data as Partial<PlantingSaveData>).blocks).forEach((message) => logger.warn(message));
     const report = load(data, farm.grid, farm.registry, logger);

@@ -1,7 +1,7 @@
 import { Weather } from '../model/types';
 
 /** Real time between two automatic waterings. */
-export const WATER_INTERVAL_MS = 60_000;
+export const WATER_INTERVAL_MS = 20_000;
 
 export interface EnvironmentConfigValues {
   waterIntervalMs: number;

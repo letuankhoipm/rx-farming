@@ -93,9 +93,9 @@ export class SeededRng implements Rng {
   }
 }
 
-/** Real-time clock: 1 game day = 1 hour real-time (3600000ms). */
+/** Real-time clock: 1 game day = 20 minutes real-time (1_200_000ms). */
 export class RealTimeGameClock implements GameClock {
-  public readonly msPerGameDay = 3600000; // 1 hour
+  public readonly msPerGameDay = 1_200_000; // 20 minutes
 
   public get now(): number {
     return performance.now();

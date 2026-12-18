@@ -49,6 +49,7 @@ export class FarmSaveService implements OnDestroy {
   public start(): void {
     if (!this._mode.saveKey || this._off.length > 0) return;
     this._off = SAVE_EVENTS.map((name) => this._farm.bus.on(name, () => this._schedule()));
+    this._off.push(this._farm.house.on('houseMoved', () => this._schedule()));
     window.addEventListener('pagehide', this._flush);
   }
 

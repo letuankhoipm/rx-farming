@@ -38,6 +38,26 @@
     }
   </ul>
 
+  <h3 class="rxf--devbar-heading">{{ i18n.t('dev.house') }}</h3>
+  <div class="rxf--devbar-map">
+    <label class="rxf--devbar-field">
+      <span>{{ i18n.t('dev.house.x') }}</span>
+      <input type="number" [value]="houseDraft().x" (change)="setHouseDraft('x', $any($event.target).valueAsNumber)" />
+    </label>
+    <label class="rxf--devbar-field">
+      <span>{{ i18n.t('dev.house.y') }}</span>
+      <input type="number" [value]="houseDraft().y" (change)="setHouseDraft('y', $any($event.target).valueAsNumber)" />
+    </label>
+  </div>
+  <p class="rxf--devbar-hint" [class.rxf--devbar-bad]="!houseCheck().ok" aria-live="polite">
+    {{ dev.housePlacing() ? i18n.t('dev.house.moving') : houseCheckText() }}
+  </p>
+  <div class="rxf--devbar-row">
+    <button type="button" class="rxf--devbar-btn" [disabled]="!houseCheck().ok" (click)="applyHouse()">{{ i18n.t('dev.house.apply') }}</button>
+    <button type="button" class="rxf--devbar-btn" [attr.aria-pressed]="dev.housePlacing()" (click)="toggleHousePlacing()">{{ i18n.t('dev.house.move') }}</button>
+    <button type="button" class="rxf--devbar-btn" (click)="saveHouse()">{{ i18n.t('dev.house.save') }}</button>
+  </div>
+
   <h3 class="rxf--devbar-heading">{{ i18n.t('dev.give') }}</h3>
   <div class="rxf--devbar-row">
     <button type="button" class="rxf--devbar-btn" (click)="giveSeeds()">{{ i18n.t('dev.giveSeeds', { n: gifts.seeds }) }}</button>

@@ -3,7 +3,7 @@ import { SeedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption } from '@core/functions/seed-option.func';
 import { CropInstance } from '@farming/index';
 
-export type FarmDialog = 'seeds' | 'warehouse';
+export type FarmDialog = 'seeds' | 'warehouse' | 'house';
 
 /** The sub-tools of Harvest and Remove that stay in hand; "all" is an action and never in hand. */
 export type SubTool = 'single' | 'area';

@@ -11,7 +11,8 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
-import { CropRegistry, EventBus, PlotGrid } from '@farming/index';
+import { CropRegistry, EventBus, PlotGrid, TilePoint } from '@farming/index';
+import { HouseService } from '@game-core/structures';
 import { createFarmState, FarmRenderer, FarmViewEvents, LandSource, RenderConfig } from '@render/index';
 
 /**
@@ -31,6 +32,8 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() bus?: EventBus;
   /** Who may use which tile; without it every tile is available and nothing is drawn locked. */
   @Input() land?: LandSource;
+  /** The player's house, drawn with its yard; without it the map has no building. */
+  @Input() house?: HouseService;
   /** Zoom the view opens with. */
   @Input() defaultZoom = RenderConfig.defaultZoom;
   /** Dev flags; `?gallery` / `?perf` in the URL enable them too. */
@@ -72,7 +75,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   public ngAfterViewInit(): void {
     const { grid, registry, bus } = this;
     if (!grid || !registry || !bus) return;
-    const renderer = new FarmRenderer({ bus, config: { defaultZoom: this.defaultZoom, minZoom: Math.min(RenderConfig.minZoom, this.defaultZoom) }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
+    const renderer = new FarmRenderer({ bus, house: this.house, config: { defaultZoom: this.defaultZoom, minZoom: Math.min(RenderConfig.minZoom, this.defaultZoom) }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
     this._renderer = renderer;
     renderer.on('panning', (panning) => this.isPanning.set(panning));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));
@@ -83,7 +86,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     });
     renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone
-      .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry, undefined, this.land)))
+      .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry, undefined, this.land, this.house ? (x, y) => this.house!.isLotTile(x, y) : undefined, this.house && this.land ? () => this._openingFocus() : undefined)))
       .then(() => {
         if (!this._destroyed) this._zone.run(() => this.ready.emit());
       })
@@ -99,6 +102,20 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     this.isSweeping.set(false);
     this._renderer?.destroy();
     this._renderer = null;
+  }
+
+  /** The camera opens on the middle of the house and the blocks that are open, so both are in view. */
+  private _openingFocus(): TilePoint {
+    const rects = (this.land?.blocks ?? []).filter((b) => b.status === 'unlocked').map((b) => ({ x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height }));
+    const house = this.house?.house;
+    // The roof stands about two tiles above the footprint.
+    if (house) rects.push({ x0: house.origin.x, y0: house.origin.y - 2, x1: house.origin.x + house.footprint.cols, y1: house.origin.y + house.footprint.rows });
+    if (rects.length === 0) return this.land!.playableCenter;
+    const x0 = Math.min(...rects.map((r) => r.x0));
+    const y0 = Math.min(...rects.map((r) => r.y0));
+    const x1 = Math.max(...rects.map((r) => r.x1));
+    const y1 = Math.max(...rects.map((r) => r.y1));
+    return { x: Math.floor((x0 + x1) / 2), y: Math.floor((y0 + y1) / 2) };
   }
 
   public get destroyed(): boolean {

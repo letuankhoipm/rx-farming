@@ -100,7 +100,7 @@ export class LandRenderer {
     for (let y = 0; y < state.height; y++) {
       let start = -1;
       for (let x = 0; x <= state.width; x++) {
-        const inside = x < state.width && state.getTileAccess!(x, y) === access;
+        const inside = x < state.width && state.getTileAccess!(x, y) === access && !state.isLotTile?.(x, y);
         if (inside && start < 0) start = x;
         if (!inside && start >= 0) {
           this._veil.rect(start * size, y * size, (x - start) * size, size);

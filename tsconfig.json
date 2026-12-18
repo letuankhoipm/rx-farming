@@ -24,6 +24,7 @@
       "@layouts/*": ["./src/app/layouts/*"],
       "@core/*": ["./src/app/core/*"],
       "@farming/*": ["./src/app/farming/*"],
+      "@game-core/*": ["./src/app/game-core/*"],
       "@audio/*": ["./src/app/audio/*"],
       "@render/*": ["./src/app/render/*"],
       "@state/*": ["./src/app/state/*"],
