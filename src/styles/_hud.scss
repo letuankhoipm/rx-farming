@@ -4,7 +4,7 @@ $hud-outline: #2a0f24;
 $hud-edge: #c79a5b;
 $hud-bg: #f6e7c1;
 $hud-text: #3d1f1c;
-$hud-font: 'Pixelify Sans', monospace;
+$hud-font: var(--app-font);
 $hud-border-width: 3px;
 
 @mixin hud-panel {

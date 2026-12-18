@@ -21,7 +21,7 @@ $outline: #2a0f24;
     inset 3px 3px 0 rgb(255 255 255 / 45%),
     inset -3px -3px 0 var(--env-edge);
   color: var(--env-text);
-  font-family: 'Pixelify Sans', monospace;
+  font-family: var(--app-font);
   font-size: 18px;
   line-height: 1;
   pointer-events: none;

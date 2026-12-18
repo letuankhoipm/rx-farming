@@ -27,7 +27,7 @@
   justify-content: space-between;
   gap: var(--hud-gap);
   color: var(--hud-text);
-  font-family: 'Pixelify Sans', monospace;
+  font-family: var(--app-font);
   font-size: 18px;
   line-height: 1;
   pointer-events: none;

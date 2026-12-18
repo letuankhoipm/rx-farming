@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { TextureProvider } from '../assets/texture-provider';
+import { appFontFamily } from '../util/app-font.func';
 
 const PADDING = 8;
 const LABEL_SIZE = 9;
@@ -36,7 +37,7 @@ export function createTextureGallery(provider: TextureProvider<Texture>, viewWid
   );
 
   const addLabel = (key: string, x: number, y: number) => {
-    const label = new Text({ text: key, style: { fontSize: LABEL_SIZE, fill: LABEL_COLOR } });
+    const label = new Text({ text: key, style: { fontFamily: appFontFamily(), fontSize: LABEL_SIZE, fill: LABEL_COLOR } });
     label.position.set(x, y);
     root.addChild(label);
   };

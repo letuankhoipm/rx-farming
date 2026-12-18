@@ -4,6 +4,7 @@ import { AtlasLoader, DEFAULT_MANIFEST_URL } from '../assets/atlas-loader';
 import { PlaceholderTextureFactory } from '../assets/placeholder-texture-factory';
 import { TextureProvider } from '../assets/texture-provider';
 import { createRenderConfig, RenderConfigValues } from '../config/render.config';
+import { appFontFamily } from '../util/app-font.func';
 import { createTextureGallery } from '../dev/texture-gallery';
 import { PerfOverlay } from '../dev/perf-overlay';
 import { AmbientRenderer } from '../layers/ambient-renderer';
@@ -35,7 +36,8 @@ export interface FarmRendererOptions {
   devFlags?: { gallery?: boolean; perfOverlay?: boolean };
 }
 
-const LABEL_STYLE = { fontSize: 16, fontWeight: 'bold', fill: 0xffffff, stroke: { color: 0x141824, width: 4 } } as const;
+const labelStyle = () =>
+  ({ fontFamily: appFontFamily(), fontSize: 16, fontWeight: '400', fill: 0xffffff, stroke: { color: 0x141824, width: 4 } }) as const;
 
 type ViewHandlers = { [K in keyof FarmViewEvents]: Set<(payload: FarmViewEvents[K]) => void> };
 
@@ -474,7 +476,7 @@ export class FarmRenderer {
   private _buildLabels(): void {
     this._labelLayer.removeChildren().forEach((label) => label.destroy());
     for (const { x, y, text } of this._labels) {
-      const label = new Text({ text, style: LABEL_STYLE, anchor: { x: 1, y: 0.5 } });
+      const label = new Text({ text, style: labelStyle(), anchor: { x: 1, y: 0.5 } });
       const point = this._projection.standPoint(x, y);
       label.position.set(point.x + this.config.tileSize / 2, point.y);
       this._labelLayer.addChild(label);

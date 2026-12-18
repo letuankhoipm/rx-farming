@@ -1,4 +1,5 @@
 import { Container, Text, Ticker } from 'pixi.js';
+import { appFontFamily } from '../util/app-font.func';
 
 const REFRESH_MS = 500;
 const FONT_SIZE = 12;
@@ -17,7 +18,7 @@ function countObjects(root: Container): number {
 
 /** Dev-only FPS and display-object counter. TODO(spec): Pixi v8 exposes no public draw-call counter. */
 export class PerfOverlay {
-  private readonly _text = new Text({ text: '', style: { fontSize: FONT_SIZE, fill: 0x00ff66 } });
+  private readonly _text = new Text({ text: '', style: { fontFamily: appFontFamily(), fontSize: FONT_SIZE, fill: 0x00ff66 } });
   private _sinceRefresh = 0;
   private readonly _tick = (ticker: Ticker) => this._update(ticker);
 

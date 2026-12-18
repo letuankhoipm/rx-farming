@@ -1,0 +1,18 @@
+// The one font of the game. Change `--app-font` (and the Google Fonts link in index.html) to swap it everywhere:
+// DOM text, HUD, login, Bootstrap, and the Pixi labels (they read this variable at runtime).
+:root {
+  --app-font: 'Lilita One', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  // Lilita One has a single weight (400), so bold is not synthesized.
+  --app-font-weight-regular: 400;
+  --app-font-weight-bold: 400;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--app-font);
+  font-synthesis: none;
+}

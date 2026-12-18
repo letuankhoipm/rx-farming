@@ -22,7 +22,7 @@
   --bk-dur-snap: 150ms;
   --bk-ease-snap: cubic-bezier(0.22, 1, 0.3, 1.12);
 
-  --bk-font: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --bk-font: var(--app-font);
 }
 
 // Map the BoldKit palette onto Bootstrap's CSS variables.
