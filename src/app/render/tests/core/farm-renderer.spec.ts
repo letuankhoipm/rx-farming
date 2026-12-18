@@ -183,8 +183,38 @@ describe('FarmRenderer', () => {
     for (let i = 0; i < 150; i++) _tick({ deltaMS: 100 });
     expect(strike).toHaveBeenCalledWith({ power: jasmine.any(Number), thunderDelayMs: jasmine.any(Number) });
     renderer.setWeather('sunny');
-    for (let i = 0; i < 20; i++) _tick({ deltaMS: 100 });
+    for (let i = 0; i < 100; i++) _tick({ deltaMS: 100 });
     expect(_flood.activePools).toBe(0);
+    renderer.destroy();
+  });
+
+  it('a storm that starts while the farm is open floods the soil only after it has rained hard for a while', async () => {
+    const farm = createFixture({ width: 6, height: 6 });
+    farm.planting.till(1, 1);
+    const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null });
+    try {
+      await renderer.init(container, createFarmState(farm.grid, farm.registry));
+    } catch {
+      renderer.destroy();
+      pending('no WebGL/Canvas renderer available');
+    }
+    const { _flood, _tick, _tweens } = renderer as any;
+    _tweens.enabled = true;
+    const { floodDelayMs } = renderer.config.weather;
+    renderer.setWeather('stormy', true);
+    const wait = (ms: number) => {
+      for (let i = 0; i < ms / 100; i++) _tick({ deltaMS: 100 });
+    };
+    wait(floodDelayMs - 500);
+    expect(_flood.activePools).withContext('still only raining').toBe(0);
+    renderer.setWeather('stormy', true);
+    wait(1000);
+    expect(_flood.activePools).withContext('the storm went on: no new wait').toBe(1);
+    renderer.setWeather('rainy', true);
+    renderer.setWeather('stormy', true);
+    renderer.setWeather('cloudy');
+    wait(floodDelayMs + renderer.config.flood.stormFillMs + 500);
+    expect(_flood.activePools).withContext('drained, and a storm that ended early never floods').toBe(0);
     renderer.destroy();
   });
 });

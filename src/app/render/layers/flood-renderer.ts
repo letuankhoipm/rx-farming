@@ -169,7 +169,8 @@ export class FloodRenderer {
       entry.opacity = from.opacity + (to.opacity - from.opacity) * v;
       this._show(entry);
     };
-    tweens.start(`flood:${key}`, config.flood.fillMs, step, Easings.easeOutQuad, () => {
+    const storm = target === 'storm' || entry.shown === 'storm';
+    tweens.start(`flood:${key}`, storm ? config.flood.stormFillMs : config.flood.fillMs, step, Easings.easeOutQuad, () => {
       if (target) {
         entry.shown = target;
         this._show(entry);

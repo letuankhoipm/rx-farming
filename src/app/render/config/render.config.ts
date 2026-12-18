@@ -83,6 +83,8 @@ export interface FloodRenderConfig {
   alpha: number;
   /** Time for the water to spread, recede or drain, and the size (over its full one) at which it appears and vanishes. */
   fillMs: number;
+  /** The same for the water of a storm, which rises and drains slowly. */
+  stormFillMs: number;
   startScale: number;
 }
 
@@ -98,8 +100,9 @@ export interface WeatherRenderConfig {
   wind: Partial<Record<Weather, WindConfig>>;
   /** Weathers with lightning. */
   lightning: Partial<Record<Weather, LightningConfig>>;
-  /** Weathers that put every tilled or planted plot under water. */
+  /** Weathers that put every tilled or planted plot under water, once it has rained hard for `floodDelayMs`. */
   floods: readonly Weather[];
+  floodDelayMs: number;
 }
 
 export interface WindConfig {
@@ -248,7 +251,7 @@ export const RenderConfig: RenderConfigValues = {
     tillStartScale: 0.9,
     dayEndFadeMs: 200,
   },
-  flood: { cover: { growing: 0.75, ripe: 0.1, storm: 0.92 }, frames: 12, frameMs: 130, alpha: 0.88, fillMs: 900, startScale: 0.5 },
+  flood: { cover: { growing: 0.75, ripe: 0.1, storm: 0.92 }, frames: 12, frameMs: 130, alpha: 0.88, fillMs: 900, stormFillMs: 8000, startScale: 0.5 },
   weather: {
     fadeMs: 1000,
     maxParticles: 2000,
@@ -265,6 +268,7 @@ export const RenderConfig: RenderConfigValues = {
       stormy: { gapMs: { min: 4000, max: 11_000 }, flashMs: 480, flashAlpha: 0.5, flashColor: 0xdfe8ff, thunderDelayMs: { min: 200, max: 2500 } },
     },
     floods: ['stormy'],
+    floodDelayMs: 10_000,
   },
   season: SeasonLookConfig,
   tree: {

@@ -82,12 +82,14 @@ describe('AmbienceService', () => {
 describe('AmbienceSynth', () => {
   const RATE = 22_050;
   const FADED = { ...AmbienceConfig, fadeMs: 30 };
-  const SILENCE = { birds: 0, cicadas: 0, wind: 0, rain: 0 };
+  const SILENCE = { birds: 0, cicadas: 0, wind: 0, rain: 0, downpour: 0 };
 
   /** Renders one second without a speaker and measures how loud it is. */
   async function loudness(play: (synth: AmbienceSynth) => void): Promise<number> {
     const offline = new OfflineAudioContext(1, RATE, RATE);
-    const synth = new AmbienceSynth(offline as unknown as AudioContext, FADED);
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const synth = new AmbienceSynth(offline as unknown as AudioContext, FADED, random);
     play(synth);
     const data = (await offline.startRendering()).getChannelData(0);
     synth.destroy();
@@ -98,10 +100,11 @@ describe('AmbienceSynth', () => {
     expect(await loudness((synth) => synth.setMix(SILENCE))).toBeLessThan(1e-4);
   });
 
-  it('really makes wind, rain, cicadas and thunder, none of them too loud', async () => {
+  it('really makes wind, rain, a downpour, cicadas and thunder, none of them too loud', async () => {
     const plays: Record<string, (synth: AmbienceSynth) => void> = {
       wind: (synth) => synth.setMix({ ...SILENCE, wind: 1 }),
       rain: (synth) => synth.setMix({ ...SILENCE, rain: 1 }),
+      downpour: (synth) => synth.setMix({ ...SILENCE, downpour: 1 }),
       cicadas: (synth) => synth.setMix({ ...SILENCE, cicadas: 1 }),
       thunder: (synth) => synth.thunder(1, 0),
     };
@@ -110,6 +113,16 @@ describe('AmbienceSynth', () => {
       expect(level).withContext(name).toBeGreaterThan(0.005);
       expect(level).withContext(name).toBeLessThan(0.4);
     }
+  });
+
+  it('a downpour is much louder than a shower at the same level, and a near strike than a far one', async () => {
+    const shower = await loudness((synth) => synth.setMix({ ...SILENCE, rain: 1 }));
+    const downpour = await loudness((synth) => synth.setMix({ ...SILENCE, downpour: 1 }));
+    expect(downpour).toBeGreaterThan(shower * 1.5);
+    const near = await loudness((synth) => synth.thunder(1, 0));
+    const far = await loudness((synth) => synth.thunder(0.2, 0));
+    expect(far).toBeGreaterThan(0.001);
+    expect(near).toBeGreaterThan(far * 2);
   });
 
   it('sings now and then while there are birds, and stops when they are gone', () => {

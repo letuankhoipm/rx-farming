@@ -47,8 +47,24 @@ const AMBIENT_ART: Readonly<Record<AmbientKind, { rows: readonly string[]; scale
   },
   breath: { rows: ['..ww..', '.wwww.', 'wwwwww', 'wwwwww', '.wwww.', '..ww..'], scale: 2, colors: [{ w: 0xffffff }] },
 };
-const PEST_ROWS = ['k.....k.', '.kk.kk..', '.krrrkkk', 'krdrrdkk', 'krrrrrwk', '.krdrrkk', '.k.k.k..'];
-const PEST_COLORS: Readonly<Record<string, number>> = { k: 0x1c0f18, r: 0xd8322c, d: 0x3a0d12, w: 0xffffff };
+/** Ladybird seen from above, head to the right: shell with a seam, shine on top, shade below, spots, white eyes, antennae and legs. */
+const PEST_ROWS = [
+  '...k..k...kk..',
+  '..kkkkkkkk.kk.',
+  '.khhrrrsrrkkk.',
+  '.khrssrssrkwkk',
+  'khrrssrrrrrkkk',
+  'kkkkkkkkkkkkkk',
+  'kdrrssrrrrrkkk',
+  '.kdrssrssrkwkk',
+  '.kddrrrsrrkkk.',
+  '..kkkkkkkk.kk.',
+  '...k..k...kk..',
+];
+/** 1 px per art pixel, shrunk by 1.3; drawn at a high resolution so the shrunk pixels stay even. */
+const PEST_SCALE = 1 / 1.3;
+const PEST_RESOLUTION = 4;
+const PEST_COLORS: Readonly<Record<string, number>> = { k: 0x1c0f18, r: 0xe0302a, h: 0xff7a62, d: 0x9c1a1c, s: 0x1c0f18, w: 0xffffff };
 const NET_COLOR = 0xf4f7ff;
 const NET_FRAME = 0x6b7a94;
 /** Dry grass standing out of the snow. */
@@ -101,7 +117,7 @@ export class PlaceholderTextureFactory {
     this._addPrecipitation(add);
     this._addWind(add);
     this._addAmbient(add);
-    add(PEST_KEY, this._rows(PEST_ROWS, PEST_COLORS, 2));
+    add(PEST_KEY, this._rows(PEST_ROWS, PEST_COLORS, PEST_SCALE, PEST_RESOLUTION));
     add(NET_KEY, this._net());
     add(HAZE_KEY, this._hazeWaves());
 
@@ -165,10 +181,10 @@ export class PlaceholderTextureFactory {
   }
 
   /** Small pixel art, one character per logical pixel; a character without a colour stays empty. */
-  private _rows(rows: readonly string[], colors: Readonly<Record<string, number>>, scale = 1): Texture {
+  private _rows(rows: readonly string[], colors: Readonly<Record<string, number>>, scale = 1, resolution = 1): Texture {
     const px = new PixelCanvas(rows[0].length, rows.length);
     rows.forEach((row, y) => [...row].forEach((c, x) => c in colors && px.set(x, y, colors[c])));
-    return this._draw(px.width * scale, px.height * scale, (g) => px.paint(g, scale));
+    return this._draw(Math.ceil(px.width * scale), Math.ceil(px.height * scale), (g) => px.paint(g, scale), resolution);
   }
 
   private _addAmbient(add: (key: string, texture: Texture) => void): void {

@@ -71,6 +71,8 @@ export class FarmRenderer {
   /** Seasons whose ground art is painted. */
   private readonly _painted = new Set<Season>(['spring']);
   private _elapsedMs = 0;
+  /** When the soil goes under water: a storm floods it only once it has rained hard for a while. */
+  private _floodAtMs: number | null = null;
   private _view: Size = { width: 0, height: 0 };
 
   private readonly _tweens: TweenManager;
@@ -108,6 +110,10 @@ export class FarmRenderer {
   private readonly _tick = (ticker: Ticker) => {
     this._elapsedMs += ticker.deltaMS;
     this._tweens.update(ticker.deltaMS);
+    if (this._floodAtMs !== null && this._elapsedMs >= this._floodAtMs) {
+      this._floodAtMs = null;
+      this._flood.setFlooded(true);
+    }
     this._flood.update(this._elapsedMs);
     this._wind.update(ticker.deltaMS);
     const { gust } = this._wind;
@@ -404,7 +410,7 @@ export class FarmRenderer {
     this._lightning = new LightningRenderer(lightning, ctx, (strike) => this._emitView('lightning', strike));
     this._applySeason();
     this._ground.build();
-    this._applyWeather();
+    this._applyWeather(true);
     this._buildLabels();
 
     this._camera = new CameraController(this._world, this.config, () => this._projection, () => this._view);
@@ -449,12 +455,20 @@ export class FarmRenderer {
     this._crops.trees.refreshShadows();
   }
 
-  private _applyWeather(): void {
+  /** A storm that is already raging when the farm opens has flooded it; one that starts now floods it later. */
+  private _applyWeather(raging = false): void {
     this._ambient.setWeather(this._weather);
     this._seasonLight.setWeather(this._weather);
     this._sky.setWeather(this._weather);
     this._lightning.setWeather(this._weather);
-    this._flood.setFlooded(this.config.weather.floods.includes(this._weather));
+    if (!this.config.weather.floods.includes(this._weather)) {
+      this._floodAtMs = null;
+      this._flood.setFlooded(false);
+    } else if (raging || !this._tweens.enabled) {
+      this._flood.setFlooded(true);
+    } else {
+      this._floodAtMs ??= this._elapsedMs + this.config.weather.floodDelayMs;
+    }
   }
 
   private _buildLabels(): void {

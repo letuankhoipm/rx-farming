@@ -1,7 +1,7 @@
 import { SeasonBlend, Weather } from '@farming/index';
 import { AmbienceConfigValues, AmbienceMix, AmbienceSound } from './ambience.config';
 
-export const AMBIENCE_SOUNDS: readonly AmbienceSound[] = ['birds', 'cicadas', 'wind', 'rain'];
+export const AMBIENCE_SOUNDS: readonly AmbienceSound[] = ['birds', 'cicadas', 'wind', 'rain', 'downpour'];
 
 /** How loud each sound is now: season (mixed in a transition) × weather × night, at most 1. */
 export function ambienceMix(config: AmbienceConfigValues, { from, to, t }: SeasonBlend, weather: Weather, isNight: boolean): AmbienceMix {

@@ -20,6 +20,15 @@ describe('ambienceMix', () => {
     expect(at('autumn', 'stormy').wind).toBeGreaterThan(at('autumn', 'rainy').wind);
   });
 
+  it('a shower falls in drops here and there; a storm roars, its drops lost in the downpour', () => {
+    const shower = at('autumn', 'rainy');
+    const storm = at('autumn', 'stormy');
+    expect(shower.rain).toBeGreaterThan(shower.downpour * 3);
+    expect(storm.downpour).toBeGreaterThan(storm.rain);
+    expect(storm.downpour).toBeGreaterThan(shower.downpour * 4);
+    expect(at('autumn', 'snowy').downpour).toBe(0);
+  });
+
   it('birds sleep at night', () => {
     expect(at('spring', 'sunny', true).birds).toBe(0);
   });
@@ -28,7 +37,7 @@ describe('ambienceMix', () => {
     const { seasons } = AmbienceConfig;
     const half = ambienceMix(AmbienceConfig, { from: 'spring', to: 'summer', t: 0.5 }, 'sunny', false);
     expect(half.birds).toBeCloseTo((seasons.spring.birds + seasons.summer.birds) / 2);
-    const loud = { ...AmbienceConfig, seasons: { ...seasons, autumn: { birds: 1, cicadas: 1, wind: 1, rain: 1 } } };
+    const loud = { ...AmbienceConfig, seasons: { ...seasons, autumn: { birds: 1, cicadas: 1, wind: 1, rain: 1, downpour: 1 } } };
     expect(ambienceMix(loud, { from: 'autumn', to: 'winter', t: 0 }, 'stormy', false).wind).toBe(1);
   });
 });

@@ -125,7 +125,8 @@ export class FloodJoints {
    */
   private _flow(key: string, entry: JointEntry, target: FloodLevel | null): void {
     const { config, tweens } = this._ctx;
-    const { cover, fillMs } = config.flood;
+    const { cover } = config.flood;
+    const fillMs = target === 'storm' || entry.shown === 'storm' ? config.flood.stormFillMs : config.flood.fillMs;
     const from = entry.opacity;
     const to = target ? 1 : 0;
     tweens.cancel(tweenKey(key));
