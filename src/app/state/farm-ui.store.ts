@@ -1,4 +1,4 @@
-import { computed, Injectable, isDevMode, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { SeedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption } from '@core/functions/seed-option.func';
 import { CropInstance } from '@farming/index';
@@ -36,7 +36,7 @@ export class FarmUiStore {
   private readonly _dialog = signal<FarmDialog | null>(null);
   private readonly _selectedSeed = signal<SeedOption | null>(null);
   private readonly _seedColor = signal<number | undefined>(undefined);
-  private readonly _isCursor = signal(isDevMode());
+  private readonly _isCursor = signal(false);
   private readonly _isRemoving = signal(false);
   private readonly _isHarvesting = signal(false);
   private readonly _harvestTool = signal<HarvestTool>('single');
@@ -53,7 +53,7 @@ export class FarmUiStore {
   public readonly selectedSeed = this._selectedSeed.asReadonly();
   /** Bloom colour of the chosen seed (a flower with several), rolled each time a seed is picked, so one drag plants one colour. */
   public readonly seedColor = this._seedColor.asReadonly();
-  /** No tool in hand: a click only picks pests off a crop and a drag moves the view. Dev mode starts this way, to look at the samples. */
+  /** No tool in hand: a click only picks pests off a crop and a drag moves the view. */
   public readonly isCursor = this._isCursor.asReadonly();
   /** While on, a click removes the plant instead of tilling, planting or harvesting. */
   public readonly isRemoving = this._isRemoving.asReadonly();

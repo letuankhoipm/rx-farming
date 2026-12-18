@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, forwardRef, NgZone } from '@angular
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
-import { gridToCover, RenderConfig } from '@render/index';
 import { GAME_STATE_PROVIDERS } from '@state/index';
 import { GardenComponent } from './garden.component';
 
@@ -69,15 +68,11 @@ describe('GardenComponent', () => {
     expect(component.ui.devPlantMature()).toBeFalse();
   });
 
-  it('starts in dev mode with crop samples on a field that covers the window and the cursor, not the plant-mature switch, on', () => {
-    expect(component.isDev).toBeTrue();
-    const { width, height, plots } = component.farm.grid;
-    const cover = gridToCover({ width: innerWidth, height: innerHeight }, RenderConfig);
-    expect(width).toBeGreaterThanOrEqual(cover.width);
-    expect(height).toBeGreaterThanOrEqual(cover.height);
-    expect(plots.some((plot) => plot.crop)).toBeTrue();
+  it('starts with an empty field, no tool in hand and the plant-mature switch off', () => {
+    expect(component.farm.grid.plots.some((plot) => plot.crop)).toBeFalse();
     expect(component.ui.devPlantMature()).toBeFalse();
-    expect(component.ui.isCursor()).toBeTrue();
+    expect(component.ui.isCursor()).toBeFalse();
+    expect(component.ui.selectedSeed()).toBeNull();
   });
 
   it('adds what each harvest gives to the warehouse', () => {
@@ -297,6 +292,15 @@ describe('GardenComponent with a canvas', () => {
     renderer = fixture.debugElement.query((el) => el.name === 'app-farm-canvas').componentInstance.renderer;
   });
 
+  /** Plants one crop on a plot (the field starts empty) and returns the plot. */
+  const plantOne = (x: number, y: number) => {
+    const { farm } = component;
+    const seed = farm.registry.all().find((crop) => crop.seasons.includes(farm.calendar.currentSeason))!.seedItemId;
+    expect(farm.planting.till(x, y).ok).toBeTrue();
+    expect(farm.planting.plant(x, y, seed).ok).toBeTrue();
+    return farm.grid.get(x, y)!;
+  };
+
   it('tells the session when the canvas has loaded or failed to', () => {
     const canvas = fixture.debugElement.query((el) => el.name === 'app-farm-canvas');
     expect(component.session.loaded()).toBeFalse();
@@ -315,7 +319,7 @@ describe('GardenComponent with a canvas', () => {
     zone.runOutsideAngular(() => hover({ x: 1, y: 2 }));
     expect(renderer.setHoverTile).toHaveBeenCalledWith(1, 2, undefined);
     component.ui.setRemoving(true);
-    const planted = component.farm.grid.plots.find((plot) => plot.crop)!;
+    const planted = plantOne(3, 3);
     zone.runOutsideAngular(() => hover({ x: planted.x, y: planted.y }));
     expect(renderer.setHoverTile).toHaveBeenCalledWith(planted.x, planted.y, jasmine.any(Number));
     zone.runOutsideAngular(() => hover(null));
@@ -351,8 +355,8 @@ describe('GardenComponent with a canvas', () => {
   });
 
   it('remove tool: reddens only a removable plant under the pointer, and only with the single tool', () => {
-    const planted = component.farm.grid.plots.find((plot) => plot.crop)!;
-    const empty = component.farm.grid.plots.find((plot) => !plot.crop)!;
+    const planted = plantOne(3, 3);
+    const empty = component.farm.grid.get(0, 0)!;
     component.ui.setRemoving(true);
     const hover: HoverHandler = renderer.on.calls.argsFor(0)[1];
 
@@ -685,6 +689,7 @@ describe('GardenComponent with a canvas', () => {
     it('a click picks the pests off a crop, also with the cursor in hand', () => {
       const crop = plant(0);
       crop.pestDays = 1;
+      component.ui.selectCursor();
       expect(component.ui.isCursor()).toBeTrue();
       component.onTileClick({ x: 0, y: 0, button: 0 } as any);
       expect(crop.pestDays).toBeUndefined();
