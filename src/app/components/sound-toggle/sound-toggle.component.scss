@@ -4,11 +4,16 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 3px solid #2a0f24;
-  background: #f6e7c1;
+  border: var(--hud-border) solid var(--hud-outline);
+  background: var(--hud-bg);
   cursor: pointer;
 
   &:hover {
     background: #fff3d4;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hud-outline);
+    outline-offset: 3px;
   }
 }
