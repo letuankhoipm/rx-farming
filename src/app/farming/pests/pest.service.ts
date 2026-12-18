@@ -2,7 +2,7 @@ import { PestConfig, PestConfigValues } from '../config/pest.config';
 import { SeasonConfig, SeasonConfigValues } from '../config/season.config';
 import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
-import { ActionResult, fail, ok, Plot, Season } from '../model/types';
+import { ActionResult, CropDefinition, fail, isOrnamentalCrop, ok, Plot, Season } from '../model/types';
 import { PlayerStats, Rng } from '../ports/ports';
 import { chance } from '../logic/chance';
 
@@ -13,6 +13,8 @@ export interface PestServiceDeps {
   bus: EventBus;
   config?: PestConfigValues;
   seasons?: SeasonConfigValues;
+  /** Pests never settle on ornamentals; without it every crop can get them. */
+  registry?: { get(cropId: string): CropDefinition | undefined };
 }
 
 /**
@@ -27,6 +29,7 @@ export class PestService {
   private readonly _bus: EventBus;
   private readonly _config: PestConfigValues;
   private readonly _seasons: SeasonConfigValues;
+  private readonly _registry: PestServiceDeps['registry'];
 
   constructor(deps: PestServiceDeps) {
     this._grid = deps.grid;
@@ -35,6 +38,7 @@ export class PestService {
     this._bus = deps.bus;
     this._config = deps.config ?? PestConfig;
     this._seasons = deps.seasons ?? SeasonConfig;
+    this._registry = deps.registry;
     deps.bus.on('DayEnded', ({ season }) => this._startDay(season));
   }
 
@@ -54,7 +58,7 @@ export class PestService {
     const rate = this._seasons.seasons[season].pestRate;
     for (const plot of this._grid.plots) {
       const crop = plot.crop;
-      if (!crop || crop.withered) continue;
+      if (!crop || crop.withered || isOrnamentalCrop(this._registry, crop)) continue;
       const at = { x: plot.x, y: plot.y, cropId: crop.cropId };
       if (crop.pestDays === undefined) {
         if (!chance(this._rng, this._config.spawnChance * rate)) continue;

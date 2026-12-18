@@ -14,6 +14,7 @@ const SAVE_EVENTS: readonly PlantingEventName[] = [
   'CropWithered',
   'CropHarvested',
   'CropCleared',
+  'CropMoved',
   'DayEnded',
   'WeatherChanged',
   'StormStarted',

@@ -1,4 +1,4 @@
-import { Season } from '@farming/index';
+import { Season, hasSoil } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { affectedTiles, computeSoilMask, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
 import { tileKey } from '../util/decor.func';
@@ -67,10 +67,9 @@ export class SoilRenderer {
     const { state, config, textures, tweens, projection } = this._ctx;
     const key = tileKey(x, y);
     const plot = state.getPlot(x, y);
-    const hasSoil = !!plot && plot.state !== 'untilled';
     let entry = this._entries.get(key);
 
-    if (!hasSoil) {
+    if (!plot || !hasSoil(plot)) {
       if (entry) this._releaseEntry(key, entry);
       return;
     }
@@ -78,7 +77,7 @@ export class SoilRenderer {
     this._entries.set(key, entry);
 
     const center = projection.toScreen((x + 0.5) * config.tileSize, (y + 0.5) * config.tileSize);
-    const mask = computeSoilMask(x, y, state.width, state.height, (nx, ny) => state.getPlot(nx, ny)?.state !== 'untilled');
+    const mask = computeSoilMask(x, y, state.width, state.height, (nx, ny) => hasSoil(state.getPlot(nx, ny)));
 
     if (!entry.soil) {
       entry.soil = this._soilPool.acquire();

@@ -37,6 +37,11 @@ export interface CropDefinition {
   fruitSet?: FruitSetDefinition;
   /** Share (0..1) of this crop that a storm kills; `StormConfig.deathRate` when left out. */
   stormDeathRate?: { min: number; max: number };
+  /**
+   * A decoration: planted already grown, on any ground the grid lets it stand on (`PlotGrid.isPlaceable`), grass too;
+   * it never withers, gets no pests, is not hit by storms, bears nothing and can be moved (`PlantingService.moveCrop`).
+   */
+  ornamental?: boolean;
 }
 
 /**
@@ -149,6 +154,13 @@ export interface CropInstance {
   pestDays?: number;
   /** Under a net until the next storm is over: the storm cannot kill it. */
   covered?: boolean;
+  /** An ornamental planted on grass: its plot goes back to `untilled` (not `tilled`) when it leaves. */
+  onGrass?: boolean;
+}
+
+/** Whether a crop is a decoration (`CropDefinition.ornamental`); an unknown crop is not. */
+export function isOrnamentalCrop(registry: { get(cropId: string): CropDefinition | undefined } | undefined, crop: Readonly<CropInstance> | null | undefined): boolean {
+  return !!crop && registry?.get(crop.cropId)?.ornamental === true;
 }
 
 export interface Plot {
@@ -159,6 +171,11 @@ export interface Plot {
   watered: boolean;
   /** Non-null iff state === "planted". */
   crop: CropInstance | null;
+}
+
+/** Whether the plot shows soil: tilled, or planted on tilled ground (an ornamental on grass keeps the grass). */
+export function hasSoil(plot: Readonly<Plot> | null | undefined): boolean {
+  return !!plot && (plot.state === 'tilled' || (plot.state === 'planted' && plot.crop?.onGrass !== true));
 }
 
 export type FailureReason =
@@ -180,7 +197,10 @@ export type FailureReason =
   | 'UNKNOWN_BLOCK'
   | 'BLOCK_ALREADY_UNLOCKED'
   | 'BLOCK_ALREADY_LOCKED'
-  | 'BLOCK_NOT_EMPTY';
+  | 'BLOCK_NOT_EMPTY'
+  | 'TILE_NOT_PLACEABLE'
+  | 'NOT_MOVABLE'
+  | 'NOT_HARVESTABLE';
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; reason: FailureReason };
 

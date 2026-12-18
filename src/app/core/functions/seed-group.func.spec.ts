@@ -13,6 +13,10 @@ describe('seed-group.func', () => {
     expect(groupOf('sugarcane_plant')).toBe('plant');
   });
 
+  it('puts an ornamental in the decor group, whatever its trunk', () => {
+    expect(groupOf('dracaena_tree')).toBe('decor');
+  });
+
   it('puts a crop with no visual in the default group', () => {
     expect(groupOf('berry')).toBe(DEFAULT_SEED_GROUP);
   });
@@ -22,7 +26,7 @@ describe('seed-group.func', () => {
 
     expect(groups.map((g) => g.id)).toEqual(['tree', 'plant']);
     expect(groups[1].items.length).toBe(2);
-    expect(SEED_GROUPS.map((g) => g.id)).toEqual(['tree', 'vine', 'plant']);
+    expect(SEED_GROUPS.map((g) => g.id)).toEqual(['tree', 'vine', 'plant', 'decor']);
   });
 
   it('treats an unknown group as the default group', () => {

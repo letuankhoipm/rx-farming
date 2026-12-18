@@ -47,6 +47,20 @@ describe('TreeTextureFactory (species traits)', () => {
     });
   });
 
+  it('draws the umbrella crown of the dragon tree for its grown state, as wide as the tree', () => {
+    const dragon = visualOf('dracaena_tree');
+    const drawn = generate(dragon);
+    const geometry = treeGeometry(dragon, 'mature', tile);
+    const canopy = drawn.get(treeCanopyKey(dragon.keyPrefix, 'mature'))!;
+
+    expect(canopy.width).toBe(geometry.canopy.width);
+    expect(canopy.height).toBe(geometry.canopy.height);
+    expect(canopy.instructions).toBeGreaterThan(0);
+    expect(drawn.has(treeTrunkKey(dragon.keyPrefix, 'mature'))).toBeTrue();
+    expect(drawn.has(treeCanopyKey(dragon.keyPrefix, 'sapling'))).toBeTrue();
+    expect([...drawn.keys()].some((key) => key.startsWith('fruit_'))).toBeFalse();
+  });
+
   it('draws hanging boughs only where the data asks for them (the apple tree), mature only, standing on the ground under the crown', () => {
     const apple = visualOf('apple_tree');
     const drawn = generate(apple);

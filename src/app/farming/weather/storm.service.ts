@@ -2,7 +2,7 @@ import { StormConfig, StormConfigValues } from '../config/weather.config';
 import { EventBus } from '../events/planting-events';
 import { CropRegistry } from '../logic/crop-registry';
 import { PlotGrid } from '../model/plot-grid';
-import { DoomedCrop, Plot, StormState } from '../model/types';
+import { DoomedCrop, isOrnamentalCrop, Plot, StormState } from '../model/types';
 import { Rng } from '../ports/ports';
 
 /** `Rng` only rolls integers: rates are rolled in steps of 1 / RATE_STEPS. */
@@ -91,7 +91,7 @@ export class StormService {
   private _pickCrops(): DoomedCrop[] {
     const livingByCrop = new Map<string, Plot[]>();
     for (const plot of this._grid.plots) {
-      if (!plot.crop || plot.crop.withered || plot.crop.covered) continue;
+      if (!plot.crop || plot.crop.withered || plot.crop.covered || isOrnamentalCrop(this._registry, plot.crop)) continue;
       const living = livingByCrop.get(plot.crop.cropId);
       if (living) living.push(plot);
       else livingByCrop.set(plot.crop.cropId, [plot]);

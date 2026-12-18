@@ -97,10 +97,14 @@
   @if (ui.pendingRemoval(); as removal) {
     <div class="rxf--removal">
       <app-seed-icon class="rxf--removal-icon" [icon]="removal.icon"></app-seed-icon>
-      <p class="mb-0">
-        <strong>{{ removal.label }}</strong> is {{ removal.ripe ? 'ripe and ready to harvest' : 'still growing' }}. Removing it gives no
-        harvest and cannot be undone.
-      </p>
+      @if (removal.ornamental) {
+        <p class="mb-0"><strong>{{ removal.label }}</strong> {{ i18n.t('ornament.removeBody') }}</p>
+      } @else {
+        <p class="mb-0">
+          <strong>{{ removal.label }}</strong> is {{ removal.ripe ? 'ripe and ready to harvest' : 'still growing' }}. Removing it gives no
+          harvest and cannot be undone.
+        </p>
+      }
     </div>
   }
 </app-confirm-modal>
@@ -129,6 +133,21 @@
     </p>
   }
 </app-confirm-modal>
+
+@if (ui.ornamentMenu(); as menu) {
+  <div
+    class="rxf--ornament-menu"
+    role="menu"
+    [attr.aria-label]="i18n.t('ornament.menu')"
+    [style.left.px]="menu.left"
+    [style.top.px]="menu.top"
+  >
+    <button type="button" role="menuitem" class="rxf--ornament-action" (click)="onMoveOrnament()">{{ i18n.t('ornament.move') }}</button>
+    <button type="button" role="menuitem" class="rxf--ornament-action rxf--ornament-danger" (click)="onRemoveOrnament()">
+      {{ i18n.t('ornament.remove') }}
+    </button>
+  </div>
+}
 
 @if (ui.notice(); as notice) {
   <div class="rxf--notice" role="status">{{ notice }}</div>

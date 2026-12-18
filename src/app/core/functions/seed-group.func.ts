@@ -1,6 +1,6 @@
 import { CropDefinition } from '@farming/index';
 
-export type SeedGroupId = 'tree' | 'vine' | 'plant';
+export type SeedGroupId = 'tree' | 'vine' | 'plant' | 'decor';
 
 export interface SeedGroupConfig {
   id: SeedGroupId;
@@ -12,17 +12,19 @@ export const SEED_GROUPS: readonly SeedGroupConfig[] = [
   { id: 'tree', label: 'Tree' },
   { id: 'vine', label: 'Vine' },
   { id: 'plant', label: 'Plant' },
+  { id: 'decor', label: 'Decor' },
 ];
 
 export const DEFAULT_SEED_GROUP: SeedGroupId = 'plant';
 
 /**
- * Group of a crop, from its species trait `visual.trunk.style`: woody → tree, vine → vine, anything else
- * (stem, cane, or a crop with no visual) → plant.
+ * Group of a crop: an ornamental → decor; otherwise from its species trait `visual.trunk.style`: woody → tree,
+ * vine → vine, anything else (stem, cane, or a crop with no visual) → plant.
  * TODO(spec): banana and coconut have a stem trunk, so they land in Plant although they are called trees; should they be Tree?
  * TODO(spec): tomato is a climbing plant (vine trunk), so it lands in Vine; should it be Plant?
  */
-export function seedGroupOf(crop: Readonly<Pick<CropDefinition, 'visual'>>): SeedGroupId {
+export function seedGroupOf(crop: Readonly<Pick<CropDefinition, 'visual' | 'ornamental'>>): SeedGroupId {
+  if (crop.ornamental) return 'decor';
   switch (crop.visual?.trunk.style) {
     case 'woody':
       return 'tree';

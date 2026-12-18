@@ -8,6 +8,8 @@ export class PlotGrid {
     public readonly width: number,
     public readonly height: number,
     private readonly _isTillable: (x: number, y: number) => boolean = () => true,
+    /** Where an ornamental may stand, grass included; where it can be tilled when left out. */
+    private readonly _isPlaceable?: (x: number, y: number) => boolean,
   ) {
     this.reset();
   }
@@ -27,6 +29,11 @@ export class PlotGrid {
 
   public isTillable(x: number, y: number): boolean {
     return this._isTillable(x, y);
+  }
+
+  /** May an ornamental stand on this tile (whatever is on it now)? */
+  public isPlaceable(x: number, y: number): boolean {
+    return this.inBounds(x, y) && (this._isPlaceable ?? this._isTillable)(x, y);
   }
 
   /** Restores every plot to its untilled default. */

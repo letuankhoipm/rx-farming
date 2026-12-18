@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'dracaena_tree']);
   });
 
   describe('fruitSet', () => {
@@ -87,6 +87,18 @@ describe('CropRegistry', () => {
 
   it('rejects fewer than 2 stages', () => {
     expect(problemsFor((c) => (c.stages = [c.stages[0]]))[0]).toContain('at least 2 stages');
+  });
+
+  it('lets an ornamental have its mature stage alone', () => {
+    expect(problemsFor((c) => ((c.ornamental = true), (c.stages = [c.stages[c.stages.length - 1]])))).toEqual([]);
+  });
+
+  it('rejects an ornamental flag that is not a boolean', () => {
+    expect(problemsFor((c) => (c.ornamental = 'yes' as unknown as boolean))[0]).toContain('ornamental must be true or false');
+  });
+
+  it('rejects an ornamental with no stage', () => {
+    expect(problemsFor((c) => ((c.ornamental = true), (c.stages = [])))[0]).toContain('at least 1 stage');
   });
 
   it('rejects yield.min > yield.max', () => {

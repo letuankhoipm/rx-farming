@@ -81,7 +81,7 @@ describe('FarmRenderer', () => {
       return off;
     }) as never);
     const { renderer } = await start(farm);
-    expect(offs.length).toBe(14);
+    expect(offs.length).toBe(15);
     renderer.destroy();
     offs.forEach((off) => expect(off).toHaveBeenCalledTimes(1));
     expect(container.querySelector('canvas')).toBeNull();

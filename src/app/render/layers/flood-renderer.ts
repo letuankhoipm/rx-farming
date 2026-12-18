@@ -1,3 +1,4 @@
+import { hasSoil } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
 import { FloodLevel, floodTextureKey } from '../util/autotile.func';
@@ -137,7 +138,7 @@ export class FloodRenderer {
   private _levelOf(x: number, y: number): FloodLevel | null {
     const { state } = this._ctx;
     const plot = state.getPlot(x, y);
-    if (this._flooded && plot && plot.state !== 'untilled') return 'storm';
+    if (this._flooded && hasSoil(plot)) return 'storm';
     const crop = plot?.crop;
     const definition = crop && state.getCropDefinition(crop.cropId);
     if (!crop || crop.withered || !definition?.visual?.flooded) return null;

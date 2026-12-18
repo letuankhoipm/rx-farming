@@ -1,4 +1,4 @@
-import { Season } from '@farming/index';
+import { Season, hasSoil } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { affectedTiles, computeSoilMask } from '../util/autotile.func';
 import { tileKey } from '../util/decor.func';
@@ -103,9 +103,9 @@ export class SoilSnowRenderer {
   public reconcile(x: number, y: number): void {
     const { state, config, projection, textures } = this._ctx;
     const key = tileKey(x, y);
-    const bed = !!state.getPlot(x, y) && state.getPlot(x, y)?.state !== 'untilled';
+    const bed = hasSoil(state.getPlot(x, y));
     const tile = this._tiles.get(key) ?? { mask: 0, base: null, top: null };
-    const mask = computeSoilMask(x, y, state.width, state.height, (nx, ny) => state.getPlot(nx, ny)?.state !== 'untilled');
+    const mask = computeSoilMask(x, y, state.width, state.height, (nx, ny) => hasSoil(state.getPlot(nx, ny)));
     const centre = projection.toScreen((x + 0.5) * config.tileSize, (y + 0.5) * config.tileSize);
     const show = (sprite: Sprite | null, level: SnowLevel, layer: Container): Sprite | null => {
       if (!bed || !level) {

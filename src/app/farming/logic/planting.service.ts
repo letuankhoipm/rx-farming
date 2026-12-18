@@ -73,6 +73,7 @@ export class PlantingService {
   public plant(x: number, y: number, seedItemId: string, colorIndex?: number): ActionResult {
     const plot = this._grid.get(x, y);
     if (!plot) return fail('OUT_OF_BOUNDS');
+    if (this._registry.findBySeed(seedItemId)?.ornamental) return this._plantOrnamental(plot, seedItemId);
     if (plot.state === 'untilled') return fail('TILE_NOT_TILLED');
     if (plot.state === 'planted') return fail('TILE_OCCUPIED');
     if (this._inventory.count(seedItemId) < 1) return fail('NO_SEED_IN_INVENTORY');
@@ -110,6 +111,7 @@ export class PlantingService {
     const crop = plot.crop;
     const definition = crop && this._registry.get(crop.cropId);
     if (plot.state !== 'planted' || !crop || !definition) return fail('NO_CROP');
+    if (definition.ornamental) return fail('NOT_HARVESTABLE');
     // TODO(spec): a withered crop is reported as NOT_MATURE; the spec lists no dedicated reason.
     if (crop.withered || crop.stageIndex !== definition.stages.length - 1) return fail('NOT_MATURE');
 
@@ -161,6 +163,29 @@ export class PlantingService {
     return this.removeCrop(x, y);
   }
 
+  /**
+   * Moves an ornamental to an empty tile it may stand on. Free of energy; the plot it leaves goes back to the ground it
+   * had (soil or grass). Moving it onto its own tile changes nothing.
+   */
+  public moveCrop(fromX: number, fromY: number, toX: number, toY: number): ActionResult {
+    const from = this._grid.get(fromX, fromY);
+    const to = this._grid.get(toX, toY);
+    if (!from || !to) return fail('OUT_OF_BOUNDS');
+    const crop = from.crop;
+    if (from.state !== 'planted' || !crop) return fail('NO_CROP');
+    if (!this._registry.get(crop.cropId)?.ornamental) return fail('NOT_MOVABLE');
+    if (from === to) return ok();
+    if (to.state === 'planted') return fail('TILE_OCCUPIED');
+    if (!this._grid.isPlaceable(toX, toY)) return fail('TILE_NOT_PLACEABLE');
+
+    const leftGrass = crop.onGrass === true;
+    this._removeCrop(from);
+    if (leftGrass) from.watered = false;
+    this._settle(to, crop);
+    this._bus.emit({ type: 'CropMoved', fromX, fromY, x: toX, y: toY, cropId: crop.cropId });
+    return ok();
+  }
+
   /** Clears the plot whatever state its crop is in; nothing is harvested. */
   public removeCrop(x: number, y: number): ActionResult {
     const plot = this._grid.get(x, y);
@@ -179,9 +204,44 @@ export class PlantingService {
     return this._stats.energy >= cost;
   }
 
+  /** An ornamental goes in already grown, on soil or on grass, in any season; growth never touches it. */
+  private _plantOrnamental(plot: Plot, seedItemId: string): ActionResult {
+    const definition = this._registry.findBySeed(seedItemId)!;
+    if (plot.state === 'planted') return fail('TILE_OCCUPIED');
+    if (!this._grid.isPlaceable(plot.x, plot.y)) return fail('TILE_NOT_PLACEABLE');
+    if (this._inventory.count(seedItemId) < 1) return fail('NO_SEED_IN_INVENTORY');
+    if (this._stats.farmingLevel < definition.requiredFarmingLevel) return fail('LEVEL_TOO_LOW');
+    if (!definition.seasons.includes(this._calendar.currentSeason)) return fail('WRONG_SEASON');
+    if (!this._hasEnergy(this._config.plantEnergyCost)) return fail('INSUFFICIENT_ENERGY');
+
+    this._inventory.remove(seedItemId, 1);
+    this._stats.spendEnergy(this._config.plantEnergyCost);
+    this._settle(plot, {
+      cropId: definition.id,
+      stageIndex: definition.stages.length - 1,
+      daysInStage: 0,
+      consecutiveDryDays: 0,
+      withered: false,
+      plantedOnDay: this._calendar.currentDay,
+      harvestsDone: 0,
+      plantedAtRealTime: this._clock.now,
+      stageProgress: 0,
+    });
+    this._bus.emit({ type: 'CropPlanted', x: plot.x, y: plot.y, cropId: definition.id });
+    return ok();
+  }
+
+  /** Puts an ornamental on a free plot, remembering whether it stands on grass. */
+  private _settle(plot: Plot, crop: CropInstance): void {
+    if (plot.state === 'untilled') crop.onGrass = true;
+    else delete crop.onGrass;
+    plot.crop = crop;
+    plot.state = 'planted';
+  }
+
   private _removeCrop(plot: Plot): void {
+    plot.state = plot.crop?.onGrass ? 'untilled' : 'tilled';
     plot.crop = null;
-    plot.state = 'tilled';
   }
 
   private _resetForRegrow(crop: CropInstance, stageIndex: number, daysToRegrow: number): void {

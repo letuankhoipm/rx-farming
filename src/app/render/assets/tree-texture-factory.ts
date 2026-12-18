@@ -7,6 +7,7 @@ import { BarkTones, barkTones, FADED_LEAF, GRASS_BLADE_TONES, LeafTones, leafTon
 import { BloomHead, fallenBloomSize, FlowerStem, flowerStemExtent, hasFrontLeaf, paintBasalLeaves, paintFallenBloom, paintFlowerStem, paintWitheredFlower } from './flower-painter';
 import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, grainStalkExtent, paintGrainStalk, paintPanicle, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { paintClimbers, paintRibs, RibStem, ribStems } from './cactus-painter';
+import { paintUmbrellaCrown } from './umbrella-painter';
 import { isTiltedVineFruit, isVineFruit, paintVineFlower, paintVineFruit, vineFruitSize } from './vine-fruit-painter';
 import { paintSupport, paintVine, paintVineLeaves, vineThickness, witheredLeaves } from './vine-painter';
 import { climbHeight, frontLeaves, fruitShoots, supportFrame, vineLeaves } from '../util/climbing-geometry.func';
@@ -178,6 +179,9 @@ const MIN_CRESCENT_PX = 6;
 
 type TextureSize = { width: number; height: number };
 
+/** Rosettes along the back row of an `umbrella` crown per growth state. */
+const UMBRELLA_ROSETTES: Record<'young' | 'mature', number> = { young: 4, mature: 7 };
+
 /** Dome centre height as a fraction of the canopy texture height (from the top), and its radii as fractions of w / h. */
 const BUSH_CENTRE_HEIGHT = 0.62;
 const BUSH_DOME = { x: 0.42, y: 0.4 };
@@ -302,6 +306,8 @@ export class TreeTextureFactory {
         return this._basalLeaves(visual, state, geometry.canopy, 'behind');
       case 'bush':
         return this._bush(visual, state, geometry.canopy, rand);
+      case 'umbrella':
+        return state === 'sapling' ? this._twig(visual, geometry.canopy, leafTones(visual.canopy.baseColor)) : this._umbrella(visual, state, geometry, rand);
       case 'vines':
         return isClimbingVisual(visual) ? this._climbingFoliage(visual, state, geometry, variant, 'behind') : this._canopy(visual, state, geometry, rand);
       default:
@@ -483,6 +489,18 @@ export class TreeTextureFactory {
       default:
         return [this._apple.bind(this), this._fallenApple.bind(this)];
     }
+  }
+
+  /** Umbrella crown (dragon tree): forked limbs carrying rosettes of sword leaves in a dome; see `umbrella-painter.ts`. */
+  private _umbrella(visual: TreeVisualDefinition, state: 'young' | 'mature', geometry: TreeGeometry, rand: () => number): Texture {
+    const seed = Math.floor(rand() * SEED_RANGE);
+    return this._pixelTexture(geometry.canopy.width, geometry.canopy.height, (px, k) =>
+      paintUmbrellaCrown(px, k, leafTones(visual.canopy.baseColor), barkTones(visual.trunk.color), {
+        rosettes: UMBRELLA_ROSETTES[state],
+        trunk: Math.max(MIN_TRUNK_PX, geometry.trunk.width) * k,
+        seed,
+      }),
+    );
   }
 
   /** Herbaceous pseudo-stem (see `herbaceous-painter.ts`) in tones derived from `trunk.color`, a little wider than the stem for its flared foot and the grass. */

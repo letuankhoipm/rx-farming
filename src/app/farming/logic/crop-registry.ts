@@ -75,8 +75,11 @@ export class CropRegistry {
     // A crop may narrow the seasons of its prototype without repeating which of them it prefers.
     const preferredSeasons = seasons.filter((s) => wished?.includes(s));
 
+    const ornamental = input.ornamental;
+    if (ornamental !== undefined && typeof ornamental !== 'boolean') problem('ornamental must be true or false');
     const stages = input.stages ?? [];
-    if (stages.length < 2) problem('needs at least 2 stages');
+    // An ornamental is planted already grown, so its one stage may be the mature one alone.
+    if (stages.length < (ornamental === true ? 1 : 2)) problem(ornamental === true ? 'needs at least 1 stage' : 'needs at least 2 stages');
     stages.forEach((stage, i) => {
       if (!isNonNegativeInteger(stage.daysRequired)) problem(`stage ${i} daysRequired must be an integer >= 0`);
     });

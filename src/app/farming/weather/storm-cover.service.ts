@@ -1,7 +1,7 @@
 import { StormConfig, StormConfigValues } from '../config/weather.config';
 import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
-import { ActionResult, fail, ok } from '../model/types';
+import { ActionResult, CropDefinition, fail, isOrnamentalCrop, ok } from '../model/types';
 import { PlayerStats } from '../ports/ports';
 
 export interface StormCoverServiceDeps {
@@ -11,6 +11,8 @@ export interface StormCoverServiceDeps {
   /** `EnvironmentService` provides it. */
   forecast: { readonly stormComing: boolean };
   config?: Pick<StormConfigValues, 'coverEnergyCost'>;
+  /** Storms spare ornamentals, so they need no net; without it every crop counts. */
+  registry?: { get(cropId: string): CropDefinition | undefined };
 }
 
 /** Nets over the crops for the storm that is forecast for tomorrow. They come off by themselves when it is over. */
@@ -20,6 +22,7 @@ export class StormCoverService {
   private readonly _bus: EventBus;
   private readonly _forecast: { readonly stormComing: boolean };
   private readonly _cost: number;
+  private readonly _registry: StormCoverServiceDeps['registry'];
 
   constructor(deps: StormCoverServiceDeps) {
     this._grid = deps.grid;
@@ -27,6 +30,7 @@ export class StormCoverService {
     this._bus = deps.bus;
     this._forecast = deps.forecast;
     this._cost = (deps.config ?? StormConfig).coverEnergyCost;
+    this._registry = deps.registry;
     deps.bus.on('StormEnded', () => this._uncoverAll());
   }
 
@@ -53,7 +57,7 @@ export class StormCoverService {
   }
 
   private _uncovered() {
-    return this._grid.plots.filter(({ crop }) => crop && !crop.withered && !crop.covered);
+    return this._grid.plots.filter(({ crop }) => crop && !crop.withered && !crop.covered && !isOrnamentalCrop(this._registry, crop));
   }
 
   private _uncoverAll(): void {

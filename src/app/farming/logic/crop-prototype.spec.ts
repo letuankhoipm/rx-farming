@@ -84,6 +84,27 @@ describe('crop prototypes', () => {
     fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
   });
 
+  it('ships the dragon tree (Dracaena draco) as an evergreen ornamental, grown only, with an umbrella crown and no fruit', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('dracaena_tree')!;
+    const { trunk, canopy, fruit, stageStates, seasonal } = crop.visual!;
+
+    expect(crop.ornamental).toBeTrue();
+    expect(crop.seedItemId).toBe('dracaena_sapling');
+    expect(crop.harvestItemId).toBe('dracaena');
+    expect(crop.seasons).toEqual(['spring', 'summer', 'autumn', 'winter']);
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_dracaena_mature']);
+    expect(stageStates).toEqual(['mature']);
+    expect(crop.yield).toEqual({ min: 0, max: 0 });
+    expect(crop.regrow).toBeUndefined();
+    expect(fruit).toBeUndefined();
+    expect(trunk.style).toBe('woody');
+    expect(trunk.smooth).toBeTrue();
+    expect(canopy.shape).toBe('umbrella');
+    expect(canopy.sizeByState.mature).toEqual({ width: 3.6, height: 3.6 });
+    expect(seasonal?.spring?.blossom).toBeFalse();
+    expect(seasonal?.winter?.bare).toBeFalse();
+  });
+
   it('ships the pear tree from the fruit_tree prototype with pear-shaped fruit and a tall canopy', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('pear_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;

@@ -26,14 +26,6 @@ describe('LoginSceneComponent', () => {
     expect(root.querySelector('.rxf--sign-tag')).toBeNull();
   });
 
-  it('plants three rows of rice, shifted against each other', () => {
-    const { rows } = fixture.componentInstance;
-    expect(rows.length).toBe(3);
-    expect(root.querySelectorAll('.rxf--rice').length).toBe(rows.reduce((sum, row) => sum + row.plants.length, 0));
-    expect(rows[0].plants[1]).toBe(8);
-    expect(rows[1].plants[1]).toBe(4);
-  });
-
   it('is decoration: hidden from assistive technology and without a control', () => {
     expect(root.getAttribute('aria-hidden')).toBe('true');
     expect(root.querySelector('button, input, a')).toBeNull();

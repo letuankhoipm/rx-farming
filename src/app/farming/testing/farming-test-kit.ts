@@ -45,6 +45,7 @@ const EVENT_NAMES: PlantingEventName[] = [
   'CropWithered',
   'CropHarvested',
   'CropCleared',
+  'CropMoved',
   'DayEnded',
   'WeatherChanged',
   'StormStarted',
@@ -68,6 +69,8 @@ export interface FixtureOptions {
   seed?: number;
   crops?: RawCropDefinition[];
   isTillable?: (x: number, y: number) => boolean;
+  /** Where an ornamental may stand; where it can be tilled when left out. */
+  isPlaceable?: (x: number, y: number) => boolean;
   growthModifiers?: GrowthModifier[];
   yieldModifiers?: YieldModifier[];
   config?: PlantingConfigValues;
@@ -78,7 +81,7 @@ export interface FixtureOptions {
 }
 
 export function createFixture(options: FixtureOptions = {}) {
-  const grid = new PlotGrid(options.width ?? 5, options.height ?? 5, options.isTillable);
+  const grid = new PlotGrid(options.width ?? 5, options.height ?? 5, options.isTillable, options.isPlaceable);
   const registry = new CropRegistry(options.crops ?? [...DEFAULT_CROP_DATA, BERRY]);
   const inventory = new InMemoryInventory(options.maxPerItem);
   const stats = new InMemoryPlayerStats(options.energy ?? 1000, options.level ?? 5);
@@ -120,7 +123,7 @@ export function createFixture(options: FixtureOptions = {}) {
     rng: options.growthRolls === false ? undefined : fruitRng,
     weather,
   });
-  const watering = new WateringService({ grid, bus });
+  const watering = new WateringService({ grid, bus, registry });
   const storm = new StormService({ grid, registry, rng: new SeededRng((options.seed ?? 7) + 2), bus });
 
   return { grid, registry, inventory, stats, calendar, clock, rng, fruitRng, weather, bus, events, planting, growth, watering, storm };

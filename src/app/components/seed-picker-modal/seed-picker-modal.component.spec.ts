@@ -141,7 +141,7 @@ describe('SeedPickerModalComponent', () => {
     it('hides a group with no seeds', () => {
       open(stocked().filter((o) => o.group !== 'vine'));
 
-      expect(tabs().map((t) => t.id)).toEqual(['rxf-seed-picker-tab-tree', 'rxf-seed-picker-tab-plant']);
+      expect(tabs().map((t) => t.id)).toEqual(['rxf-seed-picker-tab-tree', 'rxf-seed-picker-tab-plant', 'rxf-seed-picker-tab-decor']);
     });
 
     it('opens on the first non-empty tab and shows only its seeds', () => {
@@ -207,17 +207,17 @@ describe('SeedPickerModalComponent', () => {
 
       key(1, 'End');
       fixture.detectChanges();
-      expect(selected()).toBe(2);
+      expect(selected()).toBe(3);
 
-      key(2, 'ArrowRight');
+      key(3, 'ArrowRight');
       fixture.detectChanges();
       expect(selected()).toBe(0);
 
       key(0, 'ArrowLeft');
       fixture.detectChanges();
-      expect(selected()).toBe(2);
+      expect(selected()).toBe(3);
 
-      key(2, 'Home');
+      key(3, 'Home');
       fixture.detectChanges();
       expect(selected()).toBe(0);
     });

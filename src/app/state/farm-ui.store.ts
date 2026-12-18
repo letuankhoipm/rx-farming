@@ -28,6 +28,16 @@ export interface PendingRemoval {
   label: string;
   icon: SeedIcon;
   ripe: boolean;
+  /** A decoration: it neither grows nor ripens, so the question says so. */
+  ornamental?: boolean;
+}
+
+/** The small menu of an ornamental tree: its tile, and where on the screen it was clicked (CSS px). */
+export interface OrnamentMenu {
+  x: number;
+  y: number;
+  left: number;
+  top: number;
 }
 
 /** The tool in hand and the open dialog. UI only: nothing here is part of a save. */
@@ -48,6 +58,8 @@ export class FarmUiStore {
   private readonly _devPlantMature = signal(false);
   private readonly _pendingRemoval = signal<PendingRemoval | null>(null);
   private readonly _panelOpen = signal(false);
+  private readonly _ornamentMenu = signal<OrnamentMenu | null>(null);
+  private readonly _movingOrnament = signal<{ x: number; y: number } | null>(null);
 
   public readonly dialog = this._dialog.asReadonly();
   public readonly selectedSeed = this._selectedSeed.asReadonly();
@@ -81,12 +93,35 @@ export class FarmUiStore {
   /** A short message for the player (nothing to remove, out of energy...); it goes away by itself. */
   public readonly notice = this._notice.asReadonly();
   public readonly pendingRemoval = this._pendingRemoval.asReadonly();
+  /** The menu (Move / Remove) of the ornamental tree the player clicked. */
+  public readonly ornamentMenu = this._ornamentMenu.asReadonly();
+  /** The tile of the ornamental tree being moved: the next click on the field puts it down. */
+  public readonly movingOrnament = this._movingOrnament.asReadonly();
 
   /** Dragging selects plots for dev planting only; with the remove tool on it pans the camera. */
   public readonly isSelecting = computed(() => this._devPlantMature() && !this._isRemoving() && !this._isHarvesting());
   /** The control panel is open: the game is paused, so no shortcut or tool works behind it. */
   public readonly panelOpen = this._panelOpen.asReadonly();
   public readonly shortcutsEnabled = computed(() => !this._panelOpen() && !this._dialog() && !this._pendingRemoval() && this._pendingRemoveAll() === null && !this._pendingAreaRemoval());
+
+  public openOrnamentMenu(menu: OrnamentMenu): void {
+    this._movingOrnament.set(null);
+    this._ornamentMenu.set(menu);
+  }
+
+  public closeOrnamentMenu(): void {
+    this._ornamentMenu.set(null);
+  }
+
+  /** Picks the tree up: the menu closes and the next click on the field puts it down. */
+  public startMovingOrnament(from: { x: number; y: number }): void {
+    this._ornamentMenu.set(null);
+    this._movingOrnament.set({ x: from.x, y: from.y });
+  }
+
+  public stopMovingOrnament(): void {
+    this._movingOrnament.set(null);
+  }
 
   public setPanelOpen(open: boolean): void {
     this._panelOpen.set(open);

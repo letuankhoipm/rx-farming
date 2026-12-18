@@ -31,6 +31,24 @@
       }
     }
   },
+  "ornamental_tree": {
+    "prototype": "tree",
+    "ornamental": true,
+    "seasons": ["spring", "summer", "autumn", "winter"],
+    "preferredSeasons": ["spring", "summer", "autumn", "winter"],
+    "stages": [{ "name": "mature", "daysRequired": 0 }],
+    "yield": { "min": 0, "max": 0 },
+    "xpOnHarvest": 0,
+    "requiredFarmingLevel": 1,
+    "visual": {
+      "stageStates": ["mature"],
+      "seasonal": {
+        "spring": { "blossom": false },
+        "autumn": { "tint": "#ffffff" },
+        "winter": { "bare": false }
+      }
+    }
+  },
   "fruit_tree": {
     "prototype": "tree",
     "yield": { "min": 3, "max": 6 },

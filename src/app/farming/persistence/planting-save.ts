@@ -3,7 +3,7 @@ import { PlotBlockSave } from '../land/land.types';
 import { CropRegistry } from '../logic/crop-registry';
 import { PlotGrid } from '../model/plot-grid';
 import { bloomColorCount } from '../model/tree-visual';
-import { CropInstance, DoomedCrop, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
+import { CropInstance, DoomedCrop, hasSoil, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
 
 export const PLANTING_SAVE_VERSION = 4;
 
@@ -76,7 +76,9 @@ export function load(
       continue;
     }
     const at = `(${plot.x}, ${plot.y})`;
-    if (saved.state !== 'untilled' && !grid.isTillable(plot.x, plot.y)) {
+    // An ornamental on grass may stand outside the land that can be tilled; its plot keeps no soil.
+    const onGrass = saved.state === 'planted' && saved.crop?.onGrass === true && registry.get(saved.crop.cropId)?.ornamental === true;
+    if (saved.state !== 'untilled' && !(onGrass ? grid.isPlaceable(plot.x, plot.y) : grid.isTillable(plot.x, plot.y))) {
       repair(logger.error, `Plot ${at} is on land that is locked; cleared`);
       continue;
     }
@@ -95,10 +97,15 @@ export function load(
     } else {
       const problem = cropProblem(saved.crop, registry);
       if (problem) {
-        plot.state = 'tilled';
+        plot.state = onGrass ? 'untilled' : 'tilled';
         repair(problem.severity === 'warn' ? logger.warn : logger.error, `Plot ${at}: ${problem.message}; crop cleared`);
       } else {
         plot.crop = { ...saved.crop };
+        if (plot.crop.onGrass !== undefined && !onGrass) {
+          // Only an ornamental stands on grass; any other crop is on the soil of its plot.
+          delete plot.crop.onGrass;
+          repair(logger.warn, `Plot ${at}: onGrass is only for ornamentals; the crop stays on soil`);
+        }
         const fruitCount: unknown = plot.crop.fruitCount;
         if (fruitCount !== undefined && !(Number.isInteger(fruitCount) && (fruitCount as number) >= 0)) {
           // Only the fruit set is wrong: drop it and let growth roll it again.
@@ -119,7 +126,7 @@ export function load(
       }
     }
 
-    if (plot.state === 'untilled') plot.watered = false;
+    if (!hasSoil(plot)) plot.watered = false;
   }
 
   if (save.weather !== undefined) {

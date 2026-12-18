@@ -8,6 +8,8 @@ export type PlantingEvent =
   | { type: 'CropWithered'; x: number; y: number; cropId: string; reason: WitherReason }
   | { type: 'CropHarvested'; x: number; y: number; cropId: string; itemId: string; quantity: number; xp: number }
   | { type: 'CropCleared'; x: number; y: number; cropId: string }
+  /** An ornamental moved from (`fromX`, `fromY`) to (`x`, `y`). */
+  | { type: 'CropMoved'; fromX: number; fromY: number; x: number; y: number; cropId: string }
   | { type: 'DayEnded'; day: number; season: Season; seasonChanged: boolean }
   | { type: 'WeatherChanged'; weather: Weather; previous: Weather }
   | { type: 'StormStarted'; day: number; days: number }

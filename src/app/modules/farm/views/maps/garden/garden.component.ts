@@ -4,8 +4,8 @@ import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.compone
 import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-target.func';
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { seedIcon } from '@core/functions/seed-icon.func';
-import { seedLabel } from '@core/functions/seed-option.func';
-import { CropInstance, FailureReason, HarvestValue, TilePoint } from '@farming/index';
+import { SeedOption, seedLabel } from '@core/functions/seed-option.func';
+import { CropInstance, FailureReason, HarvestValue, isOrnamentalCrop, TilePoint } from '@farming/index';
 import { PlacementFailure } from '@game-core/structures';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { AdjustPanelStore, HotkeyStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
@@ -17,6 +17,9 @@ const REMOVE_TINT = 0xff4d4d;
 
 /** Colour of the hovered plot while the harvest tool is on and the crop there is ripe. */
 const RIPE_TINT = 0x7cfc5a;
+
+/** Colour of the hovered tile while an ornamental tree is carried: where it may go down. */
+const PLACE_TINT = 0x7cfc5a;
 
 /**
  * The game screen of every game route: turns clicks on the field into farming actions. All state lives in the stores of
@@ -53,6 +56,8 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   private _pointerTile: TilePoint | null = null;
   /** Where the house would go while the dev tools place it (centred on the pointer). */
   private _placeOrigin: TilePoint | null = null;
+  /** Last pointer position on the screen (CSS px): the menu of an ornamental tree opens there. */
+  private _pointer = { left: 0, top: 0 };
 
   constructor(
     @Inject(FARM) public readonly farm: DemoFarm,
@@ -94,10 +99,12 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (this.farm.house.interactDoor(this._pointerTile)) event.preventDefault();
   }
 
-  /** Escape puts the remove tool away (the dialogs have their own Escape and switch the shortcuts off). */
+  /** Escape closes the menu of an ornamental tree, puts a carried one back, or puts the remove tool away (the dialogs have their own Escape and switch the shortcuts off). */
   @HostListener('document:keydown.escape')
   public onEscape(): void {
-    if (this.ui.isRemoving() && this.ui.shortcutsEnabled()) this.ui.selectCursor();
+    if (this.ui.ornamentMenu()) this.ui.closeOrnamentMenu();
+    else if (this.ui.movingOrnament()) this._stopMoving();
+    else if (this.ui.isRemoving() && this.ui.shortcutsEnabled()) this.ui.selectCursor();
   }
 
   /** W/A/S/D move the map: the renderer camera keeps it within the field. */
@@ -124,7 +131,10 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       effect(() => { if (!dev.housePlacing()) renderer.setHousePreview(null); }, { injector: this._injector });
     }
     // The tooltip of a locked block follows the pointer without change detection.
-    this._zone.runOutsideAngular(() => this._host.nativeElement.addEventListener('pointermove', this._onPointerMove));
+    this._zone.runOutsideAngular(() => {
+      this._host.nativeElement.addEventListener('pointermove', this._onPointerMove);
+      this._host.nativeElement.addEventListener('pointerdown', this._onPointerMove);
+    });
     // Straight from the renderer, outside the zone: the highlight is drawn by Pixi and needs no change detection.
     renderer.on('tileHover', (tile) => {
       this._dev?.setHoverTile(tile);
@@ -138,7 +148,13 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       }
       const access = tile ? this.farm.blocks.tileAccess(tile.x, tile.y) : null;
       this.lockTip.set(access === 'locked-purchasable');
-      if (!tile || access !== 'available') {
+      if (tile && this.ui.movingOrnament()) {
+        // The carried tree: green where it may go down, red where it may not.
+        renderer.setHoverTile(tile.x, tile.y, this._canPlaceOrnament(tile.x, tile.y) ? PLACE_TINT : REMOVE_TINT);
+      } else if (tile && this._ornamentalSeed() && this.farm.grid.isPlaceable(tile.x, tile.y)) {
+        // An ornamental seed can go on grass too, so that lights up as well.
+        renderer.setHoverTile(tile.x, tile.y, undefined);
+      } else if (!tile || access !== 'available') {
         // Only land that can be used lights up.
         renderer.clearHover();
       } else if (this.ui.isHarvesting()) {
@@ -162,9 +178,11 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   public ngOnDestroy(): void {
     this._offHouse.splice(0).forEach((off) => off());
     this._host.nativeElement.removeEventListener('pointermove', this._onPointerMove);
+    this._host.nativeElement.removeEventListener('pointerdown', this._onPointerMove);
   }
 
   private readonly _onPointerMove = (event: PointerEvent): void => {
+    this._pointer = { left: event.clientX, top: event.clientY };
     const style = this._host.nativeElement.style;
     style.setProperty('--rxf-tip-x', `${event.clientX}px`);
     style.setProperty('--rxf-tip-y', `${event.clientY}px`);
@@ -208,6 +226,31 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (button !== 0) return;
     if (this._dev?.housePlacing() && this.farm.house.movable) {
       this._dropHouse(x, y);
+      return;
+    }
+    if (this.ui.ornamentMenu()) {
+      // A click anywhere else on the field only closes the menu.
+      this.ui.closeOrnamentMenu();
+      return;
+    }
+    if (this.ui.movingOrnament()) {
+      this._dropOrnament(x, y);
+      return;
+    }
+    if (!this.ui.isRemoving() && !this.ui.isHarvesting() && this._isOrnamental(x, y)) {
+      this.ui.openOrnamentMenu({ x, y, ...this._pointer });
+      return;
+    }
+    const ornamental = this._ornamentalSeed();
+    if (ornamental && this.farm.grid.isPlaceable(x, y) && !this.farm.grid.get(x, y)?.crop) {
+      // An ornamental goes on grass or soil alike, outside the blocks too; dev planting puts the same grown tree.
+      if (this.ui.devPlantMature() && this.isDev) this._devPlantMature(x, y);
+      else this._plantOrnament(x, y, ornamental.seedItemId);
+      return;
+    }
+    if (this.ui.isRemoving() && this.ui.removeTool() === 'single' && this._isOrnamental(x, y)) {
+      // An ornamental may stand on grass outside the blocks; the shovel still reaches it.
+      this._removeAt(x, y);
       return;
     }
     if (!this.farm.blocks.isUsable(x, y)) {
@@ -256,7 +299,9 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** The sickle passed over these tiles: every ripe crop among them is cut now. */
   public onTileSweep({ tiles: reached }: FarmViewEvents['tileSweep']): void {
-    const tiles = reached.filter(({ x, y }) => this.farm.blocks.isUsable(x, y));
+    // An ornamental seed may go on grass outside the blocks too.
+    const ornamentalSeed = this.ui.sweepCursor() === 'seed' && !!this._ornamentalSeed();
+    const tiles = reached.filter(({ x, y }) => (ornamentalSeed ? this.farm.grid.isPlaceable(x, y) : this.farm.blocks.isUsable(x, y)));
     if (this.ui.isRemoving() && this.ui.removeTool() === 'area') {
       this._sweepRemove(tiles);
       return;
@@ -304,7 +349,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
         if (plot.crop.pestDays !== undefined) pests.remove(x, y);
         continue;
       }
-      if (plot.state === 'untilled' && !planting.till(x, y).ok) {
+      if (plot.state === 'untilled' && !this._ornamentalSeed() && !planting.till(x, y).ok) {
         this._sowStopped = 'INSUFFICIENT_ENERGY';
         return;
       }
@@ -315,7 +360,66 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   private _isRipe(x: number, y: number): boolean {
     const crop = this.farm.grid.get(x, y)?.crop;
-    return !!crop && !crop.withered && crop.stageIndex === this.farm.registry.get(crop.cropId)!.stages.length - 1;
+    const definition = crop && this.farm.registry.get(crop.cropId);
+    // An ornamental is always grown but bears nothing.
+    return !!crop && !!definition && !definition.ornamental && !crop.withered && crop.stageIndex === definition.stages.length - 1;
+  }
+
+  private _isOrnamental(x: number, y: number): boolean {
+    return isOrnamentalCrop(this.farm.registry, this.farm.grid.get(x, y)?.crop);
+  }
+
+  /** The seed in hand, when it is an ornamental. */
+  private _ornamentalSeed(): SeedOption | null {
+    const seed = this.ui.selectedSeed();
+    return seed && this.farm.registry.get(seed.cropId)?.ornamental ? seed : null;
+  }
+
+  /** May the carried tree go down here (its own tile included)? */
+  private _canPlaceOrnament(x: number, y: number): boolean {
+    const from = this.ui.movingOrnament();
+    const plot = this.farm.grid.get(x, y);
+    if (!plot || !from) return false;
+    return (from.x === x && from.y === y) || (!plot.crop && this.farm.grid.isPlaceable(x, y));
+  }
+
+  private _plantOrnament(x: number, y: number, seedItemId: string): void {
+    const result = this.farm.planting.plant(x, y, seedItemId);
+    if (!result.ok && isSowStop(result.reason)) this.ui.showNotice(this.i18n.t(SOW_STOP_KEYS[result.reason]));
+  }
+
+  /** Menu: picks the tree up; the next click puts it down. */
+  public onMoveOrnament(): void {
+    const menu = this.ui.ornamentMenu();
+    if (!menu) return;
+    this.ui.startMovingOrnament(menu);
+    this.ui.showNotice(this.i18n.t('ornament.moveHint'));
+  }
+
+  /** Menu: asks first, like the shovel does. */
+  public onRemoveOrnament(): void {
+    const menu = this.ui.ornamentMenu();
+    this.ui.closeOrnamentMenu();
+    if (menu) this._removeAt(menu.x, menu.y);
+  }
+
+  /** Puts the carried tree down, or says why it cannot go there (and keeps carrying it). */
+  private _dropOrnament(x: number, y: number): void {
+    const from = this.ui.movingOrnament();
+    if (!from) return;
+    const result = this.farm.planting.moveCrop(from.x, from.y, x, y);
+    if (!result.ok) {
+      const reason = result.reason === 'TILE_OCCUPIED' ? 'TILE_OCCUPIED' : 'TILE_NOT_PLACEABLE';
+      this.ui.showNotice(this.i18n.t(`ornament.badPlace.${reason}`));
+      if (result.reason === 'NO_CROP' || result.reason === 'NOT_MOVABLE') this._stopMoving();
+      return;
+    }
+    this._stopMoving();
+  }
+
+  private _stopMoving(): void {
+    this.ui.stopMovingOrnament();
+    this._canvas?.renderer?.clearHover();
   }
 
   private _harvestAt(x: number, y: number): void {
@@ -366,11 +470,13 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   private _devPlantMature(x: number, y: number, sync = true): boolean {
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
-    if (!plot || plot.crop || !this.farm.blocks.isUsable(x, y)) return false;
+    if (!plot || plot.crop) return false;
     const seed = this.ui.selectedSeed();
     const crop = (seed && registry.get(seed.cropId)) || registry.all().find((c) => c.visual?.kind === 'tree') || registry.all()[0];
     if (!crop) return false;
-    if (plot.state === 'untilled' && !planting.till(x, y).ok) return false;
+    // An ornamental is planted grown and may stand on grass; anything else needs a tilled tile of an open block.
+    if (!(crop.ornamental ? grid.isPlaceable(x, y) : this.farm.blocks.isUsable(x, y))) return false;
+    if (!crop.ornamental && plot.state === 'untilled' && !planting.till(x, y).ok) return false;
 
     inventory.add(crop.seedItemId, 1);
     if (!planting.plant(x, y, crop.seedItemId, seed ? this.ui.seedColor() : undefined).ok) {
@@ -399,7 +505,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       return;
     }
     const def = registry.get(crop.cropId)!;
-    this.ui.askRemoval({ x, y, crop, label: seedLabel(def.displayName), icon: seedIcon(def), ripe: crop.stageIndex === def.stages.length - 1 });
+    this.ui.askRemoval({ x, y, crop, label: seedLabel(def.displayName), icon: seedIcon(def), ripe: crop.stageIndex === def.stages.length - 1, ornamental: def.ornamental === true });
   }
 
   /** Every removal goes through here, so the energy shortage is told the same way by all three sub-tools. */
@@ -432,9 +538,12 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** "Remove all" clears the plants of the field; ornamental trees are decorations and stay. */
+  private readonly _keepOrnaments = { isProtected: (crop: Readonly<CropInstance>) => isOrnamentalCrop(this.farm.registry, crop) };
+
   /** "Remove all": asks first, because it cannot be undone. */
   public onRemoveAll(): void {
-    const count = removableTiles(this.farm.grid).length;
+    const count = removableTiles(this.farm.grid, this._keepOrnaments).length;
     if (count === 0) this.ui.showNotice('Nothing to remove.');
     else this.ui.askRemoveAll(count);
   }
@@ -442,7 +551,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   public onConfirmRemoveAll(): void {
     this.ui.closeRemoveAll();
     // Each removal emits `CropCleared`, so the renderer fades the plants out one by one; it stops at the first refusal.
-    for (const { x, y } of removableTiles(this.farm.grid)) {
+    for (const { x, y } of removableTiles(this.farm.grid, this._keepOrnaments)) {
       if (!this._remove(x, y)) break;
     }
   }

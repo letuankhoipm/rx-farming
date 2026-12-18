@@ -55,7 +55,13 @@ export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemory
   const layout = resolveMapLayout(map);
   const { worldCols, worldRows } = layout;
   // Tilling asks the blocks first, so no action can ever use a locked tile. `blocks` exists by the time anything tills.
-  const grid: PlotGrid = new PlotGrid(worldCols, worldRows, (x, y) => blocks.isUsable(x, y));
+  // An ornamental may stand on any grass too, but not in a block still for sale nor on the lot of the house.
+  const grid: PlotGrid = new PlotGrid(
+    worldCols,
+    worldRows,
+    (x, y) => blocks.isUsable(x, y),
+    (x, y) => blocks.tileAccess(x, y) !== 'locked-purchasable' && !house.isLotTile(x, y),
+  );
   const blocks: PlotBlockService = new PlotBlockService({ config: map, bus, grid });
   const registry = new CropRegistry([...DEFAULT_CROPS]);
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
@@ -73,14 +79,14 @@ export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemory
     bus,
     config: PlantingConfig,
   });
-  const watering = new WateringService({ grid, bus });
+  const watering = new WateringService({ grid, bus, registry });
   // Generators of their own, so weather and storm rolls do not shift the harvest rolls.
   const storm = new StormService({ grid, registry, rng: new SeededRng(Date.now() + 2), bus });
   const environment = new EnvironmentService({ watering, storm, calendar, clock, rng: new SeededRng(Date.now()), bus });
   // Fruit sets (banana bunches) are rolled on ripening, from the season and the weather of that moment.
   const growth = new GrowthService({ grid, registry, calendar, clock, bus, rng: new SeededRng(Date.now() + 1), weather: environment });
-  const pests = new PestService({ grid, stats, rng: new SeededRng(Date.now() + 3), bus });
-  const covers = new StormCoverService({ grid, stats, bus, forecast: environment });
+  const pests = new PestService({ grid, stats, rng: new SeededRng(Date.now() + 3), bus, registry });
+  const covers = new StormCoverService({ grid, stats, bus, forecast: environment, registry });
   // The house stands outside the playable area; it checks its place against the layout of this map.
   const house = new HouseService({ layout, movable: houseMovable });
   /** Names shown on the ground. */

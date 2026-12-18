@@ -56,6 +56,7 @@ const EVENT_NAMES: PlantingEventName[] = [
   'CropWithered',
   'CropHarvested',
   'CropCleared',
+  'CropMoved',
   'DayEnded',
 ];
 
@@ -646,6 +647,11 @@ export class FarmRenderer {
       this._effects.sparkles(e.x, e.y);
     });
     this._bind('CropCleared', (e) => this._reconcile(e.x, e.y, { crop: 'clear' }));
+    // A moved ornamental leaves at once and pops up on its new tile; each tile gets its own ground back.
+    this._bind('CropMoved', (e) => {
+      this._reconcile(e.fromX, e.fromY, {});
+      this._reconcile(e.x, e.y, { crop: 'plant' });
+    });
     // A block that opens becomes a field of soil, one that closes goes back to grass: the land and every plot are redrawn.
     this._bind('PlotBlockUnlocked', () => this._onLandChanged());
     this._bind('PlotBlockLocked', () => this._onLandChanged());

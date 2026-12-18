@@ -1,4 +1,4 @@
-import { Season, SeasonBlend } from '@farming/index';
+import { Season, SeasonBlend, hasSoil } from '@farming/index';
 import { AlphaFilter, Container, Graphics, Sprite } from 'pixi.js';
 import { bankTextureKey, decorFor, decorKey, DecorSpec, pathTextureKey, tileKey } from '../util/decor.func';
 import { seasonKey } from '../util/season-look.func';
@@ -109,7 +109,7 @@ export class GroundRenderer {
     const decor = this._decor.get(tileKey(x, y));
     if (!decor) return;
     const { flowers } = this._ctx.config.season.looks[this._season].ground;
-    decor.sprite.visible = this._ctx.state.getPlot(x, y)?.state === 'untilled' && (flowers || decor.spec.kind !== 'flower');
+    decor.sprite.visible = !hasSoil(this._ctx.state.getPlot(x, y)) && (flowers || decor.spec.kind !== 'flower');
   }
 
   public clear(): void {
