@@ -21,7 +21,7 @@ describe('HouseService', () => {
     const house = service.house!;
     expect(house.footprint).toEqual({ cols: 5, rows: 3 });
     expect(house.origin).toEqual(HOUSE_CONFIG.origin);
-    const footprint = service.tiles.filter((t) => t.state !== 'yard');
+    const footprint = service.tiles.filter((t) => t.state !== 'forecourt');
     expect(footprint.length).toBe(15);
     expect(footprint.every((t) => t.occupiedBy === house.id)).toBeTrue();
   });
@@ -44,13 +44,13 @@ describe('HouseService', () => {
     expect(blocked.length).toBe(14);
   });
 
-  it('marks the yard in front of the house, which is not blocked', () => {
+  it('marks the forecourt in front of the house, which is not blocked', () => {
     const { service } = make();
     const { origin, footprint } = service.house!;
     const front = origin.y + footprint.rows;
-    expect(service.isYard(origin.x, front)).toBeTrue();
-    expect(service.isYard(origin.x + 2, front + 1)).toBeTrue();
-    expect(service.isYard(origin.x, front + 2)).toBeFalse();
+    expect(service.isForecourt(origin.x, front)).toBeTrue();
+    expect(service.isForecourt(origin.x + 2, front + 1)).toBeTrue();
+    expect(service.isForecourt(origin.x, front + 2)).toBeFalse();
     expect(service.isBlocked(origin.x, front)).toBeFalse();
   });
 
@@ -76,7 +76,7 @@ describe('HouseService', () => {
 
   it('follows a config change of the size or the position with no other edit', () => {
     const { service } = make({ footprint: { cols: 6, rows: 4 }, origin: { x: 10, y: 10 }, doorTile: { x: 3, y: 3 } });
-    expect(service.tiles.filter((t) => t.state !== 'yard').length).toBe(24);
+    expect(service.tiles.filter((t) => t.state !== 'forecourt').length).toBe(24);
     expect(service.house!.origin).toEqual({ x: 10, y: 10 });
     expect(service.doorTile).toEqual({ x: 13, y: 13 });
   });
@@ -163,9 +163,9 @@ describe('HouseService', () => {
 
     it('restores a valid position in the demo farm', () => {
       const { service } = make({}, true);
-      service.restore({ origin: { x: 3, y: 5 }, skinId: 'farmhouse_burgundy' });
+      service.restore({ origin: { x: 3, y: 5 }, skinId: 'domus_pompeian' });
       expect(service.house!.origin).toEqual({ x: 3, y: 5 });
-      expect(service.house!.skinId).toBe('farmhouse_burgundy');
+      expect(service.house!.skinId).toBe('domus_pompeian');
     });
 
     it('ignores a saved position that is not valid, with a warning', () => {

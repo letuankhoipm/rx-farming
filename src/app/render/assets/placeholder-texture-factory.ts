@@ -4,14 +4,14 @@ import { RenderConfigValues } from '../config/render.config';
 import { FLOOD_JOINTS, FLOOD_LEVELS, FloodJoint, floodJointKey, floodJointRipples, floodTextureKey, SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
 import { hslToHex } from '../util/color.func';
 import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
-import { bankTextureKey } from '../util/decor.func';
+import { bankTextureKey, pathTextureKey } from '../util/decor.func';
 import { hashString } from '../util/seeded-random.func';
 import { isTreeDefinition } from '../util/tree-state.func';
 import { NET_KEY, PEST_KEY } from '../layers/crop-mark-renderer';
 import { HAZE_KEY } from '../layers/season-light-renderer';
 import { AmbientKind, ambientKey, seasonKey, soilSnowCovers, soilSnowKey } from '../util/season-look.func';
 import { precipitationKey, PrecipitationKind, WIND_STREAK_KEY, windLeafKey } from '../util/weather.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, lawnTones, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, lawnTones, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintPathTile, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
 import { TreeTextureFactory } from './tree-texture-factory';
 
@@ -261,6 +261,8 @@ export class PlaceholderTextureFactory {
     const frame: TileFrame = { mode: this._config.viewMode, size: this._size, squash: this._config.isoSquash };
     const { width, height } = tileTextureSize(frame);
     for (let i = 0; i < this._config.grassVariants; i++) add(`grass_${i}`, this._pixel(width, height, (px, k) => paintGrassTile(px, k, frame, i, lawn)));
+    // The blades in the joints of the path follow the lawn of the season (white in a snowy winter).
+    for (let i = 0; i < this._config.pathVariants; i++) add(pathTextureKey(i), this._pixel(width, height, (px, k) => paintPathTile(px, k, frame, i, look.snow ? lawn.light : lawn.mid)));
     for (let i = 0; i < this._config.tuftVariants; i++) add(`grass_decor_tuft_${i}`, this._pixel(DECOR_WIDTH, DECOR_HEIGHT, (px, k) => paintTuft(px, k, i, look.snow ? FROZEN_TUFT : look.grass)));
     if (frame.mode === 'isometric') {
       const bankHeight = Math.ceil(this._size * this._config.isoSquash) + BANK_HEIGHT;

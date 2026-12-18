@@ -32,7 +32,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() bus?: EventBus;
   /** Who may use which tile; without it every tile is available and nothing is drawn locked. */
   @Input() land?: LandSource;
-  /** The player's house, drawn with its yard; without it the map has no building. */
+  /** The player's house, drawn with its forecourt; without it the map has no building. */
   @Input() house?: HouseService;
   /** Zoom the view opens with. */
   @Input() defaultZoom = RenderConfig.defaultZoom;

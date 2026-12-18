@@ -18,21 +18,22 @@ describe('PlotBlockService', () => {
     bus.on('PlotBlockLocked', (e) => events.push(e));
   });
 
-  it('puts a 24 x 16 playable area in the middle of a 64 x 48 world', () => {
+  it('puts 24 x 16 tiles of land in the middle of a 64 x 48 world, with a path of one tile between blocks (26 x 17 in all)', () => {
     const { layout } = create();
 
     expect(layout.worldCols).toBe(64);
     expect(layout.worldRows).toBe(48);
-    expect(layout.playable).toEqual({ x: 20, y: 16, cols: 24, rows: 16 });
+    expect([layout.landCols, layout.landRows, layout.pathWidth]).toEqual([24, 16, 1]);
+    expect(layout.playable).toEqual({ x: 20, y: 16, cols: 26, rows: 17 });
   });
 
-  it('splits the playable area into 3 x 2 blocks of 8 x 8', () => {
+  it('splits the land into 3 x 2 blocks of 8 x 8, one tile of path apart', () => {
     const blocks = create().blocks;
 
     expect(blocks.length).toBe(6);
     expect(blocks.map((b) => b.id)).toEqual(['block-0-0', 'block-1-0', 'block-2-0', 'block-0-1', 'block-1-1', 'block-2-1']);
     expect(blocks.every((b) => b.width === 8 && b.height === 8)).toBeTrue();
-    expect(blocks[4]).toEqual(jasmine.objectContaining({ col: 1, row: 1, x: 28, y: 24 }));
+    expect(blocks.map((b) => [b.x, b.y])).toEqual([[20, 16], [29, 16], [38, 16], [20, 25], [29, 25], [38, 25]]);
   });
 
   it('opens exactly one 8 x 8 block (64 tiles) for a new player, and no other', () => {
@@ -42,38 +43,53 @@ describe('PlotBlockService', () => {
     expect(service.usableTileCount).toBe(64);
   });
 
-  it('counts 64 available tiles, 320 waiting to be unlocked and the rest of the world locked', () => {
+  it('counts 64 available tiles, 320 waiting to be unlocked, 58 of path and the rest of the world locked', () => {
     const service = create();
-    const counts = { available: 0, 'locked-purchasable': 0, locked: 0 };
+    const counts = { available: 0, 'locked-purchasable': 0, path: 0, locked: 0 };
     for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) counts[service.tileAccess(x, y)]++;
 
-    expect(counts).toEqual({ available: 64, 'locked-purchasable': 320, locked: 64 * 48 - 384 });
+    // Two paths down (2 x 17) and one across (26), crossing twice.
+    expect(counts).toEqual({ available: 64, 'locked-purchasable': 320, path: 2 * 17 + 26 - 2, locked: 64 * 48 - 26 * 17 });
   });
 
-  it('tells the three kinds of tile apart at the edges of the area and of a block', () => {
+  it('tells the four kinds of tile apart at the edges of the area, of a block and of a path', () => {
     const service = create();
 
     expect(service.tileAccess(20, 16)).toBe('available');
     expect(service.tileAccess(27, 23)).toBe('available');
-    expect(service.tileAccess(28, 16)).toBe('locked-purchasable');
-    expect(service.tileAccess(20, 24)).toBe('locked-purchasable');
+    expect(service.tileAccess(28, 16)).toBe('path');
+    expect(service.tileAccess(20, 24)).toBe('path');
+    expect(service.tileAccess(28, 24)).toBe('path');
+    expect(service.tileAccess(37, 32)).toBe('path');
+    expect(service.tileAccess(29, 16)).toBe('locked-purchasable');
+    expect(service.tileAccess(20, 25)).toBe('locked-purchasable');
+    expect(service.tileAccess(45, 32)).toBe('locked-purchasable');
     expect(service.tileAccess(19, 16)).toBe('locked');
-    expect(service.tileAccess(44, 16)).toBe('locked');
-    expect(service.tileAccess(20, 32)).toBe('locked');
+    expect(service.tileAccess(46, 16)).toBe('locked');
+    expect(service.tileAccess(20, 33)).toBe('locked');
     expect(service.isUsable(19, 16)).toBeFalse();
+    expect(service.isUsable(28, 16)).toBeFalse();
     expect(service.isUsable(20, 16)).toBeTrue();
   });
 
-  it('finds no block outside the area or for a tile that is not a whole number', () => {
+  it('isPath holds for the paths between blocks only, never for land or the world outside', () => {
+    const service = create();
+
+    expect([service.isPath(28, 20), service.isPath(24, 24), service.isPath(28, 24)]).toEqual([true, true, true]);
+    expect([service.isPath(27, 20), service.isPath(29, 20), service.isPath(19, 24), service.isPath(46, 24), service.isPath(28, 15)]).toEqual([false, false, false, false, false]);
+  });
+
+  it('finds no block outside the area, on a path or for a tile that is not a whole number', () => {
     const service = create();
 
     expect(service.blockAt(0, 0)).toBeNull();
     expect(service.blockAt(20.5, 16)).toBeNull();
-    expect(service.blockAt(43, 31)?.id).toBe('block-2-1');
+    expect(service.blockAt(28, 20)).toBeNull();
+    expect(service.blockAt(45, 32)?.id).toBe('block-2-1');
   });
 
   it('opens the camera on the middle of the playable area', () => {
-    expect(create().playableCenter).toEqual({ x: 32, y: 24 });
+    expect(create().playableCenter).toEqual({ x: 33, y: 24 });
   });
 
   it('unlockPlotBlock opens the block and emits PlotBlockUnlocked', () => {
@@ -82,7 +98,8 @@ describe('PlotBlockService', () => {
     const result = service.unlockPlotBlock('block-1-0');
 
     expect(result.ok).toBeTrue();
-    expect(service.tileAccess(28, 16)).toBe('available');
+    expect(service.tileAccess(29, 16)).toBe('available');
+    expect(service.tileAccess(28, 16)).toBe('path');
     expect(service.usableTileCount).toBe(128);
     expect(events).toEqual([{ type: 'PlotBlockUnlocked', blockId: 'block-1-0', col: 1, row: 0 }]);
   });
@@ -120,13 +137,23 @@ describe('PlotBlockService', () => {
   });
 
   it('changes the land through the config only: size, origin, block size and starter blocks', () => {
-    const service = create({ worldCols: 30, worldRows: 20, playableCols: 10, playableRows: 6, blockSize: 4, playableOrigin: { x: 2, y: 3 }, starterBlocks: [{ col: 2, row: 1 }] });
+    const service = create({ worldCols: 30, worldRows: 20, playableCols: 10, playableRows: 6, blockSize: 4, pathWidth: 0, playableOrigin: { x: 2, y: 3 }, starterBlocks: [{ col: 2, row: 1 }] });
 
     expect(service.layout.playable).toEqual({ x: 2, y: 3, cols: 10, rows: 6 });
     expect(service.blocks.length).toBe(6);
     // 10 x 6 in blocks of 4: the last column and row of blocks are cut short.
     expect(service.getBlock('block-2-1')).toEqual(jasmine.objectContaining({ x: 10, y: 7, width: 2, height: 2, status: 'unlocked' }));
     expect(service.usableTileCount).toBe(4);
+  });
+
+  it('widens the paths through the config, and cut-short blocks keep to their own tiles', () => {
+    const service = create({ worldCols: 30, worldRows: 20, playableCols: 10, playableRows: 6, blockSize: 4, pathWidth: 2, playableOrigin: { x: 2, y: 3 } });
+
+    expect(service.layout.playable).toEqual({ x: 2, y: 3, cols: 14, rows: 8 });
+    expect(service.getBlock('block-2-1')).toEqual(jasmine.objectContaining({ x: 14, y: 9, width: 2, height: 2 }));
+    expect([service.tileAccess(6, 3), service.tileAccess(7, 3), service.tileAccess(8, 3)]).toEqual(['path', 'path', 'locked-purchasable']);
+    expect(service.tileAccess(15, 10)).toBe('locked-purchasable');
+    expect(service.tileAccess(15, 9)).toBe('locked-purchasable');
   });
 
   it('saves the unlocked blocks and restores them', () => {
@@ -178,7 +205,8 @@ describe('PlotBlockService', () => {
       const { grid } = createField();
 
       expect(statesOf(grid, 20, 16)).toEqual(['tilled']);
-      expect(statesOf(grid, 28, 16)).toEqual(['untilled']);
+      expect(statesOf(grid, 29, 16)).toEqual(['untilled']);
+      expect(grid.get(28, 16)!.state).toBe('untilled');
       expect(grid.get(19, 16)!.state).toBe('untilled');
       expect(grid.get(20, 15)!.state).toBe('untilled');
       expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(64);
@@ -188,7 +216,7 @@ describe('PlotBlockService', () => {
     it('unlocking a block turns its 8 x 8 grass into soil before PlotBlockUnlocked is emitted', () => {
       const { service, grid } = createField();
       let soilWhenEmitted: string[] = [];
-      bus.on('PlotBlockUnlocked', () => (soilWhenEmitted = statesOf(grid, 28, 16)));
+      bus.on('PlotBlockUnlocked', () => (soilWhenEmitted = statesOf(grid, 29, 16)));
 
       service.unlockPlotBlock('block-1-0');
 
@@ -225,7 +253,7 @@ describe('PlotBlockService', () => {
       expect(grid.get(20, 16)!.state).toBe('tilled');
       expect(grid.get(21, 16)!.state).toBe('planted');
       expect(grid.get(22, 16)!.watered).toBeTrue();
-      expect(grid.get(28, 16)!.state).toBe('untilled');
+      expect(grid.get(29, 16)!.state).toBe('untilled');
       expect(service.prepareSoil()).toBe(0);
     });
 
@@ -234,7 +262,7 @@ describe('PlotBlockService', () => {
       service.restore({ unlocked: ['block-0-0', 'block-2-1'] });
       service.prepareSoil();
 
-      expect(statesOf(grid, 36, 24)).toEqual(['tilled']);
+      expect(statesOf(grid, 38, 25)).toEqual(['tilled']);
       expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(128);
       expect(events).toEqual([]);
     });

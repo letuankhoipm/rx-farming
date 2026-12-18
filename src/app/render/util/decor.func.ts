@@ -43,6 +43,11 @@ export function bankTextureKey(side: 'left' | 'right'): string {
   return `ground_bank_${side}`;
 }
 
+/** Split-stone paving of a tile of the path between blocks. */
+export function pathTextureKey(variant: number): string {
+  return `path_${variant}`;
+}
+
 export function tileKey(x: number, y: number): string {
   return `${x},${y}`;
 }

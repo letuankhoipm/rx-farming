@@ -48,7 +48,7 @@ export interface ReadonlyFarmState {
   getTileAccess?(x: number, y: number): TileAccess;
   /** The blocks of the playable area; those waiting to be unlocked get a frame and a lock. */
   getPlotBlocks?(): readonly Readonly<PlotBlock>[];
-  /** A tile of a lot (a house and its yard): it is cleared of the veil of locked land. */
+  /** A tile of a lot (a house and its forecourt): it is cleared of the veil of locked land. */
   isLotTile?(x: number, y: number): boolean;
   /** Tile the camera opens on; absent means the middle of the farm. */
   getFocusTile?(): TilePoint;

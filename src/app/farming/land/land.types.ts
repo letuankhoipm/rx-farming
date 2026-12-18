@@ -15,11 +15,13 @@ export interface GameMapConfig {
   /** Size of the world in tiles: grass everywhere. */
   worldCols: number;
   worldRows: number;
-  /** Size of the playable area in tiles; the rest of the world stays locked. */
+  /** Size of the land of the blocks in tiles, paths not counted; the rest of the world stays locked. */
   playableCols: number;
   playableRows: number;
   /** Side of a block in tiles. A playable size that is not a multiple of it ends in smaller blocks. */
   blockSize: number;
+  /** Width in tiles of the paved path between two blocks (never farmed). Left out or 0: the blocks touch. */
+  pathWidth?: number;
   /** Top-left tile of the playable area, or `'center'` for the middle of the world. */
   playableOrigin: TilePoint | 'center';
   /** Blocks unlocked in a new game. */
@@ -31,8 +33,13 @@ export interface MapLayout {
   worldCols: number;
   worldRows: number;
   blockSize: number;
-  /** The playable area, in world tiles. */
+  /** The playable area in world tiles: the blocks and the paths between them. */
   playable: { x: number; y: number; cols: number; rows: number };
+  /** The land of the blocks alone, paths not counted (the config's playable size, cut to the world). */
+  landCols: number;
+  landRows: number;
+  /** Tiles of path between two blocks. */
+  pathWidth: number;
   /** How many blocks across and down. */
   blockCols: number;
   blockRows: number;
@@ -57,9 +64,10 @@ export interface PlotBlock {
 
 /**
  * What the player may do with a tile. `available`: inside an unlocked block. `locked-purchasable`: inside a block that
- * can be unlocked. `locked`: outside the playable area, never usable.
+ * can be unlocked. `path`: the paved path between blocks, inside the playable area but never farmed. `locked`: outside
+ * the playable area, never usable.
  */
-export type TileAccess = 'available' | 'locked-purchasable' | 'locked';
+export type TileAccess = 'available' | 'locked-purchasable' | 'path' | 'locked';
 
 /** What the save keeps of the land: the ids of the unlocked blocks. */
 export interface PlotBlockSave {

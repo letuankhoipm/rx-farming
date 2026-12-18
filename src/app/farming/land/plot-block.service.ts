@@ -27,19 +27,18 @@ export class PlotBlockService {
 
   constructor(private readonly _deps: PlotBlockServiceDeps) {
     this.layout = resolveMapLayout(_deps.config);
-    const { playable, blockSize, blockCols, blockRows } = this.layout;
+    const { playable, blockSize, blockCols, blockRows, landCols, landRows, pathWidth } = this.layout;
+    const stride = blockSize + pathWidth;
     for (let row = 0; row < blockRows; row++) {
       for (let col = 0; col < blockCols; col++) {
-        const x = playable.x + col * blockSize;
-        const y = playable.y + row * blockSize;
         const block: PlotBlock = {
           id: blockId(col, row),
           col,
           row,
-          x,
-          y,
-          width: Math.min(blockSize, playable.x + playable.cols - x),
-          height: Math.min(blockSize, playable.y + playable.rows - y),
+          x: playable.x + col * stride,
+          y: playable.y + row * stride,
+          width: Math.min(blockSize, landCols - col * blockSize),
+          height: Math.min(blockSize, landRows - row * blockSize),
           status: 'locked-purchasable',
         };
         this._blocks.push(block);
@@ -69,19 +68,31 @@ export class PlotBlockService {
     return this._byId.get(id);
   }
 
-  /** The block that holds the tile; `null` outside the playable area. */
+  /** The block that holds the tile; `null` outside the playable area and on a path. */
   public blockAt(x: number, y: number): Readonly<PlotBlock> | null {
-    const { playable, blockSize, blockCols } = this.layout;
+    if (!this._inPlayable(x, y)) return null;
+    const { playable, blockSize, blockCols, pathWidth } = this.layout;
+    const stride = blockSize + pathWidth;
     const dx = x - playable.x;
     const dy = y - playable.y;
-    if (!Number.isInteger(x) || !Number.isInteger(y) || dx < 0 || dy < 0 || dx >= playable.cols || dy >= playable.rows) return null;
-    return this._blocks[Math.floor(dy / blockSize) * blockCols + Math.floor(dx / blockSize)];
+    const block = this._blocks[Math.floor(dy / stride) * blockCols + Math.floor(dx / stride)];
+    return block && x < block.x + block.width && y < block.y + block.height ? block : null;
+  }
+
+  /** A tile of the paved path between blocks. */
+  public isPath(x: number, y: number): boolean {
+    return this._inPlayable(x, y) && !this.blockAt(x, y);
   }
 
   public tileAccess(x: number, y: number): TileAccess {
     const block = this.blockAt(x, y);
-    if (!block) return 'locked';
-    return block.status === 'unlocked' ? 'available' : 'locked-purchasable';
+    if (block) return block.status === 'unlocked' ? 'available' : 'locked-purchasable';
+    return this._inPlayable(x, y) ? 'path' : 'locked';
+  }
+
+  private _inPlayable(x: number, y: number): boolean {
+    const { x: px, y: py, cols, rows } = this.layout.playable;
+    return Number.isInteger(x) && Number.isInteger(y) && x >= px && y >= py && x < px + cols && y < py + rows;
   }
 
   public isUsable(x: number, y: number): boolean {

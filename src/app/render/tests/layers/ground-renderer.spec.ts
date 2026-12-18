@@ -1,4 +1,7 @@
+import { PlotBlockService } from '@farming/index';
+import { createFarmState } from '@render/core/farm-state';
 import { GroundRenderer } from '@render/layers/ground-renderer';
+import { RenderContext } from '@render/layers/render-context';
 import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 describe('GroundRenderer', () => {
@@ -15,6 +18,44 @@ describe('GroundRenderer', () => {
     expect(t.ground.children.length).toBe(24 * 16);
     expect(t.renderer.decorCount).toBeGreaterThan(0);
     expect(t.decor.children.length).toBe(t.renderer.decorCount);
+  });
+
+  it('paves the paths between blocks with split stone instead of grass, and puts no decor on them', () => {
+    const kit = createLayerKit({ width: 24, height: 16 });
+    // Two blocks of 8 x 8 with a path of one tile between them: column 10, rows 2..9.
+    const blocks = new PlotBlockService({
+      config: { worldCols: 24, worldRows: 16, playableCols: 16, playableRows: 8, blockSize: 8, pathWidth: 1, playableOrigin: { x: 2, y: 2 }, starterBlocks: [{ col: 0, row: 0 }] },
+      bus: kit.farm.bus,
+    });
+    const ctx: RenderContext = { ...kit.ctx, state: createFarmState(kit.farm.grid, kit.farm.registry, undefined, blocks) };
+    const get = spyOn(kit.textures, 'get').and.callThrough();
+    const ground = kit.layer();
+    const decor = kit.layer();
+    const renderer = new GroundRenderer(ground, decor, ctx);
+    renderer.build();
+
+    const keys = get.calls.allArgs().map(([key]) => key);
+    expect(keys.filter((key) => key.startsWith('path_')).length).toBe(8);
+    expect(keys.filter((key) => key.startsWith('grass_') && !key.startsWith('grass_decor')).length).toBe(24 * 16 - 8);
+    expect(ground.children.length).toBe(24 * 16);
+    const size = ctx.config.tileSize;
+    expect(decor.children.every((sprite) => Math.floor(sprite.x / size) !== 10 || Math.floor(sprite.y / size) < 2 || Math.floor(sprite.y / size) > 9)).toBeTrue();
+  });
+
+  it('paves the tiles it is told to (the forecourt of the house) with the same stone, and repaves them on a new build', () => {
+    const kit = createLayerKit({ width: 10, height: 6 });
+    let forecourt = (x: number, y: number) => y === 4 && x >= 2 && x < 7;
+    const get = spyOn(kit.textures, 'get').and.callThrough();
+    const decor = kit.layer();
+    const renderer = new GroundRenderer(kit.layer(), decor, kit.ctx, (x, y) => forecourt(x, y));
+    const pathKeys = () => get.calls.allArgs().filter(([key]) => key.startsWith('path_')).length;
+
+    renderer.build();
+    expect(pathKeys()).toBe(5);
+    get.calls.reset();
+    forecourt = (x, y) => y === 1 && x < 3;
+    renderer.build();
+    expect(pathKeys()).toBe(3);
   });
 
   it('is identical across rebuilds with the same seed', () => {

@@ -8,7 +8,7 @@ import { TilePoint } from '@farming/index';
 @Injectable()
 export class DevToolsStore {
   private readonly _open = signal(true);
-  private readonly _gridVisible = signal(false);
+  private readonly _gridVisible = signal(true);
   private readonly _perfVisible = signal(false);
   private readonly _housePlacing = signal(false);
   private readonly _hoverTile = signal<TilePoint | null>(null, { equal: (a, b) => a?.x === b?.x && a?.y === b?.y });

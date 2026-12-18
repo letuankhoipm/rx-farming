@@ -1,19 +1,17 @@
+import { Season } from '@farming/index';
 import { PixelCanvas } from '@render/assets/pixel-canvas';
 import { PIXEL_OUTLINE } from '@render/assets/pixel-palette';
-import { lerpColor } from '@render/util/color.func';
-import { HouseConfig, HouseSkin } from './house.config';
+import { HOUSE_SKINS, HouseConfig, HouseSkin } from './house.config';
+import { darken, Faces, flat, hash, lighten, Scene, Shader, solid, V3 } from './pixel-scene';
 import { Footprint } from './structure.types';
 
 /**
- * Pixel art of the house, painted by a tiny 2.5D painter: surfaces are placed in the world of the isometric view
- * (`x` along the columns, `y` along the rows, `z` up, one unit = one texel) and every screen pixel asks its surface for a
- * colour. The ground is skewed 2:1 like the tiles, so every edge steps cleanly and the house stands on its footprint.
- * No Pixi in here: the result is `PixelCanvas`es that `HouseRenderer` turns into textures.
+ * Pixel art of the house: a Roman domus of the 1st century AD, painted with the 2.5D painter of `pixel-scene.ts`.
+ * Ground floor of tufa blocks and cream stucco with a Pompeian red band, a wooden frieze with dentils, a travertine
+ * podium, steps, door and pilasters; an upper storey of the same cream stucco with small shuttered windows; low terracotta tile
+ * roofs (tegulae and imbrices) with antefixes, the upper one a traditional gable roof. No chimney, no glass, no
+ * siding. No Pixi in here: the result is `PixelCanvas`es that `HouseRenderer` turns into textures.
  */
-
-type V3 = readonly [number, number, number];
-/** Colour of a point of a surface, or `undefined` to leave it empty. `s`, `t` run 0..1 over the surface; `w` is the world point. */
-type Shader = (s: number, t: number, w: V3) => number | undefined;
 
 export interface PaintedSprite {
   canvas: PixelCanvas;
@@ -22,16 +20,20 @@ export interface PaintedSprite {
 }
 
 export interface HouseSpriteSet {
+  /** Ground floor, podium, steps, door, pilasters, furniture of the entrance. */
   base: PaintedSprite;
-  glow: PaintedSprite;
+  /** Slab roof of the wings, upper storey, gable roof and antefixes: the part that fades. */
   roof: PaintedSprite;
-  mailbox: PaintedSprite;
-  /** One picket section along the columns / along the rows, one tile long. */
-  fenceX: PaintedSprite;
-  fenceY: PaintedSprite;
+  /** Light of the night: doorway, lamp, brazier, windows and the windows. Same size as `base`. */
+  glow: PaintedSprite;
+  /** The vine on the east wall, one picture per season (bare in winter). Same size as `base`. */
+  vine: Record<Season, PaintedSprite>;
+  /** One section of the low garden wall, one tile long, along the columns / along the rows. */
+  wallX: PaintedSprite;
+  wallY: PaintedSprite;
   smoke: PaintedSprite[];
-  /** Where the smoke leaves the chimney, in pixels of `roof`. */
-  chimneyTop: { x: number; y: number };
+  /** Where the smoke leaves the kitchen vent, in pixels of `roof`. */
+  ventTop: { x: number; y: number };
 }
 
 export interface HousePaintOptions {
@@ -40,124 +42,42 @@ export interface HousePaintOptions {
   skin: HouseSkin;
   /** Texels per tile side (`tileSize / texelPx`). */
   tileTexels: number;
-  wallHeight: number;
-  roofHeight: number;
+  groundHeight: number;
+  upperHeight: number;
   decor: HouseConfig['decor'];
   smokeFrames: number;
 }
 
-/** Overhang of the roof, deck height, depth of the porch (fraction of a tile), thickness of the siding boards. */
-const OVERHANG = 10;
-const DECK = 10;
-const PORCH_DEPTH = 0.5;
-const BOARD = 6;
-const SHINGLE = 5;
+const OVERHANG = 6;
+const RIM_OVERHANG = 8;
+const PODIUM = 6;
 const SHADE_EAST = 0.2;
-const DARK = 0x1a1020;
-
-const hash = (a: number, b: number): number => {
-  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-
-const darken = (color: number, amount: number): number => lerpColor(color, DARK, amount);
-
-class Scene {
-  public readonly canvas: PixelCanvas;
-  constructor(
-    public readonly width: number,
-    public readonly height: number,
-    public readonly ox: number,
-    public readonly oy: number,
-  ) {
-    this.canvas = new PixelCanvas(width, height);
-  }
-
-  public project(x: number, y: number, z: number): [number, number] {
-    return [x - y + this.ox, (x + y) / 2 - z + this.oy];
-  }
-
-  /** A parallelogram `p0 + s*u + t*v`; each pixel of it gets the colour of `shader`. `edge` rims it with that colour. */
-  public quad(p0: V3, u: V3, v: V3, shader: Shader, edge?: number): void {
-    const [x0, y0] = this.project(...p0);
-    const ax = u[0] - u[1];
-    const ay = (u[0] + u[1]) / 2 - u[2];
-    const bx = v[0] - v[1];
-    const by = (v[0] + v[1]) / 2 - v[2];
-    const det = ax * by - ay * bx;
-    if (Math.abs(det) < 1e-6) return;
-    const at = (px: number, py: number): [number, number] => {
-      const dx = px + 0.5 - x0;
-      const dy = py + 0.5 - y0;
-      return [(dx * by - dy * bx) / det, (ax * dy - ay * dx) / det];
-    };
-    const inside = (px: number, py: number): boolean => {
-      const [s, t] = at(px, py);
-      return s >= 0 && s < 1 && t >= 0 && t < 1;
-    };
-    const xs = [0, ax, bx, ax + bx].map((d) => x0 + d);
-    const ys = [0, ay, by, ay + by].map((d) => y0 + d);
-    const minX = Math.max(0, Math.floor(Math.min(...xs)));
-    const maxX = Math.min(this.width - 1, Math.ceil(Math.max(...xs)));
-    const minY = Math.max(0, Math.floor(Math.min(...ys)));
-    const maxY = Math.min(this.height - 1, Math.ceil(Math.max(...ys)));
-    for (let py = minY; py <= maxY; py++) {
-      for (let px = minX; px <= maxX; px++) {
-        const [s, t] = at(px, py);
-        if (s < 0 || s >= 1 || t < 0 || t >= 1) continue;
-        const w: V3 = [p0[0] + s * u[0] + t * v[0], p0[1] + s * u[1] + t * v[1], p0[2] + s * u[2] + t * v[2]];
-        const color = shader(s, t, w);
-        if (color === undefined) continue;
-        const rim = edge !== undefined && (!inside(px - 1, py) || !inside(px + 1, py) || !inside(px, py - 1) || !inside(px, py + 1));
-        this.canvas.set(px, py, rim ? edge! : color);
-      }
-    }
-  }
-
-  /** The three faces of a box that the view sees: south (`y1`), east (`x1`) and the top. */
-  public box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, faces: { south: Shader; east: Shader; top: Shader }, edge?: number): void {
-    this.quad([x0, y1, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], faces.south, edge);
-    this.quad([x1, y0, z0], [0, y1 - y0, 0], [0, 0, z1 - z0], faces.east, edge);
-    this.quad([x0, y0, z1], [x1 - x0, 0, 0], [0, y1 - y0, 0], faces.top, edge);
-  }
-
-  /** A line between two world points, `thick` texels wide. */
-  public line(a: V3, b: V3, thick: number, color: number): void {
-    const [x0, y0] = this.project(...a);
-    const [x1, y1] = this.project(...b);
-    this.canvas.line(x0, y0, x1, y1, thick, thick, color);
-  }
-}
-
-const flat = (color: number): Shader => () => color;
-
-/** Solid box faces from one colour ramp: lit south side, shaded east side, light top. */
-function solid(base: number, light: number, shade: number): { south: Shader; east: Shader; top: Shader } {
-  return { south: flat(base), east: flat(shade), top: flat(light) };
-}
+const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 
 export function paintHouse(o: HousePaintOptions): HouseSpriteSet {
   const { skin } = o;
   const T = o.tileTexels;
   const L = o.footprint.cols * T;
   const D = o.footprint.rows * T;
-  const PD = Math.round(PORCH_DEPTH * T);
+  const PD = Math.round(T / 2);
   const BD = D - PD;
-  const WH = o.wallHeight;
-  const RH = o.roofHeight;
-  const ridgeY = BD / 2;
+  const H1 = o.groundHeight;
+  const H2 = o.upperHeight;
   const doorCol = o.doorOffset.x;
   const doorX0 = doorCol * T;
   const doorCx = doorX0 + T / 2;
-  const porchX0 = Math.max(0, (doorCol - 1) * T);
-  const porchX1 = Math.min(L, (doorCol + 2) * T);
-  const chimney = { x0: L - 70, x1: L - 46, y0: ridgeY - 10, y1: ridgeY + 14, top: WH + RH + 30 };
+  // The upper storey stands back from the front and leaves a wing on each side.
+  const wide = o.footprint.cols >= 3;
+  const ux0 = wide ? T : 0;
+  const ux1 = wide ? L - T : L;
+  const uy1 = Math.max(40, BD - 24);
+  const rimZ = H1 + H2 + 6;
+  const topZ = rimZ + 8;
 
   // The canvas holds the whole bounding box of the house, with room for the smoke.
-  const pad = 6;
+  const pad = 8;
   const corners: [number, number][] = [];
-  for (const x of [-OVERHANG - pad, L + OVERHANG + pad]) for (const y of [-OVERHANG - pad, D + OVERHANG + pad]) for (const z of [0, chimney.top + pad]) corners.push([x - y, (x + y) / 2 - z]);
+  for (const x of [-OVERHANG - pad, L + OVERHANG + pad]) for (const y of [-OVERHANG - pad, D + OVERHANG + pad + 16]) for (const z of [0, topZ + 22]) corners.push([x - y, (x + y) / 2 - z]);
   const minX = Math.min(...corners.map((c) => c[0]));
   const maxX = Math.max(...corners.map((c) => c[0]));
   const minY = Math.min(...corners.map((c) => c[1]));
@@ -170,169 +90,196 @@ export function paintHouse(o: HousePaintOptions): HouseSpriteSet {
   const sprite = (scene: Scene): PaintedSprite => ({ canvas: scene.canvas, anchor: { x: ox, y: oy } });
 
   // --- surfaces -----------------------------------------------------------------------------------------------------
-  /** Clapboard siding: boards of `BOARD` texels with a lit lip, a shadow line under it and staggered end joints. */
-  const siding = (dark: number): Shader => (_s, _t, w) => {
+  const stoneBlocks = (dark: number, z: number, along: number): number => {
+    const row = Math.floor(z / 6);
+    const r = z - row * 6;
+    const col = Math.floor((along + (row % 2) * 9) / 18);
+    const c = along + (row % 2) * 9 - col * 18;
+    if (r < 1 || c < 1) return darken(skin.stone.shade, dark);
+    const tone = hash(col, row);
+    return darken(tone > 0.8 ? skin.stone.light : tone < 0.25 ? skin.stone.shade : skin.stone.base, dark);
+  };
+  /** Wooden band with dentils under a cornice (the yellow band of the reference). */
+  const frieze = (dark: number, z0: number, z1: number, along: number, z: number): number | undefined => {
+    if (z < z0 || z >= z1) return undefined;
+    const top = z >= z1 - 1;
+    const dentil = z < z0 + 3 && Math.floor(along) % 8 < 4;
+    return darken(top ? skin.wood.light : dentil ? skin.wood.shade : skin.wood.base, dark);
+  };
+  const groundWall = (dark: number): Shader => (_s, _t, w) => {
     const along = Math.abs(w[0] - w[1]);
     const z = w[2];
-    const row = Math.floor(z / BOARD);
-    const r = z - row * BOARD;
-    const base = r < 1 ? skin.wall.shade : r >= BOARD - 1 ? skin.wall.light : hash(Math.floor(along / 9) + row * 7, row) > 0.93 ? skin.wall.stain : skin.wall.base;
-    const joint = Math.floor(along + row * 17) % 46 === 0 && r >= 1 && r < BOARD - 1;
-    return darken(joint ? skin.wall.shade : base, dark);
+    if (z < 12) return stoneBlocks(dark, z, along);
+    if (z < 16) return darken(z < 13 ? darken(skin.red, 0.25) : skin.red, dark);
+    const band = frieze(dark, H1 - 14, H1 - 4, along, z);
+    if (band !== undefined) return band;
+    if (z >= H1 - 4) return darken(skin.stucco.shade, dark);
+    const grime = z < 22 ? 0.05 : 0;
+    const n = hash(Math.floor(along / 3), Math.floor(z / 3));
+    return darken(n > 0.96 ? skin.stucco.light : n > 0.88 ? skin.stucco.shade : skin.stucco.base, dark + grime);
   };
-  const brick = (dark: number): Shader => (_s, _t, w) => {
+  const travertine = (dark: number): Shader => (_s, _t, w) => {
     const along = Math.abs(w[0] - w[1]);
-    const row = Math.floor(w[2] / 4);
-    const r = w[2] - row * 4;
-    const col = Math.floor((along + (row % 2) * 4) / 8);
-    const c = (along + (row % 2) * 4) - col * 8;
-    if (r < 1 || c < 1) return darken(skin.brick.mortar, dark);
-    return darken(hash(col, row) > 0.8 ? skin.brick.shade : skin.brick.base, dark);
+    const joint = Math.floor(along) % 22 === 0 || Math.floor(w[2]) % 7 === 0;
+    return darken(joint ? skin.travertine.shade : hash(Math.floor(along / 22), Math.floor(w[2] / 7)) > 0.7 ? skin.travertine.light : skin.travertine.base, dark);
   };
-  const board = (color: number, shade: number): Shader => (_s, _t, w) => (Math.floor(w[2] / 3) % 2 === 0 ? color : shade);
+  const travertineFaces = (): Faces => ({ south: travertine(0), east: travertine(SHADE_EAST), top: flat(skin.travertine.light) });
+  /** Plaster of the upper storey: the same cream stucco as the ground floor, with the same frieze under the eaves. */
+  const upperWall = (dark: number, top: number): Shader => (_s, _t, w) => {
+    const along = Math.abs(w[0] - w[1]);
+    const z = w[2];
+    const band = frieze(dark, top - 9, top - 3, along, z);
+    if (band !== undefined) return band;
+    if (z >= top - 3) return darken(skin.stucco.shade, dark);
+    const n = hash(Math.floor(along / 3), Math.floor(z / 3));
+    return darken(n > 0.96 ? skin.stucco.light : n > 0.88 ? skin.stucco.shade : skin.stucco.base, dark);
+  };
+  /** Tegulae (flat pans) with imbrices (raised covers) running down the slope; `across` is the world axis the ribs repeat along. */
+  const tiles = (across: 0 | 1, rimAlong: number, dark: number): Shader => (_s, _t, w) => {
+    const x = Math.floor(w[across]);
+    const slope = Math.abs(w[1 - across] - rimAlong);
+    const rib = ((x % 8) + 8) % 8;
+    const course = Math.floor(slope / 9);
+    const edge = slope - course * 9 < 1;
+    if (rib === 7) return darken(skin.tile.shade, dark + 0.12);
+    if (rib >= 5) return darken(rib === 5 ? skin.tile.light : skin.tile.base, dark);
+    const tone = hash(Math.floor(x / 8), course);
+    return darken(edge ? skin.tile.shade : tone > 0.8 ? skin.tile.light : tone < 0.2 ? skin.tile.shade : skin.tile.base, dark);
+  };
 
-  // --- base: walls, deck, steps, door, windows, posts, railings, furniture ---------------------------------------------
+  // --- base: ground floor, podium, steps, door, pilasters, entrance furniture -----------------------------------------
   const base = make();
-  base.quad([0, BD, 0], [L, 0, 0], [0, 0, WH], siding(0));
-  base.quad([L, 0, 0], [0, BD, 0], [0, 0, WH], siding(SHADE_EAST));
-  // Foundation: a low stone band under the siding.
-  const stone: Shader = (_s, _t, w) => (hash(Math.floor((w[0] - w[1]) / 7), Math.floor(w[2] / 4)) > 0.5 ? skin.stone.base : skin.stone.shade);
-  base.quad([0, BD, 0], [L, 0, 0], [0, 0, 5], stone, PIXEL_OUTLINE);
-  base.quad([L, 0, 0], [0, BD, 0], [0, 0, 5], (s, t, w) => darken(stone(s, t, w)!, SHADE_EAST), PIXEL_OUTLINE);
+  base.quad([0, BD, 0], [L, 0, 0], [0, 0, H1], groundWall(0));
+  base.quad([L, 0, 0], [0, BD, 0], [0, 0, H1], groundWall(SHADE_EAST));
 
-  // Deck of the porch: planks, with a skirt in front and at the east end.
-  const plank: Shader = (_s, _t, w) => (Math.floor(w[1] / 5) % 2 === 0 ? skin.wood.light : skin.wood.base);
-  const deckEnd = BD + PD;
-  base.quad([0, BD, DECK], [L, 0, 0], [0, PD, 0], plank, PIXEL_OUTLINE);
-  base.quad([0, deckEnd, 0], [L, 0, 0], [0, 0, DECK], stone, PIXEL_OUTLINE);
-  base.quad([L, BD, 0], [0, PD, 0], [0, 0, DECK], (s, t, w) => darken(stone(s, t, w)!, SHADE_EAST), PIXEL_OUTLINE);
+  // Podium along the front, with the steps in the door tile.
+  const podiumFaces = travertineFaces();
+  if (doorX0 > 0) base.box(0, doorX0, BD, D, 0, PODIUM, podiumFaces, PIXEL_OUTLINE);
+  if (L - (doorX0 + T) > 0) base.box(doorX0 + T, L, BD, D, 0, PODIUM, podiumFaces, PIXEL_OUTLINE);
+  const stepX0 = doorX0 + 5;
+  const stepX1 = doorX0 + T - 5;
+  [
+    [2, D],
+    [4, D - 9],
+    [PODIUM, D - 18],
+  ].forEach(([top, y1]) => base.box(stepX0, stepX1, BD, y1, 0, top, podiumFaces, PIXEL_OUTLINE));
+  if (o.decor.mosaic) paintMosaic(base, doorCx, D);
 
-  // Steps in the door tile: three treads going down to the yard.
-  const stepDepth = 9;
-  for (let i = 0; i < 3; i++) {
-    const top = Math.round((DECK * (3 - i - 1)) / 3) + 2;
-    const y0 = deckEnd - stepDepth * (3 - i);
-    const y1 = deckEnd - stepDepth * (2 - i);
-    base.box(doorX0 + 6, doorX0 + T - 6, y0, y1, 0, top, { south: board(skin.wood.base, skin.wood.shade), east: flat(skin.wood.shade), top: flat(skin.wood.light) }, PIXEL_OUTLINE);
-  }
+  // Door: heavy double doors in a travertine frame with a threshold, between two engaged pilasters under a small entablature.
+  const DW = 30;
+  const DH = 42;
+  base.box(doorCx - 17, doorCx + 17, BD, BD + 3, PODIUM, PODIUM + 1, travertineFaces(), PIXEL_OUTLINE);
+  base.quad([doorCx - DW / 2, BD, PODIUM], [DW, 0, 0], [0, 0, DH], doorShader(skin, DW, DH), darken(skin.travertine.shade, 0.35));
+  for (const px of [doorCx - DW / 2 - 9, doorCx + DW / 2 + 1]) paintPilaster(base, px, BD, H1, skin);
+  const archZ = PODIUM + DH + 2;
+  base.box(doorCx - 26, doorCx + 26, BD, BD + 4, archZ, archZ + 6, travertineFaces(), PIXEL_OUTLINE);
+  base.box(doorCx - 30, doorCx + 30, BD, BD + 6, archZ + 6, archZ + 9, { south: flat(skin.travertine.light), east: flat(skin.travertine.shade), top: flat(skin.travertine.light) }, PIXEL_OUTLINE);
 
-  // Front door on the south wall, in the middle of the door tile.
-  const DW = 28;
-  const DH = 46;
-  base.quad([doorCx - DW / 2, BD, DECK], [DW, 0, 0], [0, 0, DH], doorShader(skin, DW, DH), skin.door.shade);
-  // Windows with shutters: one in every column that is two or more away from the door; one in the east wall.
-  const windows: { p0: V3; u: V3; dark: number }[] = [];
+  // Small high windows with wooden shutters, in every column two or more away from the door, and one in the east wall.
+  const windows: { p0: V3; u: V3; w: number; h: number; dark: number }[] = [];
   for (let col = 0; col < o.footprint.cols; col++) {
     if (Math.abs(col - doorCol) < 2) continue;
-    windows.push({ p0: [col * T + T / 2 - 14, BD, DECK + 14], u: [1, 0, 0], dark: 0 });
+    windows.push({ p0: [col * T + T / 2 - 8, BD, PODIUM + 26], u: [1, 0, 0], w: 16, h: 16, dark: 0 });
   }
-  windows.push({ p0: [L, ridgeY - 14, DECK + 14], u: [0, 1, 0], dark: SHADE_EAST });
-  for (const w of windows) paintWindow(base, w.p0, w.u, 28, 34, skin, w.dark, false);
+  windows.push({ p0: [L, BD / 2 - 8, PODIUM + 26], u: [0, 1, 0], w: 16, h: 16, dark: SHADE_EAST });
+  for (const w of windows) paintOpening(base, w.p0, w.u, w.w, w.h, skin, w.dark);
 
-  // Furniture of the porch.
-  if (o.decor.rockingChair) paintRockingChair(base, porchX0 + 14, BD + 20, DECK, skin);
-  if (o.decor.flowerPots) {
-    paintPot(base, doorX0 - 8, deckEnd - 22, DECK);
-    paintPot(base, doorX0 + T + 8, deckEnd - 22, DECK);
+  if (o.decor.lararium) paintLararium(base, L, BD - 46, skin);
+  if (o.decor.bench) paintBench(base, 14, 54, BD + 5, skin);
+  if (o.decor.amphorae) {
+    paintAmphora(base, doorCx - 38, BD + 6, PODIUM, skin);
+    paintAmphora(base, doorCx + 28, BD + 6, PODIUM, skin);
   }
-
-  // Posts, railings. The rails run along the whole deck except the steps.
-  const railY = deckEnd - 3;
-  const rail = (p0: V3, u: V3, length: number): void =>
-    base.quad(p0, u, [0, 0, 22], (s, t) => {
-      const x = s * length;
-      const z = t * 22;
-      if ((z >= 18 && z < 21) || (z >= 4 && z < 6)) return skin.trim;
-      return z < 18 && z >= 6 && Math.floor(x) % 6 < 2 ? skin.trim : undefined;
-    });
-  const westPart = doorX0;
-  const eastPart = L - (doorX0 + T);
-  if (westPart > 0) rail([0, railY, DECK], [westPart, 0, 0], westPart);
-  if (eastPart > 0) rail([doorX0 + T, railY, DECK], [eastPart, 0, 0], eastPart);
-  const sideRail = (): void => base.quad([L - 3, BD, DECK], [0, PD, 0], [0, 0, 22], (s, t) => {
-    const x = s * PD;
-    const z = t * 22;
-    if ((z >= 18 && z < 21) || (z >= 4 && z < 6)) return darken(skin.trim, SHADE_EAST);
-    return z < 18 && z >= 6 && Math.floor(x) % 6 < 2 ? darken(skin.trim, SHADE_EAST) : undefined;
-  });
-  sideRail();
-  const eaveZ = WH - 10;
-  const postTop = eaveZ - 2;
-  for (const px of [porchX0 + 6, porchX1 - 6]) base.box(px - 3, px + 3, railY - 3, railY + 3, DECK, postTop, { south: board(skin.trim, darken(skin.trim, 0.12)), east: flat(darken(skin.trim, 0.25)), top: flat(skin.trim) }, PIXEL_OUTLINE);
-
-  // --- glow: the panes, painted again for the night ------------------------------------------------------------------
-  const glow = make();
-  for (const w of windows) paintWindow(glow, w.p0, w.u, 28, 34, skin, 0, true);
-
-  // --- roof: gable end, main roof, chimney, porch roof ---------------------------------------------------------------
-  const roof = make();
-  // Triangle of the gable on the east wall, with an attic window.
-  roof.quad([L, 0, WH], [0, BD, 0], [0, 0, RH], (s, t, w) => {
-    if (t > 1 - Math.abs(2 * s - 1)) return undefined;
-    const attic = Math.abs(s - 0.5) < 0.07 && t > 0.1 && t < 0.38;
-    if (attic) return Math.abs(s - 0.5) < 0.012 || Math.abs(t - 0.24) < 0.012 ? skin.trim : darken(skin.glass, SHADE_EAST);
-    return siding(SHADE_EAST)(s, t, w);
-  });
-  // The main (near) slope with shingles; the far slope is hidden behind it.
-  const run = BD + OVERHANG - ridgeY;
-  const slope = Math.hypot(run, RH);
-  const shingles: Shader = (s, t) => {
-    const d = (1 - t) * slope; // distance from the ridge down the slope
-    const row = Math.floor(d / SHINGLE);
-    const r = d - row * SHINGLE;
-    const x = s * (L + 2 * OVERHANG);
-    const tab = Math.floor((x + (row % 2) * 7) / 14);
-    const tx = x + (row % 2) * 7 - tab * 14;
-    if (t > 0.965) return skin.roof.light;
-    if (t < 0.05) return skin.trim;
-    if (r >= SHINGLE - 1 || tx < 1) return skin.roof.shade;
-    const tone = hash(tab, row);
-    return tone > 0.82 ? skin.roof.light : tone < 0.25 ? skin.roof.shade : skin.roof.base;
-  };
-  roof.quad([-OVERHANG, BD + OVERHANG, WH], [L + 2 * OVERHANG, 0, 0], [0, -run, RH], shingles, darken(skin.roof.shade, 0.5));
-  // Edge board of the east end of the near slope.
-  roof.line([L + OVERHANG, BD + OVERHANG, WH], [L + OVERHANG, ridgeY, WH + RH], 2, skin.trim);
-
-  // Brick chimney, on the ridge near the east end; its lower edge follows the slope.
-  const surface = (y: number): number => (y <= ridgeY ? WH + RH : WH + (RH * (BD + OVERHANG - y)) / run);
-  const lowest = surface(chimney.y1);
-  roof.quad([chimney.x0, chimney.y1, lowest], [chimney.x1 - chimney.x0, 0, 0], [0, 0, chimney.top - lowest], (s, t, w) => brick(0)(s, t, w), PIXEL_OUTLINE);
-  roof.quad([chimney.x1, chimney.y0, lowest - 20], [0, chimney.y1 - chimney.y0, 0], [0, 0, chimney.top - lowest + 20], (s, t, w) => (w[2] < surface(w[1]) ? undefined : brick(SHADE_EAST)(s, t, w)), PIXEL_OUTLINE);
-  roof.box(chimney.x0 - 2, chimney.x1 + 2, chimney.y0 - 2, chimney.y1 + 2, chimney.top, chimney.top + 4, { south: flat(skin.brick.shade), east: flat(darken(skin.brick.shade, 0.2)), top: flat(skin.brick.mortar) }, PIXEL_OUTLINE);
-
-  // Porch roof: a shed roof over the door tile and its neighbours, on the two posts.
-  const porchTop = eaveZ;
-  const eaveY = deckEnd + 2;
-  roof.quad([porchX0, BD, WH - 4], [porchX1 - porchX0, 0, 0], [0, eaveY - BD, porchTop - (WH - 4)], (s, t) => {
-    const d = (1 - t) * (PD + 12);
-    const row = Math.floor(d / SHINGLE);
-    if (t < 0.12) return skin.trim;
-    if (d - row * SHINGLE >= SHINGLE - 1) return skin.roof.shade;
-    return hash(Math.floor(s * 12) + (row % 2) * 6, row) > 0.8 ? skin.roof.light : skin.roof.base;
-  }, darken(skin.roof.shade, 0.5));
-  roof.quad([porchX1, BD, WH - 4], [0, eaveY - BD, porchTop - (WH - 4)], [0, 0, -5], flat(darken(skin.trim, SHADE_EAST)), PIXEL_OUTLINE);
-
-  // Smoke leaves the top of the chimney.
-  const chimneyTop = base.project((chimney.x0 + chimney.x1) / 2, (chimney.y0 + chimney.y1) / 2, chimney.top + 4);
-
+  if (o.decor.pots) {
+    paintPot(base, Math.min(doorX0 - 8, 70), BD + 14, PODIUM, 'olive', skin);
+    paintPot(base, Math.max(doorX0 + T + 14, L - 36), BD + 14, PODIUM, 'laurel', skin);
+  }
+  if (o.decor.brazier) paintBrazier(base, L - 18, BD + 18, PODIUM, skin);
+  // Oil lamp on a bracket beside the door.
+  base.box(doorCx + 27, doorCx + 30, BD + 1, BD + 5, PODIUM + 28, PODIUM + 31, solid(skin.bronze, lighten(skin.bronze, 0.3), darken(skin.bronze, 0.3)), PIXEL_OUTLINE);
   base.canvas.outline(PIXEL_OUTLINE);
+
+  // --- roof: wings, upper storey, gable roof and antefixes ---------------------------------------------------------
+  const roof = make();
+  const edge = darken(skin.tile.shade, 0.55);
+  // Slab roof of the ground floor, sloping a little towards the front; the upper storey rises from it.
+  const slabDrop = 5;
+  roof.quad([-OVERHANG, -OVERHANG, H1], [L + 2 * OVERHANG, 0, 0], [0, BD + 2 * OVERHANG, -slabDrop], tiles(0, -OVERHANG, 0), edge);
+  fascia(roof, -OVERHANG, L + OVERHANG, BD + OVERHANG, H1 - slabDrop - 4, 4, skin);
+  roof.quad([L + OVERHANG, -OVERHANG, H1 - slabDrop - 4], [0, BD + 2 * OVERHANG, 0], [0, 0, 4 + slabDrop * 0.2], (_s, _t, w) => darken(skin.tile.shade, SHADE_EAST + (Math.floor(w[1]) % 8 < 2 ? 0.1 : 0)), PIXEL_OUTLINE);
+  for (let x = -OVERHANG + 5; x < L + OVERHANG - 4; x += 12) antefix(roof, x, BD + OVERHANG, H1 - slabDrop - 4, skin);
+  // Kitchen vent on the west wing: a terracotta pipe with a cap. It is where the smoke comes from.
+  const vent = { x: Math.min(26, ux0 / 2 + 8), y: 48 };
+  const ventZ = H1 - slabDrop * ((vent.y + OVERHANG) / (BD + 2 * OVERHANG)) - 1;
+  roof.box(vent.x - 4, vent.x + 4, vent.y - 4, vent.y + 4, ventZ, ventZ + 16, solid(skin.terracotta, lighten(skin.terracotta, 0.3), darken(skin.terracotta, 0.3)), PIXEL_OUTLINE);
+  roof.box(vent.x - 6, vent.x + 6, vent.y - 6, vent.y + 6, ventZ + 16, ventZ + 20, solid(skin.tile.base, skin.tile.light, skin.tile.shade), PIXEL_OUTLINE);
+  const ventTop = roof.project(vent.x, vent.y, ventZ + 22);
+
+  // Upper storey: orange stucco with a frieze, small shuttered windows.
+  const uz = H1 - 3;
+  const upperTop = H1 + H2;
+  roof.quad([ux0, uy1, uz], [ux1 - ux0, 0, 0], [0, 0, H2 + 3], upperWall(0, upperTop - uz + uz));
+  roof.quad([ux1, 0, uz], [0, uy1, 0], [0, 0, H2 + 3], upperWall(SHADE_EAST, upperTop));
+  const span = ux1 - ux0;
+  const count = Math.max(1, Math.round(span / 64));
+  for (let i = 0; i < count; i++) paintOpening(roof, [ux0 + (span * (i + 0.5)) / count - 8, uy1, H1 + 12], [1, 0, 0], 16, 16, skin, 0);
+  paintOpening(roof, [ux1, uy1 / 2 - 8, H1 + 12], [0, 1, 0], 16, 16, skin, SHADE_EAST);
+
+  // Traditional gable roof of the upper storey: two tiled slopes meeting at a ridge along the columns, a stucco gable
+  // at each end, wide eaves with antefixes.
+  const rx0 = ux0 - RIM_OVERHANG;
+  const rx1 = ux1 + 4;
+  const ry0 = -RIM_OVERHANG;
+  const ry1 = uy1 + RIM_OVERHANG;
+  const eaveZ = upperTop - 2;
+  const ridgeH = 28;
+  const cy = (ry0 + ry1) / 2;
+  const gable: Shader = (s, t, w) => {
+    if (t > 1 - Math.abs(2 * s - 1)) return undefined;
+    const z = w[2];
+    const n = hash(Math.floor(w[1] / 6), Math.floor(z / 6));
+    return darken(n > 0.96 ? skin.stucco.light : n > 0.88 ? skin.stucco.shade : skin.stucco.base, SHADE_EAST);
+  };
+  roof.quad([ux1, 0, upperTop - 2], [0, uy1, 0], [0, 0, ridgeH * (uy1 / (ry1 - ry0)) * 2 + 4], gable);
+  fascia(roof, rx0, rx1, ry1, eaveZ - 2, 6, skin);
+  const sLen = ry1 - cy;
+  const nLen = cy - ry0;
+  roof.plane(eaveZ + (ridgeH * ry1) / sLen, 0, -ridgeH / sLen, [[rx0, cy], [rx1, cy], [rx1, ry1], [rx0, ry1]], tiles(0, ry1, 0.1), edge);
+  roof.plane(eaveZ - (ridgeH * ry0) / nLen, 0, ridgeH / nLen, [[rx0, ry0], [rx1, ry0], [rx1, cy], [rx0, cy]], tiles(0, ry0, 0), edge);
+  // Ridge cap.
+  roof.box(rx0 - 1, rx1 + 1, cy - 2, cy + 2, eaveZ + ridgeH - 1, eaveZ + ridgeH + 2, solid(skin.tile.base, skin.tile.light, skin.tile.shade), PIXEL_OUTLINE);
+  for (let x = rx0 + 6; x < rx1 - 4; x += 12) antefix(roof, x, ry1, eaveZ - 2, skin);
   roof.canvas.outline(PIXEL_OUTLINE);
+
+  // --- glow: what the lamps light at night -----------------------------------------------------------------------------
+  const glow = make();
+  const lampLight = skin.lamp;
+  // Doorway, a warm light spilling on the steps, the lamp, the brazier and the windows.
+  glow.quad([doorCx - DW / 2 + 2, BD, PODIUM + 2], [DW - 4, 0, 0], [0, 0, DH - 4], flat(lampLight));
+  glow.quad([doorCx - 20, D, 0], [40, 0, 0], [0, 26, 0], (_s, _t, w) => (Math.floor(w[0] + w[1]) % 2 === 0 ? lampLight : undefined));
+  halo(glow, doorCx + 28.5, BD + 3, PODIUM + 31, 9, lampLight);
+  if (o.decor.brazier) halo(glow, L - 18, BD + 18, PODIUM + 19, 8, 0xff9a3c);
+  for (const w of windows) glow.quad([w.p0[0] + w.u[0], w.p0[1] + w.u[1], w.p0[2] + 2], [w.u[0] * (w.w - 2), w.u[1] * (w.w - 2), 0], [0, 0, w.h - 4], flat(0xffb347));
+  if (o.decor.lararium) glow.dot(L + 0.5, BD - 46 + 8, 20 + 17, lampLight);
+
+  // --- vine on the east wall, one picture per season --------------------------------------------------------------------
+  const vine = Object.fromEntries(SEASONS.map((season) => [season, sprite(paintVine(make(), season, L, BD, H1, skin))])) as Record<Season, PaintedSprite>;
 
   return {
     base: sprite(base),
-    glow: sprite(glow),
     roof: sprite(roof),
-    mailbox: paintMailbox(skin),
-    fenceX: paintFence(skin, T, 'x'),
-    fenceY: paintFence(skin, T, 'y'),
+    glow: sprite(glow),
+    vine,
+    wallX: paintWall(skin, T, 'x'),
+    wallY: paintWall(skin, T, 'y'),
     smoke: Array.from({ length: Math.max(1, o.smokeFrames) }, (_, f) => paintSmoke(f, Math.max(1, o.smokeFrames))),
-    chimneyTop: { x: chimneyTop[0], y: chimneyTop[1] },
+    ventTop: { x: ventTop[0], y: ventTop[1] },
   };
 }
 
-/** Size and anchor of the `base`, `glow` and `roof` sprites for a footprint: what an atlas frame must match. */
-export function houseSpriteSize(footprint: Footprint, tileTexels: number, wallHeight: number, roofHeight: number): { width: number; height: number } {
-  const set = paintHouse({ footprint, doorOffset: { x: Math.floor(footprint.cols / 2), y: footprint.rows - 1 }, skin: SIZE_SKIN, tileTexels, wallHeight, roofHeight, decor: { mailbox: false, picketFence: false, rockingChair: false, flowerPots: false, stonePath: false }, smokeFrames: 1 });
+/** Size of the `base`, `roof`, `glow` and `vine` sprites for a footprint: what an atlas frame must match. */
+export function houseSpriteSize(footprint: Footprint, tileTexels: number, groundHeight: number, upperHeight: number): { width: number; height: number } {
+  const set = paintHouse({ footprint, doorOffset: { x: Math.floor(footprint.cols / 2), y: footprint.rows - 1 }, skin: HOUSE_SKINS['domus'], tileTexels, groundHeight, upperHeight, decor: { amphorae: false, pots: false, bench: false, brazier: false, lararium: false, vine: false, lowWall: false, mosaic: false, pavedForecourt: false }, smokeFrames: 1 });
   return { width: set.base.canvas.width, height: set.base.canvas.height };
 }
 
@@ -340,108 +287,218 @@ export function houseSpriteSize(footprint: Footprint, tileTexels: number, wallHe
 
 function doorShader(skin: HouseSkin, w: number, h: number): Shader {
   return (s, t) => {
-    const x = s * w;
-    const y = t * h;
-    if (x < 3 || x >= w - 3 || y >= h - 3) return skin.trim;
-    // Raised panels: two tall ones below, two short ones above, each with a lit upper-left edge.
-    const inner = w - 6;
-    const half = inner / 2;
-    const gap = 2;
-    const cx = (x - 3) % half;
-    const lowPanel = y > 4 && y < 28 && cx > gap && cx < half - gap;
-    const highPanel = y > 32 && y < h - 8 && cx > gap && cx < half - gap;
-    if (lowPanel || highPanel) {
-      const edge = cx <= gap + 1 || (lowPanel ? y >= 27 : y >= h - 9);
-      return edge ? lerpColor(skin.door.base, 0xffffff, 0.2) : skin.door.shade;
-    }
-    // Knob on the right.
-    if (x > w - 9 && x < w - 6 && y > 24 && y < 27) return 0xe3c15a;
-    return skin.door.base;
+    const x = Math.floor(s * w);
+    const y = Math.floor(t * h);
+    if (x < 2 || x >= w - 2 || y >= h - 2) return skin.travertine.base;
+    const plank = Math.floor((x - 2) / 4) % 2 === 0;
+    if (Math.abs(x - w / 2) < 1) return skin.oak.shade;
+    // Bronze studs in rows on each leaf.
+    if ((x - 2) % 7 === 3 && y % 8 === 4) return skin.bronze;
+    if (x > w / 2 - 4 && x < w / 2 && y > 18 && y < 22) return skin.bronze; // ring
+    return plank ? skin.oak.base : skin.oak.shade;
   };
 }
 
-/** A window of 2 x 3 square panes, a sill, and a pair of louvred shutters. */
-function paintWindow(scene: Scene, p0: V3, u: V3, w: number, h: number, skin: HouseSkin, dark: number, night: boolean): void {
+/** A window of the Roman street wall: a small dark opening with a bar, and a wooden shutter folded back on its right side. */
+function paintOpening(scene: Scene, p0: V3, u: V3, w: number, h: number, skin: HouseSkin, dark: number): void {
   const at = (dx: number, dz: number): V3 => [p0[0] + u[0] * dx, p0[1] + u[1] * dx, p0[2] + dz];
-  const along: V3 = [u[0] * w, u[1] * w, 0];
-  const glassColor = night ? skin.glassNight : skin.glass;
-  const frame = skin.trim;
-  const pane: Shader = (s, t) => {
-    const x = s * w;
-    const y = t * h;
-    if (x < 2 || x >= w - 2 || y < 2 || y >= h - 2) return night ? undefined : darken(frame, dark);
-    if (Math.abs(x - w / 2) < 1 || Math.abs(y - h / 3) < 1 || Math.abs(y - (2 * h) / 3) < 1) return night ? undefined : darken(frame, dark);
-    const shine = (x + y) % 9 < 2 && x < w / 2;
-    return darken(shine && !night ? lerpColor(glassColor, 0xffffff, 0.45) : glassColor, night ? 0 : dark);
-  };
-  if (night) {
-    scene.quad(at(0, 0), along, [0, 0, h], pane);
-    return;
-  }
-  // Louvres are shutters of half the window width, on both sides.
-  const slat: Shader = (_s, t) => darken(Math.floor((t * h) / 3) % 2 === 0 ? skin.shutter : darken(skin.shutter, 0.22), dark);
-  scene.quad(at(-9, 0), [u[0] * 8, u[1] * 8, 0], [0, 0, h], slat, PIXEL_OUTLINE);
-  scene.quad(at(w + 1, 0), [u[0] * 8, u[1] * 8, 0], [0, 0, h], slat, PIXEL_OUTLINE);
-  scene.quad(at(0, 0), along, [0, 0, h], pane, darken(skin.wall.shade, 0.4));
-  scene.quad(at(-2, -3), [u[0] * (w + 4), u[1] * (w + 4), 0], [0, 0, 3], flat(darken(skin.trim, dark + 0.1)), PIXEL_OUTLINE);
+  scene.quad(
+    at(0, 0),
+    [u[0] * w, u[1] * w, 0],
+    [0, 0, h],
+    (s, t) => {
+      const x = s * w;
+      const y = t * h;
+      if (Math.abs(y - h / 2) < 1 && x < w - 5) return darken(skin.wood.shade, dark);
+      return darken(skin.hollow, dark);
+    },
+    darken(skin.travertine.shade, dark + 0.1),
+  );
+  const slat: Shader = (_s, t) => darken(Math.floor(t * h / 3) % 2 === 0 ? skin.wood.base : skin.wood.shade, dark);
+  scene.quad(at(w - 6, 0), [u[0] * 7, u[1] * 7, 0], [0, 0, h], slat, darken(skin.wood.shade, 0.3));
 }
 
-function paintRockingChair(scene: Scene, x: number, y: number, z: number, skin: HouseSkin): void {
-  const wood = skin.wood;
-  scene.quad([x, y, z], [24, 0, 0], [0, 0, 28], (s, t) => {
-    const px = Math.floor(s * 24);
-    const py = Math.floor(t * 28);
-    // Rocker: a shallow arc under the legs.
-    if (py <= 1) return Math.abs(px - 12) < 12 - py * 2 ? wood.shade : undefined;
-    if (py >= 8 && py <= 10 && px >= 2 && px <= 21) return wood.light; // seat
-    if (px >= 2 && px <= 4 && py >= 8) return Math.floor(py / 3) % 2 === 0 ? wood.base : wood.light; // back slats
-    if ((px === 4 || px === 20) && py > 1 && py < 8) return wood.shade; // legs
-    if (px >= 19 && px <= 21 && py >= 10 && py <= 16) return wood.base; // arm
-    return undefined;
+function paintPilaster(scene: Scene, x: number, y: number, ground: number, skin: HouseSkin): void {
+  const top = ground - 12;
+  const flute: Shader = (_s, _t, w) => darken(Math.floor(w[0] - x) % 3 === 0 ? skin.travertine.shade : skin.travertine.base, 0);
+  scene.box(x, x + 8, y, y + 3, PODIUM, top, { south: flute, east: flat(skin.travertine.shade), top: flat(skin.travertine.light) }, PIXEL_OUTLINE);
+  const stone = { south: flat(skin.travertine.light), east: flat(skin.travertine.shade), top: flat(skin.travertine.light) };
+  scene.box(x - 1, x + 9, y, y + 4, PODIUM, PODIUM + 3, stone, PIXEL_OUTLINE);
+  scene.box(x - 1, x + 9, y, y + 4, top, top + 3, stone, PIXEL_OUTLINE);
+}
+
+/** The household shrine: an arched niche with a small statue and a flame, in the east wall. */
+function paintLararium(scene: Scene, wallX: number, y0: number, skin: HouseSkin): void {
+  const w = 16;
+  const h = 24;
+  const arch = (x: number, y: number, inset: number): boolean => {
+    const half = w / 2 - inset;
+    if (x < w / 2 - half || x >= w / 2 + half || y < inset) return false;
+    const rise = h - 8;
+    if (y <= rise) return true;
+    const dy = y - rise;
+    return (x + 0.5 - w / 2) ** 2 + dy * dy <= half * half;
+  };
+  scene.quad([wallX, y0, 18], [0, w, 0], [0, 0, h], (s, t) => {
+    const x = Math.floor(s * w);
+    const y = Math.floor(t * h);
+    if (!arch(x, y, 0)) return undefined;
+    if (!arch(x, y, 2)) return darken(skin.travertine.base, SHADE_EAST);
+    if (y <= 3) return skin.red;
+    if (x >= 7 && x <= 8 && y >= 4 && y <= 13) return skin.travertine.light; // statuette
+    if (x >= 7 && x <= 8 && y === 14) return skin.lamp;
+    return skin.hollow;
   });
 }
 
-function paintPot(scene: Scene, x: number, y: number, z: number): void {
-  const clay = 0xc2693e;
-  scene.box(x - 5, x + 5, y - 4, y + 4, z, z + 8, { south: flat(clay), east: flat(darken(clay, 0.25)), top: flat(0x4a8a3a) }, PIXEL_OUTLINE);
+function paintAmphora(scene: Scene, x: number, y: number, z: number, skin: HouseSkin): void {
+  const w = 12;
+  const h = 28;
+  const ink = darken(skin.terracotta, 0.55);
+  scene.quad([x, y, z], [w, 0, 0], [0, 0, h], (s, t) => {
+    const px = s * w;
+    const py = Math.floor(t * h);
+    const c = w / 2;
+    const b = (py - 2) / 17;
+    const r = py < 2 ? 2.2 : py <= 19 ? 2 + 3.6 * Math.sin(b * Math.PI) : py <= 23 ? 2 : py <= 25 ? 3 : 0;
+    const handle = py >= 20 && py <= 25 && Math.abs(Math.abs(px - c) - (r + 1.8)) < 0.8;
+    if (r === 0 && !handle) return undefined;
+    const d = Math.abs(px - c);
+    if (!handle && d > r) return undefined;
+    if (handle) return ink;
+    if (d > r - 1) return ink;
+    return px < c - 1 ? lighten(skin.terracotta, 0.22) : px > c + 1.5 ? darken(skin.terracotta, 0.25) : skin.terracotta;
+  });
+}
+
+function paintPot(scene: Scene, x: number, y: number, z: number, plant: 'olive' | 'laurel', skin: HouseSkin): void {
+  scene.box(x - 5, x + 5, y - 4, y + 4, z, z + 8, solid(skin.terracotta, lighten(skin.terracotta, 0.25), darken(skin.terracotta, 0.3)), PIXEL_OUTLINE);
   const [cx, cy] = scene.project(x, y, z + 9);
-  scene.canvas.fillEllipse(cx, cy - 2, 6, 5, 0x4f9a3a);
-  [[-3, -3, 0xf26b8a], [2, -4, 0xffd34e], [0, 0, 0xf26b8a], [4, -1, 0xffffff], [-4, 1, 0xffd34e]].forEach(([dx, dy, c]) => scene.canvas.set(Math.round(cx + dx), Math.round(cy + dy - 2), c));
+  const leaf = plant === 'olive' ? 0x8a9a5b : 0x3f7f3a;
+  const deep = plant === 'olive' ? 0x5f6e3c : 0x2a5a2a;
+  scene.canvas.fillEllipse(cx, cy - 6, 7, 8, deep);
+  scene.canvas.fillEllipse(cx - 1, cy - 7, 5, 6, leaf);
+  if (plant === 'olive') [[-2, -8], [2, -5], [0, -10]].forEach(([dx, dy]) => scene.canvas.set(Math.round(cx + dx), Math.round(cy + dy), 0x2f3320));
 }
 
-/** The mailbox, on a post: a curved steel box with a red flag. Origin: the foot of the post. */
-function paintMailbox(skin: HouseSkin): PaintedSprite {
-  const scene = new Scene(40, 52, 20, 44);
-  scene.box(-1.5, 1.5, -1.5, 1.5, 0, 30, { south: flat(skin.wood.base), east: flat(skin.wood.shade), top: flat(skin.wood.light) }, PIXEL_OUTLINE);
-  const steel = 0x4a6a8f;
-  scene.box(-9, 9, -4, 4, 30, 38, { south: flat(steel), east: flat(darken(steel, 0.25)), top: flat(lerpColor(steel, 0xffffff, 0.3)) }, PIXEL_OUTLINE);
-  scene.box(9, 10.5, 2, 3.5, 32, 46, { south: flat(0xd4262c), east: flat(0xa31a20), top: flat(0xe85a5f) }, PIXEL_OUTLINE);
-  scene.canvas.outline(PIXEL_OUTLINE);
-  return { canvas: scene.canvas, anchor: { x: scene.ox, y: scene.oy } };
+function paintBench(scene: Scene, x0: number, x1: number, y: number, skin: HouseSkin): void {
+  const faces = travertineFaces2(skin);
+  scene.box(x0, x0 + 6, y, y + 8, PODIUM, PODIUM + 8, faces, PIXEL_OUTLINE);
+  scene.box(x1 - 6, x1, y, y + 8, PODIUM, PODIUM + 8, faces, PIXEL_OUTLINE);
+  scene.box(x0 - 2, x1 + 2, y - 1, y + 9, PODIUM + 8, PODIUM + 11, faces, PIXEL_OUTLINE);
 }
 
-/** One tile of white picket fence. `axis` is the direction it runs in; the origin is its first foot on the ground. */
-function paintFence(skin: HouseSkin, tile: number, axis: 'x' | 'y'): PaintedSprite {
-  const white = skin.trim;
-  const scene = axis === 'x' ? new Scene(tile + 8, tile / 2 + 36, 4, 30) : new Scene(tile + 8, tile / 2 + 36, tile + 4, 30);
-  const length = tile;
+const travertineFaces2 = (skin: HouseSkin): Faces => solid(skin.travertine.base, skin.travertine.light, skin.travertine.shade);
+
+/** A bronze bowl on a tripod, with embers. */
+function paintBrazier(scene: Scene, x: number, y: number, z: number, skin: HouseSkin): void {
+  const top = z + 16;
+  for (const [dx, dy] of [[-5, -3], [5, -3], [0, 5]]) scene.line([x + dx, y + dy, z], [x, y, top], 1, darken(skin.bronze, 0.35));
+  scene.box(x - 6, x + 6, y - 5, y + 5, top, top + 4, solid(skin.bronze, lighten(skin.bronze, 0.3), darken(skin.bronze, 0.3)), PIXEL_OUTLINE);
+  const [cx, cy] = scene.project(x, y, top + 4);
+  scene.canvas.fillEllipse(cx, cy, 4, 2, 0xff7a2a);
+  scene.canvas.set(Math.round(cx), Math.round(cy - 1), 0xffd36e);
+}
+
+/** A mosaic doormat on the ground at the foot of the steps: a black and white meander. */
+function paintMosaic(scene: Scene, cx: number, frontY: number): void {
+  const w = 34;
+  const d = 12;
+  scene.quad([cx - w / 2, frontY + 2, 0], [w, 0, 0], [0, d, 0], (s, t) => {
+    const x = Math.floor(s * w);
+    const y = Math.floor(t * d);
+    if (x < 2 || x >= w - 2 || y < 2 || y >= d - 2) return 0xe9e2cf;
+    const cell = Math.floor((x - 2) / 3) + Math.floor((y - 2) / 3);
+    return cell % 2 === 0 ? 0x222018 : 0xe9e2cf;
+  }, 0x222018);
+}
+
+/** Tile edge of a roof: a band of terracotta with ribs. */
+function fascia(scene: Scene, x0: number, x1: number, y: number, z: number, h: number, skin: HouseSkin): void {
+  scene.quad([x0, y, z], [x1 - x0, 0, 0], [0, 0, h], (_s, t, w) => {
+    const rib = Math.floor(w[0]) % 8;
+    if (t > 0.8) return skin.tile.light;
+    if (rib === 7) return darken(skin.tile.shade, 0.1);
+    return rib >= 5 ? skin.tile.base : skin.tile.shade;
+  }, PIXEL_OUTLINE);
+}
+
+/** Decorative end tile at the front eave. */
+function antefix(scene: Scene, x: number, y: number, z: number, skin: HouseSkin): void {
+  scene.box(x, x + 5, y - 1, y + 1, z, z + 6, solid(skin.antefix, lighten(skin.antefix, 0.3), darken(skin.antefix, 0.3)), darken(skin.antefix, 0.6));
+}
+
+function halo(scene: Scene, x: number, y: number, z: number, radius: number, color: number): void {
+  const [cx, cy] = scene.project(x, y, z);
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d <= 2) scene.canvas.set(Math.round(cx + dx), Math.round(cy + dy), color);
+      else if (d <= radius && (dx + dy) % 2 === 0) scene.canvas.set(Math.round(cx + dx), Math.round(cy + dy), color);
+    }
+  }
+}
+
+/**
+ * Vine on the east wall: a few stems climbing from the foot of the wall. Green and full in summer, light and sparse in
+ * spring, golden with grapes in autumn, bare stems in winter.
+ */
+function paintVine(scene: Scene, season: Season, wallX: number, wallY: number, height: number, skin: HouseSkin): Scene {
+  const v = skin.vine;
+  const root = 28;
+  const reach = Math.min(wallY - 56, 56);
+  const climb = Math.min(height - 8, 52);
+  const density = season === 'summer' ? 1 : season === 'autumn' ? 0.85 : season === 'spring' ? 0.4 : 0;
+  const leaf = season === 'autumn' ? v.autumn : v.leaf;
+  const dark = season === 'autumn' ? v.autumnDark : v.leafDark;
+  for (let branch = 0; branch < 4; branch++) {
+    let y = root + (branch - 1.5) * 5;
+    for (let z = 2; z < climb - branch * 4; z += 2) {
+      y = Math.min(root + reach, Math.max(root - 14, y + Math.round(Math.sin(z * 0.23 + branch * 1.7) * 1.4)));
+      scene.dot(wallX + 0.5, y, z, v.stem);
+      if (density === 0 || hash(z + branch * 31, 7) > density) continue;
+      const side = hash(z, branch) > 0.5 ? 1 : -1;
+      const ly = y + side * 3;
+      scene.dot(wallX + 1, ly, z, leaf);
+      scene.dot(wallX + 1, ly + side, z + 1, dark);
+      scene.dot(wallX + 1, ly - side, z + 1, leaf);
+      scene.dot(wallX + 1, ly, z - 1, dark);
+      if (season === 'autumn' && hash(z, branch + 5) > 0.85) {
+        scene.dot(wallX + 1, ly, z - 3, v.grape);
+        scene.dot(wallX + 1, ly + side, z - 4, v.grape);
+      }
+    }
+  }
+  return scene;
+}
+
+/** One tile of low stuccoed garden wall with a terracotta cap. The origin is its first foot on the ground. */
+function paintWall(skin: HouseSkin, tile: number, axis: 'x' | 'y'): PaintedSprite {
+  const scene = axis === 'x' ? new Scene(tile + 10, tile / 2 + 30, 5, 22) : new Scene(tile + 10, tile / 2 + 30, tile + 5, 22);
   const dark = axis === 'x' ? 0 : SHADE_EAST;
-  const shader: Shader = (s, t) => {
-    const x = s * length;
-    const z = t * 26;
-    if ((z >= 5 && z < 8) || (z >= 16 && z < 19)) return darken(darken(white, 0.1), dark);
-    const px = Math.floor(x) % 8;
-    if (px >= 5) return undefined;
-    const top = 22 + (px < 3 ? px : 4 - px);
-    return z < top ? darken(px === 0 ? darken(white, 0.12) : white, dark) : undefined;
+  const side: Shader = (_s, _t, w) => {
+    const along = Math.abs(w[0] - w[1]);
+    const z = w[2];
+    if (z < 4) return stoneRow(skin, along, z, dark);
+    return darken(hash(Math.floor(along / 4), Math.floor(z / 4)) > 0.9 ? skin.stucco.shade : skin.stucco.base, dark);
   };
-  if (axis === 'x') scene.quad([0, 0, 0], [length, 0, 0], [0, 0, 26], shader);
-  else scene.quad([0, 0, 0], [0, length, 0], [0, 0, 26], shader);
-  scene.canvas.outline(PIXEL_OUTLINE);
+  const cap = solid(skin.tile.base, skin.tile.light, skin.tile.shade);
+  if (axis === 'x') {
+    scene.box(0, tile, -3, 3, 0, 14, { south: side, east: flat(darken(skin.stucco.base, SHADE_EAST)), top: flat(skin.stucco.light) }, PIXEL_OUTLINE);
+    scene.box(-1, tile + 1, -4, 4, 14, 18, cap, PIXEL_OUTLINE);
+  } else {
+    scene.box(-3, 3, 0, tile, 0, 14, { south: flat(skin.stucco.base), east: side, top: flat(skin.stucco.light) }, PIXEL_OUTLINE);
+    scene.box(-4, 4, -1, tile + 1, 14, 18, cap, PIXEL_OUTLINE);
+  }
   return { canvas: scene.canvas, anchor: { x: scene.ox, y: scene.oy } };
 }
 
-/** One frame of the smoke loop: three puffs rising and growing; a puff starts where the last frame's ended. */
+function stoneRow(skin: HouseSkin, along: number, z: number, dark: number): number {
+  const col = Math.floor((along + 4) / 12);
+  return darken(Math.floor(along + 4) % 12 === 0 || z < 1 ? skin.stone.shade : hash(col, 3) > 0.7 ? skin.stone.light : skin.stone.base, dark);
+}
+
+/** One frame of the smoke loop: three puffs rising and growing. */
 function paintSmoke(frame: number, frames: number): PaintedSprite {
   const scene = new Scene(28, 44, 14, 42);
   const puffs = 3;
@@ -450,23 +507,10 @@ function paintSmoke(frame: number, frames: number): PaintedSprite {
     const radius = 2 + age * 4.5;
     const x = 14 + Math.sin(age * 5 + i * 2) * 2.5 + age * 3;
     const y = 42 - age * 38;
-    const tone = lerpColor(0xf4f1ea, 0xa9a6a6, age);
+    const t = age;
+    const tone = (Math.round(0xf4 + (0xa9 - 0xf4) * t) << 16) | (Math.round(0xf1 + (0xa6 - 0xf1) * t) << 8) | Math.round(0xea + (0xa6 - 0xea) * t);
     scene.canvas.fillEllipse(x, y, radius, radius * 0.9, tone);
   }
   scene.canvas.outline(0x6a6670);
   return { canvas: scene.canvas, anchor: { x: scene.ox, y: scene.oy } };
 }
-
-const SIZE_SKIN: HouseSkin = {
-  id: 'size',
-  wall: { base: 0, shade: 0, light: 0, stain: 0 },
-  roof: { base: 0, shade: 0, light: 0 },
-  trim: 0,
-  door: { base: 0, shade: 0 },
-  shutter: 0,
-  brick: { base: 0, shade: 0, mortar: 0 },
-  wood: { base: 0, shade: 0, light: 0 },
-  glass: 0,
-  glassNight: 0,
-  stone: { base: 0, shade: 0 },
-};

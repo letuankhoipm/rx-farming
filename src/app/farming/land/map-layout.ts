@@ -8,20 +8,30 @@ export function blockId(col: number, row: number): string {
 /**
  * Makes a config consistent instead of trusting it: sizes become whole numbers of at least 1, the playable area is cut
  * to the world and moved inside it, and starter blocks that do not exist are dropped (each once).
+ *
+ * Paths go between blocks, never around them, and widen the playable area. `'center'` centres the land of the blocks
+ * without its paths, so block (0, 0) stays where it is whatever the paths, and the paths push the other blocks right and
+ * down. Paths that would not fit in the world are narrowed.
  */
 export function resolveMapLayout(config: GameMapConfig): MapLayout {
   const worldCols = size(config.worldCols);
   const worldRows = size(config.worldRows);
-  const cols = Math.min(size(config.playableCols), worldCols);
-  const rows = Math.min(size(config.playableRows), worldRows);
   const blockSize = size(config.blockSize);
+  const landCols = Math.min(size(config.playableCols), worldCols);
+  const landRows = Math.min(size(config.playableRows), worldRows);
   const origin: TilePoint =
     config.playableOrigin === 'center'
-      ? { x: Math.floor((worldCols - cols) / 2), y: Math.floor((worldRows - rows) / 2) }
+      ? { x: Math.floor((worldCols - landCols) / 2), y: Math.floor((worldRows - landRows) / 2) }
       : { x: whole(config.playableOrigin?.x), y: whole(config.playableOrigin?.y) };
+  const blockCols = Math.ceil(landCols / blockSize);
+  const blockRows = Math.ceil(landRows / blockSize);
+  const gaps = Math.max(blockCols, blockRows) - 1;
+  const roomCols = blockCols > 1 ? Math.floor((worldCols - landCols) / (blockCols - 1)) : Number.POSITIVE_INFINITY;
+  const roomRows = blockRows > 1 ? Math.floor((worldRows - landRows) / (blockRows - 1)) : Number.POSITIVE_INFINITY;
+  const pathWidth = gaps > 0 ? Math.max(0, Math.min(whole(config.pathWidth), roomCols, roomRows)) : 0;
+  const cols = landCols + (blockCols - 1) * pathWidth;
+  const rows = landRows + (blockRows - 1) * pathWidth;
   const playable = { x: clampInt(origin.x, 0, worldCols - cols), y: clampInt(origin.y, 0, worldRows - rows), cols, rows };
-  const blockCols = Math.ceil(cols / blockSize);
-  const blockRows = Math.ceil(rows / blockSize);
   const seen = new Set<string>();
   const starterBlocks: BlockCoord[] = [];
   for (const block of Array.isArray(config.starterBlocks) ? config.starterBlocks : []) {
@@ -32,7 +42,7 @@ export function resolveMapLayout(config: GameMapConfig): MapLayout {
     seen.add(blockId(col, row));
     starterBlocks.push({ col, row });
   }
-  return { worldCols, worldRows, blockSize, playable, blockCols, blockRows, starterBlocks };
+  return { worldCols, worldRows, blockSize, playable, landCols, landRows, pathWidth, blockCols, blockRows, starterBlocks };
 }
 
 /**
@@ -56,6 +66,7 @@ export function mapConfigFrom(raw: unknown, fallback: GameMapConfig): GameMapCon
     playableCols: num('playableCols'),
     playableRows: num('playableRows'),
     blockSize: num('blockSize'),
+    pathWidth: typeof data['pathWidth'] === 'number' && Number.isFinite(data['pathWidth']) ? data['pathWidth'] : (fallback.pathWidth ?? 0),
     playableOrigin,
     starterBlocks: Array.isArray(starters) ? (starters as BlockCoord[]) : fallback.starterBlocks,
   };

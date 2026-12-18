@@ -37,6 +37,16 @@ describe('createDemoFarm', () => {
     );
   });
 
+  it('keeps the split-stone paths between blocks free: they are never soil and cannot be tilled or sown', () => {
+    const { grid, blocks, planting } = createDemoFarm();
+
+    expect(blocks.tileAccess(28, 20)).toBe('path');
+    expect(grid.get(28, 20)!.state).toBe('untilled');
+    expect(planting.till(28, 20)).toEqual({ ok: false, reason: 'TILE_NOT_TILLABLE' });
+    blocks.unlockPlotBlock('block-1-0');
+    expect(grid.get(28, 20)!.state).toBe('untilled');
+  });
+
   describe('saves', () => {
     const quiet = () => jasmine.createSpyObj('logger', ['warn', 'error']);
     const soilCount = (farm: ReturnType<typeof createDemoFarm>) => farm.grid.plots.filter((plot) => plot.state === 'tilled').length;
@@ -45,13 +55,13 @@ describe('createDemoFarm', () => {
       const farm = createDemoFarm();
       farm.blocks.unlockPlotBlock('block-2-1');
       const seed = farm.registry.all().find((crop) => crop.seasons.includes(farm.calendar.currentSeason))!.seedItemId;
-      expect(farm.planting.plant(36, 24, seed).ok).toBeTrue();
+      expect(farm.planting.plant(38, 25, seed).ok).toBeTrue();
 
       const copy = createDemoFarm();
       expect(restoreFarm(copy, snapshotFarm(farm), quiet())).toBeTrue();
 
       expect(copy.blocks.toSave()).toEqual({ unlocked: ['block-0-0', 'block-2-1'] });
-      expect(copy.grid.get(36, 24)!.crop?.cropId).toBe(farm.grid.get(36, 24)!.crop!.cropId);
+      expect(copy.grid.get(38, 25)!.crop?.cropId).toBe(farm.grid.get(38, 25)!.crop!.cropId);
       expect(soilCount(copy)).toBe(127);
     });
 
@@ -75,6 +85,16 @@ describe('createDemoFarm', () => {
       expect(logger.error).toHaveBeenCalled();
       expect(copy.blocks.toSave()).toEqual({ unlocked: ['block-0-0'] });
       expect(soilCount(copy)).toBe(64);
+    });
+
+    it('clears a plot that a save from before the paths has on what is now a path', () => {
+      const logger = quiet();
+      const copy = createDemoFarm();
+      const save = { version: 4, plots: [{ x: 28, y: 20, state: 'tilled', watered: false, crop: null }], blocks: { unlocked: ['block-0-0', 'block-1-0'] } };
+
+      expect(restoreFarm(copy, save, logger)).toBeTrue();
+      expect(copy.grid.get(28, 20)!.state).toBe('untilled');
+      expect(logger.error).toHaveBeenCalledWith(jasmine.stringContaining('(28, 20)'));
     });
 
     it('keeps a new game for no save at all', () => {

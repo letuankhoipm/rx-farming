@@ -1,6 +1,6 @@
 import { RenderConfig } from '@render/config/render.config';
 import { FLOOD_JOINTS, FloodJoint, MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '@render/util/autotile.func';
-import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from '@render/assets/ground-painter';
+import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintPathTile, pathSlabs, PAVING, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from '@render/assets/ground-painter';
 import { PixelCanvas } from '@render/assets/pixel-canvas';
 
 describe('ground painter', () => {
@@ -154,6 +154,78 @@ describe('ground painter', () => {
       (['east', 'south', 'corner'] as const).forEach((kind) => expect(pixels(joint(iso, kind, cover.storm, 0))).not.toEqual(pixels(joint(iso, kind, cover.storm, 0.5))));
       expect(count(joint(iso, 'east_shore'))).toBeGreaterThan(0);
       expect(count(joint(iso, 'east_shore'))).toBeLessThan(count(joint(iso, 'east')) / 4);
+    });
+  });
+
+  describe('split-stone path', () => {
+    const MOSS = 0x00ff00;
+
+    it('lays squared slabs in rows: rectangles along the grid that cover the tile with no gap or overlap', () => {
+      for (let variant = 0; variant < 12; variant++) {
+        const slabs = pathSlabs(variant);
+        const area = slabs.reduce((sum, s) => sum + (s.u1 - s.u0) * (s.v1 - s.v0), 0);
+        expect(area).toBeCloseTo(1, 9);
+        expect(slabs.every((s) => s.u0 >= 0 && s.v0 >= 0 && s.u1 <= 1 && s.v1 <= 1 && s.u1 - s.u0 >= 0.2 && s.v1 - s.v0 >= 0.2)).toBeTrue();
+        // Every slab of a row is exactly as tall as the row, so the rows are straight bands.
+        const rows = [...new Set(slabs.map((s) => `${s.v0}:${s.v1}`))].map((band) => slabs.filter((s) => `${s.v0}:${s.v1}` === band));
+        rows.forEach((row) => {
+          const across = [...row].sort((a, b) => a.u0 - b.u0);
+          expect(across[0].u0).toBe(0);
+          expect(across[across.length - 1].u1).toBe(1);
+          across.slice(1).forEach((slab, i) => expect(slab.u0).toBe(across[i].u1));
+        });
+      }
+    });
+
+    it('uses the travertine of the house forecourt (PAVING) for its slabs and joints', () => {
+      const px = tile(flat, (canvas) => paintPathTile(canvas, k, flat, 0, MOSS));
+      const colours = new Set(pixels(px));
+
+      pathSlabs(0).forEach((slab) => {
+        expect(PAVING.stones).toContain(slab.stone);
+        expect(colours.has(slab.stone)).toBeTrue();
+      });
+      expect(colours.has(PAVING.joint)).toBeTrue();
+      expect(colours.has(PAVING.crack)).toBeTrue();
+    });
+
+    it('staggers the joints of rows that touch, like laid flagstones', () => {
+      let checked = 0;
+      for (let variant = 0; variant < 12; variant++) {
+        const slabs = pathSlabs(variant);
+        const bands = [...new Set(slabs.map((s) => s.v0))].sort((a, b) => a - b);
+        for (let r = 1; r < bands.length; r++) {
+          const joints = (v0: number) => slabs.filter((s) => s.v0 === v0 && s.u0 > 0).map((s) => s.u0);
+          joints(bands[r]).forEach((j) => joints(bands[r - 1]).forEach((a) => {
+            expect(Math.abs(a - j)).toBeGreaterThan(0.05);
+            checked++;
+          }));
+        }
+      }
+      expect(checked).toBeGreaterThan(0);
+    });
+
+    it('paves the whole tile, the same for a variant every time and different between variants', () => {
+      const a = tile(iso, (px) => paintPathTile(px, k, iso, 0, MOSS));
+      [[0.01, 0.01], [0.99, 0.01], [0.01, 0.99], [0.99, 0.99], [0.5, 0.5]].forEach(([u, v]) => expect(filledAt(a, u, v)).toBeTrue());
+      expect(a.filled(0, 0)).toBeFalse();
+      expect(pixels(tile(iso, (px) => paintPathTile(px, k, iso, 0, MOSS)))).toEqual(pixels(a));
+      expect(pixels(tile(iso, (px) => paintPathTile(px, k, iso, 1, MOSS)))).not.toEqual(pixels(a));
+    });
+
+    it('is mostly stone in a few tones, with earth and a little of the lawn in the joints and along the edges', () => {
+      const px = tile(flat, (canvas) => paintPathTile(canvas, k, flat, 2, MOSS));
+      const all = pixels(px).filter((c) => c !== 0);
+      const moss = all.filter((c) => c === MOSS).length;
+      const tones = new Set(all);
+
+      expect(moss).toBeGreaterThan(0);
+      expect(moss).toBeLessThan(all.length * 0.15);
+      expect(tones.size).toBeGreaterThan(6);
+      // The tile's own edge is a joint: no slab runs on into the next tile.
+      const edge = [px.get(px.width / 2, (px.height - flat.size * k) / 2), px.get((px.width - flat.size * k) / 2, px.height / 2)];
+      const middle = px.get(px.width / 2, px.height / 2);
+      expect(edge.every((c) => c !== middle || c === MOSS)).toBeTrue();
     });
   });
 

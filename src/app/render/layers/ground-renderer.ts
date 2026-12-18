@@ -1,6 +1,6 @@
 import { Season, SeasonBlend } from '@farming/index';
 import { AlphaFilter, Container, Graphics, Sprite } from 'pixi.js';
-import { bankTextureKey, decorFor, decorKey, DecorSpec, tileKey } from '../util/decor.func';
+import { bankTextureKey, decorFor, decorKey, DecorSpec, pathTextureKey, tileKey } from '../util/decor.func';
 import { seasonKey } from '../util/season-look.func';
 import { grassVariant } from '../util/seeded-random.func';
 import { RenderContext } from './render-context';
@@ -10,8 +10,8 @@ const BORDER_WIDTH = 2;
 const FADE_KEY = 'season:ground';
 
 /**
- * Static grass, decor and the field's front bank, placed upright at projected positions (the art is already drawn for
- * the view mode). Not baked with `cacheAsTexture`: a bake has the screen's resolution, which would blur the texels that
+ * Static grass, the split-stone paths between blocks of land, decor and the field's front bank, placed upright at
+ * projected positions (the art is already drawn for the view mode). Not baked with `cacheAsTexture`: a bake has the screen's resolution, which would blur the texels that
  * trees keep crisp. Decor is kept by tile so it can be hidden when its tile is tilled.
  */
 export class GroundRenderer {
@@ -23,10 +23,15 @@ export class GroundRenderer {
   /** The lawn of the season that is coming, over the present one; only there during a change. */
   private _over: { layer: Container; fade: AlphaFilter; season: Season } | null = null;
 
+  /**
+   * `paved`: tiles laid with the stone of the paths besides the paths between blocks (the forecourt of the house). It is
+   * read on every `build`, so a build after the house moves repaves.
+   */
   constructor(
     private readonly _ground: Container,
     private readonly _decorLayer: Container,
     private readonly _ctx: RenderContext,
+    private readonly _paved: (x: number, y: number) => boolean = () => false,
   ) {}
 
   public get decorCount(): number {
@@ -51,7 +56,7 @@ export class GroundRenderer {
 
     for (let y = 0; y < state.height; y++) {
       for (let x = 0; x < state.width; x++) {
-        const spec = decorFor(config.worldSeed, x, y, config);
+        const spec = this._isPath(x, y) ? null : decorFor(config.worldSeed, x, y, config);
         if (!spec) continue;
         const sprite = new Sprite(textures.get(this._decorKey(spec)));
         sprite.cullable = true;
@@ -154,7 +159,12 @@ export class GroundRenderer {
     return spec.kind === 'tuft' ? seasonKey(decorKey(spec), this._season) : decorKey(spec);
   }
 
-  /** The banks, then one grass sprite per tile. */
+  /** Paved with split stone: a path between blocks of land, or a tile `paved` names. Read once per tile in a build. */
+  private _isPath(x: number, y: number): boolean {
+    return this._ctx.state.getTileAccess?.(x, y) === 'path' || this._paved(x, y);
+  }
+
+  /** The banks, then one grass (or path) sprite per tile. */
   private _lay(layer: Container, season: Season): { sprite: Sprite; key: string }[] {
     const { config, state, textures, projection } = this._ctx;
     const size = config.tileSize;
@@ -178,7 +188,7 @@ export class GroundRenderer {
     }
     for (let y = 0; y < state.height; y++) {
       for (let x = 0; x < state.width; x++) {
-        const grass = add(`grass_${grassVariant(config.worldSeed, x, y, config.grassVariants)}`);
+        const grass = add(this._isPath(x, y) ? pathTextureKey(grassVariant(config.worldSeed, x, y, config.pathVariants)) : `grass_${grassVariant(config.worldSeed, x, y, config.grassVariants)}`);
         const center = projection.toScreen((x + 0.5) * size, (y + 0.5) * size);
         grass.anchor.set(0.5);
         grass.position.set(center.x, center.y);

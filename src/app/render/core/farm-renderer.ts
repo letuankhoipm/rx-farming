@@ -499,9 +499,11 @@ export class FarmRenderer {
     const touch = isTouchDevice();
     const { particles, haze } = this.config.season.touch;
     const share = touch ? particles : 1;
-    this._ground = new GroundRenderer(ground, groundDecor, ctx);
-    this._land = new LandRenderer(landPlane, landIcons, ctx);
     const houseService = this._options.house;
+    // The forecourt of the house is paved with the same stone as the paths between blocks.
+    const paved = houseService ? (x: number, y: number) => houseService.config.decor.pavedForecourt && houseService.isForecourt(x, y) : undefined;
+    this._ground = new GroundRenderer(ground, groundDecor, ctx, paved);
+    this._land = new LandRenderer(landPlane, landIcons, ctx);
     if (houseService) {
       this._house = new HouseRenderer({
         ctx,
@@ -686,8 +688,9 @@ export class FarmRenderer {
     this._landPlane.setFromMatrix(new Matrix(a, b, c, d, tx, ty));
   }
 
-  /** The house stands somewhere else: its sprites, its yard and the veil of locked land around it are redrawn. */
+  /** The house stands somewhere else: its sprites, its paved forecourt and the veil of locked land around it are redrawn. */
   private _onHouseMoved(): void {
+    this._ground.build();
     this._house?.build();
     this._land.build();
     this._cullDirty = true;

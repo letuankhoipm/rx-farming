@@ -9,6 +9,7 @@ export const OPEN_FIELD_MAP: GameMapConfig = {
   playableCols: 24,
   playableRows: 16,
   blockSize: 8,
+  pathWidth: 0,
   playableOrigin: { x: 0, y: 0 },
   starterBlocks: firstBlocks(6, 3, 2),
 };

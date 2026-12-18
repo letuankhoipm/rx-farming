@@ -2,7 +2,7 @@ import { HouseConfig } from './house.config';
 import { Footprint, StructureTile, TilePoint } from './structure.types';
 
 /** Sprite layers of a house, bottom to top. See `docs/house-sprites.md` for the file names. */
-export type HouseLayerId = 'base' | 'glow' | 'roof';
+export type HouseLayerId = 'base' | 'roof' | 'glow';
 
 export interface HouseLayer {
   id: HouseLayerId;
@@ -32,7 +32,7 @@ export function houseTextureKey(config: Pick<HouseConfig, 'spriteSheet'>, skinId
 
 export function createHouseEntity(config: HouseConfig, footprint: Footprint, origin: TilePoint, doorOffset: TilePoint, skinId: string): HouseEntity {
   const layer = (id: HouseLayerId, fadeable: boolean): HouseLayer => ({ id, textureKey: houseTextureKey(config, skinId, id), fadeable });
-  return { id: HOUSE_ID, footprint, origin: { ...origin }, doorOffset: { ...doorOffset }, skinId, layers: [layer('base', false), layer('glow', false), layer('roof', true)] };
+  return { id: HOUSE_ID, footprint, origin: { ...origin }, doorOffset: { ...doorOffset }, skinId, layers: [layer('base', false), layer('roof', true), layer('glow', false)] };
 }
 
 /** The tile in front of the door, in world tiles. */
@@ -54,12 +54,12 @@ export function footprintTiles(house: HouseEntity, origin: TilePoint = house.ori
   return tiles;
 }
 
-/** The yard: rows in front of the house (`depth`), as wide as the footprint plus `margin` on each side. */
-export function yardTilesOf(house: HouseEntity, yard: HouseConfig['yardTiles'], origin: TilePoint = house.origin): StructureTile[] {
+/** The forecourt: paved rows in front of the house (`depth`), as wide as the footprint plus `margin` on each side. */
+export function forecourtTilesOf(house: HouseEntity, forecourt: HouseConfig['forecourtTiles'], origin: TilePoint = house.origin): StructureTile[] {
   const tiles: StructureTile[] = [];
-  for (let row = 0; row < yard.depth; row++) {
-    for (let col = -yard.margin; col < house.footprint.cols + yard.margin; col++) {
-      tiles.push({ x: origin.x + col, y: origin.y + house.footprint.rows + row, state: 'yard', occupiedBy: house.id });
+  for (let row = 0; row < forecourt.depth; row++) {
+    for (let col = -forecourt.margin; col < house.footprint.cols + forecourt.margin; col++) {
+      tiles.push({ x: origin.x + col, y: origin.y + house.footprint.rows + row, state: 'forecourt', occupiedBy: house.id });
     }
   }
   return tiles;

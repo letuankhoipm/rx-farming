@@ -1,13 +1,13 @@
 import { HOUSE_CONFIG } from './house.config';
 import { createHouseEntity, houseDepth, houseTextureKey, isHiddenByHouse } from './house.model';
 
-const house = createHouseEntity(HOUSE_CONFIG, { cols: 5, rows: 3 }, { x: 10, y: 10 }, { x: 2, y: 2 }, 'farmhouse');
+const house = createHouseEntity(HOUSE_CONFIG, { cols: 5, rows: 3 }, { x: 10, y: 10 }, { x: 2, y: 2 }, 'domus');
 const heightTiles = 2.5;
 
 describe('house model', () => {
   it('names the sprite frames after the sheet, the skin and the layer', () => {
-    expect(houseTextureKey(HOUSE_CONFIG, 'farmhouse', 'roof')).toBe('structure_house_farmhouse_roof');
-    expect(house.layers.map((l) => l.textureKey)).toEqual(['structure_house_farmhouse_base', 'structure_house_farmhouse_glow', 'structure_house_farmhouse_roof']);
+    expect(houseTextureKey(HOUSE_CONFIG, 'domus', 'roof')).toBe('structure_house_domus_roof');
+    expect(house.layers.map((l) => l.textureKey)).toEqual(['structure_house_domus_base', 'structure_house_domus_roof', 'structure_house_domus_glow']);
     expect(house.layers.filter((l) => l.fadeable).map((l) => l.id)).toEqual(['roof']);
   });
 
@@ -21,7 +21,7 @@ describe('house model', () => {
     expect(isHiddenByHouse(house, { x: 11, y: 10 }, heightTiles)).toBeTrue();
   });
 
-  it('does not hide a walker in front of the house or in its yard', () => {
+  it('does not hide a walker in front of the house or in its forecourt', () => {
     expect(isHiddenByHouse(house, { x: 12, y: 13 }, heightTiles)).toBeFalse();
     expect(isHiddenByHouse(house, { x: 12, y: 14 }, heightTiles)).toBeFalse();
     expect(isHiddenByHouse(house, { x: 16, y: 12 }, heightTiles)).toBeFalse();

@@ -93,6 +93,32 @@ const WATER_GLINT_LENGTH = 8;
 /** How far from the bank's middle a joint between two pools may paint, as a part of the tile: past the pools' round corners. */
 const JOINT_REACH = 0.3;
 
+/**
+ * The paving of the paths between blocks and of the forecourt of the house: one look for both. Slabs of travertine in
+ * four shades, joints of the stone's dark edge colour with a darker crack down the middle, a lit back rim and a shaded
+ * front rim on each slab (logical px), and a little of the lawn growing in the joints.
+ */
+export const PAVING = {
+  stones: [0xcbbf9f, 0xc0b391, 0xd5cbae, 0xb8ab8a] as readonly number[],
+  joint: 0x9d9276,
+  crack: lerpColor(0x9d9276, PIXEL_OUTLINE, 0.35),
+  jointHalf: 1.2,
+  rim: 1.6,
+  moss: 0.35,
+} as const;
+const PATH_SEED = 6151;
+/** Rows of slabs in a tile (each variant picks one of these counts), and slabs in a row (from..to). */
+const PATH_ROWS = [2, 3];
+const PATH_SLABS_MIN = 1;
+const PATH_SLABS_MAX = 3;
+/** Shortest slab and thinnest row, as a part of the tile; joints of two rows that touch stay this far apart. */
+const PATH_SLAB_MIN = 0.22;
+const PATH_ROW_MIN = 0.26;
+const PATH_STAGGER = 0.12;
+/** Share of slab texels with a dark or a light grain. */
+const PATH_GRAIN_DARK = 0.1;
+const PATH_GRAIN_LIGHT = 0.06;
+
 /** Height of the earth bank under the field's front edges, in logical px. */
 export const BANK_HEIGHT = 12;
 const BANK_TURF = 3;
@@ -148,6 +174,78 @@ export function paintGrassTile(px: PixelCanvas, k: number, frame: TileFrame, var
       blade(px, root.x + (b - 1) * k, root.y, Math.round((1.5 + rand() * (middle ? 2 : 1)) * k), b - 1, bladeRoot, middle ? tip : light);
     }
   }
+}
+
+/** A slab of a path tile: a rectangle along the grid, `u0..u1` x `v0..v1` in 0..1 of the tile, and its stone. */
+export interface PathSlab {
+  u0: number;
+  v0: number;
+  u1: number;
+  v1: number;
+  stone: number;
+}
+
+/**
+ * The slabs of path variant `variant`: squared rectangles in rows across the tile, like cut flagstones. They cover the
+ * tile with no gap or overlap, and the joints of two rows that touch never line up (running bond).
+ */
+export function pathSlabs(variant: number): PathSlab[] {
+  const rand = createSeededRandom(PATH_SEED + variant);
+  const between = (min: number, max: number) => min + rand() * (max - min);
+  const rows = PATH_ROWS[Math.floor(rand() * PATH_ROWS.length)];
+  const edges = cuts(rows, PATH_ROW_MIN, between);
+  const slabs: PathSlab[] = [];
+  let above: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    const count = PATH_SLABS_MIN + Math.floor(rand() * (PATH_SLABS_MAX - PATH_SLABS_MIN + 1));
+    let joints = cuts(count, PATH_SLAB_MIN, between);
+    // A joint right under one of the row above would run on through both rows: move this row's joints away from it.
+    for (let tries = 0; tries < 8 && joints.slice(1, -1).some((j) => above.some((a) => Math.abs(a - j) < PATH_STAGGER)); tries++) joints = cuts(count, PATH_SLAB_MIN, between);
+    for (let i = 0; i < count; i++) slabs.push({ u0: joints[i], v0: edges[r], u1: joints[i + 1], v1: edges[r + 1], stone: PAVING.stones[Math.floor(rand() * PAVING.stones.length)] });
+    above = joints.slice(1, -1);
+  }
+  return slabs;
+}
+
+/** `0`, then `parts - 1` cuts in order, then `1`: no part shorter than `min`. */
+function cuts(parts: number, min: number, between: (min: number, max: number) => number): number[] {
+  const marks = [0];
+  for (let i = 1; i < parts; i++) {
+    const left = parts - i;
+    marks.push(between(marks[i - 1] + min, 1 - left * min));
+  }
+  marks.push(1);
+  return marks;
+}
+
+/**
+ * A tile of the paved path between blocks: squared slabs of split stone laid in staggered rows, each lit along its back
+ * edges and shaded along its front ones, set in earth with a little of the lawn (`moss`) in the joints. The tile's own
+ * edges are joints, so the slabs of two tiles never run into each other.
+ */
+export function paintPathTile(px: PixelCanvas, k: number, frame: TileFrame, variant: number, moss: number = GRASS_BASE): void {
+  const slabs = pathSlabs(variant).map((slab) => ({ ...slab, tones: barkTones(slab.stone) }));
+  const clamp = (t: number) => Math.min(Math.max(t, 0), 1 - Number.EPSILON);
+
+  forEachTileTexel(px, k, frame, (x, y, u, v) => {
+    const cu = clamp(u);
+    const cv = clamp(v);
+    const slab = slabs.find((s) => cu >= s.u0 && cu < s.u1 && cv >= s.v0 && cv < s.v1) ?? slabs[0];
+    const back = Math.min(u - slab.u0, v - slab.v0) * frame.size;
+    const front = Math.min(slab.u1 - u, slab.v1 - v) * frame.size;
+    const inside = Math.min(back, front);
+    if (inside < PAVING.jointHalf) {
+      const grain = hashUnit(PATH_SEED + variant, x, y, 2);
+      px.set(x, y, grain < PAVING.moss ? moss : inside < PAVING.jointHalf / 2 ? PAVING.crack : PAVING.joint);
+      return;
+    }
+    if (inside < PAVING.jointHalf + PAVING.rim) {
+      px.set(x, y, back <= front ? slab.tones.light : slab.tones.shadow);
+      return;
+    }
+    const grain = hashUnit(PATH_SEED + variant, x, y, 3);
+    px.set(x, y, grain < PATH_GRAIN_DARK ? slab.tones.shadow : grain > 1 - PATH_GRAIN_LIGHT ? slab.tones.light : slab.tones.mid);
+  });
 }
 
 /**

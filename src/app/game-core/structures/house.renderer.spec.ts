@@ -33,9 +33,9 @@ describe('HouseRenderer (through FarmRenderer)', () => {
     return { renderer, house, view };
   }
 
-  it('draws the three layers, the smoke, the fence and the mailbox', async () => {
+  it('draws base, vine, roof, glow, the vent smoke and the low garden wall', async () => {
     const { renderer, view } = await start();
-    // base, glow, roof, smoke, mailbox, 4 front fence sections (the door column is open) and 2 x 2 side sections.
+    // base, vine, roof, glow, smoke, 4 front wall sections (the door column is open) and 2 x 2 side sections.
     expect(view.spriteCount).toBe(5 + 4 + 4);
     renderer.destroy();
   });
@@ -49,13 +49,21 @@ describe('HouseRenderer (through FarmRenderer)', () => {
     renderer.destroy();
   });
 
-  it('lights the windows at night', async () => {
+  it('lights the doorway, lamps and brazier at night', async () => {
     const { renderer, view } = await start();
     expect(view._glow.alpha).toBe(0);
     renderer.setNight(true);
     expect(view._glow.alpha).toBe(1);
     renderer.setNight(false);
     expect(view._glow.alpha).toBe(0);
+    renderer.destroy();
+  });
+
+  it('dims the night glow together with the roof when an actor is under it', async () => {
+    const { renderer, view } = await start();
+    renderer.setNight(true);
+    renderer.setHouseActors([{ x: 5, y: 4 }]);
+    expect(view._glow.alpha).toBeCloseTo(config.effects.roofFadeAlpha, 2);
     renderer.destroy();
   });
 

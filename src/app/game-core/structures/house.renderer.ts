@@ -12,7 +12,7 @@ export interface HouseRendererDeps {
   service: HouseService;
   /** Sorted upright sprites (`sortableChildren`): the house, its props, and later every actor. */
   layer: Container;
-  /** The flat plane that is skewed like the ground: the yard and the path lie in it. */
+  /** The flat plane that is skewed like the ground: the shadow and the brick path to the door lie in it. */
   plane: Container;
   /** Turns a painted grid into a texture; the renderer owns the textures it makes. */
   bake: (sprite: PaintedSprite) => Texture;
@@ -23,14 +23,15 @@ export interface HouseRendererDeps {
 
 const ROOF_TWEEN = 'house:roof';
 const GLOW_TWEEN = 'house:glow';
-const YARD_COLOR = 0xcdb98a;
-const STONE_COLOR = 0xb8b2a2;
-const STONE_EDGE = 0x8f8a7c;
+const PATH_COLOR = 0xb5673b;
+const PATH_EDGE = 0x7f4326;
 const SHADOW_COLOR = 0x10200c;
 
 /**
- * Draws the house: three layers (`base`, `glow` of the windows at night, `roof`) that fade or switch on their own, props
- * that sort by their own tile (mailbox, picket fence), the yard and path flat on the ground, and the chimney smoke. It
+ * Draws the Roman domus: layers (`base`, the vine of the season, `roof` that fades, `glow` of the lamps at night) that sort
+ * by the house, low garden walls that sort by their own tile, the brick path flat on the ground (the forecourt itself is paved by
+ * `GroundRenderer`, like the paths between blocks), and the smoke of the
+ * kitchen vent. It
  * only reads the `HouseService`; it never changes the house. Textures are painted once per skin and replaced by atlas
  * frames of the same name (see `docs/house-sprites.md`).
  */
@@ -40,6 +41,8 @@ export class HouseRenderer {
   private _label: Text | null = null;
   private _roof: Sprite | null = null;
   private _glow: Sprite | null = null;
+  private _vine: Sprite | null = null;
+  private _glowLevel = 0;
   private _smoke: Sprite | null = null;
   private _smokeKeys: string[] = [];
   private _skinBaked = new Set<string>();
@@ -95,15 +98,19 @@ export class HouseRenderer {
     const key = (layer: string): string => houseTextureKey(config, house.skinId, layer);
     const { x: ox, y: oy } = house.origin;
     place(set.base, key('base'), ox, oy, depth);
-    this._glow = place(set.glow, key('glow'), ox, oy, depth + 0.05);
-    this._glow.alpha = 0;
+    if (config.decor.vine) {
+      this._vine = place(set.vine[this._season], key(`vine_${this._season}`), ox, oy, depth + 0.02);
+      this._vine.visible = config.effects.seasonalVine || this._season !== 'winter';
+    }
     this._roof = place(set.roof, key('roof'), ox, oy, depth + 0.1);
     this._roof.alpha = this._fadedOut ? config.effects.roofFadeAlpha : 1;
+    this._glow = place(set.glow, key('glow'), ox, oy, depth + 0.12);
+    this._glow.alpha = 0;
 
-    // Smoke: a sprite at the chimney whose texture steps through the frames.
+    // Smoke: a sprite at the kitchen vent whose texture steps through the frames.
     const origin = at(ox, oy);
     this._smokeKeys = set.smoke.map((_, i) => key(`smoke_${i}`));
-    const top = set.chimneyTop;
+    const top = set.ventTop;
     const smoke = new Sprite(ctx.textures.get(this._smokeKeys[0]));
     smoke.anchor.set(set.smoke[0].anchor.x / set.smoke[0].canvas.width, set.smoke[0].anchor.y / set.smoke[0].canvas.height);
     smoke.scale.set(texel);
@@ -116,41 +123,37 @@ export class HouseRenderer {
     this._applySmoke();
     this._applyGlow(true);
 
-    // Props: each sorts by its own tile, so a walker passes behind or in front of them.
+    // Low garden wall around the forecourt: each section sorts by its own tile, so a walker passes behind or in front.
     const { cols, rows } = house.footprint;
-    const yardDepth = config.yardTiles.depth;
-    const frontY = oy + rows + yardDepth;
+    const depthRows = config.forecourtTiles.depth;
+    const frontY = oy + rows + depthRows;
     const doorCol = house.doorOffset.x;
-    if (config.decor.picketFence && yardDepth > 0) {
-      const margin = config.yardTiles.margin;
+    if (config.decor.lowWall && depthRows > 0) {
+      const margin = config.forecourtTiles.margin;
       for (let x = ox - margin; x < ox + cols + margin; x++) {
         if (x - ox === doorCol) continue;
-        place(set.fenceX, key('fence_x'), x, frontY, x + 0.5 + frontY);
+        place(set.wallX, key('wall_x'), x, frontY, x + 0.5 + frontY);
       }
       for (let y = oy + rows; y < frontY; y++) {
-        place(set.fenceY, key('fence_y'), ox - margin, y, ox - margin + y + 0.5);
-        place(set.fenceY, key('fence_y'), ox + cols + margin, y, ox + cols + margin + y + 0.5);
+        place(set.wallY, key('wall_y'), ox - margin, y, ox - margin + y + 0.5);
+        place(set.wallY, key('wall_y'), ox + cols + margin, y, ox + cols + margin + y + 0.5);
       }
-    }
-    if (config.decor.mailbox) {
-      const mx = ox + doorCol + 1.3;
-      const my = frontY + 0.35;
-      place(set.mailbox, key('mailbox'), mx, my, mx + my);
     }
     this.cull(null);
   }
 
-  /** Night makes the windows glow. */
+  /** Night lights the doorway, the lamp, the brazier. */
   public setNight(night: boolean): void {
     if (this._night === night) return;
     this._night = night;
     this._applyGlow(false);
   }
 
-  /** Smoke is thicker in winter. */
+  /** Smoke is thicker in winter; the vine changes colour with the season. */
   public setSeason(season: Season): void {
     this._season = season;
     this._applySmoke();
+    this._applyVine();
   }
 
   /** The roof fades while an actor stands where it hides them. */
@@ -159,7 +162,7 @@ export class HouseRenderer {
     const house = this._deps.service.house;
     if (!house || !this._roof) return;
     const { config } = this._deps.service;
-    const heightTiles = (config.wallHeight + config.roofHeight + 24) / (this._deps.ctx.config.tileSize / config.texelPx);
+    const heightTiles = (config.groundHeight + config.upperHeight + 24) / (this._deps.ctx.config.tileSize / config.texelPx);
     const hidden = tiles.some((tile) => isHiddenByHouse(house, tile, heightTiles));
     if (hidden === this._fadedOut) return;
     this._fadedOut = hidden;
@@ -168,7 +171,9 @@ export class HouseRenderer {
     const from = roof.alpha;
     const to = hidden ? roofFadeAlpha : 1;
     this._deps.ctx.tweens.start(ROOF_TWEEN, roofFadeMs, (v) => {
-      if (!roof.destroyed) roof.alpha = from + (to - from) * v;
+      if (roof.destroyed) return;
+      roof.alpha = from + (to - from) * v;
+      this._syncGlow();
     });
   }
 
@@ -214,7 +219,7 @@ export class HouseRenderer {
     this._sprites.length = 0;
     this._label?.destroy();
     this._label = null;
-    this._roof = this._glow = this._smoke = null;
+    this._roof = this._glow = this._smoke = this._vine = null;
     this._ground.clear();
   }
 
@@ -223,24 +228,24 @@ export class HouseRenderer {
     const { service, ctx, bake, register } = this._deps;
     const { config } = service;
     if (this._spriteSet && this._skinBaked.has(house.skinId)) return this._spriteSet;
-    const skin = HOUSE_SKINS[house.skinId] ?? HOUSE_SKINS[config.skinId] ?? HOUSE_SKINS['farmhouse'];
+    const skin = HOUSE_SKINS[house.skinId] ?? HOUSE_SKINS[config.skinId] ?? HOUSE_SKINS['domus'];
     const set = paintHouse({
       footprint: house.footprint,
       doorOffset: house.doorOffset,
       skin,
       tileTexels: ctx.config.tileSize / config.texelPx,
-      wallHeight: config.wallHeight,
-      roofHeight: config.roofHeight,
+      groundHeight: config.groundHeight,
+      upperHeight: config.upperHeight,
       decor: config.decor,
       smokeFrames: config.effects.smokeFrames,
     });
     const reg = (name: string, sprite: PaintedSprite) => register(houseTextureKey(config, house.skinId, name), bake(sprite));
     reg('base', set.base);
-    reg('glow', set.glow);
     reg('roof', set.roof);
-    reg('mailbox', set.mailbox);
-    reg('fence_x', set.fenceX);
-    reg('fence_y', set.fenceY);
+    reg('glow', set.glow);
+    for (const [season, sprite] of Object.entries(set.vine)) reg(`vine_${season}`, sprite);
+    reg('wall_x', set.wallX);
+    reg('wall_y', set.wallY);
     set.smoke.forEach((frame, i) => reg(`smoke_${i}`, frame));
     this._skinBaked.add(house.skinId);
     this._spriteSet = set;
@@ -250,29 +255,44 @@ export class HouseRenderer {
   private _applyGlow(instant: boolean): void {
     const glow = this._glow;
     if (!glow) return;
-    const on = this._night && this._deps.service.config.effects.nightWindows;
-    const from = glow.alpha;
+    const on = this._night && this._deps.service.config.effects.nightGlow;
+    const from = this._glowLevel;
     const to = on ? 1 : 0;
     if (instant) {
-      glow.alpha = to;
+      this._glowLevel = to;
+      this._syncGlow();
       return;
     }
     this._deps.ctx.tweens.start(GLOW_TWEEN, 600, (v) => {
-      if (!glow.destroyed) glow.alpha = from + (to - from) * v;
+      if (glow.destroyed) return;
+      this._glowLevel = from + (to - from) * v;
+      this._syncGlow();
     });
+  }
+
+  /** The light of the windows goes with the roof: it fades when the roof does. */
+  private _syncGlow(): void {
+    if (this._glow && !this._glow.destroyed) this._glow.alpha = this._glowLevel * (this._roof?.alpha ?? 1);
+  }
+
+  private _applyVine(): void {
+    const vine = this._vine;
+    if (!vine || vine.destroyed) return;
+    const { config } = this._deps.service;
+    vine.texture = this._deps.ctx.textures.get(houseTextureKey(config, this._deps.service.house?.skinId ?? config.skinId, `vine_${this._season}`));
   }
 
   private _applySmoke(): void {
     const smoke = this._smoke;
     if (!smoke) return;
     const { effects } = this._deps.service.config;
-    const strength = effects.chimneySmoke ? effects.smokeBySeason[this._season] ?? 0 : 0;
+    const strength = effects.kitchenSmoke ? effects.smokeBySeason[this._season] ?? 0 : 0;
     smoke.visible = strength > 0;
     smoke.alpha = Math.min(1, 0.45 + 0.55 * strength);
     smoke.scale.set(this._deps.service.config.texelPx * (0.8 + 0.4 * strength));
   }
 
-  /** The yard, the stepping stones of the path and a soft shadow under the house, flat on the ground plane. */
+  /** The terracotta brick path to the door over the paved forecourt, and a soft shadow under the house, flat on the ground plane. */
   private _drawGround(house: HouseEntity): void {
     const { ctx, service } = this._deps;
     const size = ctx.config.tileSize;
@@ -280,15 +300,12 @@ export class HouseRenderer {
     const { x: ox, y: oy } = house.origin;
     const { cols, rows } = house.footprint;
     g.rect(ox * size - 6, oy * size - 6, cols * size + 12, rows * size + 12).fill({ color: SHADOW_COLOR, alpha: 0.18 });
-    for (const tile of service.tiles) {
-      if (tile.state === 'yard') g.rect(tile.x * size, tile.y * size, size, size).fill({ color: YARD_COLOR, alpha: 0.3 });
-    }
-    if (service.config.decor.stonePath) {
-      const x = ox + house.doorOffset.x;
-      for (let y = oy + rows; y < oy + rows + service.config.yardTiles.depth; y++) {
-        for (const [dx, dy, w, h] of [[14, 6, 34, 22], [18, 34, 30, 22]]) {
-          g.roundRect(x * size + dx, y * size + dy, w, h, 6).fill(STONE_COLOR).stroke({ width: 2, color: STONE_EDGE });
-        }
+    // The paving itself is ground: `GroundRenderer` lays the forecourt with the texture of the paths between blocks.
+    if (!service.config.decor.pavedForecourt) return;
+    const px = (ox + house.doorOffset.x) * size;
+    for (let y = oy + rows; y < oy + rows + service.config.forecourtTiles.depth; y++) {
+      for (let j = 0; j < 4; j++) {
+        g.rect(px + 18, y * size + 3 + j * 15, size - 36, 12).fill(PATH_COLOR).stroke({ width: 1, color: PATH_EDGE });
       }
     }
   }

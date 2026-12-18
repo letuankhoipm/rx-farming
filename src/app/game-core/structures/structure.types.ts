@@ -10,10 +10,10 @@ export interface Footprint {
 
 /**
  * What a tile under (or next to) a structure is. `occupied`: the building stands on it and it blocks movement.
- * `step`: part of the footprint that can be walked on (the porch landing in front of the door). `yard`: open ground in
+ * `step`: part of the footprint that can be walked on (the steps up to the door). `forecourt`: paved ground in
  * front of the building where nothing can be farmed.
  */
-export type StructureTileState = 'occupied' | 'step' | 'yard';
+export type StructureTileState = 'occupied' | 'step' | 'forecourt';
 
 export interface StructureTile {
   x: number;

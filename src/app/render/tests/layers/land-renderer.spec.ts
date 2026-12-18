@@ -80,6 +80,20 @@ describe('LandRenderer', () => {
     expect(t.flash.visible).toBeFalse();
   });
 
+  it('a click on a path between blocks shows nothing', () => {
+    const kit = createLayerKit({ width: 12, height: 8, animations: true });
+    const blocks = new PlotBlockService({ config: { ...MAP, worldCols: 12, pathWidth: 1 }, bus: kit.farm.bus });
+    const ctx: RenderContext = { ...kit.ctx, state: createFarmState(kit.farm.grid, kit.farm.registry, undefined, blocks) };
+    const plane = kit.layer();
+    const renderer = new LandRenderer(plane, kit.layer(), ctx);
+    renderer.build();
+    const flash = plane.children[3] as Graphics;
+
+    expect(blocks.tileAccess(6, 3)).toBe('path');
+    renderer.nudge(6, 3);
+    expect(flash.visible).toBeFalse();
+  });
+
   it('a click on land that can be used shows nothing', () => {
     const t = setup(true);
     t.renderer.build();

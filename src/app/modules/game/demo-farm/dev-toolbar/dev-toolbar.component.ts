@@ -16,6 +16,7 @@ export interface MapDraft {
   playableCols: number;
   playableRows: number;
   blockSize: number;
+  pathWidth: number;
   starterBlocks: number;
 }
 
@@ -25,6 +26,7 @@ export const MAP_FIELDS: readonly { key: keyof MapDraft; labelKey: TranslationKe
   { key: 'playableCols', labelKey: 'dev.map.playableCols', max: 256 },
   { key: 'playableRows', labelKey: 'dev.map.playableRows', max: 256 },
   { key: 'blockSize', labelKey: 'dev.map.blockSize', max: 64 },
+  { key: 'pathWidth', labelKey: 'dev.map.pathWidth', max: 8 },
   { key: 'starterBlocks', labelKey: 'dev.map.starterBlocks', max: 256 },
 ];
 
@@ -67,11 +69,11 @@ export class DevToolbarComponent {
     private readonly _ui: FarmUiStore,
     private readonly _reloader: DemoFarmReloader,
   ) {
-    const { worldCols, worldRows, playable, blockSize, starterBlocks } = _farm.blocks.layout;
+    const { worldCols, worldRows, landCols, landRows, blockSize, pathWidth, starterBlocks } = _farm.blocks.layout;
     this.houseDraft.set({ ..._farm.house.house!.origin });
     const offMoved = _farm.house.on('houseMoved', ({ to }) => this.houseDraft.set({ ...to }));
     inject(DestroyRef).onDestroy(offMoved);
-    this.draft = signal<MapDraft>({ worldCols, worldRows, playableCols: playable.cols, playableRows: playable.rows, blockSize, starterBlocks: starterBlocks.length });
+    this.draft = signal<MapDraft>({ worldCols, worldRows, playableCols: landCols, playableRows: landRows, blockSize, pathWidth, starterBlocks: starterBlocks.length });
   }
 
   /** The tile under the pointer as text, with whether it can be used. */

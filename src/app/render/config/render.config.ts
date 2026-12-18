@@ -21,6 +21,8 @@ export interface RenderConfigValues {
   /** Seed for grass/decor variation. TODO(spec): persist with the save (RXF-003 Q3). */
   worldSeed: number;
   grassVariants: number;
+  /** Layouts of split-stone slabs for the paths between blocks. */
+  pathVariants: number;
   tuftVariants: number;
   flowerVariants: number;
   /** Fraction of tiles that get a tuft / a flower. */
@@ -238,6 +240,7 @@ export const RenderConfig: RenderConfigValues = {
   pixelArt: true,
   worldSeed: 1337,
   grassVariants: 8,
+  pathVariants: 4,
   tuftVariants: 3,
   flowerVariants: 3,
   tuftChance: 0.08,

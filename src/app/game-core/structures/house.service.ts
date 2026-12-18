@@ -1,6 +1,6 @@
 import { MapLayout } from '@farming/index';
 import { HOUSE_CONFIG, HouseConfig } from './house.config';
-import { createHouseEntity, doorTileOf, footprintTiles, HouseEntity, yardTilesOf } from './house.model';
+import { createHouseEntity, doorTileOf, footprintTiles, HouseEntity, forecourtTilesOf } from './house.model';
 import { Footprint, HouseSave, StructureEventName, StructureEvents, StructureTile, TilePoint } from './structure.types';
 
 export type PlacementFailure = 'OUT_OF_MAP' | 'OVERLAPS_PLAYABLE_LAND' | 'LOCKED' | 'NOT_A_POINT';
@@ -53,7 +53,7 @@ export class HouseService {
     else this._logger.error('[house] no free spot for the house on this map: it is not placed.');
   }
 
-  /** Every tile the house or its yard covers. */
+  /** Every tile the house or its forecourt covers. */
   public get tiles(): readonly StructureTile[] {
     return [...this._tiles.values()];
   }
@@ -72,13 +72,13 @@ export class HouseService {
     if (this.house) this._emit('houseSpawned', { id: this.house.id, origin: { ...this.house.origin } });
   }
 
-  /** May the footprint (and its yard) stand with its top-left tile on `origin`? */
+  /** May the footprint (and its forecourt) stand with its top-left tile on `origin`? */
   public validate(origin: TilePoint): PlacementResult {
     if (!Number.isInteger(origin?.x) || !Number.isInteger(origin?.y)) return { ok: false, reason: 'NOT_A_POINT' };
     const { worldCols, worldRows, playable } = this._layout;
-    const yard = this.config.yardTiles;
+    const forecourt = this.config.forecourtTiles;
     const probe = this.house ?? this._probe();
-    const cells = [...footprintTiles(probe, origin), ...yardTilesOf(probe, yard, origin)];
+    const cells = [...footprintTiles(probe, origin), ...forecourtTilesOf(probe, forecourt, origin)];
     for (const { x, y } of cells) {
       if (x < 0 || y < 0 || x >= worldCols || y >= worldRows) return { ok: false, reason: 'OUT_OF_MAP' };
     }
@@ -95,16 +95,16 @@ export class HouseService {
     return this._tiles.get(key(x, y))?.state === 'occupied';
   }
 
-  /** The yard in front of the house: nothing can be farmed there. */
-  public isYard(x: number, y: number): boolean {
-    return this._tiles.get(key(x, y))?.state === 'yard';
+  /** The forecourt in front of the house: nothing can be farmed there. */
+  public isForecourt(x: number, y: number): boolean {
+    return this._tiles.get(key(x, y))?.state === 'forecourt';
   }
 
   public tileAt(x: number, y: number): Readonly<StructureTile> | undefined {
     return this._tiles.get(key(x, y));
   }
 
-  /** The ground of the lot (footprint and yard) is cleared of the veil of locked land. */
+  /** The ground of the lot (footprint and forecourt) is cleared of the veil of locked land. */
   public isLotTile(x: number, y: number): boolean {
     return this._tiles.has(key(x, y));
   }
@@ -185,7 +185,7 @@ export class HouseService {
   private _place(origin: TilePoint, skinId: string): void {
     this.house = createHouseEntity(this.config, this._footprint, origin, this._doorOffset, skinId);
     this._tiles = new Map();
-    for (const tile of [...yardTilesOf(this.house, this.config.yardTiles), ...footprintTiles(this.house)]) this._tiles.set(key(tile.x, tile.y), tile);
+    for (const tile of [...forecourtTilesOf(this.house, this.config.forecourtTiles), ...footprintTiles(this.house)]) this._tiles.set(key(tile.x, tile.y), tile);
   }
 
   /** A house at (0, 0), only to measure the cells a position would take. */
