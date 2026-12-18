@@ -155,6 +155,23 @@ describe('FarmUiStore', () => {
       expect(ui.isSweeping()).toBeFalse();
     });
 
+    it('is the seed bag while a seed is chosen and no other tool is in hand, and not for dev planting', () => {
+      ui.selectSeed(SEED);
+      expect(ui.sweepCursor()).toBe('seed');
+      ui.setDevPlantMature(true);
+      expect(ui.sweepCursor()).toBeNull();
+      ui.setDevPlantMature(false);
+      ui.setRemoving(true);
+      expect(ui.sweepCursor()).toBeNull();
+      ui.setRemoving(false);
+      ui.selectHarvest();
+      expect(ui.sweepCursor()).toBeNull();
+      ui.selectSeed(SEED);
+      expect(ui.isSweeping()).toBeTrue();
+      ui.selectCursor();
+      expect(ui.sweepCursor()).toBeNull();
+    });
+
     it('asks about "remove all" and turns the shortcuts off meanwhile', () => {
       ui.askRemoveAll(4);
       expect(ui.pendingRemoveAll()).toBe(4);

@@ -10,8 +10,8 @@ export type SubTool = 'single' | 'area';
 export type HarvestTool = SubTool;
 export type RemoveTool = SubTool;
 
-/** Which pointer replaces the mouse while a drag sweeps over the field. */
-export type SweepCursor = 'sickle' | 'shovel';
+/** Which pointer replaces the mouse while a drag sweeps over the field: the sickle cuts, the shovel removes, the seed bag sows. */
+export type SweepCursor = 'sickle' | 'shovel' | 'seed';
 
 const NOTICE_MS = 2500;
 
@@ -69,6 +69,8 @@ export class FarmUiStore {
   public readonly sweepCursor = computed<SweepCursor | null>(() => {
     if (this._isHarvesting() && this._harvestTool() === 'area') return 'sickle';
     if (this._isRemoving() && this._removeTool() === 'area') return 'shovel';
+    // A seed in hand sows wherever the pointer is pressed and dragged; dev planting drags a rectangle instead.
+    if (this._selectedSeed() && !this._isRemoving() && !this._isHarvesting() && !this._devPlantMature()) return 'seed';
     return null;
   });
   public readonly isSweeping = computed(() => this.sweepCursor() !== null);

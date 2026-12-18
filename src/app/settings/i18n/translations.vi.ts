@@ -47,6 +47,10 @@ export const VI: Readonly<Record<TranslationKey, string>> = {
   'settings.language': 'Ngôn ngữ',
 
   'land.lockedPurchasable': 'Mở khoá từ Cửa hàng (sắp ra mắt)',
+  'sow.noSeeds': 'Đã hết hạt giống loại này.',
+  'sow.noEnergy': 'Không đủ năng lượng để gieo thêm hạt.',
+  'sow.wrongSeason': 'Hạt giống này không mọc được trong mùa này.',
+  'sow.levelTooLow': 'Cấp nông trại chưa đủ để gieo hạt này.',
 
   'dev.badge': 'DEV',
   'dev.badgeLabel': 'Bản phát triển: nông trại demo',
@@ -65,7 +69,7 @@ export const VI: Readonly<Record<TranslationKey, string>> = {
   'dev.block': 'Khối {col}, {row}',
   'dev.unlock': 'Mở khoá',
   'dev.lock': 'Khoá',
-  'dev.lockRefused': 'Dọn sạch đất của khối trước khi khoá.',
+  'dev.lockRefused': 'Nhổ hết cây trong khối trước khi khoá.',
   'dev.give': 'Vật phẩm thử',
   'dev.giveSeeds': '+{n} mỗi loại hạt',
   'dev.giveMoney': '+{n} bạc',

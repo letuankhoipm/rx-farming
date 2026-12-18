@@ -160,7 +160,8 @@ describe('GardenComponent', () => {
     it('does nothing on an empty plot and ignores dragging', () => {
       click(1);
       component.onTileSelect({ x0: 1, y0: 0, x1: 2, y1: 0 });
-      expect(component.farm.grid.get(1, 0)!.state).toBe('untilled');
+      expect(component.farm.grid.get(1, 0)!.state).toBe('tilled');
+      expect(component.farm.grid.get(1, 0)!.crop).toBeNull();
       expect(component.ui.pendingRemoval()).toBeNull();
     });
   });
@@ -175,7 +176,7 @@ describe('GardenComponent', () => {
       click(0);
       click(1);
       expect(component.farm.grid.get(0, 0)!.crop).not.toBeNull();
-      expect(component.farm.grid.get(1, 0)!.state).toBe('untilled');
+      expect(component.farm.grid.get(1, 0)!.crop).toBeNull();
       expect(component.warehouse.count()).toBe(0);
     });
   });
@@ -249,8 +250,8 @@ describe('GardenComponent', () => {
       component.ui.selectSeed(component.warehouse.seeds().find((s) => component.farm.registry.get(s.cropId)?.visual?.kind === 'tree')!);
       component.ui.setDevPlantMature(false);
       component.onTileClick({ x: 2, y: 0, button: 0 } as any);
-      expect(component.farm.grid.get(2, 0)!.state).toBe('tilled');
-      expect(component.farm.grid.get(2, 0)!.crop).toBeFalsy();
+      // The soil is ready, so the click sows an ordinary seed: the plant starts at its first stage.
+      expect(component.farm.grid.get(2, 0)!.crop!.stageIndex).toBe(0);
 
       component.ui.setDevPlantMature(true);
       component.onTileClick({ x: 3, y: 0, button: 0 } as any);
@@ -270,13 +271,138 @@ describe('GardenComponent', () => {
     component.ui.openDialog('seeds');
     const seed = component.warehouse.seeds()[1];
     component.ui.selectSeed(seed);
-    component.onTileClick({ x: 0, y: 0, button: 0 } as any);
     const before = inventory.count(seed.seedItemId);
 
     component.onTileClick({ x: 0, y: 0, button: 0 } as any);
 
     expect(grid.get(0, 0)?.crop?.cropId).toBe(seed.cropId);
     expect(inventory.count(seed.seedItemId)).toBe(before - 1);
+  });
+
+  describe('seed bag (drag to sow)', () => {
+    const inSeason = () => component.warehouse.seeds().find((s) => component.farm.registry.get(s.cropId)!.seasons.includes(component.farm.calendar.currentSeason))!;
+    const choose = () => {
+      const seed = inSeason();
+      component.ui.openDialog('seeds');
+      component.ui.selectSeed(seed);
+      return seed;
+    };
+    const sweep = (...xs: number[]) => component.onTileSweep({ tiles: xs.map((x) => ({ x, y: 0 })) });
+    const cropAt = (x: number) => component.farm.grid.get(x, 0)!.crop;
+
+    it('puts the seed bag in hand when a seed is chosen, and no other tool', () => {
+      expect(component.ui.sweepCursor()).toBeNull();
+      choose();
+      expect(component.ui.sweepCursor()).toBe('seed');
+      component.ui.selectHarvest();
+      expect(component.ui.sweepCursor()).toBeNull();
+    });
+
+    it('sows the chosen seed on every free plot of soil the drag reached, one seed each', () => {
+      const seed = choose();
+      const before = component.farm.inventory.count(seed.seedItemId);
+
+      sweep(0, 1, 2);
+
+      expect([0, 1, 2].map((x) => cropAt(x)?.cropId)).toEqual([seed.cropId, seed.cropId, seed.cropId]);
+      expect(component.farm.inventory.count(seed.seedItemId)).toBe(before - 3);
+      expect(component.farm.grid.get(3, 0)!.crop).toBeNull();
+    });
+
+    it('leaves a plant already there alone, and picks its pests off as a click would', () => {
+      const seed = choose();
+      sweep(0);
+      const crop = cropAt(0)!;
+      crop.pestDays = 1;
+      const before = component.farm.inventory.count(seed.seedItemId);
+
+      sweep(0);
+
+      expect(cropAt(0)).toBe(crop);
+      expect(crop.pestDays).toBeUndefined();
+      expect(component.farm.inventory.count(seed.seedItemId)).toBe(before);
+    });
+
+    it('tills a plot of grass inside an open block before sowing it', () => {
+      const seed = choose();
+      component.farm.grid.get(4, 0)!.state = 'untilled';
+
+      sweep(4);
+
+      expect(cropAt(4)?.cropId).toBe(seed.cropId);
+    });
+
+    it('stops when the seeds run out and says so once, when the drag ends', () => {
+      const seed = choose();
+      const { inventory } = component.farm;
+      inventory.remove(seed.seedItemId, inventory.count(seed.seedItemId) - 2);
+
+      sweep(0, 1, 2, 3);
+      sweep(4);
+      expect(component.ui.notice()).toBeNull();
+      component.onSweepEnd();
+
+      expect([0, 1, 2, 3, 4].map((x) => !!cropAt(x))).toEqual([true, true, false, false, false]);
+      expect(component.ui.notice()).toBe(component.i18n.t('sow.noSeeds'));
+    });
+
+    it('stops at the first reason that holds for every plot: energy, season or level', () => {
+      choose();
+      const keys = { INSUFFICIENT_ENERGY: 'sow.noEnergy', WRONG_SEASON: 'sow.wrongSeason', LEVEL_TOO_LOW: 'sow.levelTooLow' } as const;
+      const plant = spyOn(component.farm.planting, 'plant');
+      for (const reason of Object.keys(keys) as (keyof typeof keys)[]) {
+        plant.calls.reset();
+        plant.and.returnValue({ ok: false, reason });
+
+        sweep(0, 1);
+        component.onSweepEnd();
+
+        expect(plant).toHaveBeenCalledTimes(1);
+        expect(component.ui.notice()).toBe(component.i18n.t(keys[reason]));
+      }
+    });
+
+    it('goes on past a plot it cannot sow for a reason of that plot only', () => {
+      choose();
+      const plant = spyOn(component.farm.planting, 'plant').and.returnValue({ ok: false, reason: 'TILE_OCCUPIED' });
+
+      sweep(0, 1);
+      component.onSweepEnd();
+
+      expect(plant).toHaveBeenCalledTimes(2);
+      expect(component.ui.notice()).toBeNull();
+    });
+
+    it('stops when it has no energy to till a plot of grass', () => {
+      choose();
+      component.farm.grid.get(0, 0)!.state = 'untilled';
+      spyOn(component.farm.planting, 'till').and.returnValue({ ok: false, reason: 'INSUFFICIENT_ENERGY' });
+
+      sweep(0, 1);
+      component.onSweepEnd();
+
+      expect(cropAt(1)).toBeNull();
+      expect(component.ui.notice()).toBe(component.i18n.t('sow.noEnergy'));
+    });
+
+    it('a new drag starts sowing again after one that stopped', () => {
+      const seed = choose();
+      const plant = spyOn(component.farm.planting, 'plant').and.returnValue({ ok: false, reason: 'INSUFFICIENT_ENERGY' });
+      sweep(0);
+      component.onSweepEnd();
+      plant.and.callThrough();
+
+      sweep(1);
+
+      expect(cropAt(1)?.cropId).toBe(seed.cropId);
+    });
+
+    it('sows nothing with dev planting on, which drags a rectangle instead', () => {
+      choose();
+      component.ui.setDevPlantMature(true);
+      sweep(0);
+      expect(cropAt(0)).toBeNull();
+    });
   });
 });
 
@@ -298,7 +424,7 @@ describe('GardenComponent with a canvas', () => {
   const plantOne = (x: number, y: number) => {
     const { farm } = component;
     const seed = farm.registry.all().find((crop) => crop.seasons.includes(farm.calendar.currentSeason))!.seedItemId;
-    expect(farm.planting.till(x, y).ok).toBeTrue();
+    expect(farm.grid.get(x, y)!.state).toBe('tilled');
     expect(farm.planting.plant(x, y, seed).ok).toBeTrue();
     return farm.grid.get(x, y)!;
   };
@@ -378,6 +504,13 @@ describe('GardenComponent with a canvas', () => {
     fixture.detectChanges();
     expect(renderer.setSweepMode).toHaveBeenCalledWith(true);
     expect(component.ui.sweepCursor()).toBe('shovel');
+  });
+
+  it('turns the sweep mode on with the seed bag, so a drag sows instead of moving the view', () => {
+    component.ui.selectSeed(component.warehouse.seeds()[0]);
+    fixture.detectChanges();
+    expect(renderer.setSweepMode.calls.mostRecent().args).toEqual([true]);
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-farm-canvas')).toBeTruthy();
   });
 
   it('turns the sweep mode of the renderer on only with the sickle in hand', () => {

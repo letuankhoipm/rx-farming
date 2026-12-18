@@ -31,9 +31,9 @@ export class LandStore implements OnDestroy {
     return this._farm.blocks.unlockPlotBlock(id);
   }
 
-  /** Dev tools only: closes an empty block again. */
+  /** Dev tools only: closes a block without plants again; its soil goes back to grass. */
   public lock(id: string): ActionResult {
-    return this._farm.blocks.lockPlotBlock(id, (x, y) => this._farm.grid.get(x, y));
+    return this._farm.blocks.lockPlotBlock(id);
   }
 
   public ngOnDestroy(): void {

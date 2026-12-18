@@ -15,6 +15,7 @@ import {
   PlotBlockService,
   PlotGrid,
   RealTimeGameClock,
+  resolveMapLayout,
   SeasonManager,
   SaveLogger,
   SeededRng,
@@ -39,12 +40,16 @@ export interface DemoFarmOptions {
   inventory?: Inventory;
 }
 
-/** The farming domain of one game: a world of grass, its blocks of land, and a few seeds of every crop. */
+/**
+ * The farming domain of one game: a world of grass, its blocks of land (the unlocked ones are fields of soil, ready to
+ * sow) and a few seeds of every crop.
+ */
 export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemoryInventory() }: DemoFarmOptions = {}) {
   const bus = new SimpleEventBus();
-  const blocks = new PlotBlockService({ config: map, bus });
-  // Tilling asks the blocks first, so no action can ever use a locked tile.
-  const grid = new PlotGrid(blocks.layout.worldCols, blocks.layout.worldRows, (x, y) => blocks.isUsable(x, y));
+  const { worldCols, worldRows } = resolveMapLayout(map);
+  // Tilling asks the blocks first, so no action can ever use a locked tile. `blocks` exists by the time anything tills.
+  const grid: PlotGrid = new PlotGrid(worldCols, worldRows, (x, y) => blocks.isUsable(x, y));
+  const blocks: PlotBlockService = new PlotBlockService({ config: map, bus, grid });
   const registry = new CropRegistry([...DEFAULT_CROPS]);
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
   const clock = new RealTimeGameClock();
@@ -92,13 +97,15 @@ export function restoreFarm(farm: DemoFarm, data: unknown, logger: SaveLogger = 
     // Blocks first: plots that lie on land that is locked are then cleared by `load`.
     farm.blocks.restore((data as Partial<PlantingSaveData>).blocks).forEach((message) => logger.warn(message));
     const report = load(data, farm.grid, farm.registry, logger);
+    // A save from before fields existed has grass in the open blocks.
+    farm.blocks.prepareSoil();
     if (report.season) farm.calendar.restore(report.season);
     if (report.weather) farm.environment.restoreWeather(report.weather);
     return true;
   } catch (error) {
     logger.error(`Save not loaded, a new game starts: ${error instanceof Error ? error.message : String(error)}`);
-    farm.blocks.reset();
     farm.grid.reset();
+    farm.blocks.reset();
     return false;
   }
 }

@@ -39,7 +39,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   /** Cursor mode: the view shows an open hand, and a closed one while a drag pans it. */
   @Input() grab = false;
   /** Sweep mode: the pointer is this tool, tilted while a drag works. */
-  @Input() sweepCursor: 'sickle' | 'shovel' | null = null;
+  @Input() sweepCursor: 'sickle' | 'shovel' | 'seed' | null = null;
 
   @Output() tileClick = new EventEmitter<FarmViewEvents['tileClick']>();
   @Output() tileSelect = new EventEmitter<FarmViewEvents['tileSelect']>();

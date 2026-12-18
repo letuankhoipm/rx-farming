@@ -135,11 +135,12 @@ describe('FarmRenderer', () => {
     expect(container.querySelector('canvas')).toBeNull();
   });
 
-  it('draws locked land, opens on the playable area, and redraws when a block opens', async () => {
+  it('draws locked land, opens on the playable area, and redraws the land and its new soil when a block opens or closes', async () => {
     const farm = createFixture({ width: 12, height: 8 });
     const blocks = new PlotBlockService({
       config: { worldCols: 12, worldRows: 8, playableCols: 8, playableRows: 4, blockSize: 4, playableOrigin: { x: 2, y: 2 }, starterBlocks: [{ col: 0, row: 0 }] },
       bus: farm.bus,
+      grid: farm.grid,
     });
     const renderer = new FarmRenderer({ bus: farm.bus, manifestUrl: null, config: { animationsEnabled: false } });
     renderer.setGridVisible(true);
@@ -153,7 +154,11 @@ describe('FarmRenderer', () => {
     }
     renderer.nudgeTile(6, 2);
     renderer.nudgeTile(0, 0);
+    const sync = spyOn(renderer, 'syncAll').and.callThrough();
     expect(blocks.unlockPlotBlock('block-1-0').ok).toBeTrue();
+    expect(farm.grid.get(6, 2)!.state).toBe('tilled');
+    expect(blocks.lockPlotBlock('block-1-0').ok).toBeTrue();
+    expect(sync).toHaveBeenCalledTimes(2);
     renderer.setPerfVisible(false);
     renderer.setGridVisible(false);
     renderer.camera.panBy(40, 0);

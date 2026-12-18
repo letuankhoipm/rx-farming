@@ -48,6 +48,10 @@ export const EN = {
   'settings.language': 'Language',
 
   'land.lockedPurchasable': 'Unlock from the Shop (coming soon)',
+  'sow.noSeeds': 'Out of seeds of this kind.',
+  'sow.noEnergy': 'Not enough energy to sow more seeds.',
+  'sow.wrongSeason': 'This seed does not grow in this season.',
+  'sow.levelTooLow': 'Your farming level is too low for this seed.',
 
   'dev.badge': 'DEV',
   'dev.badgeLabel': 'Development build: demo farm',
@@ -66,7 +70,7 @@ export const EN = {
   'dev.block': 'Block {col}, {row}',
   'dev.unlock': 'Unlock',
   'dev.lock': 'Lock',
-  'dev.lockRefused': 'Clear the soil of the block before locking it.',
+  'dev.lockRefused': 'Remove the plants of the block before locking it.',
   'dev.give': 'Test items',
   'dev.giveSeeds': '+{n} of every seed',
   'dev.giveMoney': '+{n} silver',

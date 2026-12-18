@@ -1,4 +1,5 @@
 import { EventBus } from '../events/planting-events';
+import { PlotGrid } from '../model/plot-grid';
 import { ActionResult, fail, ok, Plot } from '../model/types';
 import { GameMapConfig, MapLayout, PlotBlock, PlotBlockSave, TileAccess, TilePoint } from './land.types';
 import { blockId, resolveMapLayout } from './map-layout';
@@ -6,11 +7,17 @@ import { blockId, resolveMapLayout } from './map-layout';
 export interface PlotBlockServiceDeps {
   config: GameMapConfig;
   bus: EventBus;
+  /**
+   * The plots. When given, an unlocked block is a field of soil ready for seeds (its tiles are tilled), and a block that
+   * is locked again goes back to grass. Without it the service only says who may use which tile.
+   */
+  grid?: PlotGrid;
 }
 
 /**
  * Who may use which tile. The world is grass; only the playable area can ever be farmed, and only in the blocks that are
- * unlocked. `PlotGrid` asks `isUsable` before tilling, so a locked tile cannot be used by any action.
+ * unlocked. Each unlocked block is a field of soil, ready to sow: the land grows by whole fields, never by single tiles
+ * of grass. `PlotGrid` asks `isUsable` before tilling, so a locked tile cannot be used by any action.
  */
 export class PlotBlockService {
   public readonly layout: MapLayout;
@@ -82,41 +89,77 @@ export class PlotBlockService {
   }
 
   /**
-   * Opens a block for good. This is the hook for the shop: it does not check or take any price, the caller does that
-   * first. Emits `PlotBlockUnlocked`.
+   * Opens a block for good, as a field of soil ready to sow. This is the hook for the shop: it does not check or take any
+   * price, the caller does that first. Emits `PlotBlockUnlocked` once the soil is ready.
    */
   public unlockPlotBlock(id: string): ActionResult<Readonly<PlotBlock>> {
     const block = this._byId.get(id);
     if (!block) return fail('UNKNOWN_BLOCK');
     if (block.status === 'unlocked') return fail('BLOCK_ALREADY_UNLOCKED');
     block.status = 'unlocked';
+    this._prepare(block);
     this._deps.bus.emit({ type: 'PlotBlockUnlocked', blockId: block.id, col: block.col, row: block.row });
     return ok(block);
   }
 
   /**
-   * Dev tools only: closes a block again. Refused while anything is on its soil, so no crop is ever left on a locked
-   * tile. Emits `PlotBlockLocked`.
+   * Dev tools only: closes a block again and its soil goes back to grass. Refused while a plant grows on it, so no crop
+   * is ever left on a locked tile. Emits `PlotBlockLocked`.
    */
-  public lockPlotBlock(id: string, plotAt: (x: number, y: number) => Readonly<Plot> | undefined): ActionResult {
+  public lockPlotBlock(id: string, plotAt: (x: number, y: number) => Readonly<Plot> | undefined = (x, y) => this._deps.grid?.get(x, y)): ActionResult {
     const block = this._byId.get(id);
     if (!block) return fail('UNKNOWN_BLOCK');
     if (block.status !== 'unlocked') return fail('BLOCK_ALREADY_LOCKED');
-    for (let y = block.y; y < block.y + block.height; y++) {
-      for (let x = block.x; x < block.x + block.width; x++) {
-        const plot = plotAt(x, y);
-        if (plot && (plot.state !== 'untilled' || plot.crop)) return fail('BLOCK_NOT_EMPTY');
-      }
-    }
+    if (this._plotsOf(block, plotAt).some((plot) => plot.crop)) return fail('BLOCK_NOT_EMPTY');
     block.status = 'locked-purchasable';
+    for (const plot of this._plotsOf(block, (x, y) => this._deps.grid?.get(x, y))) {
+      plot.state = 'untilled';
+      plot.watered = false;
+    }
     this._deps.bus.emit({ type: 'PlotBlockLocked', blockId: block.id, col: block.col, row: block.row });
     return ok();
   }
 
-  /** Back to a new game: only the starter blocks are open. Emits nothing (a load redraws everything). */
+  /** Back to a new game: only the starter blocks are open, as fields of soil. Emits nothing (a load redraws everything). */
   public reset(): void {
+    this._openStarters();
+    this.prepareSoil();
+  }
+
+  private _openStarters(): void {
     const starters = new Set(this.layout.starterBlocks.map(({ col, row }) => blockId(col, row)));
     for (const block of this._blocks) block.status = starters.has(block.id) ? 'unlocked' : 'locked-purchasable';
+  }
+
+  /**
+   * Turns the grass of every unlocked block into soil ready to sow; soil and plants already there stay as they are. Call
+   * it after a save is loaded (a save from before fields existed has grass there). Emits nothing. Returns how many tiles
+   * changed.
+   */
+  public prepareSoil(): number {
+    return this._blocks.reduce((sum, block) => (block.status === 'unlocked' ? sum + this._prepare(block) : sum), 0);
+  }
+
+  private _prepare(block: Readonly<PlotBlock>): number {
+    let changed = 0;
+    for (const plot of this._plotsOf(block, (x, y) => this._deps.grid?.get(x, y))) {
+      if (plot.state !== 'untilled') continue;
+      plot.state = 'tilled';
+      plot.watered = false;
+      changed++;
+    }
+    return changed;
+  }
+
+  private _plotsOf<T extends Readonly<Plot>>(block: Readonly<PlotBlock>, plotAt: (x: number, y: number) => T | undefined): T[] {
+    const plots: T[] = [];
+    for (let y = block.y; y < block.y + block.height; y++) {
+      for (let x = block.x; x < block.x + block.width; x++) {
+        const plot = plotAt(x, y);
+        if (plot) plots.push(plot);
+      }
+    }
+    return plots;
   }
 
   public toSave(): PlotBlockSave {
@@ -125,10 +168,11 @@ export class PlotBlockService {
 
   /**
    * Takes the unlocked blocks from a save. Never throws: data that is not a block list keeps a new game's blocks, and
-   * ids of blocks this map does not have are dropped. Emits nothing. Returns one message per repair.
+   * ids of blocks this map does not have are dropped. Emits nothing. Returns one message per repair. Load the plots
+   * after it, then call `prepareSoil`.
    */
   public restore(data: unknown): string[] {
-    this.reset();
+    this._openStarters();
     const unlocked = (data as Partial<PlotBlockSave> | null)?.unlocked;
     if (data === undefined || data === null) return [];
     if (!Array.isArray(unlocked)) return [`Invalid land blocks ${JSON.stringify(data)}; a new game's blocks are open`];

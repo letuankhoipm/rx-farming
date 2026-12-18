@@ -584,8 +584,9 @@ export class FarmRenderer {
       this._effects.sparkles(e.x, e.y);
     });
     this._bind('CropCleared', (e) => this._reconcile(e.x, e.y, { crop: 'clear' }));
-    this._bind('PlotBlockUnlocked', () => this._land.build());
-    this._bind('PlotBlockLocked', () => this._land.build());
+    // A block that opens becomes a field of soil, one that closes goes back to grass: the land and every plot are redrawn.
+    this._bind('PlotBlockUnlocked', () => this._onLandChanged());
+    this._bind('PlotBlockLocked', () => this._onLandChanged());
     for (const name of ['PestsAppeared', 'PestsRemoved', 'CropCovered', 'CropUncovered'] as const) this._bind(name, (e) => this._marks.reconcile(e.x, e.y));
     this._bind('DayEnded', (e) => {
       this._soil.fadeOutWet();
@@ -623,6 +624,11 @@ export class FarmRenderer {
     const [a, b, c, d, tx, ty] = this._projection.matrix;
     this._overlay.setFromMatrix(new Matrix(a, b, c, d, tx, ty));
     this._landPlane.setFromMatrix(new Matrix(a, b, c, d, tx, ty));
+  }
+
+  private _onLandChanged(): void {
+    this._land.build();
+    this.syncAll();
   }
 
   /**

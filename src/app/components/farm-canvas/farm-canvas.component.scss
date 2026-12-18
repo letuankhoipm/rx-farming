@@ -46,7 +46,23 @@
   cursor: url('/assets/icons/cursor/shovel-swing.svg') 6 28, crosshair;
 }
 
+// Seed bag: seeds fall from its mouth at the bottom left, which is where they land; it tips while a drag sows.
+.rxf--seed,
+.rxf--seed canvas {
+  cursor: url('/assets/icons/cursor/seed.svg') 4 28, copy;
+}
+
+.rxf--seed-swing,
+.rxf--seed-swing * {
+  cursor: url('/assets/icons/cursor/seed-swing.svg') 4 28, copy;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .rxf--seed-swing,
+  .rxf--seed-swing * {
+    cursor: url('/assets/icons/cursor/seed.svg') 4 28, copy;
+  }
+
   .rxf--sickle-swing,
   .rxf--sickle-swing * {
     cursor: url('/assets/icons/cursor/sickle.svg') 4 28, crosshair;

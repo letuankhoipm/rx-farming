@@ -1,6 +1,7 @@
 import { GAME_MAP_CONFIG } from '../config/game-map.config';
 import { PlantingEvent, SimpleEventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
+import { CropInstance } from '../model/types';
 import { GameMapConfig } from './land.types';
 import { PlotBlockService } from './plot-block.service';
 
@@ -104,10 +105,11 @@ describe('PlotBlockService', () => {
     expect(events).toEqual([{ type: 'PlotBlockLocked', blockId: 'block-0-0', col: 0, row: 0 }]);
   });
 
-  it('lockPlotBlock refuses a block with tilled soil, one already locked and an unknown one', () => {
+  it('lockPlotBlock refuses a block with a plant on it, one already locked and an unknown one', () => {
     const service = create();
     const grid = new PlotGrid(64, 48);
-    grid.get(27, 23)!.state = 'tilled';
+    grid.get(27, 23)!.state = 'planted';
+    grid.get(27, 23)!.crop = { cropId: 'turnip' } as CropInstance;
     const plotAt = (x: number, y: number) => grid.get(x, y);
 
     expect(service.lockPlotBlock('block-0-0', plotAt)).toEqual({ ok: false, reason: 'BLOCK_NOT_EMPTY' });
@@ -156,5 +158,93 @@ describe('PlotBlockService', () => {
     const repairs = service.restore({ unlocked: ['block-1-0', 'block-7-7', 42] });
     expect(repairs.length).toBe(2);
     expect(service.toSave()).toEqual({ unlocked: ['block-1-0'] });
+  });
+
+  describe('fields of soil', () => {
+    /** The world of a game: tilling asks the blocks, which prepare the soil of the open ones. */
+    const createField = (changes: Partial<GameMapConfig> = {}) => {
+      let service: PlotBlockService | undefined;
+      const grid = new PlotGrid(64, 48, (x, y) => !!service?.isUsable(x, y));
+      service = new PlotBlockService({ config: { ...GAME_MAP_CONFIG, ...changes }, bus, grid });
+      return { service, grid };
+    };
+    const statesOf = (grid: PlotGrid, x0: number, y0: number, size = 8) => {
+      const states = new Set<string>();
+      for (let y = y0; y < y0 + size; y++) for (let x = x0; x < x0 + size; x++) states.add(grid.get(x, y)!.state);
+      return [...states];
+    };
+
+    it('a new game starts with one 8 x 8 field of soil ready to sow, and grass everywhere else', () => {
+      const { grid } = createField();
+
+      expect(statesOf(grid, 20, 16)).toEqual(['tilled']);
+      expect(statesOf(grid, 28, 16)).toEqual(['untilled']);
+      expect(grid.get(19, 16)!.state).toBe('untilled');
+      expect(grid.get(20, 15)!.state).toBe('untilled');
+      expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(64);
+      expect(grid.plots.every((p) => !p.watered)).toBeTrue();
+    });
+
+    it('unlocking a block turns its 8 x 8 grass into soil before PlotBlockUnlocked is emitted', () => {
+      const { service, grid } = createField();
+      let soilWhenEmitted: string[] = [];
+      bus.on('PlotBlockUnlocked', () => (soilWhenEmitted = statesOf(grid, 28, 16)));
+
+      service.unlockPlotBlock('block-1-0');
+
+      expect(soilWhenEmitted).toEqual(['tilled']);
+      expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(128);
+    });
+
+    it('locking a block without plants turns its soil back into grass', () => {
+      const { service, grid } = createField();
+      grid.get(21, 17)!.watered = true;
+
+      expect(service.lockPlotBlock('block-0-0').ok).toBeTrue();
+      expect(statesOf(grid, 20, 16)).toEqual(['untilled']);
+      expect(grid.get(21, 17)!.watered).toBeFalse();
+    });
+
+    it('locking reads the grid of the service when no plots are given, and refuses a block with a plant', () => {
+      const { service, grid } = createField();
+      grid.get(22, 18)!.state = 'planted';
+      grid.get(22, 18)!.crop = { cropId: 'turnip' } as CropInstance;
+
+      expect(service.lockPlotBlock('block-0-0')).toEqual({ ok: false, reason: 'BLOCK_NOT_EMPTY' });
+      expect(statesOf(grid, 20, 16)).toEqual(['tilled', 'planted']);
+    });
+
+    it('prepareSoil tills the grass of open blocks only, keeps soil and plants, and counts what changed', () => {
+      const { service, grid } = createField();
+      grid.get(20, 16)!.state = 'untilled';
+      grid.get(21, 16)!.state = 'planted';
+      grid.get(21, 16)!.crop = { cropId: 'turnip' } as CropInstance;
+      grid.get(22, 16)!.watered = true;
+
+      expect(service.prepareSoil()).toBe(1);
+      expect(grid.get(20, 16)!.state).toBe('tilled');
+      expect(grid.get(21, 16)!.state).toBe('planted');
+      expect(grid.get(22, 16)!.watered).toBeTrue();
+      expect(grid.get(28, 16)!.state).toBe('untilled');
+      expect(service.prepareSoil()).toBe(0);
+    });
+
+    it('restore and prepareSoil open the soil of every block the save unlocked', () => {
+      const { service, grid } = createField();
+      service.restore({ unlocked: ['block-0-0', 'block-2-1'] });
+      service.prepareSoil();
+
+      expect(statesOf(grid, 36, 24)).toEqual(['tilled']);
+      expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(128);
+      expect(events).toEqual([]);
+    });
+
+    it('a service without a grid only says who may use which tile', () => {
+      const service = create();
+
+      expect(service.prepareSoil()).toBe(0);
+      expect(service.unlockPlotBlock('block-1-0').ok).toBeTrue();
+      expect(service.lockPlotBlock('block-1-0').ok).toBeTrue();
+    });
   });
 });

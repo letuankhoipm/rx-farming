@@ -5,9 +5,9 @@ import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
-import { CropInstance, HarvestValue } from '@farming/index';
+import { CropInstance, FailureReason, HarvestValue } from '@farming/index';
 import { FarmViewEvents, TileRect } from '@render/index';
-import { AdjustPanelStore, I18nService, resolutionWidth, SettingsStore } from '@settings/index';
+import { AdjustPanelStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
 import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
 
@@ -45,6 +45,8 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   private _sweepStopped = false;
   /** Living plants the shovel passed over in this drag; only withered ones go at once. */
   private _sweepLiving: { x: number; y: number; crop: CropInstance }[] = [];
+  /** Why the seed bag stopped sowing in this drag (out of seeds, energy...); told once, when the drag ends. */
+  private _sowStopped: SowStop | null = null;
 
   constructor(
     @Inject(FARM) public readonly farm: DemoFarm,
@@ -193,6 +195,10 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       this._sweepRemove(tiles);
       return;
     }
+    if (this.ui.sweepCursor() === 'seed') {
+      this._sow(tiles);
+      return;
+    }
     if (!this.ui.isHarvesting() || this.ui.harvestTool() !== 'area') return;
     for (const { x, y } of tiles) {
       const result = this._isRipe(x, y) ? this.farm.planting.harvest(x, y) : null;
@@ -203,6 +209,9 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   /** The drag is over: one note adds up everything it cut. */
   public onSweepEnd(): void {
     this._sweepStopped = false;
+    const stopped = this._sowStopped;
+    this._sowStopped = null;
+    if (stopped) this.ui.showNotice(this.i18n.t(SOW_STOP_KEYS[stopped]));
     const living = this._sweepLiving;
     this._sweepLiving = [];
     // Only while the shovel is still in hand: leaving the tool mid-drag drops what it had reached.
@@ -210,6 +219,32 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     const cut = this._sweepGain;
     this._sweepGain = [];
     if (cut.length > 0) this.warehouse.showGain(cut);
+  }
+
+  /**
+   * The seed bag passed over these tiles: the chosen seed goes into every free plot of soil among them (a plant already
+   * there is left alone, though its pests are picked off as a click would). The bag stops at the first reason that holds
+   * for every other plot too (out of seeds, energy, season or level).
+   */
+  private _sow(tiles: readonly { x: number; y: number }[]): void {
+    const seed = this.ui.selectedSeed();
+    const { grid, planting, pests } = this.farm;
+    if (!seed) return;
+    for (const { x, y } of tiles) {
+      if (this._sowStopped) return;
+      const plot = grid.get(x, y);
+      if (!plot) continue;
+      if (plot.crop) {
+        if (plot.crop.pestDays !== undefined) pests.remove(x, y);
+        continue;
+      }
+      if (plot.state === 'untilled' && !planting.till(x, y).ok) {
+        this._sowStopped = 'INSUFFICIENT_ENERGY';
+        return;
+      }
+      const result = planting.plant(x, y, seed.seedItemId, this.ui.seedColor());
+      if (!result.ok && isSowStop(result.reason)) this._sowStopped = result.reason;
+    }
   }
 
   private _isRipe(x: number, y: number): boolean {
@@ -345,4 +380,18 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       if (!this._remove(x, y)) break;
     }
   }
+}
+
+/** The reasons a seed drag stops for good: they hold for every plot it would reach next. */
+const SOW_STOP_KEYS = {
+  NO_SEED_IN_INVENTORY: 'sow.noSeeds',
+  INSUFFICIENT_ENERGY: 'sow.noEnergy',
+  WRONG_SEASON: 'sow.wrongSeason',
+  LEVEL_TOO_LOW: 'sow.levelTooLow',
+} as const satisfies Partial<Record<FailureReason, TranslationKey>>;
+
+type SowStop = keyof typeof SOW_STOP_KEYS;
+
+function isSowStop(reason: FailureReason): reason is SowStop {
+  return reason in SOW_STOP_KEYS;
 }
