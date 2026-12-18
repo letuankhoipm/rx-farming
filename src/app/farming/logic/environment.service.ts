@@ -98,7 +98,8 @@ export class EnvironmentService {
   /** The weather as plain data, for the save. */
   public get weatherState(): WeatherState {
     const { state } = this._storm;
-    return { weather: this._weather, storm: state && { ...state }, tomorrow: this._tomorrow };
+    const storm = state && { ...state, ...(state.doomed && { doomed: state.doomed.map((crop) => ({ ...crop })) }) };
+    return { weather: this._weather, storm, tomorrow: this._tomorrow };
   }
 
   /** Goes on with a saved weather; a storm does not hit the crops again. */
@@ -168,6 +169,7 @@ export class EnvironmentService {
     if (!(ms > 0)) return;
     this._advanceClock(ms * this._minutesPerMs);
     this._advanceWatering(ms);
+    this._storm.advance(ms);
   }
 
   private _advanceClock(minutes: number): void {

@@ -2,7 +2,7 @@ import { STORM_WEATHER, StormConfig } from '../config/weather.config';
 import { CropRegistry } from '../logic/crop-registry';
 import { PlotGrid } from '../model/plot-grid';
 import { bloomColorCount } from '../model/tree-visual';
-import { CropInstance, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
+import { CropInstance, DoomedCrop, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
 
 export const PLANTING_SAVE_VERSION = 3;
 
@@ -126,7 +126,20 @@ function readWeather(data: unknown): WeatherState | null {
   // A missing or unknown forecast is simply rolled again.
   const tomorrow = forecast && WEATHERS.includes(forecast) ? { tomorrow: forecast } : {};
   if (weather !== STORM_WEATHER) return storm ? null : { weather, storm: null, ...tomorrow };
-  return isStorm(storm) ? { weather, storm: { startedOnDay: storm.startedOnDay, daysLeft: storm.daysLeft }, ...tomorrow } : null;
+  return isStorm(storm) ? { weather, storm: { startedOnDay: storm.startedOnDay, daysLeft: storm.daysLeft, ...readDoomed(storm) }, ...tomorrow } : null;
+}
+
+/** The crops a saved storm has yet to kill; broken entries are left out, and a broken wait means the next dies at once. */
+function readDoomed({ doomed, msToNextDeath }: StormState): Pick<StormState, 'doomed' | 'msToNextDeath'> {
+  const crops = Array.isArray(doomed) ? doomed.filter(isDoomed).map(({ x, y, cropId, plantedOnDay }) => ({ x, y, cropId, plantedOnDay })) : [];
+  if (!crops.length) return {};
+  const wait = typeof msToNextDeath === 'number' && Number.isFinite(msToNextDeath) && msToNextDeath > 0 ? msToNextDeath : 0;
+  return { doomed: crops, msToNextDeath: wait };
+}
+
+function isDoomed(crop: unknown): crop is DoomedCrop {
+  const { x, y, cropId, plantedOnDay } = (crop ?? {}) as Partial<DoomedCrop>;
+  return isCount(x, 0) && isCount(y, 0) && typeof cropId === 'string' && Number.isInteger(plantedOnDay);
 }
 
 function readSeason(data: unknown): SeasonState | null {

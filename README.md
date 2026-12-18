@@ -1,99 +1,176 @@
-# RxFarming
+# RxFarming — Features / Tính năng
 
-A farm game built with Angular 22 (NgModules, SCSS, Bootstrap 5). The core planting loop — **till → plant → (automatic watering) → harvest** — is implemented as a framework-agnostic domain module in `src/app/farming/` (ticket RXF-001). The UI is still a prototype and is not wired to that module yet.
+A pixel-style farm game built with Angular, PixiJS and WebAudio. This document lists every feature built so far.
 
-## Requirements
+Game nông trại phong cách pixel, xây dựng bằng Angular, PixiJS và WebAudio. Tài liệu này liệt kê toàn bộ tính năng đã có trong dự án.
 
-- Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0`
-- npm `^6.11.0`, `^7.5.6`, or `>=8.0.0`
-- Google Chrome (only needed to run the tests)
+---
 
-## Start the game
+## 1. Planting loop / Vòng lặp trồng trọt (RXF-001)
 
-```sh
-npm ci          # first time only: installs from the lockfile
-npm start       # same as: ng serve
-```
+| EN | VI |
+|----|----|
+| **Till** soil, **plant** a seed on tilled soil, **harvest** when ripe. | **Xới** đất, **gieo** hạt lên đất đã xới, **thu hoạch** khi chín. |
+| Crops grow through discrete stages over in-game days. | Cây lớn qua nhiều giai đoạn theo ngày trong game. |
+| Neglected or out-of-season crops wither; withered crops can be cleared. | Cây bị bỏ bê hoặc trái mùa sẽ héo; cây héo có thể dọn đi. |
+| Harvest gives produce and XP; trees and vines regrow and fruit again. | Thu hoạch cho nông sản và XP; cây thân gỗ, dây leo mọc lại và ra quả tiếp. |
+| Fruit clusters (e.g. banana bunches) are rolled when the crop ripens, shifted by season and weather. | Buồng/chùm quả (vd. chuối) được tung số lượng khi cây chín, thay đổi theo mùa và thời tiết. |
+| Every action returns a result (`ok` / `reason`); a failed action changes nothing. | Mọi hành động trả về kết quả (`ok` / `reason`); hành động thất bại không thay đổi gì. |
+| Save / load all planting state (versioned, repaired on load, never crashes on bad data). | Lưu / tải toàn bộ trạng thái trồng trọt (có phiên bản, tự sửa khi tải, không crash với dữ liệu hỏng). |
 
-Open <http://localhost:4200/>. The page reloads when you change a source file. Stop the server with `Ctrl+C`.
+**Data-driven crops / Cây trồng theo dữ liệu:** 23 crops are defined in JSON; adding a crop needs no code change. / 23 loại cây khai báo bằng JSON; thêm cây mới không cần sửa code.
 
-### What you will see
+- 🌳 Fruit trees / Cây ăn trái: apple, orange, pear, durian (táo, cam, lê, sầu riêng)
+- 🍌 Herbaceous / Thân thảo: banana, coconut, rice, sugarcane (chuối, dừa, lúa, mía)
+- 🌿 Climbing & vine / Dây leo: tomato, dragon fruit, passion fruit, pumpkin, winter melon, winged bean, yardlong bean, cucumber, bottle gourd, luffa, purple & green grape, watermelon, cantaloupe (cà chua, thanh long, chanh dây, bí đỏ, bí đao, đậu rồng, đậu đũa, dưa leo, bầu, mướp, nho tím & xanh, dưa hấu, dưa lưới)
+- 🌷 Flowers / Hoa: tulip (tulip)
 
-| URL | Screen |
-|-----|--------|
-| `/` | Redirects to `/game`, then `/game/grass-land` |
-| `/game/grass-land` | The garden map: a field of crops with a toolbar (keys 1-9 press the tool with that number). Crops are watered automatically every 60 seconds; the `env-control` HUD (top right) shows the weather, the in-game time and the countdown. |
-| `/auth` | Placeholder login/register pages |
+---
 
-The garden currently runs on demo data kept inside its components. The planting rules (seasons, growth, withering, harvesting, saving) live in `src/app/farming/` and are covered by unit tests, but nothing in the UI calls them yet.
+## 2. Seed selection & management / Chọn và quản lý hạt giống (RXF-002)
 
-## Scripts
+| EN | VI |
+|----|----|
+| Seed picker modal with tabs and grouping by crop type. | Cửa sổ chọn hạt giống có tab và nhóm theo loại cây. |
+| One active seed; click a tilled plot to plant it. | Một hạt giống đang chọn; bấm vào ô đã xới để gieo. |
+| Seed cards show icon, name and stock; the farm starts with a stock of seeds. | Thẻ hạt giống hiển thị icon, tên và số lượng; nông trại bắt đầu với sẵn một số hạt. |
+| Clear feedback when planting fails (no seed, out of season, no energy…). | Thông báo rõ ràng khi gieo thất bại (hết hạt, trái mùa, hết năng lượng…). |
 
-| Command | What it does |
-|---------|--------------|
-| `npm start` | Dev server at `http://localhost:4200/` |
-| `npm run build` | Production build into `dist/rx-farming/browser` |
-| `npm run watch` | Development build that rebuilds on change |
-| `npm test` | Unit tests in Chrome, watching for changes |
-| `npm test -- --watch=false --browsers=ChromeHeadless` | One-off headless run |
-| `npm test -- --watch=false --browsers=ChromeHeadless --code-coverage` | Headless run with a coverage report in `coverage/rx-farming/index.html` |
+---
 
-## Project layout
+## 3. Rendering / Đồ họa PixiJS (RXF-003, RXF-004)
 
-```
-business/features/<TICKET>/   feature specs (requirement.md) — the source of truth
-planning/<TICKET>/            analysis, requirements, design and task list per ticket
-prompts/                      reusable task prompts
-src/app/
-  components/                 shared UI (toolbar)
-  core/                       reusable components and helpers (@core/*)
-  layouts/                    auth and game layouts
-  modules/                    feature modules (auth, farm maps)
-  farming/                    planting domain: model, logic, events, persistence, data
-```
+| EN | VI |
+|----|----|
+| Isometric (2.5D) field of grass and soil plots (untilled, tilled, watered), with a flat mode available. | Cánh đồng 2.5D isometric gồm cỏ và ô đất (chưa xới, đã xới, đã tưới), có thêm chế độ phẳng. |
+| All textures are generated procedurally (pixel art), no external art required; an optional atlas can override them. | Toàn bộ texture được vẽ procedural (pixel art), không cần ảnh ngoài; có thể ghi đè bằng atlas. |
+| One look per crop and growth stage, plus ripe and withered states. | Mỗi loại cây và giai đoạn có hình riêng, kèm trạng thái chín và héo. |
+| Real-plant looks from species traits: woody / stem / vine / cane trunks; round, oval, fronds, bush, blades, vine canopies; round, pear, crescent, bunch, coconut, panicle, stalk fruit. | Hình dáng cây thật theo đặc điểm loài: thân gỗ / thân mềm / dây / thân mía; tán tròn, bầu dục, lá kép, bụi, lá dài, dây; quả tròn, lê, cong, buồng, dừa, bông, cuống. |
+| Climbing plants drawn with supports (trellis, stakes, cactus), vines, leaves, flowers and fruit. | Cây leo được vẽ cùng giàn/cọc, dây, lá, hoa và quả. |
+| Animations: plant pop-in, stage-up pulse, harvest pop-out, wither tint, tree sway in the wind. | Hiệu ứng: cây nảy lên khi gieo, nhấp nháy khi lên giai đoạn, bật ra khi thu hoạch, đổi màu khi héo, cây đung đưa theo gió. |
+| Camera pan and zoom, pointer hit-testing and hover highlight. | Camera kéo thả và thu phóng, xác định ô theo con trỏ và highlight khi rê chuột. |
+| Hover tooltip over a crop: name and state (Growing / Ready to harvest / Withered). | Tooltip khi rê lên cây: tên và trạng thái (Đang lớn / Sẵn sàng thu hoạch / Đã héo). |
+| Dev flags: `?gallery` (texture gallery) and `?perf` (FPS overlay). | Cờ dev: `?gallery` (bộ sưu tập texture) và `?perf` (FPS). |
 
-## The planting module
+---
 
-`src/app/farming/` is plain TypeScript with no Angular, DOM or clock dependencies, so it can be tested and reused anywhere.
+## 4. Automatic watering & environment HUD / Tưới tự động và HUD môi trường (RXF-005)
 
-- **Actions** (`PlantingService`): `till`, `plant`, `harvest`, `clearCrop` (withered only), `removeCrop` (any crop). Each returns `{ ok: true, value }` or `{ ok: false, reason }`.
-- **Time** (`GrowthService.endDay()`): advances the calendar one day, grows watered crops, withers neglected or out-of-season ones and resets watering.
-- **Watering** (`WateringService.waterAll()`): waters every living crop for free. The player cannot water by hand.
-- **Environment** (`EnvironmentService.advance(ms)`): weather, time of day and the automatic watering countdown (`WATER_INTERVAL_MS` in `config/environment.config.ts`), which rain pauses while it waters 3 times as often. A day with rain is worth 3 days of growth. It holds no timer; the host drives it.
-- **Data:** crops are defined in `src/app/farming/data/crops.json` (carrot, potato, tomato, cabbage, plus trees and vines). Add a crop by adding an entry; no code change is needed. Costs and season length are in `config/planting.config.ts`.
-- **Events:** subscribe to the `EventBus` (`TileTilled`, `CropPlanted`, `PlotWatered`, `CropStageAdvanced`, `CropWithered`, `CropHarvested`, `CropCleared`, `DayEnded`).
-- **Saving:** `serialize(grid)` and `load(data, grid, registry)` in `persistence/planting-save.ts`.
+| EN | VI |
+|----|----|
+| Every living crop is watered automatically every 60 s, free of energy; there is no manual watering. | Mọi cây còn sống được tưới tự động mỗi 60 giây, không tốn năng lượng; không có tưới tay. |
+| Falling water drops are drawn over each watered crop. | Giọt nước rơi trên từng cây được tưới. |
+| Rain pauses the countdown, waters 3× as often, and a rainy day counts as 3 days of growth for watered crops. | Mưa tạm dừng đếm ngược, tưới nhanh gấp 3 lần, và ngày mưa tính bằng 3 ngày sinh trưởng cho cây đã tưới. |
+| `env-control` HUD (top right): date (`Day 1, I A.D`, Roman-numeral year), weather icon, day/night clock, watering countdown (red and blinking at ≤ 10 s). | HUD `env-control` (góc phải trên): ngày (`Day 1, I A.D`, năm số La Mã), biểu tượng thời tiết, đồng hồ ngày/đêm, đếm ngược tưới (đỏ và nhấp nháy khi ≤ 10 giây). |
+| Weather: sunny, cloudy, rainy, stormy, snowy; light panel by day, dark by night. | Thời tiết: nắng, nhiều mây, mưa, bão, tuyết; giao diện sáng ban ngày, tối ban đêm. |
+| **Next day** button ends the day by hand. | Nút **Next day** để kết thúc ngày thủ công. |
 
-Minimal example:
+---
 
-```ts
-import {
-  CropRegistry, DEFAULT_CROPS, GrowthService, InMemoryCalendar, InMemoryInventory,
-  InMemoryPlayerStats, PlantingService, PlotGrid, SeededRng, SimpleEventBus, WateringService,
-} from '@farming/index';
+## 5. Warehouse / Kho (RXF-006)
 
-const grid = new PlotGrid(8, 8);
-const registry = new CropRegistry(DEFAULT_CROPS);
-const inventory = new InMemoryInventory();
-const stats = new InMemoryPlayerStats(100, 1);
-const calendar = new InMemoryCalendar();
-const bus = new SimpleEventBus();
+| EN | VI |
+|----|----|
+| Harvested produce goes to the warehouse automatically. | Nông sản thu hoạch tự động vào kho. |
+| **Harvesting** tool with three modes: single plot, area sweep (sickle), harvest all ripe plots at once. | Công cụ **Thu hoạch** với ba chế độ: từng ô, quét vùng (liềm), thu hoạch toàn bộ ô đã chín. |
+| Short "+N item" note per harvest, summed per item; says so when nothing is ripe. | Ghi chú ngắn "+N item" mỗi lần thu hoạch, cộng dồn theo món; báo khi chưa có gì chín. |
+| Warehouse screen lists produce only, one entry per item, with the stock count on the toolbar button. | Màn hình kho chỉ liệt kê nông sản, mỗi món một mục; số lượng tồn hiển thị trên nút toolbar. |
 
-const planting = new PlantingService({ grid, registry, inventory, stats, calendar, rng: new SeededRng(1), bus });
-const growth = new GrowthService({ grid, registry, calendar, bus });
+---
 
-inventory.add('carrot_seed', 1);
-planting.till(0, 0);
-planting.plant(0, 0, 'carrot_seed');
-new WateringService({ grid, bus }).waterAll();
-growth.endDay();
-```
+## 6. Remove tool / Công cụ dọn cây (RXF-007)
 
-## Troubleshooting
+| EN | VI |
+|----|----|
+| Clears a plant from its plot (single or area sweep); the plot stays tilled, no produce or seed returned, costs energy. | Dọn cây khỏi ô (từng ô hoặc quét vùng); ô vẫn giữ trạng thái đã xới, không trả nông sản hay hạt, tốn năng lượng. |
+| Withered plants are removed at once; living plants ask for confirmation first (Cancel, close, backdrop and Esc keep the plant). | Cây héo được dọn ngay; cây còn sống sẽ hỏi xác nhận trước (Hủy, đóng, bấm nền hoặc Esc để giữ cây). |
+| The hovered plot turns red while the tool is on; right click or Esc puts it away. | Ô đang rê chuột chuyển đỏ khi bật công cụ; chuột phải hoặc Esc để cất công cụ. |
 
-- **`ng` not found:** run `npm ci` first, and use the `npm` scripts or `npx ng ...`.
-- **Port 4200 is busy:** `npx ng serve --port 4300`.
-- **Tests cannot find Chrome:** install Google Chrome, or pick another browser with `--browsers=<name>`.
-- **Console shows `NG0303`/`NG0304` during tests:** known noise from the existing component specs; it does not fail the run.
+---
 
-More on the Angular CLI: [Angular CLI documentation](https://angular.dev/tools/cli).
+## 7. Player HUD / HUD người chơi (RXF-008)
+
+| EN | VI |
+|----|----|
+| Profile (top left): avatar, name, level badge, XP bar with `xp / xp to next level`; `MAX` at the top level. | Hồ sơ (góc trái trên): avatar, tên, huy hiệu cấp, thanh XP kèm `xp / xp cần cho cấp tiếp`; hiện `MAX` ở cấp cao nhất. |
+| Currencies: gold (Aureus) and silver (Denarius). | Tiền tệ: vàng (Aureus) và bạc (Denarius). |
+| Large amounts are shortened in `vi-VN` style (`1,25K`, `3,4M`, `2B`), rounded down; full number in the tooltip. | Số lớn được rút gọn kiểu `vi-VN` (`1,25K`, `3,4M`, `2B`), làm tròn xuống; tooltip hiện số đầy đủ. |
+| Safe on bad data: `NaN` reads `0`, empty name reads `Farmer`, broken avatar falls back to the default. | An toàn với dữ liệu lỗi: `NaN` hiện `0`, tên rỗng hiện `Farmer`, avatar lỗi dùng avatar mặc định. |
+| Value change bounces for 300 ms; respects `prefers-reduced-motion`; responsive below 768 px; accessible names. | Giá trị đổi sẽ nảy 300 ms; tôn trọng `prefers-reduced-motion`; responsive dưới 768 px; có tên truy cập cho trình đọc màn hình. |
+| Currency & exchange design (gold ↔ silver with an exchange permit) is documented in `business/mechanism/money-exchange.md`. | Cơ chế tiền tệ & quy đổi (vàng ↔ bạc bằng giấy phép đổi) được mô tả trong `business/mechanism/money-exchange.md`. |
+
+---
+
+## 8. Storm / Bão (RXF-009)
+
+| EN | VI |
+|----|----|
+| Storms start only at the start of a day, are forecast a day ahead, last 1–2 whole days, never outlast autumn and never run back to back. | Bão chỉ bắt đầu khi bắt đầu ngày, được báo trước một ngày, kéo dài 1–2 ngày trọn vẹn, không vượt quá mùa thu và không xảy ra liên tiếp. |
+| Denser rain; every tilled or planted plot floods and counts as watered; neighbouring flooded plots join their water. | Mưa dày hơn; mọi ô đã xới hoặc đã trồng đều ngập và được tính là đã tưới; các ô ngập liền kề nối liền mặt nước. |
+| Once per storm each crop type rolls a 10–15% death rate; `round(n × rate)` living crops wither. Crops can set their own `stormDeathRate`. | Mỗi cơn bão, từng loại cây tung tỉ lệ chết 10–15%; `round(n × rate)` cây còn sống sẽ héo. Mỗi cây có thể đặt `stormDeathRate` riêng. |
+| Look and sound: wider sway, wind streaks, torn leaves, lightning with flash, bolt and delayed thunder; all fade in and out. | Hình ảnh và âm thanh: cây đung đưa mạnh hơn, vệt gió, lá bị xé, sấm chớp với tia sáng, flash và sấm trễ; tất cả mờ dần vào/ra. |
+| Reduced-motion mode removes flash, bolt, sway, streaks and ripples. | Chế độ giảm chuyển động bỏ flash, tia sét, đung đưa, vệt gió và gợn nước. |
+
+---
+
+## 9. Four seasons / Bốn mùa (RXF-011)
+
+| EN | VI |
+|----|----|
+| Spring → summer → autumn → winter, 15 days each (60-day year); the last 2 days of a season blend into the next. | Xuân → hạ → thu → đông, mỗi mùa 15 ngày (năm 60 ngày); 2 ngày cuối mùa chuyển dần sang mùa kế tiếp. |
+| Per-season rain, storm, snow chances and growth rate (×1.3 / ×1.0 / ×0.9 / ×0.4). | Xác suất mưa, bão, tuyết và tốc độ sinh trưởng theo mùa (×1.3 / ×1.0 / ×0.9 / ×0.4). |
+| One weather per day, rolled a day ahead, so the forecast always comes true. | Mỗi ngày một thời tiết, tung trước một ngày nên dự báo luôn đúng. |
+| Preferred seasons: crops grow ×0.8 in a season they survive but do not prefer; cannot be planted out of season. | Mùa ưa thích: cây lớn ×0.8 ở mùa chịu được nhưng không ưa; không thể trồng trái mùa. |
+| Scorching summer days need 2 waterings or growth counts ×0.6. | Ngày hè nắng gắt cần tưới 2 lần, nếu không sinh trưởng chỉ tính ×0.6. |
+| **Pests:** appear by season rate, halve growth, kill after the 4th day; click the crop to pick them off (1 energy); gone in winter. | **Sâu bệnh:** xuất hiện theo tỉ lệ mùa, giảm nửa tốc độ lớn, làm chết cây sau ngày thứ 4; bấm vào cây để bắt (1 năng lượng); biến mất vào mùa đông. |
+| **Storm nets:** cover crops (1 energy each) the day before a storm so they survive; a banner warns the player. | **Lưới chắn bão:** phủ lưới cho cây (1 năng lượng/cây) trước ngày bão để cây sống sót; banner cảnh báo người chơi. |
+| Season look: ground colour (snow in winter), light, shadows, petals, glints, maple leaves, cold mist, breeze and hot air; leaves turn in autumn, trees blossom in spring and are bare in winter. | Giao diện mùa: màu đất (tuyết mùa đông), ánh sáng, bóng đổ, cánh hoa, ánh lấp lánh, lá phong, sương lạnh, gió nhẹ và hơi nóng; lá đổi màu mùa thu, cây nở hoa mùa xuân và trơ cành mùa đông. |
+| HUD shows season, `Day X/15`, today's and tomorrow's weather. | HUD hiển thị mùa, `Day X/15`, thời tiết hôm nay và ngày mai. |
+| Touch devices draw fewer particles; reduced motion shows none. | Thiết bị cảm ứng vẽ ít hạt hơn; chế độ giảm chuyển động không có hạt. |
+| Save format v3 (season, forecast, pests, nets); older saves still load. | Định dạng lưu v3 (mùa, dự báo, sâu bệnh, lưới); bản lưu cũ vẫn tải được. |
+
+---
+
+## 10. Ambient sound / Âm thanh môi trường
+
+| EN | VI |
+|----|----|
+| Procedural WebAudio sound (no audio files): birds, cicadas, wind, rain, heavy downpour and thunder. | Âm thanh WebAudio tạo bằng code (không cần file âm thanh): chim, ve, gió, mưa, mưa lớn và sấm. |
+| Mix changes with season, weather and day/night, with smooth fades. | Âm thanh thay đổi theo mùa, thời tiết, ngày/đêm, chuyển mượt. |
+| Starts on the first click or key, pauses in a hidden tab, mute toggle button on screen. | Bắt đầu khi có thao tác đầu tiên, dừng khi tab bị ẩn, có nút bật/tắt tiếng trên màn hình. |
+
+---
+
+## 11. Game screen & controls / Màn hình game và điều khiển
+
+| EN | VI |
+|----|----|
+| Routes: `/` → `/game` → `/game/grass-land` (the garden); `/auth` for login / register. | Đường dẫn: `/` → `/game` → `/game/grass-land` (khu vườn); `/auth` cho đăng nhập / đăng ký. |
+| Loading screen, running, and failed state if the canvas cannot start. | Màn hình tải, trạng thái chạy, và trạng thái lỗi nếu canvas không khởi động được. |
+| The canvas fills the viewport and follows its size; one shared game state (stock, clock, farm) across game screens. | Canvas phủ toàn màn hình và theo kích thước cửa sổ; một trạng thái game dùng chung (kho, đồng hồ, nông trại) cho các màn hình game. |
+| **Toolbar** with number badges: `1` Seeding, `2` Harvesting, `3` Remove, `4` Store, `5` Warehouse, `6` Cursor. | **Toolbar** có số phím tắt: `1` Gieo hạt, `2` Thu hoạch, `3` Dọn cây, `4` Cửa hàng, `5` Kho, `6` Con trỏ. |
+| **Keyboard pan:** `W` `A` `S` `D` move the map, with speed ramp and bounds. Drag with the mouse to pan too. | **Di chuyển bản đồ bằng phím:** `W` `A` `S` `D`, tốc độ tăng dần và có giới hạn biên. Kéo chuột cũng di chuyển được. |
+| Dialogs (seed picker, warehouse, confirm) switch off shortcuts and close with Esc. | Hộp thoại (chọn hạt, kho, xác nhận) tắt phím tắt và đóng bằng Esc. |
+| Day-end clock driven by the game session service; the clock stops while the game is loading. | Đồng hồ kết thúc ngày chạy bởi game session service; đồng hồ dừng khi game đang tải. |
+| Dev builds only: `+1` / `+5` days, jump to a season, force a weather (keys `N` next day, `M` next season, `B` next weather), `H` plants mature crops. | Chỉ bản dev: `+1` / `+5` ngày, nhảy tới một mùa, ép thời tiết (phím `N` qua ngày, `M` qua mùa, `B` đổi thời tiết), `H` trồng cây đã chín. |
+
+---
+
+## 12. Login screen / Màn hình đăng nhập
+
+| EN | VI |
+|----|----|
+| Pixel-art login scene with login and register forms under `/auth`. | Cảnh đăng nhập pixel-art với form đăng nhập và đăng ký tại `/auth`. |
+
+---
+
+## 13. Architecture highlights / Điểm nổi bật về kiến trúc
+
+| EN | VI |
+|----|----|
+| Framework-agnostic farming domain: ports (`Inventory`, `PlayerStats`, `Calendar`, `Rng`, `EventBus`) injected by constructor, with in-memory implementations. | Domain trồng trọt không phụ thuộc framework: các port (`Inventory`, `PlayerStats`, `Calendar`, `Rng`, `EventBus`) được inject qua constructor, kèm bản in-memory. |
+| Seeded RNG, so the same seed gives the same weather, storms and fruit set; fully unit-testable. | RNG có seed nên cùng seed cho cùng thời tiết, bão, số quả; dễ kiểm thử đơn vị. |
+| Events on a bus (`TileTilled`, `CropPlanted`, `CropHarvested`, `CropWithered`, `DayChanged`, `SeasonChanged`…) drive the renderer, warehouse and audio. | Sự kiện qua bus (`TileTilled`, `CropPlanted`, `CropHarvested`, `CropWithered`, `DayChanged`, `SeasonChanged`…) điều khiển renderer, kho và âm thanh. |
+| UI state in Angular Signal stores: inventory, warehouse, environment, farm UI, player. | State UI bằng Angular Signal store: inventory, kho, môi trường, farm UI, người chơi. |
+| Plots and growth are never copied into signals; the renderer reads the single `PlotGrid`. | Ô đất và sinh trưởng không sao chép vào signal; renderer đọc trực tiếp `PlotGrid` duy nhất. |
+| Unit tests (Karma + Jasmine) with ≥ 90% line coverage required for the farming domain. | Unit test (Karma + Jasmine), domain trồng trọt yêu cầu độ phủ dòng ≥ 90%. |

@@ -20,6 +20,11 @@ describe('storm (RXF-009)', () => {
     const storm = new StormService({ ...f, rng: new SeededRng(5), config: { ...StormConfig, durationDays } });
     return new EnvironmentService({ ...f, storm, seasons: sameWeather({ stormy }, calm) });
   };
+  /** Starts a storm and lets it rage until every crop it picked is dead. */
+  const strike = (f: Fixture, day = 1) => {
+    f.storm.start(day);
+    f.storm.advance(3_600_000);
+  };
   const withRate = (stormDeathRate: { min: number; max: number }): RawCropDefinition[] => [...DEFAULT_CROP_DATA, { ...BERRY, stormDeathRate }];
 
   describe('deaths', () => {
@@ -29,7 +34,7 @@ describe('storm (RXF-009)', () => {
         const f = createFixture({ width: 20, height: 20, energy: 10_000, seed });
         plantMany(f, 'carrot', 200);
         plantMany(f, 'berry', 100, 200);
-        f.storm.start(1);
+        strike(f);
         const carrots = dead(f, 'carrot').length;
         expect(carrots).toBeGreaterThanOrEqual(20);
         expect(carrots).toBeLessThanOrEqual(30);
@@ -44,7 +49,7 @@ describe('storm (RXF-009)', () => {
       const run = (seed: number) => {
         const f = big({ seed });
         plantMany(f, 'carrot', 100);
-        f.storm.start(1);
+        strike(f);
         return { at: at(f), state: f.storm.state };
       };
       expect(run(3)).toEqual(run(3));
@@ -81,7 +86,7 @@ describe('storm (RXF-009)', () => {
     it('turns living crops withered and keeps them on the grid, seeds included (edge 6)', () => {
       const f = big();
       plantMany(f, 'carrot', 100);
-      f.storm.start(1);
+      strike(f);
       expect(dead(f).length).toBeGreaterThan(0);
       expect(dead(f).every((plot) => plot.state === 'planted' && plot.crop!.stageIndex === 0)).toBeTrue();
       expect(f.grid.plots.filter((plot) => plot.crop).length).toBe(100);
@@ -93,7 +98,7 @@ describe('storm (RXF-009)', () => {
       [safe, weak].forEach((f) => {
         plantMany(f, 'berry', 50);
         plantMany(f, 'carrot', 50, 50);
-        f.storm.start(1);
+        strike(f);
         expect(dead(f, 'carrot').length).toBeGreaterThan(0);
         expect(dead(f, 'carrot').length).toBeLessThan(9);
       });
@@ -123,7 +128,7 @@ describe('storm (RXF-009)', () => {
   });
 
   describe('life', () => {
-    it('emits DayEnded, StormEnded, WeatherChanged, StormStarted, then the deaths row by row (edge 8)', () => {
+    it('emits DayEnded, StormEnded, WeatherChanged, StormStarted, then the deaths one at a time (edge 8)', () => {
       const f = big();
       const env = environment(f, 'sunny');
       plantMany(f, 'carrot', 50);
@@ -131,19 +136,72 @@ describe('storm (RXF-009)', () => {
       f.events.length = 0;
       expect(env.startStorm().ok).toBeTrue();
       const days = f.storm.state ?? env.weatherState.storm!;
-      expect(f.events.slice(0, 2)).toEqual([
+      expect(f.events).toEqual([
         { type: 'WeatherChanged', weather: 'stormy', previous: 'sunny' },
         { type: 'StormStarted', day: 1, days: days.daysLeft },
       ]);
-      const deaths = f.events.slice(2) as { type: string; reason: string; x: number; y: number }[];
+      env.advance(StormConfig.firstDeathMs - 1);
+      expect(dead(f).length).withContext('nothing dies before the field has stood under water').toBe(0);
+
+      const deaths: { at: number; x: number; y: number; cropId: string }[] = [];
+      f.bus.on('CropWithered', (e) => deaths.push({ at: elapsed, ...e }));
+      let elapsed = StormConfig.firstDeathMs - 1;
+      while (env.weatherState.storm?.doomed) {
+        env.advance(100);
+        elapsed += 100;
+      }
       expect(deaths.length).toBeGreaterThan(1);
-      expect(deaths.every((e) => e.type === 'CropWithered' && e.reason === 'storm')).toBeTrue();
+      expect(deaths.every((e) => (e as never as { reason: string }).reason === 'storm')).toBeTrue();
+      expect(deaths[0].at).toBeLessThanOrEqual(StormConfig.firstDeathMs + 100);
+      const { min, max } = StormConfig.deathGapMs;
+      deaths.slice(1).forEach((death, i) => {
+        const gap = death.at - deaths[i].at;
+        expect(gap).toBeGreaterThanOrEqual(min - 100);
+        expect(gap).toBeLessThanOrEqual(max + 100);
+      });
+      // Random places, the types mixed.
       const order = deaths.map((e) => e.y * 10 + e.x);
-      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(order).not.toEqual([...order].sort((a, b) => a - b));
+      expect(deaths.slice(0, deaths.length / 2).some((e) => e.cropId === 'carrot')).toBeTrue();
+      expect(deaths.slice(0, deaths.length / 2).some((e) => e.cropId === 'berry')).toBeTrue();
 
       f.events.length = 0;
       for (let i = 0; i < days.daysLeft; i++) f.growth.endDay();
       expect(f.events.map((e) => e.type).filter((type) => type !== 'CropWithered').slice(-3)).toEqual(['DayEnded', 'StormEnded', 'WeatherChanged']);
+    });
+
+    it('kills the crops still standing in the night when the day ends', () => {
+      const f = big();
+      const env = environment(f, 'sunny', { min: 2, max: 2 });
+      plantMany(f, 'carrot', 100);
+      env.startStorm();
+      const doomed = env.weatherState.storm!.doomed!.length;
+      env.advance(StormConfig.firstDeathMs);
+      expect(dead(f).length).toBe(1);
+      f.growth.endDay();
+      expect(dead(f).length).toBe(doomed);
+      expect(env.weatherState.storm).toEqual({ startedOnDay: 1, daysLeft: 1 });
+    });
+
+    it('spares a picked crop that was cleared, replaced or has died before its turn, and all of them when stopped by hand', () => {
+      const f = big();
+      plantMany(f, 'carrot', 100);
+      f.storm.start(1);
+      const [cleared, replaced, gone, ...rest] = f.storm.state!.doomed!;
+      f.grid.get(cleared.x, cleared.y)!.crop = null;
+      f.grid.get(replaced.x, replaced.y)!.crop!.plantedOnDay = 2;
+      f.grid.get(gone.x, gone.y)!.crop!.withered = true;
+      f.events.length = 0;
+      f.storm.advance(3_600_000);
+      const killed = f.events.filter((e) => e.type === 'CropWithered') as { x: number; y: number }[];
+      expect(killed.map(({ x, y }) => `${x},${y}`)).toEqual(rest.map(({ x, y }) => `${x},${y}`));
+
+      const g = big();
+      plantMany(g, 'carrot', 100);
+      g.storm.start(1);
+      g.storm.stop(1);
+      g.storm.advance(3_600_000);
+      expect(dead(g).length).toBe(0);
     });
 
     it('ends after exactly its number of days (edge 11)', () => {
@@ -217,11 +275,14 @@ describe('storm (RXF-009)', () => {
     });
   });
 
-  it('goes on after saving and loading, without hitting the crops again (edge 9)', () => {
+  it('goes on after saving and loading: the crops it had yet to kill die, no other (edge 9)', () => {
     const f = big();
     const env = environment(f, 'sunny', { min: 2, max: 2 });
     plantMany(f, 'carrot', 100);
     env.startStorm();
+    env.advance(StormConfig.firstDeathMs);
+    const pending = env.weatherState.storm!.doomed!;
+    expect(pending.length).toBeGreaterThan(0);
     const blob = JSON.parse(JSON.stringify(serialize(f.grid, env.weatherState)));
 
     const g = big();
@@ -229,12 +290,29 @@ describe('storm (RXF-009)', () => {
     const { weather, repairs } = load(blob, g.grid, g.registry);
     other.restoreWeather(weather!);
     expect(repairs).toEqual([]);
-    expect(other.weatherState).toEqual({ weather: 'stormy', storm: { startedOnDay: 1, daysLeft: 2 }, tomorrow: 'sunny' });
+    expect(other.weatherState).toEqual(env.weatherState);
     expect(at(g)).toEqual(at(f));
     expect(g.events.map((e) => e.type)).toEqual(['WeatherChanged']);
+
+    other.advance(3_600_000);
+    env.advance(3_600_000);
+    expect(at(g)).toEqual(at(f));
+    expect(other.weatherState.storm).toEqual({ startedOnDay: 1, daysLeft: 2 });
     g.growth.endDay();
     expect(other.weather).toBe('stormy');
     g.growth.endDay();
     expect(other.weatherState).toEqual({ weather: 'cloudy', storm: null, tomorrow: 'cloudy' });
+  });
+
+  it('drops broken crops of a saved storm, and dies at once after a broken wait', () => {
+    const f = big();
+    plantMany(f, 'carrot', 10);
+    const blob = JSON.parse(JSON.stringify(serialize(f.grid, { weather: 'stormy', storm: { startedOnDay: 1, daysLeft: 1 } })));
+    const good = { x: 2, y: 0, cropId: 'carrot', plantedOnDay: 1 };
+    blob.weather.storm.doomed = [good, { x: -1, y: 0, cropId: 'carrot', plantedOnDay: 1 }, { x: 1, y: 0 }, null];
+    blob.weather.storm.msToNextDeath = 'soon';
+    expect(load(blob, f.grid, f.registry).weather!.storm).toEqual({ startedOnDay: 1, daysLeft: 1, doomed: [good], msToNextDeath: 0 });
+    blob.weather.storm.doomed = 'all';
+    expect(load(blob, f.grid, f.registry).weather!.storm).toEqual({ startedOnDay: 1, daysLeft: 1 });
   });
 });

@@ -19,6 +19,7 @@ describe('StormCoverService (RXF-011)', () => {
     expect(t.cover.coverAll()).toEqual({ ok: true, value: 60 });
     for (let i = 60; i < 100; i++) plantAt(t.f, i % 10, Math.floor(i / 10), 'carrot');
     t.storm.start(1);
+    t.storm.advance(3_600_000);
     const dead = t.crops().filter((crop) => crop.withered);
     expect(dead.length).toBeGreaterThan(0);
     expect(dead.length).toBeLessThanOrEqual(6);

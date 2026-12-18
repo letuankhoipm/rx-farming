@@ -84,6 +84,18 @@ export interface StormState {
   startedOnDay: number;
   /** Days until it is over, today included (>= 1). */
   daysLeft: number;
+  /** Crops the storm has yet to kill, in the order they die; absent once none is left. */
+  doomed?: DoomedCrop[];
+  /** Real time until the next of them dies. */
+  msToNextDeath?: number;
+}
+
+/** A crop picked by the storm when it started; it dies only if that same crop still stands there. */
+export interface DoomedCrop {
+  x: number;
+  y: number;
+  cropId: string;
+  plantedOnDay: number;
 }
 
 /** What a save keeps of the weather; `storm` is set exactly while the weather is stormy. */
