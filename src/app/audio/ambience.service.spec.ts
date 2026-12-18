@@ -77,6 +77,17 @@ describe('AmbienceService', () => {
       service.thunder(1, 0);
     }).not.toThrow();
   });
+
+  it('hands the volumes of the settings to the synth, also those set before the first click', () => {
+    const setVolumes = spyOn(AmbienceSynth.prototype, 'setVolumes');
+    const service = make();
+    service.setVolumes({ master: 0.5, music: 0.2, effects: 0.8 });
+    expect(setVolumes).not.toHaveBeenCalled();
+    gesture();
+    expect(setVolumes.calls.mostRecent().args[0]).toEqual({ master: 0.5, music: 0.2, effects: 0.8 });
+    service.setVolumes({ master: 1, music: 1, effects: 0 });
+    expect(setVolumes.calls.mostRecent().args[0]).toEqual({ master: 1, music: 1, effects: 0 });
+  });
 });
 
 describe('AmbienceSynth', () => {
@@ -144,4 +155,5 @@ describe('AmbienceSynth', () => {
       jasmine.clock().uninstall();
     }
   });
+
 });

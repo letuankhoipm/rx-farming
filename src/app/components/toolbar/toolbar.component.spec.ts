@@ -1,12 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HotkeyStore, HOTKEYS_KEY } from '@settings/index';
 
 import { ToolbarComponent } from './toolbar.component';
 
 describe('ToolbarComponent', () => {
+  afterEach(() => localStorage.removeItem(HOTKEYS_KEY));
+
   let component: ToolbarComponent;
   let fixture: ComponentFixture<ToolbarComponent>;
 
   beforeEach(async () => {
+    localStorage.removeItem(HOTKEYS_KEY);
     await TestBed.configureTestingModule({
       declarations: [ ToolbarComponent ]
     })
@@ -148,6 +152,15 @@ describe('ToolbarComponent', () => {
       press('Digit1', { ctrlKey: true });
       press('Digit1', { altKey: true });
       expect(clicked).toEqual([]);
+    });
+
+    it('follow the keys the player chose: the new key presses the tool, the badge shows it and the old key does nothing', () => {
+      TestBed.inject(HotkeyStore).rebind('tool.seeding', 'KeyQ');
+      fixture.detectChanges();
+      press('KeyQ');
+      press('Digit1');
+      expect(clicked).toEqual(['Q']);
+      expect(fixture.nativeElement.querySelector('.rxf--tool-key').textContent.trim()).toBe('Q');
     });
 
     it('are off while a dialog is open', () => {

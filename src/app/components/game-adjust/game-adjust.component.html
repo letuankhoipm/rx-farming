@@ -1,0 +1,47 @@
+@if (rendered()) {
+  <div class="modal-backdrop rxf--adjust-backdrop" [class.rxf--adjust-shown]="shown()"></div>
+  <div
+    class="modal d-block rxf--adjust"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rxf-adjust-title"
+    (click)="panel.close()"
+  >
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-sm-down" (click)="$event.stopPropagation()">
+      <div class="modal-content rxf--adjust-content" [class.rxf--adjust-shown]="shown()">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-adjust-title">{{ i18n.t('panel.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('panel.close')" (click)="panel.close()"></button>
+        </div>
+        <div class="rxf--adjust-tabs" role="tablist" [attr.aria-label]="i18n.t('panel.tabs')">
+          @for (tab of tabs; track tab.id; let i = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="rxf--adjust-tab"
+              [id]="tabId(tab)"
+              [class.active]="tab.id === activeTab().id"
+              [attr.aria-selected]="tab.id === activeTab().id"
+              [attr.aria-controls]="panelId(tab)"
+              [attr.tabindex]="tab.id === activeTab().id ? 0 : -1"
+              (click)="panel.selectTab(tab.id)"
+              (keydown)="onTabKeydown($event, i)"
+            >
+              {{ i18n.t(tab.labelKey) }}
+            </button>
+          }
+        </div>
+        <div
+          class="rxf--adjust-panel"
+          role="tabpanel"
+          tabindex="0"
+          [id]="panelId(activeTab())"
+          [attr.aria-labelledby]="tabId(activeTab())"
+        >
+          <ng-container *ngComponentOutlet="activeTab().component"></ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+}

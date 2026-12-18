@@ -17,6 +17,14 @@ describe('FarmUiStore', () => {
     expect(ui.shortcutsEnabled()).toBeTrue();
   });
 
+  it('turns the shortcuts off while the control panel is open', () => {
+    ui.setPanelOpen(true);
+    expect(ui.panelOpen()).toBeTrue();
+    expect(ui.shortcutsEnabled()).toBeFalse();
+    ui.setPanelOpen(false);
+    expect(ui.shortcutsEnabled()).toBeTrue();
+  });
+
   it('turns the shortcuts off while it asks about a removal', () => {
     ui.askRemoval({ x: 1, y: 2 } as PendingRemoval);
     expect(ui.shortcutsEnabled()).toBeFalse();

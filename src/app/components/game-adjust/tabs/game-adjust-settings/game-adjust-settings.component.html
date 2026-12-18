@@ -1,0 +1,41 @@
+<form class="rxf--settings" (submit)="$event.preventDefault(); apply()">
+  @for (definition of definitions; track definition.id) {
+    <div class="rxf--setting">
+      <label class="rxf--setting-label" [for]="inputId(definition.id)">{{ i18n.t(definition.labelKey) }}</label>
+      @if (definition.kind === 'slider') {
+        <div class="rxf--setting-control">
+          <input
+            type="range"
+            class="form-range rxf--range"
+            [id]="inputId(definition.id)"
+            [min]="definition.min"
+            [max]="definition.max"
+            [step]="definition.step"
+            [value]="settings.shown(definition.id)"
+            [attr.aria-valuetext]="settings.shown(definition.id) + '%'"
+            (input)="onSlide(definition.id, $event)"
+          />
+          <output class="rxf--setting-value" [for]="inputId(definition.id)">{{ settings.shown(definition.id) }}%</output>
+        </div>
+      } @else {
+        <select class="form-select rxf--setting-control" [id]="inputId(definition.id)" (change)="onSelect(definition.id, $event)">
+          @for (option of definition.options; track option.value) {
+            <option [value]="option.value" [selected]="option.value === settings.shown(definition.id)">{{ optionLabel(option) }}</option>
+          }
+        </select>
+      }
+    </div>
+  }
+
+  @if (settings.hasPending()) {
+    <p class="rxf--setting-note" role="status">{{ i18n.t('settings.pending') }}</p>
+  }
+  @if (fullscreenRefused()) {
+    <p class="rxf--setting-note" role="alert">{{ i18n.t('settings.fullscreenFailed') }}</p>
+  }
+
+  <div class="rxf--settings-actions">
+    <button type="submit" class="btn btn-primary" [disabled]="!settings.hasPending()">{{ i18n.t('settings.apply') }}</button>
+    <button type="button" class="btn btn-light" (click)="reset()">{{ i18n.t('settings.reset') }}</button>
+  </div>
+</form>

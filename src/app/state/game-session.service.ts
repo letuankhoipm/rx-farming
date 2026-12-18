@@ -14,10 +14,13 @@ export class GameSessionService implements OnDestroy {
   private _lastTick = 0;
   private readonly _loaded = signal(false);
   private readonly _loadFailed = signal(false);
+  private readonly _paused = signal(false);
 
   /** The screen has loaded what it draws with (the farm view reports it); the loading screen waits for this. */
   public readonly loaded = this._loaded.asReadonly();
   public readonly loadFailed = this._loadFailed.asReadonly();
+  /** The player paused the game (the control panel is open); like a hidden tab, the paused time does not count. */
+  public readonly paused = this._paused.asReadonly();
 
   constructor(
     @Inject(FARM) private readonly _farm: DemoFarm,
@@ -31,6 +34,11 @@ export class GameSessionService implements OnDestroy {
       document.addEventListener('visibilitychange', this._onVisibility);
       this._onVisibility();
     });
+  }
+
+  public setPaused(paused: boolean): void {
+    this._paused.set(paused);
+    this._zone.runOutsideAngular(() => this._onVisibility());
   }
 
   public markLoaded(): void {
@@ -86,7 +94,7 @@ export class GameSessionService implements OnDestroy {
 
   /** A hidden tab pauses the game: the timer is released and the hidden time does not count. */
   private readonly _onVisibility = (): void => {
-    if (document.hidden) this._stopClock();
+    if (document.hidden || this._paused()) this._stopClock();
     else this._startClock();
   };
 

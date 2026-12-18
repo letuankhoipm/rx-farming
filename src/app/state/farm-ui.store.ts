@@ -47,6 +47,7 @@ export class FarmUiStore {
   private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly _devPlantMature = signal(false);
   private readonly _pendingRemoval = signal<PendingRemoval | null>(null);
+  private readonly _panelOpen = signal(false);
 
   public readonly dialog = this._dialog.asReadonly();
   public readonly selectedSeed = this._selectedSeed.asReadonly();
@@ -81,7 +82,13 @@ export class FarmUiStore {
 
   /** Dragging selects plots for dev planting only; with the remove tool on it pans the camera. */
   public readonly isSelecting = computed(() => this._devPlantMature() && !this._isRemoving() && !this._isHarvesting());
-  public readonly shortcutsEnabled = computed(() => !this._dialog() && !this._pendingRemoval() && this._pendingRemoveAll() === null && !this._pendingAreaRemoval());
+  /** The control panel is open: the game is paused, so no shortcut or tool works behind it. */
+  public readonly panelOpen = this._panelOpen.asReadonly();
+  public readonly shortcutsEnabled = computed(() => !this._panelOpen() && !this._dialog() && !this._pendingRemoval() && this._pendingRemoveAll() === null && !this._pendingAreaRemoval());
+
+  public setPanelOpen(open: boolean): void {
+    this._panelOpen.set(open);
+  }
 
   public openDialog(dialog: FarmDialog): void {
     this._isHarvesting.set(false);

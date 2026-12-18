@@ -143,4 +143,39 @@ describe('GameSessionService', () => {
     environment.refresh();
     expect(environment.view()).toBe(view);
   });
+
+  describe('pause (the control panel is open)', () => {
+    it('stops the clock, and the paused time does not count', () => {
+      const plot = plantOne();
+      pass(10_000);
+      session.setPaused(true);
+      expect(session.paused()).toBeTrue();
+      expect((session as any)._clockTimer).toBeNull();
+      now += 120_000;
+      jasmine.clock().tick(120_000);
+      session.setPaused(false);
+      expect(environment.view().wateringCountdown).toBe(50);
+      pass(1_000);
+      expect(environment.view().wateringCountdown).toBe(49);
+      expect(plot.watered).toBeFalse();
+    });
+
+    it('stays stopped when the tab shows again while it is paused', () => {
+      session.setPaused(true);
+      setHidden(true);
+      setHidden(false);
+      expect((session as any)._clockTimer).toBeNull();
+      session.setPaused(false);
+      expect((session as any)._clockTimer).not.toBeNull();
+    });
+
+    it('stays stopped when it is paused and the tab is hidden, and resumes only when both are over', () => {
+      setHidden(true);
+      session.setPaused(true);
+      session.setPaused(false);
+      expect((session as any)._clockTimer).toBeNull();
+      setHidden(false);
+      expect((session as any)._clockTimer).not.toBeNull();
+    });
+  });
 });

@@ -1,0 +1,40 @@
+<p class="rxf--adjust-hint">{{ i18n.t('hotkeys.hint') }}</p>
+
+@if (conflictText(); as text) {
+  <div class="alert alert-warning rxf--hotkeys-warning" role="alert">{{ text }}</div>
+}
+
+<table class="table rxf--hotkeys-table">
+  <caption class="visually-hidden">{{ i18n.t('hotkeys.table') }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{{ i18n.t('hotkeys.action') }}</th>
+      <th scope="col" class="rxf--hotkeys-key-column">{{ i18n.t('hotkeys.key') }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (action of actions; track action.id) {
+      <tr>
+        <th scope="row">{{ i18n.t(action.labelKey) }}</th>
+        <td class="rxf--hotkeys-key-column">
+          @if (action.fixed) {
+            <span class="rxf--keycap rxf--keycap-fixed" [title]="i18n.t('hotkeys.fixed')">{{ fixedLabel(action) }}</span>
+          } @else {
+            <button
+              type="button"
+              class="rxf--keycap"
+              [class.rxf--keycap-waiting]="hotkeys.rebinding() === action.id"
+              [attr.aria-label]="i18n.t(action.labelKey) + ': ' + keyText(action.id)"
+              (click)="hotkeys.startRebind(action.id)"
+              (blur)="onKeyCapBlur(action.id)"
+            >
+              {{ keyText(action.id) }}
+            </button>
+          }
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<button type="button" class="btn btn-light" (click)="hotkeys.resetToDefaults()">{{ i18n.t('hotkeys.reset') }}</button>

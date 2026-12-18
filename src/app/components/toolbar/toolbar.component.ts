@@ -1,4 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { HotkeyActionId, HotkeyStore } from '@settings/index';
 
 export type ToolId = 'seeding' | 'harvesting' | 'remove' | 'store' | 'warehouse' | 'cursor';
 
@@ -7,8 +8,6 @@ export interface ToolButton {
   /** Accessible name and tooltip: the buttons show no text. */
   label: string;
   iconSrc: string;
-  /** Key that presses it; also the number badge. */
-  hotkey: number;
   /** Stays on until switched off, so it reports `aria-pressed`. */
   toggle?: boolean;
 }
@@ -55,12 +54,12 @@ const HARVEST_SET: SubToolSet = { owner: 'harvesting', label: 'Harvest tools', t
 const REMOVE_SET: SubToolSet = { owner: 'remove', label: 'Remove tools', tools: REMOVE_SUB_TOOLS };
 
 export const TOOLS: readonly ToolButton[] = [
-  { id: 'seeding', label: 'Seeding', iconSrc: `${ICON_FOLDER}/tool-seeding.svg`, hotkey: 1 },
-  { id: 'harvesting', label: 'Harvesting', iconSrc: `${ICON_FOLDER}/tool-harvesting.svg`, hotkey: 2 },
-  { id: 'remove', label: 'Remove', iconSrc: `${ICON_FOLDER}/tool-remove.svg`, hotkey: 3, toggle: true },
-  { id: 'store', label: 'Store', iconSrc: `${ICON_FOLDER}/tool-store.svg`, hotkey: 4 },
-  { id: 'warehouse', label: 'Warehouse', iconSrc: `${ICON_FOLDER}/tool-warehouse.svg`, hotkey: 5 },
-  { id: 'cursor', label: 'Cursor', iconSrc: `${ICON_FOLDER}/tool-cursor.svg`, hotkey: 6, toggle: true },
+  { id: 'seeding', label: 'Seeding', iconSrc: `${ICON_FOLDER}/tool-seeding.svg` },
+  { id: 'harvesting', label: 'Harvesting', iconSrc: `${ICON_FOLDER}/tool-harvesting.svg` },
+  { id: 'remove', label: 'Remove', iconSrc: `${ICON_FOLDER}/tool-remove.svg`, toggle: true },
+  { id: 'store', label: 'Store', iconSrc: `${ICON_FOLDER}/tool-store.svg` },
+  { id: 'warehouse', label: 'Warehouse', iconSrc: `${ICON_FOLDER}/tool-warehouse.svg` },
+  { id: 'cursor', label: 'Cursor', iconSrc: `${ICON_FOLDER}/tool-cursor.svg`, toggle: true },
 ];
 
 @Component({
@@ -118,16 +117,23 @@ export class ToolbarComponent implements OnInit {
   /** Puts every tool away. */
   @Output() $cursor = new EventEmitter<boolean>();
 
-  constructor() {}
+  constructor(private readonly _hotkeys: HotkeyStore) {}
 
   ngOnInit(): void {}
 
-  /** Keys 1-9 press the tool at that position. Reads the physical key: some layouts type letters on the number row. */
+  /** The key cap of a tool (the number badge) and its shortcut for assistive tech; the player can rebind both. */
+  public keyLabel(id: ToolId): string {
+    return this._hotkeys.labelOf(`tool.${id}`);
+  }
+
+  /** The key bound to a tool presses it. Reads the physical key: some layouts type letters on the number row. */
   @HostListener('document:keydown', ['$event'])
   public onKeydown(event: KeyboardEvent): void {
     if (!this.shortcutsEnabled || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
-    if (digit) this._tools.get(Number(digit) - 1)?.nativeElement.click();
+    const action: HotkeyActionId | null = this._hotkeys.actionFor(event.code);
+    if (!action?.startsWith('tool.')) return;
+    const index = this.tools.findIndex((tool) => `tool.${tool.id}` === action);
+    if (index >= 0) this._tools.get(index)?.nativeElement.click();
   }
 
   public isActive(tool: ToolButton): boolean {

@@ -1,4 +1,5 @@
-import { Directive, Inject, Input, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { Directive, Inject, Input, NgZone, OnDestroy, OnInit, Optional } from '@angular/core';
+import { HotkeyStore } from '@settings/hotkey.store';
 import { FRAME_SCHEDULER, FrameScheduler, KEY_INPUT, KeyInputSource, PAN_CONFIG, VIEWPORT_SIZE, ViewportSize } from './input.tokens';
 import { isEditableTarget, INITIAL_PAN_STATE, stepPan } from './pan-controller.func';
 import { repairPanConfig } from './pan.config';
@@ -33,6 +34,7 @@ export class KeyboardPanDirective implements OnInit, OnDestroy {
     @Inject(FRAME_SCHEDULER) private readonly _frames: FrameScheduler,
     @Inject(VIEWPORT_SIZE) private readonly _viewport: ViewportSize,
     @Inject(PAN_CONFIG) config: Partial<PanConfig>,
+    @Optional() private readonly _hotkeys?: HotkeyStore,
   ) {
     this._config = repairPanConfig(config);
   }
@@ -53,9 +55,15 @@ export class KeyboardPanDirective implements OnInit, OnDestroy {
     this._releaseAll();
   }
 
+  /** The keys in force: the player's own (hot key table) when there is one, else the configured ones. */
+  private get _live(): PanConfig {
+    const bindings = this._hotkeys?.panBindings();
+    return bindings ? { ...this._config, bindings } : this._config;
+  }
+
   private _onKeyDown(event: PanKeyEvent): void {
     if (!this.panEnabled || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (!(event.code in this._config.bindings) || isEditableTarget(event.target)) return;
+    if (!(event.code in this._live.bindings) || isEditableTarget(event.target)) return;
     event.preventDefault();
     this._held.add(event.code);
     this._startLoop();
@@ -85,7 +93,7 @@ export class KeyboardPanDirective implements OnInit, OnDestroy {
     if (this._held.size === 0) return;
     const dt = this._lastTime === null ? 0 : time - this._lastTime;
     this._lastTime = time;
-    const step = stepPan(this._state, this._held, dt, this._viewport.width(), this._config);
+    const step = stepPan(this._state, this._held, dt, this._viewport.width(), this._live);
     this._state = step.state;
     if (step.dx !== 0 || step.dy !== 0) this.apply?.(step.dx, step.dy);
     this._frameId = this._frames.request((next) => this._tick(next));

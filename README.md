@@ -150,7 +150,7 @@ Game nông trại phong cách pixel, xây dựng bằng Angular, PixiJS và WebA
 | The canvas fills the viewport and follows its size; one shared game state (stock, clock, farm) across game screens. | Canvas phủ toàn màn hình và theo kích thước cửa sổ; một trạng thái game dùng chung (kho, đồng hồ, nông trại) cho các màn hình game. |
 | **Toolbar** with number badges: `1` Seeding, `2` Harvesting, `3` Remove, `4` Store, `5` Warehouse, `6` Cursor. | **Toolbar** có số phím tắt: `1` Gieo hạt, `2` Thu hoạch, `3` Dọn cây, `4` Cửa hàng, `5` Kho, `6` Con trỏ. |
 | **Keyboard pan:** `W` `A` `S` `D` move the map, with speed ramp and bounds. Drag with the mouse to pan too. | **Di chuyển bản đồ bằng phím:** `W` `A` `S` `D`, tốc độ tăng dần và có giới hạn biên. Kéo chuột cũng di chuyển được. |
-| Dialogs (seed picker, warehouse, confirm) switch off shortcuts and close with Esc. | Hộp thoại (chọn hạt, kho, xác nhận) tắt phím tắt và đóng bằng Esc. |
+| Dialogs (seed picker, warehouse, confirm) switch off shortcuts and close with Esc. Keys are rebindable in the control panel. | Hộp thoại (chọn hạt, kho, xác nhận) tắt phím tắt và đóng bằng Esc. Phím có thể đổi trong bảng điều khiển. |
 | Day-end clock driven by the game session service; the clock stops while the game is loading. | Đồng hồ kết thúc ngày chạy bởi game session service; đồng hồ dừng khi game đang tải. |
 | Dev builds only: `+1` / `+5` days, jump to a season, force a weather (keys `N` next day, `M` next season, `B` next weather), `H` plants mature crops. | Chỉ bản dev: `+1` / `+5` ngày, nhảy tới một mùa, ép thời tiết (phím `N` qua ngày, `M` qua mùa, `B` đổi thời tiết), `H` trồng cây đã chín. |
 
@@ -164,7 +164,19 @@ Game nông trại phong cách pixel, xây dựng bằng Angular, PixiJS và WebA
 
 ---
 
-## 13. Architecture highlights / Điểm nổi bật về kiến trúc
+## 13. Control panel / Bảng điều khiển
+
+| EN | VI |
+|----|----|
+| `Esc` opens the **Control panel** (English UI) (`Esc` or X closes it). The game pauses (clock and animations), the background dims and the shortcuts are off while it is open. | `Esc` mở **Bảng điều khiển** (`Esc` hoặc X để đóng). Game tạm dừng (đồng hồ và hiệu ứng), nền mờ đi và phím tắt bị tắt khi panel mở. |
+| If a dialog or confirmation is open, `Esc` closes that first. | Nếu đang có hộp thoại hoặc xác nhận, `Esc` đóng cái đó trước. |
+| **Hot Key tab:** action and key table; click a key then press the new one (warns when the key is taken); restore defaults; saved in local storage. | **Tab Phím tắt - Hot Key:** bảng hành động và phím; bấm vào phím rồi nhấn phím mới (cảnh báo khi trùng); khôi phục mặc định; lưu vào local storage. |
+| **Settings tab:** master, background and effects volume (0–100), display mode (full screen / windowed), resolution, Apply and restore defaults; saved automatically and loaded on start. | **Tab Cài đặt - Settings:** âm lượng tổng, nền, hiệu ứng (0–100), chế độ hiển thị (toàn màn hình / cửa sổ), độ phân giải, Áp dụng và khôi phục mặc định; tự lưu và nạp khi mở game. |
+| Open/close fade and scale (180 ms), keyboard navigation (Tab, arrows, Enter), responsive. Details and how to add a tab: `src/app/settings/README.md`. | Hiệu ứng mở/đóng fade và scale (180 ms), điều hướng bằng bàn phím (Tab, mũi tên, Enter), responsive. Chi tiết và cách thêm tab: `src/app/settings/README.md`. |
+
+---
+
+## 14. Architecture highlights / Điểm nổi bật về kiến trúc
 
 | EN | VI |
 |----|----|

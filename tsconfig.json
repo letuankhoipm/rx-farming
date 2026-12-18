@@ -27,6 +27,7 @@
       "@audio/*": ["./src/app/audio/*"],
       "@render/*": ["./src/app/render/*"],
       "@state/*": ["./src/app/state/*"],
+      "@settings/*": ["./src/app/settings/*"],
       "@services/*": ["./src/app/services/*"],
       "@routes/*": ["./src/app/routes/*"],
       "@shared/*": ["./src/app/shared/*"],

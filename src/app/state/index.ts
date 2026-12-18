@@ -1,4 +1,5 @@
 import { Provider } from '@angular/core';
+import { AdjustPanelStore } from '@settings/adjust-panel.store';
 import { EnvironmentStore } from './environment.store';
 import { FarmUiStore } from './farm-ui.store';
 import { createFarm, FARM } from './farm.token';
@@ -22,4 +23,5 @@ export const GAME_STATE_PROVIDERS: Provider[] = [
   WarehouseStore,
   FarmUiStore,
   GameSessionService,
+  AdjustPanelStore,
 ];

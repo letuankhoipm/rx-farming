@@ -1,4 +1,5 @@
 import { NgZone } from '@angular/core';
+import { HotkeyStore } from '@settings/hotkey.store';
 import { FrameScheduler, KeyInputSource, ViewportSize } from './input.tokens';
 import { KeyboardPanDirective } from './keyboard-pan.directive';
 import { PanConfig, PanKeyEvent } from './pan.types';
@@ -131,5 +132,28 @@ describe('KeyboardPanDirective', () => {
     directive.ngOnDestroy();
     expect(keys.down.length + keys.up.length + keys.lost.length).toBe(0);
     expect(frames.pending.size).toBe(0);
+  });
+
+  it('follows the keys the player chose in the hot key table, at once', () => {
+    localStorage.removeItem('rxf.hotkeys');
+    const hotkeys = new HotkeyStore();
+    const viewport: ViewportSize = { width: () => width };
+    // Its own key source and frames: the directive of `beforeEach` listens to `keys` too.
+    const ownKeys = new FakeKeys();
+    const ownFrames = new FakeFrames();
+    const own = new KeyboardPanDirective(new NgZone({ enableLongStackTrace: false }), ownKeys, ownFrames, viewport, config, hotkeys);
+    const ownMoves: Array<[number, number]> = [];
+    own.apply = (dx, dy) => ownMoves.push([dx, dy]);
+    own.ngOnInit();
+    hotkeys.rebind('panRight', 'ArrowRight');
+    const old = ownKeys.press('KeyD');
+    expect(old.preventDefault).not.toHaveBeenCalled();
+    const chosen = ownKeys.press('ArrowRight');
+    expect(chosen.preventDefault).toHaveBeenCalled();
+    ownFrames.flush(0);
+    ownFrames.flush(100);
+    expect(ownMoves).toEqual([[100, 0]]);
+    own.ngOnDestroy();
+    localStorage.removeItem('rxf.hotkeys');
   });
 });

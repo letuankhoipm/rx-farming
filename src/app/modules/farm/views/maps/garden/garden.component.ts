@@ -7,6 +7,7 @@ import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
 import { CropInstance, HarvestValue } from '@farming/index';
 import { FarmViewEvents, TileRect } from '@render/index';
+import { AdjustPanelStore, resolutionWidth, SettingsStore } from '@settings/index';
 import { EnvironmentStore, FARM, FarmUiStore, GameSessionService, WarehouseStore } from '@state/index';
 import { DemoFarm } from './demo-farm';
 
@@ -45,6 +46,8 @@ export class GardenComponent implements AfterViewInit {
     public readonly warehouse: WarehouseStore,
     public readonly ui: FarmUiStore,
     public readonly ambience: AmbienceService,
+    public readonly panel: AdjustPanelStore,
+    private readonly _settings: SettingsStore,
     private readonly _injector: Injector,
   ) {}
 
@@ -68,8 +71,12 @@ export class GardenComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     effect(() => this.ambience.setScene(this.environment.blend(), this.environment.weather(), this.environment.isNight()), { injector: this._injector });
+    effect(() => this.ambience.setVolumes(this._settings.volumes()), { injector: this._injector });
     const renderer = this._canvas?.renderer;
     if (!renderer) return;
+    // The control panel pauses the animations; the clock is paused by the game session.
+    effect(() => renderer.setPaused(this.panel.isOpen()), { injector: this._injector });
+    effect(() => renderer.setTargetWidth(resolutionWidth(this._settings.values().resolution)), { injector: this._injector });
     renderer.setLabels(this.farm.labels);
     // Straight from the renderer, outside the zone: the highlight is drawn by Pixi and needs no change detection.
     renderer.on('tileHover', (tile) => {

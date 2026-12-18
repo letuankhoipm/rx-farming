@@ -15,6 +15,8 @@ const SILENT = 0.01;
  */
 export class AmbienceSynth {
   private readonly _out: GainNode;
+  /** Thunder and other one-off effects go here, so the effects volume is set apart from the background. */
+  private readonly _sfxOut: GainNode;
   private readonly _noise: AudioBuffer;
   private readonly _drops: AudioBuffer;
   private readonly _gains: Record<keyof AmbienceMix, GainNode>;
@@ -34,9 +36,19 @@ export class AmbienceSynth {
     this._out = _audio.createGain();
     this._out.gain.value = _config.master;
     this._out.connect(_audio.destination);
+    this._sfxOut = _audio.createGain();
+    this._sfxOut.gain.value = _config.master;
+    this._sfxOut.connect(_audio.destination);
     this._noise = this._makeNoise();
     this._drops = this._makeDrops();
     this._gains = { wind: this._wind(), rain: this._rain(), downpour: this._downpour(), cicadas: this._cicadas(), birds: this._gain(0, this._out) };
+  }
+
+  /** Player volumes, each 0..1: `master` scales both, `music` the background sounds, `effects` the thunder. */
+  public setVolumes({ master, music, effects }: { master: number; music: number; effects: number }): void {
+    const now = this._audio.currentTime;
+    this._out.gain.setTargetAtTime(this._config.master * master * music, now, 0.05);
+    this._sfxOut.gain.setTargetAtTime(this._config.master * master * effects, now, 0.05);
   }
 
   public setMix(mix: AmbienceMix): void {
@@ -64,7 +76,7 @@ export class AmbienceSynth {
     const length = 2.6 + (1 - power) * 2.2;
     const filter = this._filter('lowpass', 160 + power * 700, 0.7);
     filter.frequency.setTargetAtTime(60, start + 0.2, length / 3);
-    const gain = this._gain(0, this._out);
+    const gain = this._gain(0, this._sfxOut);
     const g = gain.gain;
     g.setValueAtTime(0, start);
     g.linearRampToValueAtTime(loud, start + 0.06 + (1 - power) * 0.4);
@@ -83,7 +95,7 @@ export class AmbienceSynth {
   /** The bright crack of a near strike, over in a fraction of a second. */
   private _crack(start: number, loud: number): void {
     const filter = this._filter('highpass', 1200, 0.5);
-    const gain = this._gain(0, this._out);
+    const gain = this._gain(0, this._sfxOut);
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(loud * 0.9, start + 0.005);
     gain.gain.setTargetAtTime(0, start + 0.02, 0.07);
@@ -99,6 +111,7 @@ export class AmbienceSynth {
     this._cicadaTimer = null;
     this._sources.forEach((source) => source.stop());
     this._out.disconnect();
+    this._sfxOut.disconnect();
   }
 
   private _wind(): GainNode {

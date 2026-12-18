@@ -1,5 +1,6 @@
 <app-hud-resources [state]="playerHud.state()"></app-hud-resources>
 <router-outlet></router-outlet>
+<app-game-adjust></app-game-adjust>
 @if (loadingVisible()) {
   <app-game-loading
     [title]="title"

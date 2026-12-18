@@ -1,11 +1,13 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
+import { GameAdjustModule } from '@components/game-adjust/game-adjust.module';
 import { GameLoadingModule } from '@components/game-loading/game-loading.module';
 import { HudResourcesModule } from '@components/hud-resources/hud-resources.module';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { PlayerHudState } from '@components/hud-resources/player-hud-state';
-import { GameSessionService } from '@state/index';
+import { AdjustPanelStore, HotkeyStore } from '@settings/index';
+import { FarmUiStore, GameSessionService } from '@state/index';
 import { GameLayoutsComponent } from './game-layouts.component';
 
 describe('GameLayoutsComponent', () => {
@@ -16,7 +18,7 @@ describe('GameLayoutsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ GameLayoutsComponent ],
-      imports: [ HudResourcesModule, GameLoadingModule ],
+      imports: [ HudResourcesModule, GameLoadingModule, GameAdjustModule ],
       providers: [ { provide: PlayerHudService, useValue: { state: signal(state) } } ]
     })
     .compileComponents();
@@ -82,6 +84,81 @@ describe('GameLayoutsComponent', () => {
       expect(loading(opened)!.textContent).toContain('Please reload the page');
       opened.destroy();
     }));
+  });
+
+  describe('Esc and the control panel', () => {
+    const panel = () => fixture.debugElement.injector.get(AdjustPanelStore);
+    const ui = () => fixture.debugElement.injector.get(FarmUiStore);
+    const session = () => fixture.debugElement.injector.get(GameSessionService);
+    const escape = (): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+      document.dispatchEvent(event);
+      return event;
+    };
+
+    beforeEach(() => fixture.componentInstance.loadingVisible.set(false));
+
+    it('opens the panel, pauses the game and turns the shortcuts off', () => {
+      escape();
+      expect(panel().isOpen()).toBeTrue();
+      expect(session().paused()).toBeTrue();
+      expect((session() as any)._clockTimer).toBeNull();
+      expect(ui().panelOpen()).toBeTrue();
+      expect(ui().shortcutsEnabled()).toBeFalse();
+    });
+
+    it('closes it with a second Esc, and the game goes on', () => {
+      escape();
+      escape();
+      expect(panel().isOpen()).toBeFalse();
+      expect(session().paused()).toBeFalse();
+      expect((session() as any)._clockTimer).not.toBeNull();
+      expect(ui().shortcutsEnabled()).toBeTrue();
+    });
+
+    it('closes the dialog that is open first, and does not open the panel', () => {
+      ui().openDialog('warehouse');
+      const event = escape();
+      expect(panel().isOpen()).toBeFalse();
+      expect(event.defaultPrevented).toBeFalse();
+    });
+
+    it('lets a confirmation take the key, too', () => {
+      ui().askRemoveAll(3);
+      escape();
+      expect(panel().isOpen()).toBeFalse();
+    });
+
+    it('puts the remove tool away first instead of opening the panel', () => {
+      ui().setRemoving(true);
+      escape();
+      expect(panel().isOpen()).toBeFalse();
+    });
+
+    it('leaves the key to the hot key table while it waits for one', () => {
+      panel().open();
+      fixture.debugElement.injector.get(HotkeyStore).startRebind('panUp');
+      escape();
+      expect(panel().isOpen()).toBeTrue();
+    });
+
+    it('does nothing while the game is still loading', () => {
+      fixture.componentInstance.loadingVisible.set(true);
+      escape();
+      expect(panel().isOpen()).toBeFalse();
+    });
+
+    it('ignores a held key, so the panel does not flicker', () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true, bubbles: true }));
+      expect(panel().isOpen()).toBeFalse();
+    });
+
+    it('stops listening when the screen goes away', () => {
+      const store = panel();
+      fixture.destroy();
+      escape();
+      expect(store.isOpen()).toBeFalse();
+    });
   });
 
   it('runs one game session for as long as it is open', () => {

@@ -14,6 +14,13 @@ export const AUDIO_CONTEXT_FACTORY = new InjectionToken<() => AudioContext | nul
   factory: () => () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
 });
 
+/** What the player set in the settings panel, each 0..1. */
+export interface AmbienceVolumes {
+  master: number;
+  music: number;
+  effects: number;
+}
+
 interface Scene {
   blend: SeasonBlend;
   weather: Weather;
@@ -32,6 +39,7 @@ export class AmbienceService implements OnDestroy {
   private _audio: AudioContext | null = null;
   private _synth: AmbienceSynth | null = null;
   private _scene: Scene | null = null;
+  private _volumes: AmbienceVolumes = { master: 1, music: 1, effects: 1 };
 
   public readonly muted = this._muted.asReadonly();
 
@@ -46,6 +54,12 @@ export class AmbienceService implements OnDestroy {
   public setScene(blend: SeasonBlend, weather: Weather, isNight: boolean): void {
     this._scene = { blend, weather, isNight };
     this._applyScene();
+  }
+
+  /** Volumes from the settings panel; kept for a synth that starts later (the first click). */
+  public setVolumes(volumes: AmbienceVolumes): void {
+    this._volumes = volumes;
+    this._zone.runOutsideAngular(() => this._synth?.setVolumes(volumes));
   }
 
   public thunder(power: number, delayMs: number): void {
@@ -75,6 +89,7 @@ export class AmbienceService implements OnDestroy {
       this._audio = this._createContext();
       if (!this._audio) return;
       this._synth = new AmbienceSynth(this._audio, AmbienceConfig);
+      this._synth.setVolumes(this._volumes);
       this._applyScene();
       this._onVisibility();
     });

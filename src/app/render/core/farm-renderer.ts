@@ -110,8 +110,12 @@ export class FarmRenderer {
   private _input!: InputAdapter;
   private _perf: PerfOverlay | null = null;
   private _dprQuery: MediaQueryList | null = null;
+  private _paused = false;
+  private _targetWidth: number | null = null;
 
   private readonly _tick = (ticker: Ticker) => {
+    // Paused: nothing moves (weather, wind, tweens), but Pixi still draws the last frame, so a resize does not leave it blank.
+    if (this._paused) return;
     this._elapsedMs += ticker.deltaMS;
     this._tweens.update(ticker.deltaMS);
     if (this._floodAtMs !== null && this._elapsedMs >= this._floodAtMs) {
@@ -316,6 +320,17 @@ export class FarmRenderer {
 
   public setAnimationsEnabled(enabled: boolean): void {
     this._tweens.enabled = enabled;
+  }
+
+  /** Freezes (or resumes) everything that animates; the last frame stays on screen. */
+  public setPaused(paused: boolean): void {
+    this._paused = paused;
+  }
+
+  /** Draws about `width` pixels across (a lower one is cheaper and softer); `null` is the full resolution of the screen. */
+  public setTargetWidth(width: number | null): void {
+    this._targetWidth = width !== null && Number.isFinite(width) && width > 0 ? width : null;
+    this._applyResolution();
   }
 
   /** Releases textures, tickers, listeners and the Pixi application. Safe to call before `init` finishes. */
@@ -559,7 +574,11 @@ export class FarmRenderer {
   }
 
   private _resolution(): number {
-    return Math.min(window.devicePixelRatio || 1, this.config.maxResolution);
+    const device = Math.min(window.devicePixelRatio || 1, this.config.maxResolution);
+    const width = this._container?.clientWidth ?? 0;
+    if (this._targetWidth === null || width <= 0) return device;
+    // Never below half a pixel per CSS pixel: lower looks broken, not cheaper.
+    return Math.min(device, Math.max(0.5, this._targetWidth / width));
   }
 
   private _watchDpr(): void {

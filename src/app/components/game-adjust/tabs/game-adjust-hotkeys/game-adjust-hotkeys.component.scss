@@ -1,0 +1,82 @@
+$ink: hsl(var(--bk-border));
+$shadow: hsl(var(--bk-shadow-color));
+
+.rxf--adjust-hint {
+  margin-bottom: 0.75rem;
+}
+
+.rxf--hotkeys-warning {
+  padding: 0.5rem 0.75rem;
+}
+
+.rxf--hotkeys-table {
+  --bs-table-bg: transparent;
+
+  th,
+  td {
+    vertical-align: middle;
+  }
+
+  thead th {
+    border-bottom: var(--bk-border-width) solid $ink;
+  }
+
+  tbody th {
+    font-weight: var(--app-font-weight-regular);
+  }
+}
+
+.rxf--hotkeys-key-column {
+  width: 12rem;
+  text-align: center;
+}
+
+// The key cap: a button that waits for a key, or plain text for a key that cannot change.
+.rxf--keycap {
+  display: inline-block;
+  min-width: 4.5rem;
+  padding: 0.25rem 0.75rem;
+  border: var(--bk-border-width) solid $ink;
+  background: hsl(var(--bk-card));
+  box-shadow: 3px 3px 0 $shadow;
+  color: hsl(var(--bk-foreground));
+  text-align: center;
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover:not(.rxf--keycap-fixed) {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 $shadow;
+  }
+
+  &:active:not(.rxf--keycap-fixed),
+  &.rxf--keycap-waiting {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+
+  &.rxf--keycap-waiting {
+    background: hsl(var(--bk-accent));
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+}
+
+.rxf--keycap-fixed {
+  background: hsl(var(--bk-muted));
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--keycap {
+    transition: none;
+
+    &:hover:not(.rxf--keycap-fixed) {
+      transform: none;
+    }
+  }
+}

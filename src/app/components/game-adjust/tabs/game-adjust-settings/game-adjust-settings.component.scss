@@ -1,0 +1,92 @@
+$ink: hsl(var(--bk-border));
+$shadow: hsl(var(--bk-shadow-color));
+
+.rxf--settings {
+  display: grid;
+  gap: 1rem;
+}
+
+// Label on the left, control on the right; they stack on a narrow screen.
+.rxf--setting {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.rxf--setting-control {
+  min-width: 0;
+}
+
+div.rxf--setting-control {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rxf--setting-value {
+  flex: none;
+  min-width: 3.5rem;
+  text-align: right;
+}
+
+// Square thumb on a thick track, the way the buttons are.
+.rxf--range {
+  flex: 1;
+  height: 1.5rem;
+
+  &::-webkit-slider-runnable-track {
+    height: 0.75rem;
+    border: var(--bk-border-width) solid $ink;
+    border-radius: 0;
+    background: hsl(var(--bk-muted));
+  }
+
+  &::-webkit-slider-thumb {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: calc(-0.5rem - 1px);
+    border: var(--bk-border-width) solid $ink;
+    border-radius: 0;
+    background: hsl(var(--bk-primary));
+    box-shadow: 2px 2px 0 $shadow;
+  }
+
+  &::-moz-range-track {
+    height: 0.75rem;
+    border: var(--bk-border-width) solid $ink;
+    border-radius: 0;
+    background: hsl(var(--bk-muted));
+  }
+
+  &::-moz-range-thumb {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: var(--bk-border-width) solid $ink;
+    border-radius: 0;
+    background: hsl(var(--bk-primary));
+    box-shadow: 2px 2px 0 $shadow;
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+}
+
+.rxf--setting-note {
+  margin: 0;
+}
+
+.rxf--settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+  .rxf--setting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
