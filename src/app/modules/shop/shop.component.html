@@ -80,9 +80,11 @@
             <ul class="rxf--shop-grid">
               @for (item of visibleItems(); track item.key) {
                 <li class="rxf--shop-card" [class.rxf--shop-locked]="item.locked">
-                  <div class="rxf--shop-picture" [style.background]="item.icon ? null : item.color">
+                  <div class="rxf--shop-picture" [style.background]="item.icon || item.image ? null : item.color">
                     @if (item.icon) {
                       <app-seed-icon [icon]="item.icon"></app-seed-icon>
+                    } @else if (item.image) {
+                      <img class="rxf--shop-bag" [src]="item.image" alt="" aria-hidden="true" />
                     } @else {
                       <span aria-hidden="true">{{ nameOf(item).charAt(0) }}</span>
                     }

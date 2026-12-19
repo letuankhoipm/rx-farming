@@ -25,6 +25,8 @@ export interface ShopItem {
   /** Swatch colour of items without a picture. */
   color: string;
   icon?: SeedIcon;
+  /** Fertilizer and pesticide: picture of the bag. */
+  image?: string;
   /** Seeds only. */
   category?: SeedCategory;
   growDays?: number;

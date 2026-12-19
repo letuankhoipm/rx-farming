@@ -124,7 +124,7 @@ export const EN = {
   'shop.tab.seeds': 'Seeds',
   'shop.tab.soil': 'Soil',
   'shop.tab.fertilizer': 'Fertilizer',
-  'shop.tab.pesticide': 'Pest control',
+  'shop.tab.pesticide': 'Pesticide',
   'shop.search': 'Search seeds',
   'shop.search.ph': 'Search by name or Latin name',
   'shop.filter': 'Plant groups',

@@ -357,7 +357,8 @@
       "durationDays": 5,
       "uses": 3,
       "price": 15,
-      "color": "#7a5a3a"
+      "color": "#7a5a3a",
+      "image": "/assets/icons/supplies/fertilizer_organic.png"
     },
     {
       "id": "compost",
@@ -373,7 +374,8 @@
       "durationDays": 10,
       "uses": 2,
       "price": 20,
-      "color": "#4e6b32"
+      "color": "#4e6b32",
+      "image": "/assets/icons/supplies/fertilizer_compost.png"
     },
     {
       "id": "npk",
@@ -389,7 +391,8 @@
       "durationDays": 7,
       "uses": 2,
       "price": 35,
-      "color": "#3b7dd8"
+      "color": "#3b7dd8",
+      "image": "/assets/icons/supplies/fertilizer_npk.png"
     },
     {
       "id": "phosphate",
@@ -405,7 +408,8 @@
       "durationDays": 5,
       "uses": 2,
       "price": 30,
-      "color": "#c9a227"
+      "color": "#c9a227",
+      "image": "/assets/icons/supplies/fertilizer_phosphate.png"
     }
   ],
   "pesticides": [
@@ -423,7 +427,8 @@
       "durationDays": 1,
       "uses": 5,
       "price": 25,
-      "color": "#e8d44d"
+      "color": "#e8d44d",
+      "image": "/assets/icons/supplies/pesticide_sulphur.png"
     }
   ]
 }

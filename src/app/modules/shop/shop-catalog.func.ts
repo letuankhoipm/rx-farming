@@ -22,6 +22,8 @@ interface SupplyEntry {
   uses: number;
   price: number;
   color: string;
+  /** Picture of the bag, shown instead of the swatch. */
+  image?: string;
 }
 
 interface SoilEntry {
@@ -117,6 +119,7 @@ export function buildShopItems(registry: CropRegistry, level: number, catalog: S
       effect: entry.effect,
       durationDays: entry.durationDays,
       uses: entry.uses,
+      image: entry.image,
     }));
   return [...seeds, ...soils, ...supply('fertilizer', catalog.fertilizers, fertilizerItemId), ...supply('pesticide', catalog.pesticides, pesticideItemId)];
 }
