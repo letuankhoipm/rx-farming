@@ -31,7 +31,20 @@ const DRY_LEAF = 0x9a8350;
 const APPLE_STEM = 0x5a3a1c;
 const APPLE_LEAF = 0x3f8a2a;
 const APPLE_HIGHLIGHT = 0xffffff;
-const BLOSSOM_COLORS = [0xffd6e7, 0xffffff];
+const BLOSSOM_COLORS = [0xffc2da, 0xfff4f8];
+const BLOSSOM_HEART = 0xf2c230;
+/** One spring blossom in grid pixels: o rim, L/P/S light/mid/shadow petal, Y heart. */
+const BLOSSOM_PATTERN = [
+  '...ooo...',
+  '..oLPPo..',
+  '.ooPPPoo.',
+  'oLPoYoPPo',
+  'oPPYYYPSo',
+  'oPPoYoPSo',
+  '.ooPPSoo.',
+  '..oPSSo..',
+  '...ooo...',
+];
 const MIN_APPLE_PX = 4;
 /** Below this radius a fruit gets a softer outline so the few inner pixels still read as its colour. */
 const SMALL_FRUIT_RADIUS = 3;
@@ -213,10 +226,19 @@ export class TreeTextureFactory {
     const flat = Math.max(2, Math.round(size * this._config.isoSquash));
     add(TREE_SHADOW_KEY, this._draw(size, flat, (g) => g.ellipse(size / 2, flat / 2, size / 2, flat / 2).fill(0x000000)));
 
-    const dot = Math.max(2, Math.round(size / 8));
+    // A pixel blossom (petals, yellow heart, soft rim) on the canopy's own pixel grid: a flat disc read as a hole in the leaves.
+    const k = this._detail;
+    const side = Math.ceil(BLOSSOM_PATTERN.length / k);
     for (let i = 0; i < this._config.tree.blossomVariants; i++) {
-      const color = BLOSSOM_COLORS[i % BLOSSOM_COLORS.length];
-      add(blossomKey(i), this._draw(dot, dot, (g) => g.circle(dot / 2, dot / 2, dot / 2).fill(color)));
+      const tones = petalTones(BLOSSOM_COLORS[i % BLOSSOM_COLORS.length]);
+      const colorOf: Record<string, number> = { o: tones.rim, L: tones.light, P: tones.mid, S: tones.shadow, Y: BLOSSOM_HEART };
+      add(
+        blossomKey(i),
+        this._pixelTexture(side, side, (px) => {
+          const offset = Math.floor((px.width - BLOSSOM_PATTERN.length) / 2);
+          BLOSSOM_PATTERN.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && px.set(offset + x, offset + y, colorOf[c])));
+        }),
+      );
     }
   }
 
