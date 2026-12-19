@@ -4,7 +4,7 @@ import { PlacementResult } from '@game-core/structures';
 import { DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
 import { removeKey, writeJson } from '@settings/safe-storage';
 import { I18nService, TranslationKey } from '@settings/index';
-import { DevToolsStore, FARM, FarmSaveService, FarmUiStore, LandStore, PlayerStore } from '@state/index';
+import { DevToolsStore, FARM, FarmSaveService, FarmUiStore, LandStore, PlayerStore, ShopSaveService } from '@state/index';
 import { GAME_STORAGE_KEYS } from '../../game-core/game-modes.config';
 import { DemoFarmReloader } from '../demo-farm-reloader';
 import { DEV_GIFTS, DEV_TOOLS_KEY } from '../demo-farm.config';
@@ -66,6 +66,7 @@ export class DevToolbarComponent {
     @Inject(FARM) private readonly _farm: DemoFarm,
     private readonly _player: PlayerStore,
     private readonly _save: FarmSaveService,
+    private readonly _shopSave: ShopSaveService,
     private readonly _ui: FarmUiStore,
     private readonly _reloader: DemoFarmReloader,
   ) {
@@ -170,6 +171,7 @@ export class DevToolbarComponent {
 
   private _restart(): void {
     this._save.clear();
+    this._shopSave.clear();
     this._reloader.reload();
   }
 }

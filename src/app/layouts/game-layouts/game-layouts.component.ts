@@ -3,7 +3,7 @@ import { Subscription } from 'rxjs';
 import { GAME_TITLE } from '@components/game-loading/game-loading.component';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { AdjustPanelStore, HotkeyStore, SettingsApplier } from '@settings/index';
-import { FarmSaveService, FarmUiStore, GAME_STATE_PROVIDERS, GameSessionService } from '@state/index';
+import { FarmSaveService, FarmUiStore, GAME_STATE_PROVIDERS, GameSessionService, ShopSaveService } from '@state/index';
 
 @Component({
     selector: 'app-game-layouts',
@@ -28,12 +28,15 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     private readonly _hotkeys: HotkeyStore,
     private readonly _applier: SettingsApplier,
     private readonly _save: FarmSaveService,
+    private readonly _shopSave: ShopSaveService,
   ) { }
 
   ngOnInit(): void {
     this.session.start();
     // The farm was read from the save of this mode when it was created; from now on every change is kept.
     this._save.start();
+    // Money, items and bought land come back after the farm, whose own starter seeds they replace.
+    this._shopSave.start();
     this._applier.start();
     // The panel only says it opened or closed; the systems that care react here.
     this._panelEvents = this._panel.events$.subscribe(({ type }) => {
@@ -49,6 +52,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     document.removeEventListener('keydown', this._onKeydown, true);
     this._panelEvents?.unsubscribe();
     this._save.stop();
+    this._shopSave.stop();
     this._applier.stop();
   }
 

@@ -7,6 +7,7 @@ import { EnvControlModule } from '@components/env-control/env-control.module';
 import { ToolbarModule } from '@components/toolbar/toolbar.module';
 import { InputModule } from '@core/input/input.module';
 import { FarmCanvasModule } from '@components/farm-canvas/farm-canvas.module';
+import { ShopModule } from '@modules/shop/shop.module';
 import { WarehouseModule } from '@modules/warehouse/warehouse.module';
 import { SeasonDebugModule } from '@components/season-debug/season-debug.module';
 import { SeedIconModule } from '@components/seed-icon/seed-icon.module';
@@ -32,6 +33,7 @@ import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker
     SeedPickerModalModule,
     SoundToggleModule,
     WarehouseModule,
+    ShopModule,
   ],
 })
 export class GardenModule {}

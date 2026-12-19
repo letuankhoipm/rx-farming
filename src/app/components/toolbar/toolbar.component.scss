@@ -159,3 +159,14 @@
     outline-offset: 3px;
   }
 }
+
+// The shop is open: the toolbar rises above its dialog, so the Store button can close it. The other tools wait.
+.rxf--toolbar-over-shop {
+  z-index: 1065;
+
+  .rxf--tool:disabled {
+    opacity: 0.5;
+    box-shadow: none;
+    pointer-events: none;
+  }
+}

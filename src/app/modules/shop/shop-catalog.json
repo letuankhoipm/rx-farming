@@ -1,0 +1,429 @@
+{
+  "seeds": {
+    "cypress_tree": {
+      "latin": "Cupressus sempervirens",
+      "vi": "Bách Địa Trung Hải",
+      "price": 40,
+      "category": "woody",
+      "soils": [
+        "limestone",
+        "latium"
+      ]
+    },
+    "olive_tree": {
+      "latin": "Olea europaea",
+      "vi": "Ô liu",
+      "price": 60,
+      "category": "woody",
+      "soils": [
+        "limestone",
+        "latium"
+      ]
+    },
+    "dracaena_tree": {
+      "latin": "Dracaena draco",
+      "vi": "Huyết long",
+      "price": 90,
+      "category": "woody",
+      "soils": [
+        "sand",
+        "limestone"
+      ],
+      "unlockLevel": 6
+    },
+    "apple_tree": {
+      "latin": "Malus domestica",
+      "vi": "Táo",
+      "price": 50,
+      "category": "fruit",
+      "soils": [
+        "latium",
+        "tiber"
+      ]
+    },
+    "orange_tree": {
+      "latin": "Citrus x sinensis",
+      "vi": "Cam",
+      "price": 70,
+      "category": "fruit",
+      "soils": [
+        "tiber",
+        "latium"
+      ],
+      "unlockLevel": 6
+    },
+    "pear_tree": {
+      "latin": "Pyrus communis",
+      "vi": "Lê",
+      "price": 55,
+      "category": "fruit",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
+    "durian_tree": {
+      "latin": "Durio zibethinus",
+      "vi": "Sầu riêng",
+      "price": 180,
+      "category": "fruit",
+      "soils": [
+        "tiber"
+      ],
+      "unlockLevel": 9
+    },
+    "banana_tree": {
+      "latin": "Musa acuminata",
+      "vi": "Chuối",
+      "price": 65,
+      "category": "fruit",
+      "soils": [
+        "tiber"
+      ],
+      "unlockLevel": 7
+    },
+    "coconut_tree": {
+      "latin": "Cocos nucifera",
+      "vi": "Dừa",
+      "price": 85,
+      "category": "fruit",
+      "soils": [
+        "sand"
+      ],
+      "unlockLevel": 8
+    },
+    "purple_grape_vine": {
+      "latin": "Vitis vinifera",
+      "vi": "Nho tím",
+      "price": 75,
+      "category": "fruit",
+      "soils": [
+        "latium",
+        "limestone"
+      ],
+      "unlockLevel": 6
+    },
+    "green_grape_vine": {
+      "latin": "Vitis vinifera",
+      "vi": "Nho xanh",
+      "price": 75,
+      "category": "fruit",
+      "soils": [
+        "latium",
+        "limestone"
+      ],
+      "unlockLevel": 6
+    },
+    "passion_fruit_vine": {
+      "latin": "Passiflora edulis",
+      "vi": "Chanh dây",
+      "price": 60,
+      "category": "fruit",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
+    "dragon_fruit_plant": {
+      "latin": "Selenicereus undatus",
+      "vi": "Thanh long",
+      "price": 95,
+      "category": "fruit",
+      "soils": [
+        "sand",
+        "limestone"
+      ],
+      "unlockLevel": 8
+    },
+    "watermelon": {
+      "latin": "Citrullus lanatus",
+      "vi": "Dưa hấu",
+      "price": 45,
+      "category": "fruit",
+      "soils": [
+        "sand",
+        "tiber"
+      ]
+    },
+    "cantaloupe_vine": {
+      "latin": "Cucumis melo",
+      "vi": "Dưa lưới",
+      "price": 50,
+      "category": "fruit",
+      "soils": [
+        "sand",
+        "tiber"
+      ]
+    },
+    "pumpkin_vine": {
+      "latin": "Cucurbita pepo",
+      "vi": "Bí ngô",
+      "price": 35,
+      "category": "fruit",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
+    "winter_melon_vine": {
+      "latin": "Benincasa hispida",
+      "vi": "Bí đao",
+      "price": 35,
+      "category": "fruit",
+      "soils": [
+        "tiber"
+      ]
+    },
+    "tomato_plant": {
+      "latin": "Solanum lycopersicum",
+      "vi": "Cà chua",
+      "price": 25,
+      "category": "herb",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
+    "cucumber_vine": {
+      "latin": "Cucumis sativus",
+      "vi": "Dưa leo",
+      "price": 25,
+      "category": "herb",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
+    "winged_bean_vine": {
+      "latin": "Psophocarpus tetragonolobus",
+      "vi": "Đậu rồng",
+      "price": 30,
+      "category": "herb",
+      "soils": [
+        "tiber"
+      ]
+    },
+    "yardlong_bean_vine": {
+      "latin": "Vigna unguiculata sesquipedalis",
+      "vi": "Đậu đũa",
+      "price": 30,
+      "category": "herb",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
+    "bottle_gourd_vine": {
+      "latin": "Lagenaria siceraria",
+      "vi": "Bầu",
+      "price": 30,
+      "category": "herb",
+      "soils": [
+        "tiber"
+      ]
+    },
+    "luffa_vine": {
+      "latin": "Luffa aegyptiaca",
+      "vi": "Mướp",
+      "price": 30,
+      "category": "herb",
+      "soils": [
+        "tiber"
+      ]
+    },
+    "rice_plant": {
+      "latin": "Oryza sativa",
+      "vi": "Lúa",
+      "price": 20,
+      "category": "herb",
+      "soils": [
+        "tiber"
+      ]
+    },
+    "sugarcane_plant": {
+      "latin": "Saccharum officinarum",
+      "vi": "Mía",
+      "price": 45,
+      "category": "herb",
+      "soils": [
+        "tiber",
+        "sand"
+      ],
+      "unlockLevel": 7
+    },
+    "tulip": {
+      "latin": "Tulipa gesneriana",
+      "vi": "Tulip",
+      "price": 40,
+      "category": "flower",
+      "soils": [
+        "latium",
+        "sand"
+      ]
+    }
+  },
+  "soils": [
+    {
+      "id": "latium",
+      "name": {
+        "en": "Latium hill soil",
+        "vi": "Đất đồi Latium"
+      },
+      "region": {
+        "en": "Hills of Latium",
+        "vi": "Đồi Latium"
+      },
+      "water": 3,
+      "fertility": 3,
+      "groups": [
+        "woody",
+        "fruit",
+        "flower"
+      ],
+      "price": 10,
+      "color": "#a0522d"
+    },
+    {
+      "id": "tiber",
+      "name": {
+        "en": "Tiber river silt",
+        "vi": "Đất phù sa ven sông Tiber"
+      },
+      "region": {
+        "en": "Banks of the Tiber",
+        "vi": "Ven sông Tiber"
+      },
+      "water": 5,
+      "fertility": 5,
+      "groups": [
+        "fruit",
+        "herb"
+      ],
+      "price": 10,
+      "color": "#6b4a2b"
+    },
+    {
+      "id": "limestone",
+      "name": {
+        "en": "Limestone soil",
+        "vi": "Đất đá vôi"
+      },
+      "region": {
+        "en": "Rocky slopes",
+        "vi": "Sườn đá"
+      },
+      "water": 2,
+      "fertility": 2,
+      "groups": [
+        "woody",
+        "fruit"
+      ],
+      "price": 10,
+      "color": "#d9cdb0"
+    },
+    {
+      "id": "sand",
+      "name": {
+        "en": "Sandy soil",
+        "vi": "Đất cát"
+      },
+      "region": {
+        "en": "Coastal dunes",
+        "vi": "Cồn cát ven biển"
+      },
+      "water": 1,
+      "fertility": 1,
+      "groups": [
+        "woody",
+        "fruit",
+        "flower"
+      ],
+      "price": 10,
+      "color": "#e3c98a"
+    }
+  ],
+  "fertilizers": [
+    {
+      "id": "organic",
+      "name": {
+        "en": "Organic manure",
+        "vi": "Phân hữu cơ"
+      },
+      "kind": "speed",
+      "effect": {
+        "en": "Faster growth (+10%)",
+        "vi": "Mọc nhanh hơn (+10%)"
+      },
+      "durationDays": 5,
+      "uses": 3,
+      "price": 15,
+      "color": "#7a5a3a"
+    },
+    {
+      "id": "compost",
+      "name": {
+        "en": "Compost",
+        "vi": "Phân ủ"
+      },
+      "kind": "soil",
+      "effect": {
+        "en": "Improves soil fertility",
+        "vi": "Cải tạo đất, tăng độ phì"
+      },
+      "durationDays": 10,
+      "uses": 2,
+      "price": 20,
+      "color": "#4e6b32"
+    },
+    {
+      "id": "npk",
+      "name": {
+        "en": "NPK blend",
+        "vi": "Phân NPK"
+      },
+      "kind": "yield",
+      "effect": {
+        "en": "Higher harvest (+20%)",
+        "vi": "Tăng sản lượng (+20%)"
+      },
+      "durationDays": 7,
+      "uses": 2,
+      "price": 35,
+      "color": "#3b7dd8"
+    },
+    {
+      "id": "phosphate",
+      "name": {
+        "en": "Phosphate",
+        "vi": "Phân lân"
+      },
+      "kind": "speed",
+      "effect": {
+        "en": "Faster growth (+20%)",
+        "vi": "Mọc nhanh hơn (+20%)"
+      },
+      "durationDays": 5,
+      "uses": 2,
+      "price": 30,
+      "color": "#c9a227"
+    }
+  ],
+  "pesticides": [
+    {
+      "id": "sulphur",
+      "name": {
+        "en": "Sulphur dust",
+        "vi": "Bột lưu huỳnh"
+      },
+      "kind": "pest",
+      "effect": {
+        "en": "Kills insect pests on a crop",
+        "vi": "Diệt côn trùng gây hại trên cây"
+      },
+      "durationDays": 1,
+      "uses": 5,
+      "price": 25,
+      "color": "#e8d44d"
+    }
+  ]
+}

@@ -70,6 +70,7 @@
 
 <app-toolbar
   [warehouseCount]="warehouse.count()"
+  [shopOpen]="ui.dialog() === 'shop'"
   [removing]="ui.isRemoving()"
   [harvesting]="ui.isHarvesting()"
   [harvestTool]="ui.harvestTool()"
@@ -85,6 +86,7 @@
   ($removeAll)="onRemoveAll()"
   ($cursor)="ui.selectCursor()"
   ($warehouse)="ui.openDialog('warehouse')"
+  ($shop)="ui.toggleShop()"
 ></app-toolbar>
 
 <app-confirm-modal
@@ -159,6 +161,8 @@
   [gain]="warehouse.gain()"
   (closed)="ui.closeDialog()"
 ></app-warehouse>
+
+<app-shop [open]="ui.dialog() === 'shop'" (closed)="ui.closeDialog()"></app-shop>
 
 <app-house-door-dialog [open]="ui.dialog() === 'house'" (closed)="ui.closeDialog()"></app-house-door-dialog>
 

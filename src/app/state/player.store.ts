@@ -18,6 +18,13 @@ export class PlayerStore extends PlayerHudService {
 
   public readonly state = this._state.asReadonly();
 
+  /** Takes money; refuses (and takes nothing) when the player has less. */
+  public spend(currency: 'silver' | 'gold', amount: number): boolean {
+    if (!Number.isInteger(amount) || amount < 0 || this._state()[currency] < amount) return false;
+    this._state.update((state) => ({ ...state, [currency]: state[currency] - amount }));
+    return true;
+  }
+
   public update(changes: Partial<PlayerHudState>): void {
     this._state.update((state) => ({ ...state, ...changes }));
   }

@@ -9,6 +9,8 @@ import { GameSessionService } from './game-session.service';
 import { InventoryStore } from './inventory.store';
 import { LandStore } from './land.store';
 import { PlayerStore } from './player.store';
+import { ShopSaveService } from './shop-save.service';
+import { ShopStore } from './shop.store';
 import { WarehouseStore } from './warehouse.store';
 
 export * from './dev-tools.store';
@@ -21,6 +23,8 @@ export * from './game-session.service';
 export * from './inventory.store';
 export * from './land.store';
 export * from './player.store';
+export * from './shop-save.service';
+export * from './shop.store';
 export * from './warehouse.store';
 
 /**
@@ -38,5 +42,7 @@ export const GAME_STATE_PROVIDERS: Provider[] = [
   FarmSaveService,
   AdjustPanelStore,
   PlayerStore,
+  ShopStore,
+  ShopSaveService,
   { provide: PlayerHudService, useExisting: PlayerStore },
 ];

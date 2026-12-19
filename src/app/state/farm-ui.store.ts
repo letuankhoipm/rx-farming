@@ -3,7 +3,7 @@ import { SeedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption } from '@core/functions/seed-option.func';
 import { CropInstance } from '@farming/index';
 
-export type FarmDialog = 'seeds' | 'warehouse' | 'house';
+export type FarmDialog = 'seeds' | 'warehouse' | 'house' | 'shop';
 
 /** The sub-tools of Harvest and Remove that stay in hand; "all" is an action and never in hand. */
 export type SubTool = 'single' | 'area';
@@ -130,6 +130,12 @@ export class FarmUiStore {
   public openDialog(dialog: FarmDialog): void {
     this._isHarvesting.set(false);
     this._dialog.set(dialog);
+  }
+
+  /** The Shop icon and its shortcut: opens the shop, or closes it when it is already open. */
+  public toggleShop(): void {
+    if (this._dialog() === 'shop') this.closeDialog();
+    else this.openDialog('shop');
   }
 
   public closeDialog(): void {

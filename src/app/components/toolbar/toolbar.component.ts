@@ -1,4 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { isEditableTarget } from '@core/input/pan-controller.func';
 import { HotkeyActionId, HotkeyStore } from '@settings/index';
 
 export type ToolId = 'seeding' | 'harvesting' | 'remove' | 'store' | 'warehouse' | 'cursor';
@@ -82,12 +83,16 @@ export class ToolbarComponent implements OnInit {
   @Input() harvestTool: Exclude<SubToolId, 'all'> = 'single';
   /** The remove sub-tool in hand; the HUD shows while `removing` is on. */
   @Input() removeTool: Exclude<SubToolId, 'all'> = 'single';
+  /** The shop is open: the Store button turns it off again, and the other tools wait. */
+  @Input() shopOpen = false;
   /** Off while a dialog covers the toolbar. */
   @Input() shortcutsEnabled = true;
 
   @Output() $seeding = new EventEmitter<boolean>();
   @Output() $harvesting = new EventEmitter<boolean>();
   @Output() $warehouse = new EventEmitter<boolean>();
+  /** The Store button (or its key) was pressed: opens the shop, or closes it when it is open. */
+  @Output() $shop = new EventEmitter<void>();
   /** Asks for a harvest sub-tool to be put in hand. */
   @Output() $harvestTool = new EventEmitter<Exclude<SubToolId, 'all'>>();
   /** Asks for a remove sub-tool to be put in hand. */
@@ -129,7 +134,7 @@ export class ToolbarComponent implements OnInit {
   /** The key bound to a tool presses it. Reads the physical key: some layouts type letters on the number row. */
   @HostListener('document:keydown', ['$event'])
   public onKeydown(event: KeyboardEvent): void {
-    if (!this.shortcutsEnabled || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!this.shortcutsEnabled || isEditableTarget(event.target) || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const action: HotkeyActionId | null = this._hotkeys.actionFor(event.code);
     if (!action?.startsWith('tool.')) return;
     const index = this.tools.findIndex((tool) => `tool.${tool.id}` === action);
@@ -137,7 +142,7 @@ export class ToolbarComponent implements OnInit {
   }
 
   public isActive(tool: ToolButton): boolean {
-    return (tool.id === 'harvesting' && this.harvesting) || (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
+    return (tool.id === 'store' && this.shopOpen) || (tool.id === 'harvesting' && this.harvesting) || (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
   }
 
   public run(id: ToolId): void {
@@ -147,8 +152,7 @@ export class ToolbarComponent implements OnInit {
       case 'remove': return this.onRemove();
       case 'warehouse': return this.onWarehouse();
       case 'cursor': return this.onCursor();
-      // TODO(spec): the store has no behavior yet.
-      case 'store': return;
+      case 'store': return this.$shop.emit();
     }
   }
 

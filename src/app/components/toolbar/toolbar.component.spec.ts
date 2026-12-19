@@ -301,4 +301,44 @@ describe('ToolbarComponent', () => {
       expect((fixture.nativeElement.querySelector('.rxf--subtools') as HTMLElement).getAttribute('aria-label')).toBe('Harvest tools');
     });
   });
+
+  describe('shop', () => {
+    const key4 = (target?: EventTarget) => {
+      const event = new KeyboardEvent('keydown', { code: 'Digit4', bubbles: true });
+      (target ?? document.body).dispatchEvent(event);
+    };
+
+    it('asks to open or close the shop when the Store button is pressed', () => {
+      const asked = jasmine.createSpy('shop');
+      component.$shop.subscribe(asked);
+      byLabel('Store').click();
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the same with the key 4', () => {
+      const asked = jasmine.createSpy('shop');
+      component.$shop.subscribe(asked);
+      key4();
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores the key 4 while the cursor is in an input field', () => {
+      const asked = jasmine.createSpy('shop');
+      component.$shop.subscribe(asked);
+      const input = document.createElement('input');
+      document.body.appendChild(input);
+      key4(input);
+      input.remove();
+      expect(asked).not.toHaveBeenCalled();
+    });
+
+    it('shows Store as pressed and puts the other tools aside while the shop is open', () => {
+      fixture.componentRef.setInput('shopOpen', true);
+      fixture.detectChanges();
+      expect(byLabel('Store').getAttribute('aria-pressed')).toBe('true');
+      expect(byLabel('Store').disabled).toBeFalse();
+      expect(byLabel('Seeding').disabled).toBeTrue();
+      expect(byLabel('Cursor').disabled).toBeTrue();
+    });
+  });
 });

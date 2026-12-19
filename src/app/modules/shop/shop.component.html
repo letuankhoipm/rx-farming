@@ -1,0 +1,201 @@
+@if (shown()) {
+  <div class="modal-backdrop show rxf--shop-backdrop" [class.rxf--shop-out]="closing()"></div>
+  <div
+    class="modal d-block rxf--shop"
+   
+    [class.rxf--shop-out]="closing()"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rxf-shop-title"
+    (click)="close()"
+  >
+    <div #dialog class="modal-dialog modal-xl modal-dialog-centered" (click)="$event.stopPropagation()" (keydown)="onDialogKeydown($event)">
+      <div class="modal-content">
+        <div class="modal-header rxf--shop-header">
+          <h5 class="modal-title" id="rxf-shop-title">{{ i18n.t('shop.title') }}</h5>
+          <div class="rxf--shop-wallet" role="group" [attr.aria-label]="i18n.t('shop.wallet')" aria-live="polite">
+            <span class="rxf--shop-coin" [attr.aria-label]="player.state().silver + ' ' + currencyName('silver')">
+              <img src="/assets/icons/currency/silver.png" alt="" aria-hidden="true" />
+              <span>{{ player.state().silver | number }}</span>
+              <span class="rxf--shop-coin-name">{{ currencyName('silver') }}</span>
+            </span>
+            <span class="rxf--shop-coin" [attr.aria-label]="player.state().gold + ' ' + currencyName('gold')">
+              <img src="/assets/icons/currency/gold.png" alt="" aria-hidden="true" />
+              <span>{{ player.state().gold | number }}</span>
+              <span class="rxf--shop-coin-name">{{ currencyName('gold') }}</span>
+            </span>
+          </div>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('shop.close')" (click)="close()"></button>
+        </div>
+
+        <div class="rxf--shop-tabs" role="tablist" [attr.aria-label]="i18n.t('shop.tabs')">
+          @for (t of tabs; track t) {
+            <button
+              type="button"
+              role="tab"
+              class="rxf--shop-tab"
+              [id]="'rxf-shop-tab-' + t"
+              [class.active]="t === tab()"
+              [attr.aria-selected]="t === tab()"
+              [attr.aria-controls]="'rxf-shop-panel'"
+              [attr.tabindex]="t === tab() ? 0 : -1"
+              (click)="selectTab(t)"
+            >
+              {{ tabLabel(t) }}
+            </button>
+          }
+        </div>
+
+        <div class="rxf--shop-body">
+          <div class="rxf--shop-main" role="tabpanel" id="rxf-shop-panel" [attr.aria-labelledby]="'rxf-shop-tab-' + tab()">
+            @if (tab() === 'seeds') {
+              <div class="rxf--shop-filters">
+                <input
+                  type="search"
+                  class="form-control rxf--shop-search"
+                  [value]="query()"
+                  [attr.aria-label]="i18n.t('shop.search')"
+                  [placeholder]="i18n.t('shop.search.ph')"
+                  (input)="query.set($any($event.target).value)"
+                />
+                <div class="rxf--shop-chips" role="group" [attr.aria-label]="i18n.t('shop.filter')">
+                  <button type="button" class="rxf--shop-chip" [class.active]="category() === 'all'" [attr.aria-pressed]="category() === 'all'" (click)="category.set('all')">
+                    {{ i18n.t('shop.cat.all') }}
+                  </button>
+                  @for (c of categories; track c) {
+                    <button type="button" class="rxf--shop-chip" [class.active]="category() === c" [attr.aria-pressed]="category() === c" (click)="category.set(c)">
+                      {{ categoryLabel(c) }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            @if (tab() === 'soil') {
+              <p class="rxf--shop-note">
+                {{ shop.landLeft() > 0 ? i18n.t('shop.land.limit', { left: shop.landLeft() }) : i18n.t('shop.land.none') }}. {{ i18n.t('shop.land.note') }}
+              </p>
+            }
+
+            <ul class="rxf--shop-grid">
+              @for (item of visibleItems(); track item.key) {
+                <li class="rxf--shop-card" [class.rxf--shop-locked]="item.locked">
+                  <div class="rxf--shop-picture" [style.background]="item.icon ? null : item.color">
+                    @if (item.icon) {
+                      <app-seed-icon [icon]="item.icon"></app-seed-icon>
+                    } @else {
+                      <span aria-hidden="true">{{ nameOf(item).charAt(0) }}</span>
+                    }
+                  </div>
+                  <div class="rxf--shop-info">
+                    <h6 class="rxf--shop-name">{{ nameOf(item) }}</h6>
+                    @if (item.latin) {
+                      <p class="rxf--shop-latin">{{ item.latin }}</p>
+                    }
+                    <p class="rxf--shop-price">
+                      <img [src]="'/assets/icons/currency/' + item.currency + '.png'" alt="" aria-hidden="true" />
+                      <span>{{ money(item.price, item.currency) }}</span>
+                    </p>
+                    @switch (item.tab) {
+                      @case ('seeds') {
+                        <p>{{ i18n.t('shop.grow', { days: item.growDays ?? 0 }) }}</p>
+                        <p>{{ item.soils?.length ? i18n.t('shop.soilPref', { soils: soilNames(item) }) : i18n.t('shop.anySoil') }}</p>
+                        @if (item.locked) {
+                          <p class="rxf--shop-lock">{{ unlockText(item) }}</p>
+                        }
+                      }
+                      @case ('soil') {
+                        <p>{{ i18n.t('shop.water') }}: <span class="rxf--shop-dots" aria-hidden="true">{{ rating(item.water) }}</span><span class="visually-hidden">{{ item.water }}/5</span></p>
+                        <p>{{ i18n.t('shop.fertility') }}: <span class="rxf--shop-dots" aria-hidden="true">{{ rating(item.fertility) }}</span><span class="visually-hidden">{{ item.fertility }}/5</span></p>
+                        <p>{{ i18n.t('shop.suits', { groups: groupNames(item) }) }}</p>
+                      }
+                      @default {
+                        <p>{{ item.effect ? (language === 'vi' ? item.effect.vi : item.effect.en) : '' }}</p>
+                        <p>{{ i18n.t('shop.effect.duration', { days: item.durationDays ?? 0 }) }} &middot; {{ i18n.t('shop.effect.uses', { uses: item.uses ?? 0 }) }}</p>
+                      }
+                    }
+                    @if (item.tab !== 'soil') {
+                      <p class="rxf--shop-stock">{{ i18n.t('shop.stock') }}</p>
+                    }
+                  </div>
+                  <div class="rxf--shop-buy">
+                    <div class="rxf--shop-stepper" role="group" [attr.aria-label]="i18n.t('shop.qty') + ': ' + nameOf(item)">
+                      <button type="button" class="btn btn-secondary" [disabled]="item.locked || draftQty(item) <= 1" [attr.aria-label]="i18n.t('shop.qty.less')" (click)="stepDraft(item, -1)">&minus;</button>
+                      <output class="rxf--shop-qty" aria-live="off">{{ draftQty(item) }}</output>
+                      <button type="button" class="btn btn-secondary" [disabled]="!canAdd(item) || draftQty(item) >= shop.maxQty(item) - shop.qtyInCart(item.key)" [attr.aria-label]="i18n.t('shop.qty.more')" (click)="stepDraft(item, 1)">+</button>
+                    </div>
+                    <button type="button" class="btn btn-primary rxf--shop-add" [disabled]="!canAdd(item)" [attr.aria-label]="i18n.t('shop.add') + ': ' + nameOf(item)" [title]="i18n.t('shop.add')" (click)="add(item)">
+                      <svg class="rxf--shop-add-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                        <path d="M2 3h3l2.5 12h11L20 7H6"></path>
+                        <circle cx="9" cy="20" r="1.5"></circle>
+                        <circle cx="17" cy="20" r="1.5"></circle>
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+              } @empty {
+                <li class="rxf--shop-empty">{{ i18n.t('shop.empty') }}</li>
+              }
+            </ul>
+          </div>
+
+          <aside class="rxf--shop-side" [attr.aria-label]="i18n.t('shop.cart')">
+            <div class="rxf--shop-sidetabs" role="group">
+              <button type="button" class="rxf--shop-chip" [class.active]="side() === 'cart'" [attr.aria-pressed]="side() === 'cart'" (click)="side.set('cart')">
+                {{ i18n.t('shop.cart') }} ({{ shop.count() }})
+              </button>
+              <button type="button" class="rxf--shop-chip" [class.active]="side() === 'owned'" [attr.aria-pressed]="side() === 'owned'" (click)="side.set('owned')">
+                {{ i18n.t('shop.owned') }}
+              </button>
+            </div>
+
+            @if (side() === 'cart') {
+              <ul class="rxf--shop-lines">
+                @for (line of shop.lines(); track line.item.key) {
+                  <li class="rxf--shop-line">
+                    <div class="rxf--shop-line-name">
+                      <span>{{ nameOf(line.item) }}</span>
+                      <span class="rxf--shop-line-total">{{ money(line.total, line.item.currency) }}</span>
+                    </div>
+                    <div class="rxf--shop-stepper">
+                      <button type="button" class="btn btn-secondary btn-sm" [attr.aria-label]="i18n.t('shop.qty.less')" (click)="stepLine(line.item, -1)">&minus;</button>
+                      <output class="rxf--shop-qty">{{ line.qty }}</output>
+                      <button type="button" class="btn btn-secondary btn-sm" [disabled]="line.qty >= shop.maxQty(line.item)" [attr.aria-label]="i18n.t('shop.qty.more')" (click)="stepLine(line.item, 1)">+</button>
+                      <button type="button" class="btn btn-light btn-sm rxf--shop-remove" [attr.aria-label]="i18n.t('shop.cart.remove', { name: nameOf(line.item) })" [title]="i18n.t('shop.cart.remove', { name: nameOf(line.item) })" (click)="shop.remove(line.item.key)">&times;</button>
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="rxf--shop-empty">{{ i18n.t('shop.cart.empty') }}</li>
+                }
+              </ul>
+              <div class="rxf--shop-checkout">
+                <p class="rxf--shop-sum"><span>{{ i18n.t('shop.cart.total') }}</span><strong>{{ totalText() }}</strong></p>
+                <div class="rxf--shop-actions">
+                  <button type="button" class="btn btn-light" [disabled]="shop.count() === 0" (click)="shop.clear()">{{ i18n.t('shop.cart.clear') }}</button>
+                  <button type="button" class="btn btn-primary" (click)="checkout()">{{ i18n.t('shop.checkout') }}</button>
+                </div>
+              </div>
+            } @else {
+              @for (section of owned(); track section.title) {
+                <h6 class="rxf--shop-owned-title">{{ i18n.t(section.title) }}</h6>
+                <ul class="rxf--shop-owned">
+                  @for (row of section.rows; track row.key) {
+                    <li><span>{{ row.label }}</span><span>x{{ row.count }}</span></li>
+                  }
+                </ul>
+              } @empty {
+                <p class="rxf--shop-empty">{{ i18n.t('shop.owned.empty') }}</p>
+              }
+            }
+          </aside>
+        </div>
+
+        <div class="rxf--shop-toast" role="status" aria-live="polite">
+          @if (toast(); as t) {
+            <span [class.rxf--shop-toast-error]="t.error">{{ t.text }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

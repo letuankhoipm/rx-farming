@@ -1,0 +1,467 @@
+@use '../../../styles/crop-card';
+
+$ink: crop-card.$ink;
+$shadow: crop-card.$shadow;
+$focus: 3px solid hsl(var(--bk-info));
+// Room under the dialog for the toolbar, which rises above it so its Store button can close the shop.
+$toolbar-room: 96px;
+$toolbar-room-small: 68px;
+
+.rxf--shop {
+  z-index: 1060;
+  padding-bottom: $toolbar-room;
+  overflow-y: auto;
+
+  .modal-dialog {
+    margin: 0.5rem auto;
+    animation: rxf-shop-in 160ms ease-out both;
+  }
+
+  // Backdrop dims the field but leaves the toolbar strip clear, so the icon behind it stays visible.
+  &.rxf--shop-out .modal-dialog {
+    animation: rxf-shop-out 160ms ease-in both;
+  }
+}
+
+.rxf--shop-backdrop {
+  z-index: 1059;
+  animation: rxf-shop-fade 160ms ease-out both;
+
+  &.rxf--shop-out {
+    animation: rxf-shop-fade 160ms ease-in reverse both;
+  }
+}
+
+@keyframes rxf-shop-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes rxf-shop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+
+@keyframes rxf-shop-fade {
+  from { opacity: 0; }
+  to { opacity: 0.5; }
+}
+
+.rxf--shop-header {
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  // Cypress green, as the existing seed shop.
+  background: hsl(150 35% 28%);
+  color: #fff;
+
+  .modal-title {
+    flex: 1 1 auto;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-close {
+    filter: invert(1);
+  }
+}
+
+.rxf--shop-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rxf--shop-coin {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border: 2px solid $ink;
+  background: hsl(var(--bk-card));
+  color: hsl(var(--bk-foreground));
+
+  img {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+  }
+}
+
+.rxf--shop-coin-name {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.rxf--shop-tabs {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem 0.5rem;
+  overflow-x: auto;
+  border-bottom: var(--bk-border-width) solid $ink;
+}
+
+.rxf--shop-tab,
+.rxf--shop-chip {
+  flex: none;
+  padding: 0.35rem 0.9rem;
+  border: var(--bk-border-width) solid $ink;
+  background: hsl(var(--bk-secondary));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 $shadow;
+  color: hsl(var(--bk-foreground));
+  white-space: nowrap;
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 $shadow;
+  }
+
+  &.active {
+    background: hsl(var(--bk-primary));
+    transform: translate(var(--bk-translate-press), var(--bk-translate-press));
+    box-shadow: 2px 2px 0 $shadow;
+  }
+
+  &:focus-visible {
+    outline: $focus;
+    outline-offset: 2px;
+  }
+}
+
+.rxf--shop-chip {
+  padding: 0.15rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.rxf--shop-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.rxf--shop-main {
+  // Fixed height so the dialog keeps its size between tabs; the list scrolls inside it.
+  height: min(58vh, 480px);
+  overflow-y: auto;
+  padding: 0 4px 4px 0;
+
+  &:focus-visible {
+    outline: $focus;
+    outline-offset: -3px;
+  }
+}
+
+.rxf--shop-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.rxf--shop-search {
+  flex: 1 1 200px;
+  border: var(--bk-border-width) solid $ink;
+
+  &:focus-visible {
+    outline: $focus;
+    outline-offset: 2px;
+  }
+}
+
+.rxf--shop-chips,
+.rxf--shop-sidetabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.rxf--shop-note {
+  margin: 0 0 0.75rem;
+}
+
+.rxf--shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0 4px 4px 0;
+  list-style: none;
+}
+
+.rxf--shop-card {
+  display: flex;
+  flex-direction: column;
+  border: var(--bk-border-width) solid $ink;
+  background: hsl(var(--bk-card));
+  color: hsl(var(--bk-foreground));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 $shadow;
+}
+
+// Locked seeds are dimmed, but the unlock condition stays at full contrast.
+.rxf--shop-locked > :not(.rxf--shop-info),
+.rxf--shop-locked .rxf--shop-info > :not(.rxf--shop-lock) {
+  opacity: 0.55;
+}
+
+.rxf--shop-locked .rxf--shop-picture {
+  filter: grayscale(1);
+}
+
+.rxf--shop-lock {
+  padding: 0.1rem 0.4rem;
+  border: 2px solid $ink;
+  background: hsl(var(--bk-accent));
+  color: #2a0f24;
+}
+
+.rxf--shop-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 84px;
+  border-bottom: var(--bk-border-width) solid $ink;
+  background: hsl(var(--bk-muted, 60 5% 92%));
+  font-size: 2rem;
+  color: #fff;
+
+  app-seed-icon {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+.rxf--shop-info {
+  flex: 1;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.85rem;
+
+  p {
+    margin: 0 0 0.15rem;
+  }
+}
+
+.rxf--shop-name {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.rxf--shop-latin {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.rxf--shop-price {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+
+  img {
+    width: 18px;
+    height: 18px;
+    image-rendering: pixelated;
+  }
+}
+
+.rxf--shop-stock {
+  opacity: 0.7;
+}
+
+.rxf--shop-dots {
+  letter-spacing: 0.1em;
+}
+
+.rxf--shop-buy {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.65rem 0.65rem;
+}
+
+.rxf--shop-stepper {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+
+  .btn {
+    min-width: 2rem;
+  }
+}
+
+.rxf--shop-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+}
+
+.rxf--shop-qty {
+  min-width: 2rem;
+  text-align: center;
+}
+
+.rxf--shop-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: var(--bk-border-width) solid $ink;
+  background: hsl(var(--bk-card));
+  height: min(58vh, 480px);
+  overflow-y: auto;
+}
+
+.rxf--shop-lines,
+.rxf--shop-owned {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.rxf--shop-line {
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed $ink;
+}
+
+.rxf--shop-line-name {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.rxf--shop-line-total {
+  white-space: nowrap;
+}
+
+.rxf--shop-owned li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.15rem 0;
+}
+
+.rxf--shop-owned-title {
+  margin: 0.25rem 0 0;
+}
+
+.rxf--shop-checkout {
+  flex: none;
+  padding-top: 0.5rem;
+  border-top: var(--bk-border-width) solid $ink;
+}
+
+.rxf--shop-sum {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0 0 0.5rem;
+}
+
+.rxf--shop-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.rxf--shop-empty {
+  grid-column: 1 / -1;
+  padding: 1rem 0;
+  text-align: center;
+  opacity: 0.7;
+  list-style: none;
+}
+
+// Short message after each purchase; a live region, so it is read out.
+.rxf--shop-toast {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-top: var(--bk-border-width) solid $ink;
+
+  span {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border: 2px solid $ink;
+    background: hsl(var(--bk-success, 140 60% 70%));
+    color: #1a2b1a;
+    animation: rxf-shop-in 160ms ease-out both;
+  }
+
+  .rxf--shop-toast-error {
+    background: #ffd4cf;
+    color: #7a1612;
+  }
+}
+
+.rxf--shop :is(.btn, input, button):focus-visible {
+  outline: $focus;
+  outline-offset: 2px;
+}
+
+@media (max-width: 991.98px) {
+  .rxf--shop-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rxf--shop-main,
+  .rxf--shop-side {
+    height: auto;
+    max-height: 45vh;
+  }
+}
+
+// Phones: the dialog takes almost the whole screen, above the toolbar.
+@media (max-width: 575.98px) {
+  .rxf--shop {
+    padding: 0 0 $toolbar-room-small;
+
+    .modal-dialog {
+      width: calc(100vw - 8px);
+      max-width: none;
+      min-height: calc(100dvh - #{$toolbar-room-small} - 8px);
+      margin: 4px auto;
+    }
+
+    .modal-content {
+      max-height: calc(100dvh - #{$toolbar-room-small} - 8px);
+    }
+  }
+
+  .rxf--shop-body {
+    padding: 0.5rem;
+    overflow-y: auto;
+  }
+
+  .rxf--shop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rxf--shop-coin-name {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--shop .modal-dialog,
+  .rxf--shop.rxf--shop-out .modal-dialog,
+  .rxf--shop-backdrop,
+  .rxf--shop-backdrop.rxf--shop-out,
+  .rxf--shop-toast span {
+    animation: none;
+  }
+
+  .rxf--shop-tab,
+  .rxf--shop-chip {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
