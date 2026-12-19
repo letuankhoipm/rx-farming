@@ -422,17 +422,29 @@ describe('TreeRenderer (via CropRenderer)', () => {
       });
     });
 
-    it('does not sway when animations are off or the tree is not fruiting', () => {
+    it('does not sway when animations are off or the tree is a sapling', () => {
       const off = createTreeKit({ animations: false });
       fruitingTrees(off, 1);
       off.crops.updateIdle(700);
       expect(off.view(0, 0).crown.rotation).toBe(0);
 
       const on = createTreeKit({ animations: true });
-      on.set(0, 0, 1);
+      on.set(0, 0, 0);
       on.crops.syncAll();
       on.crops.updateIdle(700);
+      expect(on.view(0, 0).state).toBe('sapling');
       expect(on.view(0, 0).crown.rotation).toBe(0);
+    });
+
+    it('sways every living state past the sapling: young, mature (regrowing) and fruiting', () => {
+      const t = createTreeKit({ animations: true });
+      t.set(0, 0, 1);
+      t.set(1, 0, 1, { harvestsDone: 1 });
+      t.set(2, 0, 2);
+      t.crops.syncAll();
+      t.crops.updateIdle(700);
+      expect([0, 1, 2].map((x) => t.view(x, 0).state)).toEqual(['young', 'mature', 'fruiting']);
+      [0, 1, 2].forEach((x) => expect(t.view(x, 0).crown.rotation).withContext(t.view(x, 0).state).not.toBe(0));
     });
   });
 

@@ -157,7 +157,7 @@ export class TreeRenderer {
   }
 
   /**
-   * Crown sway for fruiting trees, and for every living tree in a strong wind, which also bends the trunk unless it is tied to a support. One shared
+   * Crown sway for every living tree past its first (sapling) state, and for every living tree in a strong wind, which also bends the trunk unless it is tied to a support. One shared
    * call per frame, off when animations are off. Above `maxSwayedTreesPerFrame` the trees take turns over a few frames;
    * the pose depends on the time alone, so they keep their pace.
    */
@@ -178,7 +178,7 @@ export class TreeRenderer {
         view.setSway(0);
         return;
       }
-      const { sway, lean } = swayAngles(timeMs, phase, state === 'fruiting' ? 1 : 0, config, gust);
+      const { sway, lean } = swayAngles(timeMs, phase, state === 'sapling' ? 0 : 1, config, gust);
       if (gust && view.support.visible) {
         view.setSway((sway + lean) * (1 + (gust.wind.supportedShare - 1) * gust.strength));
         return;
