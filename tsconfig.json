@@ -49,7 +49,8 @@
       "@generated/*": ["./src/generated/*"],
       "@pipe/*": ["./src/app/pipe/*"]
     },
-    "useDefineForClassFields": false
+    "useDefineForClassFields": false,
+    "types": ["jasmine"]
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
