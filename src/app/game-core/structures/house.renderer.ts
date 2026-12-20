@@ -3,10 +3,11 @@ import { DepthLayer } from '@render/layers/depth-layer';
 import { RenderContext } from '@render/layers/render-context';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { HOUSE_SKINS } from './house.config';
-import { HouseEntity, houseDepth, houseTextureKey, isHiddenByHouse } from './house.model';
+import { HouseEntity } from '@interfaces/house.types';
+import { houseDepth, houseTextureKey, isHiddenByHouse } from './house.model';
 import { HouseService } from './house.service';
 import { HouseSpriteSet, paintHouse, PaintedSprite } from './house-painter';
-import { TilePoint } from './structure.types';
+import { TilePoint } from '@interfaces/structure.types';
 
 export interface HouseRendererDeps {
   ctx: RenderContext;

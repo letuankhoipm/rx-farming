@@ -1,6 +1,6 @@
 import { computed, Inject, Injectable, signal } from '@angular/core';
 import { MAX_LINE_QTY, buildShopItems, cartTotals, resolveCart } from '@modules/shop/shop-catalog.func';
-import { CartLine, CheckoutResult, ShopItem, ShopSaveData } from '@modules/shop/shop.types';
+import { CartLine, CheckoutResult, ShopItem, ShopSaveData } from '@interfaces/shop.types';
 import { DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
 import { FARM } from './farm.token';
 import { InventoryStore } from './inventory.store';

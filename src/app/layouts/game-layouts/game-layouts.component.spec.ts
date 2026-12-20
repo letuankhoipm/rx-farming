@@ -68,7 +68,7 @@ describe('GameLayoutsComponent', () => {
     it('goes away once the screen has loaded and the minimum time is over', fakeAsync(() => {
       const opened = open();
       session(opened).markLoaded();
-      tick(3900);
+      tick(1900);
       opened.detectChanges();
       expect(loading(opened)).not.toBeNull();
       tick(200);

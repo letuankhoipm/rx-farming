@@ -3,7 +3,7 @@ import { PixelCanvas } from '@render/assets/pixel-canvas';
 import { PIXEL_OUTLINE } from '@render/assets/pixel-palette';
 import { HOUSE_SKINS, HouseConfig, HouseSkin } from './house.config';
 import { darken, Faces, flat, hash, lighten, Scene, Shader, solid, V3 } from './pixel-scene';
-import { Footprint } from './structure.types';
+import { Footprint } from '@interfaces/structure.types';
 
 /**
  * Pixel art of the house: a Roman domus of the 1st century AD, painted with the 2.5D painter of `pixel-scene.ts`.

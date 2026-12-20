@@ -2,7 +2,7 @@ import { NgZone } from '@angular/core';
 import { HotkeyStore } from '@settings/hotkey.store';
 import { FrameScheduler, KeyInputSource, ViewportSize } from './input.tokens';
 import { KeyboardPanDirective } from './keyboard-pan.directive';
-import { PanConfig, PanKeyEvent } from './pan.types';
+import { PanConfig, PanKeyEvent } from '@interfaces/pan.types';
 
 class FakeKeys implements KeyInputSource {
   down: Array<(e: PanKeyEvent) => void> = [];

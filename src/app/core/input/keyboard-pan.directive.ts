@@ -3,7 +3,7 @@ import { HotkeyStore } from '@settings/hotkey.store';
 import { FRAME_SCHEDULER, FrameScheduler, KEY_INPUT, KeyInputSource, PAN_CONFIG, VIEWPORT_SIZE, ViewportSize } from './input.tokens';
 import { isEditableTarget, INITIAL_PAN_STATE, stepPan } from './pan-controller.func';
 import { repairPanConfig } from './pan.config';
-import { PanConfig, PanKeyEvent, PanState } from './pan.types';
+import { PanConfig, PanKeyEvent, PanState } from '@interfaces/pan.types';
 
 /** Receives the movement of one frame; it decides what actually moves (here: the map camera). */
 export type PanApply = (dx: number, dy: number) => void;

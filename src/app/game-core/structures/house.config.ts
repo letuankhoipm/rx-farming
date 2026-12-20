@@ -1,4 +1,4 @@
-import { Footprint, TilePoint } from './structure.types';
+import { Footprint, TilePoint } from '@interfaces/structure.types';
 
 /** Colours of one look of the house. A bigger house later (a peristyle domus, a villa) is another skin, not another code path. */
 export interface HouseSkin {

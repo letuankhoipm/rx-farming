@@ -3,7 +3,7 @@ import { isEditableTarget } from '@core/input/pan-controller.func';
 import { HotkeyStore, I18nService, TranslationKey } from '@settings/index';
 import { InventoryStore, PlayerStore, ShopStore } from '@state/index';
 import { MAX_LINE_QTY, SEED_CATEGORIES, SHOP_CATALOG, TAB_ORDER, fertilizerItemId, matchesSearch, pesticideItemId, textOf } from './shop-catalog.func';
-import { CheckoutError, SeedCategory, ShopCurrency, ShopItem, ShopLanguage, ShopTab } from './shop.types';
+import { CheckoutError, SeedCategory, ShopCurrency, ShopItem, ShopLanguage, ShopTab } from '@interfaces/shop.types';
 
 const CLOSE_MS = 160;
 const TOAST_MS = 3500;

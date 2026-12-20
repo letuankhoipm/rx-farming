@@ -3,7 +3,7 @@ import { seedIcon } from '@core/functions/seed-icon.func';
 import { seedLabel } from '@core/functions/seed-option.func';
 import { CropRegistry } from '@farming/index';
 import catalogData from './shop-catalog.json';
-import { CartLine, CartTotals, Localized, ResolvedLine, SeedCategory, ShopItem, ShopLanguage, ShopTab } from './shop.types';
+import { CartLine, CartTotals, Localized, ResolvedLine, SeedCategory, ShopItem, ShopLanguage, ShopTab } from '@interfaces/shop.types';
 
 interface SeedEntry {
   latin?: string;

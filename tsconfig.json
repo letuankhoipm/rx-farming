@@ -47,7 +47,8 @@
       "@directives/*": ["./src/app/directives/*"],
       "@graphql/*": ["./src/app/graphql/*"],
       "@generated/*": ["./src/generated/*"],
-      "@pipe/*": ["./src/app/pipe/*"]
+      "@pipe/*": ["./src/app/pipe/*"],
+      "@interfaces/*": ["./src/app/interfaces/*"]
     },
     "useDefineForClassFields": false,
     "types": ["jasmine"]

@@ -64,7 +64,7 @@ describe('GameLoadingComponent', () => {
 
   it('stays for at least its duration even when the game is ready at once', fakeAsync(() => {
     fixture.detectChanges();
-    tick(3900);
+    tick(1900);
     expect(finished).not.toHaveBeenCalled();
     tick(200);
     fixture.detectChanges();

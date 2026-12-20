@@ -4,7 +4,7 @@
 
 ```
 src/app/game-core/structures/          alias @game-core/structures
-  structure.types.ts      Footprint, StructureTile (occupied | step | forecourt), StructureEvents, HouseSave
+  interfaces/structure.types.ts Footprint, StructureTile (occupied | step | forecourt), StructureEvents, HouseSave
   house.config.ts         HOUSE_CONFIG (mọi con số, era 'roman-1ad'), HOUSE_SKINS (domus, domus_pompeian)
   pixel-scene.ts          Scene: mini painter 2.5D dùng chung (quad, box, plane cho mái dốc, line, dot)
   house.model.ts          HouseEntity, tile của footprint và sân lát (forecourt), houseDepth, isHiddenByHouse (che khuất)
@@ -86,7 +86,7 @@ mái mờ đi khi trỏ vào vùng bị nhà che. Khi có nhân vật: gọi `fa
 
 ## 7. Thêm một công trình mới (chuồng, kho, giếng...)
 
-1. `structure.types.ts` / model: dùng lại `Footprint`, `StructureTile`; thêm `<name>.config.ts` (footprint, origin, doorTile, skin) và `<name>.model.ts`.
+1. `interfaces/structure.types.ts` / model: dùng lại `Footprint`, `StructureTile`; thêm `<name>.config.ts` (footprint, origin, doorTile, skin) và `<name>.model.ts`.
 2. `<name>.service.ts`: copy hình dạng của `HouseService` (validate, `isBlocked`, sự kiện). Nếu nhiều công trình cùng luật đặt chỗ,
    tách phần `validate` ra hàm chung thay vì lặp.
 3. `<name>-painter.ts`: dùng lại `Scene`, `solid`, `flat`, `darken`... từ `pixel-scene.ts`.

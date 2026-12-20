@@ -1,7 +1,8 @@
 import { MapLayout } from '@farming/index';
 import { HOUSE_CONFIG, HouseConfig } from './house.config';
-import { createHouseEntity, doorTileOf, footprintTiles, HouseEntity, forecourtTilesOf } from './house.model';
-import { Footprint, HouseSave, StructureEventName, StructureEvents, StructureTile, TilePoint } from './structure.types';
+import { HouseEntity } from '@interfaces/house.types';
+import { createHouseEntity, doorTileOf, footprintTiles, forecourtTilesOf } from './house.model';
+import { Footprint, HouseSave, StructureEventName, StructureEvents, StructureTile, TilePoint } from '@interfaces/structure.types';
 
 export type PlacementFailure = 'OUT_OF_MAP' | 'OVERLAPS_PLAYABLE_LAND' | 'LOCKED' | 'NOT_A_POINT';
 export type PlacementResult = { ok: true } | { ok: false; reason: PlacementFailure };
