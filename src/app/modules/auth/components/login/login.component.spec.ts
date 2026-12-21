@@ -86,20 +86,31 @@ describe('LoginComponent', () => {
   });
 
   it('locks the form and opens the game, which brings its own loading screen', fakeAsync(() => {
-    type('username', 'hero');
-    type('password', 'secret');
+    type('username', 'inspector@rxfarming.com');
+    type('password', 'rfx123');
     submit();
     tick();
     fixture.detectChanges();
     expect(input('username').disabled && input('password').disabled).toBeTrue();
     expect(root.querySelector<HTMLButtonElement>('button')!.disabled).toBeTrue();
-    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/game');
+    expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/game/my-land');
     expect(root.querySelector('app-game-loading')).toBeNull();
   }));
 
-  it('ignores a second submit while it is busy', fakeAsync(() => {
+  it('rejects wrong credentials and stays on the login page', fakeAsync(() => {
     type('username', 'hero');
     type('password', 'secret');
+    submit();
+    tick();
+    fixture.detectChanges();
+    expect(error()).toBe('Wrong email or password.');
+    expect(input('username').disabled).toBeFalse();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  }));
+
+  it('ignores a second submit while it is busy', fakeAsync(() => {
+    type('username', 'inspector@rxfarming.com');
+    type('password', 'rfx123');
     submit();
     submit();
     tick();

@@ -20,7 +20,7 @@ const appRoutes: Routes = [
   },
   {
     path: '',
-    redirectTo: 'game',
+    redirectTo: 'auth',
     pathMatch: 'full',
   },
 ];

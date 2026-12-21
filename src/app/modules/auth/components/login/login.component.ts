@@ -2,6 +2,10 @@ import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, signal } fro
 import { Router } from '@angular/router';
 import { GAME_TITLE } from '@components/game-loading/game-loading.component';
 
+/** TEMPORARY hardcoded credentials until a real API exists. */
+const TEMP_EMAIL = 'inspector@rxfarming.com';
+const TEMP_PASSWORD = 'rfx123';
+
 export interface LoginSession {
   username: string;
 }
@@ -65,13 +69,16 @@ export class LoginComponent {
    * MOCK LOGIN: replace the body with a real API call. It resolves on success and throws an `Error` on failure.
    * TODO(spec): where do the credentials go, and what does the player's session hold?
    */
-  protected async handleLogin(username: string, _password: string): Promise<LoginSession> {
+  protected async handleLogin(username: string, password: string): Promise<LoginSession> {
+    if (username.toLowerCase() !== TEMP_EMAIL || password !== TEMP_PASSWORD) {
+      throw new Error('Wrong email or password.');
+    }
     return { username };
   }
 
-  /** Hook for the real game launch; for now it opens the game screen, which shows its own loading screen. */
+  /** Hook for the real game launch; for now it opens the my-land screen, which shows its own loading screen. */
   protected onGameReady(_session: LoginSession): void {
-    void this._router.navigateByUrl('/game');
+    void this._router.navigateByUrl('/game/my-land');
   }
 
   private _validate(): string {
