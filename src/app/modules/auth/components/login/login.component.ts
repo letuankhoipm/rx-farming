@@ -3,8 +3,8 @@ import { Router } from '@angular/router';
 import { GAME_TITLE } from '@components/game-loading/game-loading.component';
 
 /** TEMPORARY hardcoded credentials until a real API exists. */
-const TEMP_EMAIL = 'inspector@rxfarming.com';
-const TEMP_PASSWORD = 'rfx123';
+const TEMP_EMAIL = 'inspector';
+const TEMP_PASSWORD = '123456789';
 
 export interface LoginSession {
   username: string;
