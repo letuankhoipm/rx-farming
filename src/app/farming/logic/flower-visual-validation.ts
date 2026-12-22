@@ -6,6 +6,8 @@ import {
   BloomForm,
   BloomSettings,
   RawTreeVisualDefinition,
+  ROOT_FORMS,
+  RootForm,
   TREE_STAGE_STATES,
   TreeStageState,
   TreeVisualDefinition,
@@ -25,19 +27,25 @@ const MIN_BLOOM_PX = 4;
 const MAX_BLOOM_PX = 32;
 const DEFAULT_BLOOM_PX = 9;
 const MAX_BLOOM_VARIANTS = 8;
+/** Canopies a root can stand under: a rosette from the ground, a low bush, or upright herb stems. */
+const ROOT_CANOPIES: readonly TreeVisualDefinition['canopy']['shape'][] = ['basal_leaves', 'bush', 'stems'];
 
-/** Validates the parts of a flower plant and fills in their defaults; returns nothing for any other plant. */
+/** Validates the parts of a flower plant or a root crop and fills in their defaults; returns nothing for any other plant. */
 export function normalizeFlowerPlant(
   raw: RawTreeVisualDefinition,
   visual: TreeVisualDefinition,
   color: ReadColor,
   fail: Fail,
-): Partial<Pick<TreeVisualDefinition, 'leaf' | 'bloom'>> {
+): Partial<Pick<TreeVisualDefinition, 'leaf' | 'bloom' | 'root'>> {
   const blooms = raw.fruit?.shape === 'bloom';
   if (blooms && !raw.bloom) fail('fruit.shape "bloom" needs bloom');
+  const roots = raw.fruit?.shape === 'root';
+  if (roots && !ROOT_CANOPIES.includes(visual.canopy.shape)) fail(`fruit.shape "root" needs canopy.shape ${ROOT_CANOPIES.map((c) => `"${c}"`).join(' or ')}`);
+  if (!roots && raw.root !== undefined) fail('root needs fruit.shape "root"');
   return {
     ...(visual.canopy.shape === 'basal_leaves' ? { leaf: normalizeBasalLeaf(raw.leaf ?? {}, visual, color, fail) } : {}),
     ...(blooms && raw.bloom ? { bloom: normalizeBloom(raw.bloom, color, fail) } : {}),
+    ...(roots ? { root: { form: oneOf<RootForm>(raw.root?.form, ROOT_FORMS, 'taproot', 'root.form', fail) } } : {}),
   };
 }
 

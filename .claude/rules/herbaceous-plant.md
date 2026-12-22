@@ -127,6 +127,11 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
     - Các ô ngập cùng mức **nằm cạnh nhau** hoà thành một mặt nước (`FloodJoints`, vẽ bằng `paintFloodJoint`), sóng chạy liền và cùng nhịp; chỉ còn bờ đất ở viền ngoài ruộng. Vũng `ripe` không bao giờ nối.
     - Vẽ bằng `paintFloodTile` (`ground-painter.ts`) thành `flood.frames` khung lặp cho mỗi mức nước, hiển thị bằng `FloodRenderer` (`render/layers/`) nằm giữa lớp đất và lớp cây. Khi tắt hoạt ảnh, nước đứng yên.
   - `paintFallenBunch`: quả rơi là một nải nằm ngang.
+  - `paintLeafyStems` (dáng tán `stems`, dùng cho `potato_plant`): cây thân thảo đứng như cây rau, gồm vài **thân mềm mảnh** mọc từ một gốc ở đáy texture, toả nhẹ và cong dần ra ngoài về phía ngọn. Đoạn dưới thân trơ; **lá kép** mọc so le từ khoảng 1/3 thân trở lên, mỗi ngọn có một lá.
+    - Lá dùng khối `visual.leaf` của cây leo (`shape`, `size`, `count`, `lobes`, `serrated`, `veins`, `color`) và vẽ bằng `paintVineLeaf`, nhưng **không cần cột chống**. Khoai tây dùng `pinnate`, 5 lá chét, `size` 0.5, 20 lá; lá `rib` bị từ chối.
+    - Số thân theo giai đoạn: 1 / 3 / 4 (`HERB_STEMS` trong factory); số lá: 20% / 60% / 100% của `leaf.count` (`HERB_LEAF_SHARE`). Cứ ba lá thì một lá nằm sau thân và tối hơn một tông.
+    - Tán đứng trên mặt đất như `basal_leaves` (`tree-geometry.func.ts`), sprite thân chỉ là cỏ quanh gốc. Củ đặt ở `y` = nửa chiều cao tán `mature`.
+    - Độ toả, độ dày thân, chỗ bắt đầu có lá và góc lá nằm trong các hằng số `HERB_*` của `herbaceous-painter.ts`.
 - Kiểu dáng nằm trong các hằng số của module (`FROND_*`, `BUNCH_*`, `SHEATH_*`), không nằm trong dữ liệu loài. Chỉnh hằng số sẽ đổi kiểu dáng của **mọi** cây thân thảo.
 - Biến thể ±15% (`tree.shapeVariants`) tự áp dụng cho tán. Buồng quả không bám theo cành, nên chỉ co giãn theo tán.
 

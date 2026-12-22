@@ -31,10 +31,16 @@ const BASAL_ROOT = 0.12;
 const BASAL_CLASP = 0.35;
 const BASAL_MARGIN_PX = 2;
 /** Half width over the leaf length (never under the px minimum), where along the leaf it is widest, and its width at the root. */
-const BASAL_HALF_WIDTH: Record<BasalLeafShape, number> = { lanceolate: 0.15 };
+const BASAL_HALF_WIDTH: Record<BasalLeafShape, number> = { lanceolate: 0.15, lyrate: 0.2 };
 const BASAL_MIN_HALF_PX = 1.4;
 const BASAL_WIDEST = 0.42;
 const BASAL_ROOT_WIDTH = 0.6;
+/** Lyrate leaf: where along it the round end lobe starts, how many side lobes come below it, how deep the cuts between them go, and its narrow stalk at the root. */
+const LYRATE_HEAD = 0.56;
+const LYRATE_LOBES = 3;
+const LYRATE_CUT = 0.55;
+const LYRATE_STALK = 0.14;
+const LYRATE_STALK_WIDTH = 0.2;
 /** A lone leaf leans a little to the right. */
 const BASAL_LONE = 0.3;
 const BASAL_JITTER = 0.12;
@@ -147,7 +153,7 @@ export function paintBasalLeaves(px: PixelCanvas, k: number, tones: LeafTones, o
         : { from: root, control: { x: root.x + out * BASAL_CLASP, y: foot.y - rise * 0.8 }, tip: { x: base + out, y: foot.y - rise } };
       const half = Math.max(BASAL_MIN_HALF_PX * k, _length(curve) * BASAL_HALF_WIDTH[o.shape]);
       const leaf = new PixelCanvas(px.width, px.height);
-      _band(leaf, curve, (t) => half * _leafWidth(t), (across, offset) => {
+      _band(leaf, curve, (t) => half * _leafWidth(t, o.shape), (across, offset) => {
         if (Math.abs(offset) < 0.5 && k > 1) return tones.light;
         return across < -0.55 ? tones.light : across < 0.1 ? tones.mid : tones.dark;
       });
@@ -421,10 +427,22 @@ function _petalWidth(t: number): number {
   return 1 - Math.min(1, (t - PETAL_WIDEST) / (1 - PETAL_WIDEST)) ** PETAL_TIP;
 }
 
-/** Lanceolate outline along a leaf (0..1). */
-function _leafWidth(t: number): number {
+/** Leaf outline along it (0..1), as a share of its widest. */
+function _leafWidth(t: number, shape: BasalLeafShape): number {
+  if (shape === 'lyrate') return _lyrateWidth(t);
   if (t < BASAL_WIDEST) return BASAL_ROOT_WIDTH + (1 - BASAL_ROOT_WIDTH) * Math.sin((t / BASAL_WIDEST) * (Math.PI / 2));
   return 1 - ((t - BASAL_WIDEST) / (1 - BASAL_WIDEST)) ** 1.7;
+}
+
+/** Lyrate outline (radish): a bare stalk, then side lobes that grow toward the tip, ending in one large round lobe. */
+function _lyrateWidth(t: number): number {
+  if (t < LYRATE_STALK) return LYRATE_STALK_WIDTH;
+  const centre = (1 + LYRATE_HEAD) / 2;
+  const head = Math.sqrt(Math.max(0, 1 - ((t - centre) / (1 - centre)) ** 2));
+  if (t >= centre) return head;
+  const along = (t - LYRATE_STALK) / (LYRATE_HEAD - LYRATE_STALK);
+  const lobe = 1 - LYRATE_CUT * Math.abs(Math.cos(along * LYRATE_LOBES * Math.PI));
+  return Math.max(head, LYRATE_STALK_WIDTH, (0.35 + 0.4 * Math.min(1, along)) * lobe);
 }
 
 /**

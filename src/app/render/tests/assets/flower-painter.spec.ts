@@ -54,6 +54,17 @@ describe('flower painter', () => {
     expect(used[0]).toBeGreaterThan(0);
   });
 
+  it('draws a lyrate (radish) leaf on a narrow stalk at the foot, ending broader than a lanceolate one', () => {
+    const lyrate = tuft({ shape: 'lyrate' });
+    const lanceolate = tuft({ shape: 'lanceolate' });
+
+    const upper = (px: PixelCanvas) => countPixels(px, (_color, _x, y) => y < px.height * 0.55);
+
+    expect(spanOf(lyrate, { row: lyrate.height - 1 })).toBeLessThan(lyrate.width * 0.5);
+    expect(upper(lyrate)).toBeGreaterThan(upper(lanceolate));
+    expect(countPixels(lyrate, (color) => color === leaves.light)).toBeGreaterThan(0);
+  });
+
   it('draws more leaf with every leaf added', () => {
     const area = [1, 2, 3].map((count) => countPixels(tuft({ count })));
 

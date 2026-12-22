@@ -42,7 +42,8 @@ export const FIELD_CROPS: RawCropDefinition[] = [
   {
     id: 'potato',
     displayName: 'crop.potato',
-    seedItemId: 'potato_seed',
+    // Not `potato_seed`: that seed belongs to the game's `potato_plant`, and seed ids must be unique.
+    seedItemId: 'field_potato_seed',
     harvestItemId: 'potato',
     seasons: [
       'spring',

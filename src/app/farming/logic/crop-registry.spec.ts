@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'dracaena_tree', 'cypress_tree', 'olive_tree']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'avocado_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'white_radish', 'potato_plant', 'dracaena_tree', 'cypress_tree', 'olive_tree']);
   });
 
   describe('fruitSet', () => {
@@ -415,6 +415,56 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.canopy.shape = 'blades'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'panicle'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'stalk'))).toEqual([]);
+    });
+
+    describe('root crop', () => {
+      const radish = (mutate: (v: NonNullable<RawCropDefinition['visual']>) => void): string => {
+        const crop = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'white_radish'))) as RawCropDefinition;
+        mutate(crop.visual!);
+        try {
+          new CropRegistry([crop]);
+        } catch (e) {
+          return (e as CropDefinitionError).problems.join();
+        }
+        return '';
+      };
+
+      it('accepts a root under lyrate basal leaves', () => {
+        expect(radish(() => undefined)).toBe('');
+        expect(radish((v) => (v.leaf!.shape = 'lanceolate'))).toBe('');
+      });
+
+      it('rejects a root that has no basal leaves to stand under', () => {
+        expect(visualProblems((c) => (c.visual!.fruit!.shape = 'root')).join()).toContain('fruit.shape "root" needs canopy.shape "basal_leaves"');
+        expect(radish((v) => (v.canopy.shape = 'round'))).toContain('fruit.shape "root" needs canopy.shape "basal_leaves"');
+      });
+
+      it('accepts a tuber under a bush, defaults the form to a taproot, and rejects an unknown form', () => {
+        expect(radish((v) => ((v.canopy.shape = 'bush'), (v.root = { form: 'tuber' })))).toBe('');
+        const crop = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'white_radish'))) as RawCropDefinition;
+        delete crop.visual!.root;
+        expect(new CropRegistry([crop]).get('white_radish')!.visual!.root).toEqual({ form: 'taproot' });
+        expect(radish((v) => (v.root = { form: 'bulb' }))).toContain('root.form must be one of taproot, tuber');
+      });
+
+      it('accepts tubers under upright herb stems that carry compound leaves without a support, and rejects rib leaves there', () => {
+        const stems = (v: NonNullable<RawCropDefinition['visual']>) => {
+          v.canopy!.shape = 'stems';
+          v.root = { form: 'tuber' };
+          v.leaf = { shape: 'pinnate', size: 0.5, count: 20, lobes: 5 };
+        };
+        expect(radish(stems)).toBe('');
+        expect(radish((v) => (stems(v), (v.leaf!.shape = 'rib')))).toContain('leaf.shape "rib" needs a support');
+        expect(radish((v) => (stems(v), (v.leaf!.count = 99)))).toContain('leaf.count');
+      });
+
+      it('rejects root settings on a plant whose fruit is not a root', () => {
+        expect(visualProblems((c) => (c.visual!.root = { form: 'tuber' })).join()).toContain('root needs fruit.shape "root"');
+      });
+
+      it('rejects an unknown basal leaf shape', () => {
+        expect(radish((v) => (v.leaf!.shape = 'heart'))).toContain('leaf.shape');
+      });
     });
 
     describe('flower plant', () => {

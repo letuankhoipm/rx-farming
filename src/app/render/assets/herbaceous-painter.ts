@@ -2,6 +2,7 @@ import { lerpColor } from '../util/color.func';
 import { createSeededRandom, hashUnit } from '../util/seeded-random.func';
 import { PixelCanvas } from './pixel-canvas';
 import { BarkTones, LeafTones, PIXEL_OUTLINE } from './pixel-palette';
+import { LeafLook, paintVineLeaf } from './vine-leaf-painter';
 
 /**
  * Pixel-art model of a herbaceous plant (banana-like): a soft pseudo-stem of stacked leaf sheaths, a crown of large
@@ -818,4 +819,131 @@ function _fillHoles(layer: PixelCanvas): void {
 /** Copies every filled pixel of `top` over `base` (same size). */
 function _over(base: PixelCanvas, top: PixelCanvas): void {
   for (let y = 0; y < top.height; y++) for (let x = 0; x < top.width; x++) if (top.filled(x, y)) base.set(x, y, top.get(x, y));
+}
+
+/** Upright herb stems (`stems` canopy): how wide they fan out from the foot (radians either side of upright). */
+const HERB_STEM_FAN = 0.42;
+const HERB_STEM_JITTER = 0.12;
+/** The outermost stems are this much shorter than the middle one. */
+const HERB_STEM_OUTER_SHORT = 0.22;
+/** Where along a stem (foot 0 .. top 1) the first leaf grows: the lower stem is bare, as on a potato plant. */
+const HERB_LEAF_FROM = 0.32;
+/** Angle between a side leaf and its stem, in radians. */
+const HERB_LEAF_SPREAD = 0.95;
+/** Stem thickness in logical px at the foot and at the top. */
+const HERB_STEM_FOOT_PX = 1.1;
+const HERB_STEM_TOP_PX = 0.6;
+/** Every third leaf grows on the far side of its stem, one tone darker and behind it. */
+const HERB_BACK_EVERY = 3;
+
+/** One stem of a herb: a quadratic curve from the foot through `bend` to `top`, in grid px. */
+interface HerbStem {
+  foot: Point;
+  bend: Point;
+  top: Point;
+}
+
+/** A clump of soft upright stems from one foot, carrying compound leaves; see `paintLeafyStems`. */
+export interface LeafyStems {
+  stems: number;
+  leaves: number;
+  /** Look of one leaf, as a climber's (`paintVineLeaf`). */
+  leaf: Pick<LeafLook, 'shape' | 'lobes' | 'serrated' | 'veins'>;
+  /** Leaf length in logical px. */
+  leafSize: number;
+  stem: BarkTones;
+  tones: LeafTones;
+  seed: number;
+}
+
+/**
+ * Herb of upright soft stems (potato, leafy vegetables): a few stems fan out from one foot at the bottom centre, curving
+ * gently outward, bare low down and carrying compound leaves on alternate sides higher up, with one leaf at each top.
+ * Leaves on the far side are drawn behind the stems. Fills a canvas of grid px standing on its bottom edge.
+ */
+export function paintLeafyStems(px: PixelCanvas, k: number, o: LeafyStems): void {
+  const rand = createSeededRandom(o.seed);
+  const size = Math.max(3 * k, o.leafSize * k);
+  const margin = size * 0.42;
+  const foot = { x: px.width / 2, y: px.height - 1 };
+  const count = Math.max(1, o.stems);
+  const stems = Array.from({ length: count }, (_, i): HerbStem => {
+    const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+    const lean = t * HERB_STEM_FAN + (rand() - 0.5) * HERB_STEM_JITTER;
+    const height = (px.height - margin) * (1 - Math.abs(t) * HERB_STEM_OUTER_SHORT) * (0.92 + rand() * 0.08);
+    const top = { x: _clamp(foot.x + Math.sin(lean) * height, margin, px.width - margin), y: px.height - height };
+    // Upright at the foot, leaning more toward the top.
+    const bend = { x: foot.x + (top.x - foot.x) * 0.25, y: foot.y - height * 0.6 };
+    return { foot, top, bend };
+  });
+
+  // Leaves are dealt to the stems in turn; on each stem they climb from HERB_LEAF_FROM to the top, alternating sides.
+  const perStem = stems.map((_, i) => Math.floor(o.leaves / stems.length) + (i < o.leaves % stems.length ? 1 : 0));
+  const leaves = stems.flatMap((s, si) =>
+    Array.from({ length: perStem[si] }, (_, j) => {
+      const last = j === perStem[si] - 1;
+      const u = last ? 1 : HERB_LEAF_FROM + ((1 - HERB_LEAF_FROM) * (j + 0.5)) / perStem[si];
+      const side = (j + si) % 2 === 0 ? -1 : 1;
+      const angle = _heading(s, u) + (last ? 0 : side * HERB_LEAF_SPREAD);
+      const scale = last ? 0.85 : 1 - (1 - u) * 0.25;
+      const leafSize = size * scale;
+      const from = _along(s, u);
+      const centre = {
+        x: _clamp(from.x + Math.cos(angle) * leafSize * 0.5, margin, px.width - margin),
+        y: Math.max(margin, from.y + Math.sin(angle) * leafSize * 0.5),
+      };
+      return { from, centre, angle, size: leafSize, back: !last && (si * 7 + j) % HERB_BACK_EVERY === 1 };
+    }),
+  );
+  const paintLeaf = (leaf: (typeof leaves)[number]) => {
+    const look: LeafLook = { ...o.leaf, x: leaf.centre.x, y: leaf.centre.y, size: leaf.size, angle: leaf.angle, back: leaf.back };
+    const root = { x: leaf.centre.x - Math.cos(leaf.angle) * leaf.size * 0.5, y: leaf.centre.y - Math.sin(leaf.angle) * leaf.size * 0.5 };
+    px.line(leaf.from.x, leaf.from.y, root.x, root.y, 1, 1, o.stem.mid);
+    paintVineLeaf(px, k, o.tones, look);
+  };
+
+  leaves.filter((l) => l.back).forEach(paintLeaf);
+  stems.forEach((s) => _paintHerbStem(px, k, s, o.stem));
+  leaves
+    .filter((l) => !l.back)
+    .sort((a, b) => a.centre.y - b.centre.y)
+    .forEach(paintLeaf);
+}
+
+function _along(s: HerbStem, u: number): Point {
+  return {
+    x: (1 - u) * (1 - u) * s.foot.x + 2 * u * (1 - u) * s.bend.x + u * u * s.top.x,
+    y: (1 - u) * (1 - u) * s.foot.y + 2 * u * (1 - u) * s.bend.y + u * u * s.top.y,
+  };
+}
+
+/** Direction of a stem at `u`, in radians (0 = right, -π/2 = up). */
+function _heading(s: HerbStem, u: number): number {
+  const a = _along(s, Math.max(0, u - 0.02));
+  const b = _along(s, Math.min(1, u + 0.02));
+  return Math.atan2(b.y - a.y, b.x - a.x);
+}
+
+/** A soft stem tapering from foot to top, outlined, with a lit left edge. */
+function _paintHerbStem(px: PixelCanvas, k: number, s: HerbStem, tones: BarkTones): void {
+  const steps = Math.max(4, Math.ceil(px.height / (2 * k)));
+  const point = (i: number) => _along(s, i / steps);
+  const width = (i: number) => (HERB_STEM_FOOT_PX + (HERB_STEM_TOP_PX - HERB_STEM_FOOT_PX) * (i / steps)) * k;
+  for (const [extra, color] of [[2, tones.crevice], [0, tones.mid]] as const) {
+    for (let i = 0; i < steps; i++) {
+      const a = point(i);
+      const b = point(i + 1);
+      px.line(a.x, a.y, b.x, b.y, width(i) + extra, width(i + 1) + extra, color);
+    }
+  }
+  // Lit left edge.
+  for (let i = 0; i < steps; i++) {
+    const a = point(i);
+    const b = point(i + 1);
+    px.line(a.x - width(i) / 2 + 0.5, a.y, b.x - width(i + 1) / 2 + 0.5, b.y, 1, 1, tones.light);
+  }
+}
+
+function _clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max));
 }

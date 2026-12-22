@@ -1,5 +1,6 @@
-import { FruitSlot, isFlowerVisual, Ripeness, Season, SeasonVisual, TreeStageState, TreeVisualDefinition, TreeVisualState } from '@farming/index';
+import { FruitSlot, isFlowerVisual, isRootVisual, Ripeness, Season, SeasonVisual, TreeStageState, TreeVisualDefinition, TreeVisualState } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
+import { rootLeafLift } from '../assets/root-painter';
 import { RenderContext } from '../layers/render-context';
 import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.func';
 import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
@@ -17,7 +18,7 @@ const BLOSSOM_SALT = 200;
 const SWAY_SALT = 100;
 const FULL_TURN = Math.PI * 2;
 const NO_LOOK: SeasonVisual = {};
-/** Buds on a flower plant that is not in bloom yet, over `fruit.maxVisible`. */
+/** Buds on a flower plant that is not in bloom yet (young roots of a root crop), over `fruit.maxVisible`. */
 const BUD_SHARE = 0.5;
 
 const warnedSlotShortage = new Set<string>();
@@ -155,13 +156,16 @@ export class TreeView extends Container {
     if (visual.flower) this._layoutFlowers(visual, geometry, state === 'young' || state === 'mature');
     else this._layoutBlossoms(geometry, look.blossom === true);
 
-    const budding = isFlowerVisual(visual) && (state === 'young' || state === 'mature');
+    // A root crop shows its root still small until it can be pulled, as a flower shows buds.
+    const budding = (isFlowerVisual(visual) || isRootVisual(visual)) && (state === 'young' || state === 'mature');
     if (budding) {
-      this._layoutFruits(visual, { base, geometry, shape, boughs: false }, Math.ceil(visual.fruit.maxVisible * BUD_SHARE), 'unripe');
+      this._layoutFruits(visual, { base, geometry, shape, boughs: false }, Math.ceil(visual.fruit!.maxVisible * BUD_SHARE), 'unripe');
+      this._raiseLeaves(visual, 'unripe');
       return;
     }
     const wanted = state === 'fruiting' && visual.fruit ? (fruitCount ?? visual.fruit.maxVisible) : 0;
     this._layoutFruits(visual, { base, geometry, shape, boughs: textureState === 'mature' && hasHangingBoughs(visual) }, wanted);
+    this._raiseLeaves(visual, 'ripe');
   }
 
   /** Size and fade of the growing part: the whole tree, or the plant alone where it stands on a support. */
@@ -243,6 +247,17 @@ export class TreeView extends Container {
     this.removeFromParent();
   }
 
+  /**
+   * The leaf rosette of a root crop grows from the crown of the root it stands on, so it rises with the visible root
+   * (none for a seedling, a little for a young root, the whole crown once ripe). Other plants keep it on the canopy base.
+   */
+  private _raiseLeaves(visual: TreeVisualDefinition, ripeness: Ripeness): void {
+    const onRoot = isRootVisual(visual) && visual.canopy.shape === 'basal_leaves' && this._active.length > 0;
+    const lift = onRoot ? rootLeafLift(this._ctx.textures.get(fruitKey(visual.fruit!.fruitId, ripeness)).height) : 0;
+    this.canopy.y = -lift;
+    this.front.y = -lift;
+  }
+
   private _look(visual: TreeVisualDefinition, state: TreeVisualState, season: Season | undefined): SeasonVisual {
     if (!this._ctx.config.tree.enableSeasonalVisuals || !season) return NO_LOOK;
     if (state !== 'mature' && state !== 'fruiting') return NO_LOOK;
@@ -316,8 +331,8 @@ export class TreeView extends Container {
     const { config } = this._ctx;
     const slots: readonly FruitSlot[] = fruit && fruit.slots.length > 0 ? fruit.slots : config.tree.defaultFruitSlots;
     const shown = fruit ? Math.min(wanted, fruit.maxVisible, slots.length) : 0;
-    // Grain stalks, flowers and climbers fill their slots in data order, which keeps the plant even for any count; other fruit picks at random.
-    const chosen = fruit?.shape === 'stalk' || fruit?.shape === 'bloom' || visual.canopy.shape === 'vines' ? Array.from({ length: shown }, (_, i) => i) : selectFruitSlots(slots.length, shown, config.worldSeed, this._x, this._y);
+    // Grain stalks, flowers, roots and climbers fill their slots in data order, which keeps the plant even for any count; other fruit picks at random.
+    const chosen = fruit?.shape === 'stalk' || fruit?.shape === 'bloom' || fruit?.shape === 'root' || visual.canopy.shape === 'vines' ? Array.from({ length: shown }, (_, i) => i) : selectFruitSlots(slots.length, shown, config.worldSeed, this._x, this._y);
     if (fruit && fruit.maxVisible > slots.length && !warnedSlotShortage.has(visual.keyPrefix)) {
       warnedSlotShortage.add(visual.keyPrefix);
       console.warn(`[render] "${visual.keyPrefix}" wants ${fruit.maxVisible} visible fruit but has ${slots.length} slots; using ${slots.length}`);

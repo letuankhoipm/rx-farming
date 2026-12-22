@@ -161,6 +161,25 @@ describe('crop prototypes', () => {
     expect(fruit!.ripeness.ripe).toBe(0xb8c23a);
   });
 
+  it('ships the avocado tree from the fruit_tree prototype with dark pear-shaped fruit and a tall oval canopy', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('avocado_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('avocado_sapling');
+    expect(crop.harvestItemId).toBe('avocado');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_avocado_sapling', 'tree_avocado_young', 'tree_avocado_mature']);
+    expect(trunk.style).toBe('woody');
+    expect(canopy.shape).toBe('oval');
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect(canopy.sizeByState.mature.height).toBeGreaterThan(canopy.sizeByState.mature.width);
+    expect(fruit!.fruitId).toBe('avocado');
+    expect(fruit!.shape).toBe('pear');
+    expect(fruit!.scale).toBe(1.1);
+    expect(fruit!.maxVisible).toBe(10);
+    expect(fruit!.slots.length).toBe(10);
+    expect(fruit!.ripeness.ripe).toBe(0x4a6b2a);
+  });
+
   it('ships the durian tree from the fruit_tree prototype with large round fruit and a tall canopy', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('durian_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;
@@ -653,6 +672,95 @@ describe('crop prototypes', () => {
       expect(withSet({ max: 6 })).toContain('fruitSet.max must be <= visual.fruit.maxVisible (5)');
       expect(withSet({ perFruit: 0 })).toContain('fruitSet.perFruit must be an integer >= 1');
       expect(withSet({ season: { spring: 4 } })).toContain('fruitSet.season.spring must be an integer between -3 and 3');
+    });
+  });
+
+  describe('root_plant', () => {
+    const root = (over: Partial<CropDataEntry> = {}): CropDataEntry => ({
+      id: 'beet',
+      displayName: 'crop.beet',
+      prototype: 'root_plant',
+      seedItemId: 'beet_seed',
+      harvestItemId: 'beet',
+      ...over,
+      visual: { keyPrefix: 'tree_beet', fruit: { fruitId: 'beet', ripeness: { unripe: '#a04060', ripening: '#902050', ripe: '#801040' } }, ...over.visual },
+    });
+
+    it('ships as a reusable model: lyrate leaves from the ground over one root at the foot, evergreen, no tree blossom', () => {
+      const crop = new CropRegistry([root()]).get('beet')!;
+      const visual = crop.visual!;
+
+      expect(visual.canopy.shape).toBe('basal_leaves');
+      expect(visual.leaf).toEqual({ shape: 'lyrate', count: { sapling: 2, young: 4, mature: 6 }, color: 0x5aa83e });
+      expect(visual.fruit).toEqual(jasmine.objectContaining({ shape: 'root', maxVisible: 1, slots: [{ x: 0, y: visual.canopy.sizeByState.mature.height / 2 }] }));
+      expect(visual.seasonal).toEqual(jasmine.objectContaining({ spring: { blossom: false }, autumn: { tint: 0xffffff }, winter: { bare: false } }));
+      expect(visual.root).toEqual({ form: 'taproot' });
+      expect(visual.bloom).toBeUndefined();
+    });
+
+    it('grows in the cool seasons and is pulled once for a single root', () => {
+      // TODO(spec): balance the radish's growth days, xp, price and yield; these are starting values for a fast, cheap crop.
+      const crop = new CropRegistry([root()]).get('beet')!;
+
+      expect(crop.seasons).toEqual(['spring', 'autumn', 'winter']);
+      expect(crop.stages.map((s) => s.daysRequired)).toEqual([2, 3, 0]);
+      expect(crop.yield).toEqual({ min: 1, max: 1 });
+      expect(crop.regrow?.maxHarvests).toBe(1);
+      expect([crop.xpOnHarvest, crop.requiredFarmingLevel, crop.maxWitherDays]).toEqual([6, 1, 3]);
+      expect(crop.fruitSet).toBeUndefined();
+    });
+  });
+
+  describe('white_radish', () => {
+    it('ships from root_plant with a white root and only its own ids and colours', () => {
+      const { visual, seedItemId, harvestItemId, displayName } = new CropRegistry([...DEFAULT_CROPS]).get('white_radish')!;
+
+      expect([displayName, seedItemId, harvestItemId]).toEqual(['crop.white_radish', 'white_radish_seed', 'white_radish']);
+      expect(visual!.keyPrefix).toBe('tree_white_radish');
+      expect(visual!.fruit).toEqual(jasmine.objectContaining({ fruitId: 'white_radish', shape: 'root', ripeness: { unripe: 0xe8efd2, ripening: 0xf0f2e2, ripe: 0xf7f6ee } }));
+      expect(visual!.leaf).toEqual(jasmine.objectContaining({ shape: 'lyrate' }));
+    });
+  });
+
+  describe('potato_plant', () => {
+    const potato = () => new CropRegistry([...DEFAULT_CROPS]).get('potato_plant')!;
+
+    it('ships from root_plant as a tall herb of leafy stems with pink-brown tubers lying at its foot', () => {
+      const { visual, seedItemId, harvestItemId, displayName } = potato();
+
+      expect([displayName, seedItemId, harvestItemId]).toEqual(['crop.potato_plant', 'potato_seed', 'potato']);
+      expect(visual!.keyPrefix).toBe('tree_potato');
+      expect(visual!.canopy.shape).toBe('stems');
+      expect(visual!.canopy.sizeByState.mature).toEqual({ width: 1.6, height: 2.4 });
+      expect(visual!.leaf).toEqual(jasmine.objectContaining({ shape: 'pinnate', size: 0.5, count: 20, lobes: 5, serrated: false, color: 0x5a9e3c }));
+      expect(visual!.trunk).toEqual(jasmine.objectContaining({ width: 0.06, height: 0.25, color: 0x6f9a45 }));
+      expect(visual!.root).toEqual({ form: 'tuber' });
+      expect(visual!.fruit).toEqual(jasmine.objectContaining({ fruitId: 'potato', shape: 'root', scale: 1.45, maxVisible: 3, ripeness: { unripe: 0xd8c09a, ripening: 0xcc9e7c, ripe: 0xc48a6a } }));
+      // The tubers lie on the soil (half the mature height below the canopy centre), centre first, then one each side.
+      expect(visual!.fruit!.slots.map((s) => s.x)).toEqual([0.02, -0.28, 0.3]);
+      visual!.fruit!.slots.forEach((s) => expect(Math.abs(s.y - visual!.canopy.sizeByState.mature.height / 2)).toBeLessThan(0.05));
+    });
+
+    it('grows in spring and autumn in five days and is dug up once for 1 to 3 tubers (RXF-001)', () => {
+      const crop = potato();
+
+      expect(crop.seasons).toEqual(['spring', 'autumn']);
+      expect(crop.stages.map((s) => s.daysRequired)).toEqual([3, 2, 0]);
+      expect(crop.yield).toEqual({ min: 1, max: 3 });
+      expect(crop.fruitSet).toEqual(jasmine.objectContaining({ min: 1, max: 3, perFruit: 1 }));
+      expect(crop.regrow?.maxHarvests).toBe(1);
+      expect([crop.xpOnHarvest, crop.requiredFarmingLevel]).toEqual([6, 1]);
+    });
+
+    it('loses a tuber to a storm or snow, but never drops below one', () => {
+      const set = potato().fruitSet!;
+
+      const lowest = { int: (min: number) => min };
+      const highest = { int: (_min: number, max: number) => max };
+
+      expect(rollFruitSet(set, 'spring', 'stormy', lowest)).toBe(1);
+      expect(rollFruitSet(set, 'spring', 'snowy', highest)).toBe(2);
+      expect(rollFruitSet(set, 'autumn', 'sunny', highest)).toBe(3);
     });
   });
 

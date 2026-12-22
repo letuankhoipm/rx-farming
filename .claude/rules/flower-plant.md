@@ -41,7 +41,7 @@ Cây hoa **thu hoạch bông** thay vì quả. Cây thấp, lá mọc từ gốc
 
 ### Lá `visual.leaf`
 
-- `shape`: hiện chỉ có `lanceolate` (dải rộng, thuôn nhọn). Loài có dáng lá khác thì thêm dáng mới (mục 4).
+- `shape`: `lanceolate` (dải rộng, thuôn nhọn) hoặc `lyrate` (lá củ cải, xem [root-plant.md](root-plant.md)). Loài có dáng lá khác thì thêm dáng mới (mục 4).
 - `count`: số lá **theo từng giai đoạn** `{sapling, young, mature}`, mỗi giá trị 1..12 (mặc định 1 / 2 / 3). Khác với dây leo, nơi `count` là một số.
 - `color`: không khai báo thì lấy `canopy.baseColor`. Nên đặt hai màu này giống nhau.
 - Từ 3 lá trở lên, lá giữa thấp hơn và vẽ **đè lên cuống hoa** (texture `treeFrontKey`), nên che chỗ cuống chạm đất.

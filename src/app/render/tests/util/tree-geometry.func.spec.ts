@@ -55,6 +55,16 @@ describe('treeGeometry', () => {
     );
   });
 
+  it('stands upright herb stems (potato) on the ground: the canopy covers the whole box, so tubers on slot y = height / 2 sit on the soil', () => {
+    const potato = new CropRegistry([...DEFAULT_CROPS]).get('potato_plant')!.visual!;
+    const g = treeGeometry(potato, 'mature', 32);
+
+    expect(potato.canopy.shape).toBe('stems');
+    expect(g.canopyBase.y).toBe(0);
+    expect(g.canopy.height).toBe(g.box.height);
+    expect(canopyCentre(g).y + potato.fruit!.slots[0].y * 32).toBeCloseTo(0, -1);
+  });
+
   it('trunks get thicker as the tree grows', () => {
     const widths = (['sapling', 'young', 'mature'] as const).map((s) => treeGeometry(visual, s, 32).trunk.width);
     expect(widths[0]).toBeLessThanOrEqual(widths[1]);

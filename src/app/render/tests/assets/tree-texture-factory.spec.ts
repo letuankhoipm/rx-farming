@@ -8,6 +8,7 @@ import { treeShapeVariant } from '@render/util/tree-variant.func';
 import { climberVisual } from '@render/tests/kits/climbing-test-kit';
 import { fallenBloomSize, flowerStemExtent } from '@render/assets/flower-painter';
 import { grainStalkExtent } from '@render/assets/herbaceous-painter';
+import { pulledRootSize, rootExtent } from '@render/assets/root-painter';
 import { TreeTextureFactory } from '@render/assets/tree-texture-factory';
 
 interface Drawn {
@@ -459,6 +460,48 @@ describe('TreeTextureFactory (species traits)', () => {
     );
     const fallen = drawn.get(fruitKey(fruitId, 'fallen'))!;
     expect(fallen).toEqual(jasmine.objectContaining(fallenBloomSize('cup', 9)));
+    expect(fallen.width).toBeGreaterThan(fallen.height);
+  });
+
+  it('draws the radish leaves from the ground with no front part, so the root stands in front of them all', () => {
+    const visual = visualOf('white_radish');
+    const drawn = generate(visual);
+
+    (['sapling', 'young', 'mature'] as const).forEach((state) => {
+      expect(drawn.get(treeCanopyKey(visual.keyPrefix, state))).toEqual(jasmine.objectContaining(treeGeometry(visual, state, tile).canopy));
+      expect(drawn.has(treeFrontKey(visual.keyPrefix, state))).withContext(state).toBeFalse();
+    });
+    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'withered'))).toEqual(jasmine.objectContaining(treeGeometry(visual, 'withered', tile).box));
+  });
+
+  it('draws the potato as leafy herb stems standing on the ground, with grass at its foot and oval tubers', () => {
+    const visual = visualOf('potato_plant');
+    const drawn = generate(visual);
+
+    (['sapling', 'young', 'mature'] as const).forEach((state) => {
+      const g = treeGeometry(visual, state, tile);
+      expect(drawn.get(treeCanopyKey(visual.keyPrefix, state))).withContext(state).toEqual(jasmine.objectContaining(g.canopy));
+      expect(g.canopy.height).withContext(state).toBe(g.box.height);
+      expect(drawn.get(treeTrunkKey(visual.keyPrefix, state))!.height).withContext(state).toBe(g.trunk.height);
+      expect(drawn.has(treeFrontKey(visual.keyPrefix, state))).withContext(state).toBeFalse();
+    });
+    const d = Math.max(4, Math.round(tile * RenderConfig.tree.appleSizeByRipeness.ripe * visual.fruit!.scale));
+    expect(drawn.get(fruitKey(visual.fruit!.fruitId, 'ripe'))).toEqual(jasmine.objectContaining(rootExtent('tuber', d, 'ripe')));
+    expect(drawn.get(treeTrunkKey(visual.keyPrefix, 'withered'))).toEqual(jasmine.objectContaining(treeGeometry(visual, 'withered', tile).box));
+  });
+
+  it('draws one standing root per ripeness, sized from the fruit size, and a pulled one lying flat', () => {
+    const visual = visualOf('white_radish');
+    const drawn = generate(visual);
+    const { fruitId, scale } = visual.fruit!;
+    const sizes = RenderConfig.tree.appleSizeByRipeness;
+
+    (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
+      const d = Math.max(4, Math.round(tile * sizes[level] * scale));
+      expect(drawn.get(fruitKey(fruitId, level))).toEqual(jasmine.objectContaining(rootExtent('taproot', d, level)));
+    });
+    const fallen = drawn.get(fruitKey(fruitId, 'fallen'))!;
+    expect(fallen).toEqual(jasmine.objectContaining(pulledRootSize('taproot', Math.max(4, Math.round(tile * sizes.ripe * scale)))));
     expect(fallen.width).toBeGreaterThan(fallen.height);
   });
 

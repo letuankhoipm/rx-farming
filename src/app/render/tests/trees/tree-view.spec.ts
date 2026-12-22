@@ -1,5 +1,5 @@
 import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
-import { Texture } from 'pixi.js';
+import { Texture, TextureSource } from 'pixi.js';
 import { TextureProvider } from '@render/assets/texture-provider';
 import { ObjectPool } from '@render/util/object-pool';
 import { FruitSprite } from '@render/trees/fruit-sprite';
@@ -8,6 +8,7 @@ import { treeGeometry } from '@render/util/tree-geometry.func';
 import { treeShapeVariant, treeVariantIndex } from '@render/util/tree-variant.func';
 import { TreeView } from '@render/trees/tree-view';
 import { createTreeKit, registerTreePlaceholders } from '@render/tests/kits/trees-test-kit';
+import { rootLeafLift } from '@render/assets/root-painter';
 
 describe('TreeView', () => {
   function setup(options?: Parameters<typeof createTreeKit>[0]) {
@@ -196,6 +197,53 @@ describe('TreeView', () => {
     expectRooted('fruiting');
     view.setState('withered');
     expect(view.fruitCount).toBe(0);
+  });
+
+  it('shows a small root on a young radish, the ripe root once it can be pulled, standing on the ground at its foot', () => {
+    const t = setup();
+    const visual = new CropRegistry([...DEFAULT_CROPS]).get('white_radish')!.visual!;
+    const view = new TreeView(t.ctx, t.fruitPool);
+    view.bind(visual, 1, 2);
+    const foot = () => view.fruitSprites.map((sprite) => view.crown.y + sprite.y);
+
+    view.setState('sapling');
+    expect(view.fruitCount).toBe(0);
+    for (const state of ['young', 'mature'] as const) {
+      view.setState(state);
+      expect(view.fruitSprites.map((sprite) => sprite.ripeness)).withContext(state).toEqual(['unripe']);
+      foot().forEach((y) => expect(Math.abs(y)).withContext(state).toBeLessThan(3));
+    }
+    view.setState('fruiting', undefined, 1);
+    expect(view.fruitSprites.map((sprite) => sprite.ripeness)).toEqual(['ripe']);
+    foot().forEach((y) => expect(Math.abs(y)).toBeLessThan(3));
+    view.setState('withered');
+    expect(view.fruitCount).toBe(0);
+  });
+
+  it('raises the radish leaves onto the crown of the root they grow from, higher once the root is ripe', () => {
+    const t = setup();
+    const visual = new CropRegistry([...DEFAULT_CROPS]).get('white_radish')!.visual!;
+    const sized = (height: number) => new Texture({ source: new TextureSource({ width: 12, height }) });
+    t.textures.registerPlaceholder(fruitKey('white_radish', 'unripe'), sized(14));
+    t.textures.registerPlaceholder(fruitKey('white_radish', 'ripe'), sized(40));
+    const view = new TreeView(t.ctx, t.fruitPool);
+    view.bind(visual, 1, 2);
+
+    view.setState('sapling');
+    expect(view.canopy.y).toBe(0);
+    view.setState('young');
+    expect(view.canopy.y).toBe(-rootLeafLift(14));
+    view.setState('fruiting', undefined, 1);
+    expect(view.canopy.y).toBe(-rootLeafLift(40));
+    expect(view.canopy.y).toBeLessThan(-rootLeafLift(14));
+    view.setState('withered');
+    expect(view.canopy.y).toBe(0);
+  });
+
+  it('keeps the canopy of other plants on its base', () => {
+    const view = setup().make();
+    view.setState('fruiting');
+    expect(view.canopy.y).toBe(0);
   });
 
   it('draws every bloom of a plant in the one colour it was planted with, and a missing colour as the plant\'s own', () => {

@@ -251,6 +251,36 @@
       ],
       "unlockLevel": 7
     },
+    "carrot": {
+      "latin": "Daucus carota subsp. sativus",
+      "vi": "Cà rốt",
+      "price": 15,
+      "category": "herb",
+      "soils": [
+        "sand",
+        "tiber"
+      ]
+    },
+    "white_radish": {
+      "latin": "Raphanus sativus var. longipinnatus",
+      "vi": "Củ cải trắng",
+      "price": 20,
+      "category": "herb",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
+    "potato_plant": {
+      "latin": "Solanum tuberosum",
+      "vi": "Khoai tây",
+      "price": 20,
+      "category": "herb",
+      "soils": [
+        "tiber",
+        "latium"
+      ]
+    },
     "tulip": {
       "latin": "Tulipa gesneriana",
       "vi": "Tulip",

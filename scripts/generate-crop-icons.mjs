@@ -38,6 +38,8 @@ const WATERMELON = ['#123c22', '#1f5a30', '#3a8a44', '#5cac58', '#98d67c'];
 const MELON = ['#8a6a34', '#b88e4a', '#dcb868', '#ecd08c', '#f8e8b8'];
 const TULIP = ['#7c1230', '#ac1a30', '#d8283c', '#ee4a50', '#ff8a80'];
 const TULIP_LEAF = ['#1c4a38', '#2c6a4a', '#4f9a62', '#74b87c', '#a4d89c'];
+const RADISH = ['#9a9888', '#c8c6b6', '#e6e4d8', '#f6f5ee', '#ffffff'];
+const RADISH_SHOULDER = ['#6c8a3c', '#94b058', '#b9d080', '#d6e6a8', '#eef6d2'];
 const LEAF = ['#1d5230', '#2c7436', '#429a3d', '#68bb48', '#9bda66'];
 const CABBAGE = ['#4c8a3a', '#70ad48', '#98cb60', '#bfe283', '#e2f4b4'];
 const WOOD = ['#3d1f1c', '#5c3222', '#7d482c', '#9c6238', '#b87d4c'];
@@ -352,12 +354,6 @@ const ICONS = {
     for (let i = -3; i <= 4; i++) icon.line(MELON[4], [i * 6 + 2, 30], [i * 6 + 9, 19], [i * 6 + 16, 7]).line(MELON[4], [i * 6 + 16, 30], [i * 6 + 9, 19], [i * 6 + 2, 7]);
     return icon.add(stroke([12.5, 6], [16, 7], [19.5, 5.5], () => 0.9), WOOD).add(stroke([16, 10], [16, 8], [16, 6.5], () => 1), WOOD).add(leafShape([18, 6], [23, 1.5], [29, 5], 2), LEAF);
   },
-  tomato: () =>
-    new Icon()
-      .add(smooth(3, ellipse(11.5, 18.5, 7.6, 7.8), ellipse(20.5, 18.5, 7.6, 7.8), ellipse(16, 20, 9, 7.6)), TOMATO)
-      .add(calyx(16, 10.5), LEAF)
-      .add(stroke([16, 10], [16, 7.5], [18, 5.5], () => 0.9), LEAF)
-      .shine(8, 16),
   tomato_plant: () =>
     new Icon()
       .add(stroke([4, 5], [17, 3], [17, 19], () => 0.9), LEAF)
@@ -382,7 +378,20 @@ const ICONS = {
       .line(ORANGE[0], [10, 18], [11.5, 18.5], [12.5, 20])
       .line(ORANGE[0], [13, 25], [12, 24.5], [11, 23.5])
       .dots('#ffffff', [15, 11], [16, 11]),
-  potato: () =>
+  // A long white root (daikon) with a pale green shoulder, under a tuft of lobed leaves.
+  white_radish: () =>
+    new Icon()
+      .add(leafShape([16, 12], [10, 7], [6.5, 2.5], 2.4), LEAF)
+      .add(leafShape([16.5, 12], [23, 7.5], [27, 4], 2.4), LEAF, { bias: -0.2 })
+      .add(leafShape([16, 12], [16.5, 6], [16, 1.5], 2.2), LEAF)
+      .line(LEAF[4], [15, 11], [10, 7], [7.5, 4])
+      .line(LEAF[4], [16, 10], [16.2, 6], [16, 3])
+      .add(stroke([16, 12.5], [16.5, 21], [15, 30.5], (t) => 4.6 * (1 - t) ** 0.6 + 0.4), RADISH)
+      .add(stroke([12, 12.5], [16, 12], [20, 12.5], () => 2.4), RADISH_SHOULDER, { outline: null, inside: true })
+      .line(RADISH[1], [17, 19], [18.5, 19.5], [19.5, 19.5])
+      .line(RADISH[1], [13, 23], [14, 23.3], [15, 23.3])
+      .line(RADISH[1], [16.5, 26], [17.3, 26.2], [18, 26]),
+  potato_plant: () =>
     new Icon()
       .add(smooth(6, ellipse(12, 19, 8, 7.4, 0.3), ellipse(20, 14.5, 8, 7, -0.5)), POTATO)
       .dots(POTATO[0], [11, 18], [12, 18], [18, 13], [19, 13], [16, 21], [17, 21], [23, 17], [8, 22], [13, 24])

@@ -13,8 +13,13 @@ import { FrozenGameClock, InMemoryCalendar, InMemoryInventory, InMemoryPlayerSta
 import { FIELD_CROPS } from './field-crops';
 import DEFAULT_CROPS_JSON from '../data/crops.json';
 
-/** The default crops with their prototypes already applied, as plain full definitions. */
-export const DEFAULT_CROP_DATA: RawCropDefinition[] = [...FIELD_CROPS, ...DEFAULT_CROPS_JSON.map((entry) =>
+const FIELD_CROP_IDS = new Set(FIELD_CROPS.map((crop) => crop.id));
+
+/**
+ * The default crops with their prototypes already applied, as plain full definitions. A field crop fixture wins over
+ * a game crop of the same id (carrot), so the specs keep the numbers they were written against.
+ */
+export const DEFAULT_CROP_DATA: RawCropDefinition[] = [...FIELD_CROPS, ...DEFAULT_CROPS_JSON.filter((entry) => !FIELD_CROP_IDS.has(entry.id)).map((entry) =>
   resolveCropPrototype(entry, DEFAULT_CROP_PROTOTYPES, (message) => {
     throw new Error(message);
   }),

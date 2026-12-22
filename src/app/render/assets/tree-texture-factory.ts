@@ -1,11 +1,12 @@
-import { BasalLeaf, ClimbingVisualDefinition, FlowerVisualDefinition, FruitShape, isClimbingVisual, isFlowerVisual, Ripeness, RIPENESS_LEVELS, Season, SEASONS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeStageState, TreeTextureState, TreeVisualDefinition } from '@farming/index';
+import { BasalLeaf, ClimbingLeaf, ClimbingVisualDefinition, FlowerVisualDefinition, FruitShape, isClimbingVisual, isFlowerVisual, isRootVisual, isStemsVisual, Ripeness, RIPENESS_LEVELS, Season, SEASONS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeStageState, TreeTextureState, TreeVisualDefinition } from '@farming/index';
 import { Graphics, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
 import { lerpColor } from '../util/color.func';
 import { PixelCanvas } from './pixel-canvas';
-import { BarkTones, barkTones, FADED_LEAF, GRASS_BLADE_TONES, LeafTones, leafTones, petalTones, PIXEL_OUTLINE, stemTones } from './pixel-palette';
+import { BarkTones, barkTones, FADED_LEAF, GRASS_BLADE_TONES, LeafTones, leafTones, petalTones, PIXEL_OUTLINE, ROOT_SOIL, stemTones } from './pixel-palette';
+import { paintPulledRoot, paintRoot, pulledRootSize, RootLook, rootExtent } from './root-painter';
 import { BloomHead, fallenBloomSize, FlowerStem, flowerStemExtent, hasFrontLeaf, paintBasalLeaves, paintFallenBloom, paintFlowerStem, paintWitheredFlower } from './flower-painter';
-import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, grainStalkExtent, paintGrainStalk, paintPanicle, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
+import { BunchPose, bunchExtent, paintCanes, paintBlades, paintBunch, paintCoconut, paintFallenBunch, paintFronds, grainStalkExtent, paintGrainStalk, paintLeafyStems, paintPanicle, paintPseudostem, PSEUDOSTEM_FOOT_FLARE } from './herbaceous-painter';
 import { paintClimbers, paintRibs, RibStem, ribStems } from './cactus-painter';
 import { paintColumnCrown } from './column-painter';
 import { paintTwistedTrunk, TWISTED_BEND } from './twisted-trunk-painter';
@@ -175,6 +176,9 @@ const WITHERED_CANE_BLADE = 0.4;
 const WITHERED_PETAL = 0.75;
 /** Grass round the foot of a flower plant, over its width. */
 const FLOWER_GRASS_WIDTH = 0.7;
+/** How far the shoulder of a root turns toward the leaf colour, and how many dead leaves a withered root crop keeps. */
+const ROOT_SHOULDER_TINT = 0.45;
+const WITHERED_ROOT_LEAVES = 3;
 /** Hanging banana bunch and fallen hand, relative to the fruit size. */
 const BUNCH_WIDTH = 1.2;
 const BUNCH_HEIGHT = 2.3;
@@ -209,6 +213,10 @@ const BUSH_LEAF_FLATTEN = 0.72;
 /** Leaves hang a little lower than the dome centre so the mound sits flat on the ground. */
 const BUSH_LOWER_HALF = 0.9;
 const BUSH_LEAVES: Record<Exclude<TreeTextureState, 'withered'>, number> = { sapling: 5, young: 11, mature: 20 };
+/** Upright herb (`stems` canopy): stems per growth state, and the share of the mature leaves (`leaf.count`) it carries. */
+const HERB_STEMS: Record<TreeStageState, number> = { sapling: 1, young: 3, mature: 4 };
+const HERB_LEAF_SHARE: Record<TreeStageState, number> = { sapling: 0.2, young: 0.6, mature: 1 };
+const HERB_MIN_LEAVES = 2;
 
 /**
  * Procedural placeholder art for trees and fruit. Everything is generated once at startup and registered by key;
@@ -273,7 +281,8 @@ export class TreeTextureFactory {
             if (boughSeed !== null) add(treeBoughsSeasonKey(visual.keyPrefix, state, season, variant), this._hangingBoughs(turned, shaped, boughSeed, shape.boughs));
           });
         }
-        if (visual.canopy.shape === 'basal_leaves' && hasFrontLeaf((visual.leaf as BasalLeaf).count[state])) {
+        // A root crop keeps every leaf behind its root, so its leaves have no front part.
+        if (visual.canopy.shape === 'basal_leaves' && !isRootVisual(visual) && hasFrontLeaf((visual.leaf as BasalLeaf).count[state])) {
           add(treeFrontKey(visual.keyPrefix, state, variant), this._basalLeaves(visual, state, shaped.canopy, 'front'));
         }
         if (state === 'mature' && isClimbingVisual(visual) && visual.leaf.frontRatio > 0) {
@@ -311,7 +320,7 @@ export class TreeTextureFactory {
   }
 
   private _trunkTexture(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, geometry: TreeGeometry, rand: () => number): Texture {
-    if (visual.canopy.shape === 'basal_leaves') return this._flowerFoot(geometry, rand);
+    if (visual.canopy.shape === 'basal_leaves' || visual.canopy.shape === 'stems') return this._flowerFoot(geometry, rand);
     switch (visual.trunk.style) {
       case 'stem':
         return this._pseudostem(visual, geometry, rand);
@@ -334,6 +343,8 @@ export class TreeTextureFactory {
         return this._basalLeaves(visual, state, geometry.canopy, 'behind');
       case 'bush':
         return this._bush(visual, state, geometry.canopy, rand);
+      case 'stems':
+        return isStemsVisual(visual) ? this._leafyStems(visual, state, geometry.canopy, rand) : this._bush(visual, state, geometry.canopy, rand);
       case 'umbrella':
         return state === 'sapling' ? this._twig(visual, geometry.canopy, leafTones(visual.canopy.baseColor)) : this._umbrella(visual, state, geometry, rand);
       case 'column':
@@ -348,6 +359,7 @@ export class TreeTextureFactory {
   private _witheredTexture(visual: TreeVisualDefinition, box: TextureSize, rand: () => number): Texture {
     if (visual.canopy.shape === 'blades') return this._witheredTuft(visual, box, rand);
     if (visual.canopy.shape === 'basal_leaves' && isFlowerVisual(visual)) return this._witheredFlower(visual, box, rand);
+    if (isRootVisual(visual)) return this._witheredRootCrop(visual, box, rand);
     switch (visual.trunk.style) {
       case 'stem':
         return this._witheredHerb(box, rand, false, visual.canopy.fronds.leaflets);
@@ -467,6 +479,24 @@ export class TreeTextureFactory {
     });
   }
 
+  /** Upright herb: soft stems from the ground carrying compound leaves (`visual.leaf`); more stems and leaves as it grows. */
+  private _leafyStems(visual: TreeVisualDefinition & { leaf: ClimbingLeaf }, state: TreeStageState, size: TextureSize, rand: () => number): Texture {
+    const { leaf } = visual;
+    const grown = size.height / Math.max(1, Math.round(visual.canopy.sizeByState.mature.height * this._config.tree.unitPx));
+    const seed = Math.floor(rand() * SEED_RANGE);
+    return this._pixelTexture(size.width, size.height, (px, k) =>
+      paintLeafyStems(px, k, {
+        stems: HERB_STEMS[state],
+        leaves: Math.max(HERB_MIN_LEAVES, Math.round(leaf.count * HERB_LEAF_SHARE[state])),
+        leaf: { shape: leaf.shape === 'rib' ? 'pinnate' : leaf.shape, lobes: leaf.lobes, serrated: leaf.serrated, veins: leaf.veins },
+        leafSize: leaf.size * this._config.tree.unitPx * Math.max(0.6, grown),
+        stem: stemTones(visual.trunk.color),
+        tones: leafTones(leaf.color),
+        seed,
+      }),
+    );
+  }
+
   /** Low dome of many small, outlined leaves (tomato-like); fuller with each growth state. */
   private _bush(visual: TreeVisualDefinition, state: Exclude<TreeTextureState, 'withered'>, size: TextureSize, rand: () => number): Texture {
     const { width: w, height: h } = size;
@@ -512,6 +542,8 @@ export class TreeTextureFactory {
         return [this._panicle.bind(this), (color, d) => this._panicle(color, 'ripe', d, FALLEN_PANICLE)];
       case 'stalk':
         return [(color, _ripeness, d, pose) => this._grainStalk(visual, color, d, pose?.tilt ?? 0), (color, d) => this._panicle(color, 'ripe', d, FALLEN_PANICLE)];
+      case 'root':
+        return [(color, ripeness, d) => this._root(visual, color, ripeness, d), (color, d) => this._pulledRoot(visual, color, d)];
       case 'coconut':
         return [(color, _ripeness, d) => this._coconut(color, d), this._coconut.bind(this)];
       case 'durian':
@@ -623,7 +655,40 @@ export class TreeTextureFactory {
   /** Leaves from the ground: those behind the flower stems, or those in front of them. */
   private _basalLeaves(visual: TreeVisualDefinition, state: TreeStageState, size: TextureSize, part: 'behind' | 'front'): Texture {
     const { shape, count, color, spread } = visual.leaf as BasalLeaf;
-    return this._pixelTexture(size.width, size.height, (px, k) => paintBasalLeaves(px, k, leafTones(color), { shape, count: count[state], seed: hashString(visual.keyPrefix), part, spread }));
+    // A root crop has no front part: all its leaves stand behind the root.
+    const only = isRootVisual(visual) ? undefined : part;
+    return this._pixelTexture(size.width, size.height, (px, k) => paintBasalLeaves(px, k, leafTones(color), { shape, count: count[state], seed: hashString(visual.keyPrefix), part: only, spread }));
+  }
+
+  /** Tones of a root crop's root: the body from its ripeness colour, the shoulder turning toward the leaf colour. */
+  private _rootLook(visual: TreeVisualDefinition, color: number, ripeness: Ripeness): RootLook {
+    return { form: visual.root!.form, ripeness, body: petalTones(color), shoulder: petalTones(lerpColor(color, visual.canopy.baseColor, ROOT_SHOULDER_TINT)), soil: petalTones(ROOT_SOIL) };
+  }
+
+  /** A root standing in the soil, its foot at the texture centre like a grain stalk. */
+  private _root(visual: TreeVisualDefinition, color: number, ripeness: Ripeness, d: number): Texture {
+    const size = rootExtent(visual.root!.form, d, ripeness);
+    return this._pixelTexture(size.width, size.height, (px, k) => paintRoot(px, k, d, this._rootLook(visual, color, ripeness)));
+  }
+
+  /** A pulled root lying on its side. */
+  private _pulledRoot(visual: TreeVisualDefinition, color: number, d: number): Texture {
+    const size = pulledRootSize(visual.root!.form, d);
+    return this._pixelTexture(size.width, size.height, (px, k) => paintPulledRoot(px, k, d, this._rootLook(visual, color, 'ripe')));
+  }
+
+  /** Dead root crop: its leaves yellow and limp on the ground round a small, dried-up root (a bush lies down as broad leaves). */
+  private _witheredRootCrop(visual: TreeVisualDefinition, box: TextureSize, rand: () => number): Texture {
+    const seed = Math.floor(rand() * SEED_RANGE);
+    const { shape, spread } = visual.canopy.shape === 'basal_leaves' ? (visual.leaf as BasalLeaf) : { shape: 'lanceolate' as const, spread: undefined };
+    const d = this._fruitSize(visual, 'unripe');
+    return this._pixelTexture(box.width, box.height, (px, k) => {
+      paintBasalLeaves(px, k, leafTones(FADED_LEAF), { shape, count: WITHERED_ROOT_LEAVES, seed, limp: true, spread });
+      const root = new PixelCanvas(px.width, px.height + px.height);
+      paintRoot(root, k, d, this._rootLook(visual, lerpColor(visual.fruit!.ripeness.ripe, WITHERED_BARK, WITHERED_PETAL), 'unripe'));
+      for (let y = 0; y < px.height; y++) for (let x = 0; x < px.width; x++) if (root.filled(x, y + 1)) px.set(x, y, root.get(x, y + 1));
+      this._grassTufts(px, k, seed);
+    });
   }
 
   /** Stem measures of a species' flowers in logical px. */

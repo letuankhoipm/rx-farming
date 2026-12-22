@@ -1,7 +1,7 @@
 import { lerpColor } from '@render/util/color.func';
 import { barkTones, leafTones, PIXEL_OUTLINE, stemTones } from '@render/assets/pixel-palette';
 import { PixelCanvas } from '@render/assets/pixel-canvas';
-import { bunchExtent, grainStalk, grainStalkExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintGrainStalk, paintPanicle, paintPseudostem, PANICLE_RATIO, STALK_RATIO } from '@render/assets/herbaceous-painter';
+import { bunchExtent, grainStalk, grainStalkExtent, paintBlades, paintBunch, paintCanes, paintCoconut, paintFallenBunch, paintFronds, paintGrainStalk, paintLeafyStems, paintPanicle, paintPseudostem, PANICLE_RATIO, STALK_RATIO } from '@render/assets/herbaceous-painter';
 
 function count(px: PixelCanvas, test: (color: number, x: number, y: number) => boolean = () => true): number {
   let n = 0;
@@ -317,6 +317,64 @@ describe('herbaceous painter', () => {
       }
       expect(count(px, (c) => c === 0xe0a43a)).toBeGreaterThan(100);
       expect(count(px, (_c, x, y) => x === 0 || y === 0 || x === px.width - 1)).toBe(0);
+    });
+  });
+
+  describe('paintLeafyStems', () => {
+    const herb = (stems: number, leafCount: number) => {
+      const px = new PixelCanvas(52 * k, 76 * k);
+      paintLeafyStems(px, k, {
+        stems,
+        leaves: leafCount,
+        leaf: { shape: 'pinnate', lobes: 5, serrated: false, veins: true },
+        leafSize: 16,
+        stem: stemTones(0x6f9a45),
+        tones: leaves,
+        seed: 3,
+      });
+      return px;
+    };
+    const rows = (px: PixelCanvas) => Array.from({ length: px.height }, (_, y) => y).filter((y) => rowWidth(px, y) > 0);
+
+    it('grows from one foot at the bottom centre up to near the top of its box', () => {
+      const px = herb(4, 20);
+      const bottom = px.height - 1;
+      const foot = Array.from({ length: px.width }, (_, x) => x).filter((x) => px.filled(x, bottom));
+
+      expect(foot.length).toBeGreaterThan(0);
+      foot.forEach((x) => expect(Math.abs(x - px.width / 2)).toBeLessThan(4 * k));
+      expect(Math.min(...rows(px))).toBeLessThan(px.height * 0.15);
+    });
+
+    it('keeps the lower stems bare and carries its leaves wide in the upper part', () => {
+      const px = herb(4, 20);
+      const low = rowWidth(px, Math.round(px.height * 0.9));
+      const high = rowWidth(px, Math.round(px.height * 0.35));
+
+      expect(low).toBeLessThan(px.width * 0.25);
+      expect(high).toBeGreaterThan(px.width * 0.5);
+    });
+
+    it('draws its leaves in leaf tones and its stems in stem tones', () => {
+      const px = herb(4, 20);
+      const stem = stemTones(0x6f9a45);
+
+      expect(count(px, (c) => c === leaves.mid || c === leaves.light)).toBeGreaterThan(0);
+      expect(count(px, (c) => c === stem.mid)).toBeGreaterThan(0);
+    });
+
+    it('fills out as it grows: more stems and leaves cover more of the box', () => {
+      expect(count(herb(1, 4))).toBeLessThan(count(herb(3, 12)));
+      expect(count(herb(3, 12))).toBeLessThan(count(herb(4, 20)));
+    });
+
+    it('is the same every time for the same seed', () => {
+      const a = herb(4, 20);
+      const b = herb(4, 20);
+      let same = true;
+      for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) if (a.get(x, y) !== b.get(x, y)) same = false;
+
+      expect(same).toBeTrue();
     });
   });
 

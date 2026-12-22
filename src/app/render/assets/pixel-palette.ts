@@ -57,6 +57,9 @@ export function petalTones(color: number): PetalTones {
 /** Leaves of a dead flower plant. */
 export const FADED_LEAF = 0xc9a343;
 
+/** Soil heaped round the foot of a root crop's root. */
+export const ROOT_SOIL = 0x8a5a34;
+
 /** Leaves turning in autumn: each leaf takes one of these as its base colour. */
 export const AUTUMN_LEAF_COLORS: readonly number[] = [0xe8b83a, 0xe89a30, 0xdc6a2a, 0xc2452a];
 

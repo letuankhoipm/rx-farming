@@ -43,8 +43,8 @@ const DEFAULT_FRONT_RATIO = 0.2;
 const DEFAULT_FLOWER_SIZE = 0.1;
 
 /**
- * Validates the parts of a climbing plant and fills in their defaults; returns nothing for any other plant. A `vine`
- * trunk cannot stand on its own, so it always needs a support.
+ * Validates the parts of a climbing plant and fills in their defaults, and the leaves of a `stems` canopy; returns
+ * nothing for any other plant. A `vine` trunk cannot stand on its own, so it always needs a support.
  */
 export function normalizeClimbing(
   raw: RawTreeVisualDefinition,
@@ -58,7 +58,11 @@ export function normalizeClimbing(
     if (visual.canopy.shape === 'vines') fail('canopy.shape "vines" needs a support');
     if (visual.fruit && VINE_FRUIT_SHAPES.some((shape) => shape === visual.fruit?.shape)) fail(`fruit.shape "${visual.fruit.shape}" needs a support`);
     if (raw.autumnColor !== undefined) fail('autumnColor needs a support');
-    return {};
+    if (visual.canopy.shape !== 'stems') return {};
+    // Upright herb stems carry the same compound leaves as a climber, only without the support.
+    const leaf = normalizeLeaf(raw.leaf ?? {}, visual, color, fail);
+    if (leaf.shape === 'rib') fail('leaf.shape "rib" needs a support');
+    return { leaf };
   }
   if (!climbs) fail('a support needs trunk.style "vine" and canopy.shape "vines"');
   return {
