@@ -13,6 +13,17 @@ describe('warehouse-item.func', () => {
     expect(buildWarehouseItems(registry, inventory)).toEqual([jasmine.objectContaining({ itemId: 'apple', label: 'Apple', count: 4 })]);
   });
 
+  it('prices each item at 1 denarius per unit by default', () => {
+    const inventory = new InMemoryInventory();
+    inventory.add('apple', 4);
+    expect(buildWarehouseItems(registry, inventory)[0].price).toBe(1);
+  });
+
+  it('leaves the price out of a harvest note', () => {
+    const [entry] = buildWarehouseGain(1, [{ itemId: 'apple', quantity: 2 }], registry).entries;
+    expect(Object.keys(entry).sort()).toEqual(['icon', 'itemId', 'label', 'quantity']);
+  });
+
   it('uses the picture of the crop in the seed picker', () => {
     const inventory = new InMemoryInventory();
     inventory.add('pear', 1);

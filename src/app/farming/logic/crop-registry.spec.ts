@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'avocado_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'white_radish', 'potato_plant', 'dracaena_tree', 'cypress_tree', 'olive_tree']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'avocado_tree', 'mango_tree', 'guava_tree', 'tamarind_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'white_radish', 'potato_plant', 'dracaena_tree', 'cypress_tree', 'olive_tree']);
   });
 
   describe('fruitSet', () => {
@@ -104,6 +104,46 @@ describe('CropRegistry', () => {
     expect(problems(() => undefined)).toEqual([]);
     expect(problems((v) => (v.trunk.twisted = 'yes' as unknown as boolean)).join()).toContain('trunk.twisted must be true or false');
     expect(problems((v) => (v.canopy.sparse = 1 as unknown as boolean)).join()).toContain('canopy.sparse must be true or false');
+  });
+
+  it('keeps a long-leaf crown flag when it is a boolean, leaves it out when absent, and rejects anything else', () => {
+    const registry = new CropRegistry(DEFAULT_CROP_DATA);
+    expect(registry.get('mango_tree')!.visual!.canopy.longLeaves).toBeTrue();
+    expect('longLeaves' in registry.get('apple_tree')!.visual!.canopy).toBeFalse();
+    const crop = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'apple_tree'))) as RawCropDefinition;
+    crop.visual = { ...crop.visual!, canopy: { ...crop.visual!.canopy, longLeaves: 'yes' as unknown as boolean } };
+    expect(() => new CropRegistry([crop])).toThrowError(/canopy\.longLeaves must be true or false/);
+  });
+
+  it('keeps the feathery crown and straight trunk flags of the tamarind, leaves them out when absent, and rejects anything else', () => {
+    const registry = new CropRegistry(DEFAULT_CROP_DATA);
+    expect(registry.get('tamarind_tree')!.visual!.canopy.pinnateLeaves).toBeTrue();
+    expect(registry.get('tamarind_tree')!.visual!.trunk.straight).toBeTrue();
+    expect('pinnateLeaves' in registry.get('apple_tree')!.visual!.canopy).toBeFalse();
+    expect('straight' in registry.get('apple_tree')!.visual!.trunk).toBeFalse();
+    const apple = () => JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'apple_tree'))) as RawCropDefinition;
+    const withCanopy = (canopy: Record<string, unknown>) => {
+      const crop = apple();
+      crop.visual = { ...crop.visual!, canopy: { ...crop.visual!.canopy, ...canopy } };
+      return crop;
+    };
+    const crooked = apple();
+    crooked.visual = { ...crooked.visual!, trunk: { ...crooked.visual!.trunk!, straight: 1 as unknown as boolean } };
+    expect(() => new CropRegistry([crooked])).toThrowError(/trunk\.straight must be true or false/);
+    expect(() => new CropRegistry([withCanopy({ pinnateLeaves: 'yes' })])).toThrowError(/canopy\.pinnateLeaves must be true or false/);
+    expect(() => new CropRegistry([withCanopy({ pinnateLeaves: true, longLeaves: true })])).toThrowError(/pinnateLeaves and canopy\.longLeaves cannot both be true/);
+  });
+
+  it('keeps the broad-leaf crown and low-branching trunk flags of the guava, leaves them out when absent, and rejects anything else', () => {
+    const registry = new CropRegistry(DEFAULT_CROP_DATA);
+    expect(registry.get('guava_tree')!.visual!.canopy.broadLeaves).toBeTrue();
+    expect(registry.get('guava_tree')!.visual!.trunk.lowBranches).toBeTrue();
+    expect('broadLeaves' in registry.get('apple_tree')!.visual!.canopy).toBeFalse();
+    expect('lowBranches' in registry.get('apple_tree')!.visual!.trunk).toBeFalse();
+    const crop = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'apple_tree'))) as RawCropDefinition;
+    crop.visual = { ...crop.visual!, canopy: { ...crop.visual!.canopy, broadLeaves: 'yes' as unknown as boolean }, trunk: { ...crop.visual!.trunk, lowBranches: 1 as unknown as boolean } };
+    expect(() => new CropRegistry([crop])).toThrowError(/canopy\.broadLeaves must be true or false/);
+    expect(() => new CropRegistry([crop])).toThrowError(/trunk\.lowBranches must be true or false/);
   });
 
   it('lets an ornamental have its mature stage alone', () => {
@@ -409,6 +449,14 @@ describe('CropRegistry', () => {
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'coconut'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'durian'))).toEqual([]);
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'bunch'))).toEqual([]);
+    });
+
+    it('accepts the mango fruit shape', () => {
+      expect(visualProblems((c) => (c.visual!.fruit!.shape = 'mango'))).toEqual([]);
+    });
+
+    it('accepts the beaded pod fruit shape', () => {
+      expect(visualProblems((c) => (c.visual!.fruit!.shape = 'beaded'))).toEqual([]);
     });
 
     it('accepts the blades canopy and the panicle and stalk fruit shapes', () => {

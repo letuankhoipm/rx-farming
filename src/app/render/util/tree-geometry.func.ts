@@ -12,6 +12,15 @@ export function tuftDepth(visual: TreeVisualDefinition, width: number): number {
   return shape === 'blades' && fronds.spread ? 2 * Math.round((width * fronds.spread * PATCH_SQUASH) / 2) : 0;
 }
 
+/**
+ * A woody tree with a broad-leaf crown whose limbs branch out from low on the trunk (`trunk.lowBranches`): its crown
+ * texture reaches down to the ground, so the limbs can leave the trunk anywhere along it. Saplings keep their plain twig.
+ */
+export function crownReachesGround(visual: TreeVisualDefinition, state: TreeTextureState): boolean {
+  const { shape } = visual.canopy;
+  return visual.trunk.lowBranches === true && visual.canopy.broadLeaves === true && visual.trunk.style === 'woody' && (shape === 'round' || shape === 'oval') && (state === 'young' || state === 'mature');
+}
+
 export interface TreeGeometry {
   /** Whole-tree bounding box in px. */
   box: { width: number; height: number };
@@ -47,7 +56,7 @@ export function treeGeometry(
   const { shape, fronds } = visual.canopy;
   // A leaf fan (`fronds`, `blades`) can hang further down the stem (`fronds.drape`); its texture then reaches lower, toward the foot.
   // `basal_leaves` and `stems` grow from the ground itself, so their texture stands there and covers the whole stem height.
-  const overlap = shape === 'basal_leaves' || shape === 'stems' ? trunk.height : Math.round(trunk.height * (shape === 'fronds' || shape === 'blades' ? Math.max(TRUNK_OVERLAP, fronds.drape) : TRUNK_OVERLAP));
+  const overlap = shape === 'basal_leaves' || shape === 'stems' || crownReachesGround(visual, state) ? trunk.height : Math.round(trunk.height * (shape === 'fronds' || shape === 'blades' ? Math.max(TRUNK_OVERLAP, fronds.drape) : TRUNK_OVERLAP));
   const baseY = -(trunk.height - overlap) + Math.round(visual.canopy.offset.y * tileSize);
   // A wide tuft stands on a patch of ground round the plant's foot, so its front row is rooted below that foot.
   const depth = tuftDepth(visual, box.width);

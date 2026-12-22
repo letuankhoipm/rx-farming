@@ -10,6 +10,33 @@
 
 .rxf--warehouse-item {
   @include crop-card.card;
+
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 crop-card.$shadow;
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: translate(var(--bk-shadow-offset), var(--bk-shadow-offset));
+    box-shadow: none;
+  }
+
+  &.active .rxf--warehouse-label {
+    background: hsl(var(--bk-accent));
+  }
+
+  &.active .rxf--warehouse-picture {
+    background: hsl(var(--bk-success));
+  }
 }
 
 .rxf--warehouse-picture {
@@ -22,6 +49,113 @@
 
 .rxf--warehouse-count {
   @include crop-card.count;
+}
+
+// Price per unit in the top-left corner (the count sits top-right).
+.rxf--warehouse-price {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border: solid crop-card.$ink;
+  border-width: 0 2px 2px 0;
+  background: hsl(var(--bk-card));
+  font-size: 0.8rem;
+}
+
+.rxf--warehouse-price img,
+.rxf--warehouse-coin img,
+.rxf--warehouse-total img {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+.rxf--warehouse-coin {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-left: auto;
+  margin-right: 0.75rem;
+  padding: 0.15rem 0.6rem;
+  border: 2px solid crop-card.$ink;
+  background: hsl(var(--bk-card));
+  color: hsl(var(--bk-foreground));
+
+  img {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.rxf--warehouse-coin-name {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+// Sell bar: the picked produce, how many, what it brings, and the button.
+.rxf--warehouse-sell {
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.rxf--warehouse-sell-name {
+  max-width: 12rem;
+  overflow: hidden;
+  padding-block: 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rxf--warehouse-stepper {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+
+  .btn {
+    min-width: 2rem;
+  }
+}
+
+.rxf--warehouse-qty {
+  min-width: 2.5rem;
+  text-align: center;
+}
+
+.rxf--warehouse-total {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.rxf--warehouse-sell-btn {
+  margin-left: auto;
+}
+
+.rxf--warehouse-sold {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .rxf--warehouse-coin-name {
+    display: none;
+  }
+
+  .rxf--warehouse-sell-btn {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 .rxf--warehouse-gains {
@@ -85,5 +219,14 @@
 @media (prefers-reduced-motion: reduce) {
   .rxf--warehouse-gain {
     animation-timing-function: steps(1);
+  }
+
+  .rxf--warehouse-item {
+    transition: none;
+
+    &:hover,
+    &:active {
+      transform: none;
+    }
   }
 }

@@ -1,10 +1,20 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
-import { WarehouseGain, WarehouseItem } from './warehouse-item.func';
+import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { I18nService } from '@settings/i18n/i18n.service';
+import { WarehouseGain, WarehouseItem, WarehouseSale } from './warehouse-item.func';
 
 /** Most entries in one column of the harvest note. */
 export const GAIN_COLUMN_SIZE = 6;
 
-/** The warehouse: a dialog with the produce in stock, and a short "+N" note after each harvest. Display only. */
+/** What the player asks to sell. */
+export interface SellRequest {
+  itemId: string;
+  quantity: number;
+}
+
+/**
+ * The warehouse: a dialog with the produce in stock, where produce sells for denarii, and a short "+N" note after each
+ * harvest. Changes no game state itself: a sale goes out as `sell` and comes back through `items`, `silver` and `sale`.
+ */
 @Component({
   selector: 'app-warehouse',
   templateUrl: './warehouse.component.html',
@@ -12,13 +22,44 @@ export const GAIN_COLUMN_SIZE = 6;
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class WarehouseComponent {
+export class WarehouseComponent implements OnChanges {
   @Input() open = false;
   @Input() items: readonly WarehouseItem[] = [];
   /** The latest harvest; each new one replaces the note on screen. */
   @Input() gain: WarehouseGain | null = null;
+  /** Denarii in the purse. */
+  @Input() silver = 0;
+  /** The latest sale that went through; shown only when it happened while the dialog is open. */
+  @Input() sale: WarehouseSale | null = null;
 
   @Output() readonly closed = new EventEmitter<void>();
+  @Output() readonly sell = new EventEmitter<SellRequest>();
+
+  /** The produce picked for sale. */
+  public selectedId: string | null = null;
+  /** The sale made since the dialog opened, for the status line. */
+  public lastSale: WarehouseSale | null = null;
+  private _quantity = 1;
+
+  constructor(public readonly i18n: I18nService) {}
+
+  public get selected(): WarehouseItem | null {
+    return this.items.find((item) => item.itemId === this.selectedId) ?? null;
+  }
+
+  /** How many to sell: never more than the stock, never less than 1. */
+  public get quantity(): number {
+    return Math.max(1, Math.min(this._quantity, this.selected?.count ?? 1));
+  }
+
+  public get total(): number {
+    return (this.selected?.price ?? 0) * this.quantity;
+  }
+
+  public ngOnChanges(changes: SimpleChanges): void {
+    if (changes['open'] && !this.open) this._reset();
+    if (changes['sale'] && !changes['sale'].firstChange && this.open) this.lastSale = this.sale;
+  }
 
   @HostListener('document:keydown.escape')
   public onEscape(): void {
@@ -30,7 +71,38 @@ export class WarehouseComponent {
     return `repeat(${Math.max(1, Math.min(count, GAIN_COLUMN_SIZE))}, auto)`;
   }
 
+  public select(item: WarehouseItem): void {
+    if (item.itemId === this.selectedId) return;
+    this.selectedId = item.itemId;
+    this._quantity = 1;
+  }
+
+  public step(delta: number): void {
+    this._quantity = this.quantity + delta;
+  }
+
+  public sellAll(): void {
+    this._quantity = this.selected?.count ?? 1;
+  }
+
+  public confirmSell(): void {
+    const item = this.selected;
+    if (!item) return;
+    this.sell.emit({ itemId: item.itemId, quantity: this.quantity });
+    this._quantity = 1;
+  }
+
+  public money(amount: number): string {
+    return `${amount.toLocaleString('en-US')} ${this.i18n.t('cur.silver')}`;
+  }
+
   public close(): void {
     this.closed.emit();
+  }
+
+  private _reset(): void {
+    this.selectedId = null;
+    this.lastSale = null;
+    this._quantity = 1;
   }
 }

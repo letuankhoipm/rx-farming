@@ -111,8 +111,19 @@ export function normalizeTreeVisual(
   const fronds = normalizeFronds(raw.canopy?.fronds, fail);
   const twisted = raw.trunk?.twisted;
   if (twisted !== undefined && typeof twisted !== 'boolean') fail('trunk.twisted must be true or false');
+  const straight = raw.trunk?.straight;
+  if (straight !== undefined && typeof straight !== 'boolean') fail('trunk.straight must be true or false');
   const sparse = raw.canopy?.sparse;
   if (sparse !== undefined && typeof sparse !== 'boolean') fail('canopy.sparse must be true or false');
+  const longLeaves = raw.canopy?.longLeaves;
+  if (longLeaves !== undefined && typeof longLeaves !== 'boolean') fail('canopy.longLeaves must be true or false');
+  const broadLeaves = raw.canopy?.broadLeaves;
+  if (broadLeaves !== undefined && typeof broadLeaves !== 'boolean') fail('canopy.broadLeaves must be true or false');
+  const pinnateLeaves = raw.canopy?.pinnateLeaves;
+  if (pinnateLeaves !== undefined && typeof pinnateLeaves !== 'boolean') fail('canopy.pinnateLeaves must be true or false');
+  if (pinnateLeaves === true && longLeaves === true) fail('canopy.pinnateLeaves and canopy.longLeaves cannot both be true');
+  const lowBranches = raw.trunk?.lowBranches;
+  if (lowBranches !== undefined && typeof lowBranches !== 'boolean') fail('trunk.lowBranches must be true or false');
   const hangingBoughs = raw.canopy?.hangingBoughs ?? false;
   if (typeof hangingBoughs !== 'boolean') fail('canopy.hangingBoughs must be true or false');
 
@@ -128,6 +139,8 @@ export function normalizeTreeVisual(
       ...(typeof smooth === 'boolean' ? { smooth } : {}),
       // Optional looks stay absent when not authored, so existing species keep their exact settings.
       ...(typeof twisted === 'boolean' ? { twisted } : {}),
+      ...(typeof straight === 'boolean' ? { straight } : {}),
+      ...(typeof lowBranches === 'boolean' ? { lowBranches } : {}),
     },
     canopy: {
       sizeByState,
@@ -138,6 +151,9 @@ export function normalizeTreeVisual(
       offset: raw.canopy?.offset ?? { x: 0, y: 0 },
       hangingBoughs: hangingBoughs === true,
       ...(typeof sparse === 'boolean' ? { sparse } : {}),
+      ...(typeof longLeaves === 'boolean' ? { longLeaves } : {}),
+      ...(typeof broadLeaves === 'boolean' ? { broadLeaves } : {}),
+      ...(typeof pinnateLeaves === 'boolean' ? { pinnateLeaves } : {}),
     },
   };
 

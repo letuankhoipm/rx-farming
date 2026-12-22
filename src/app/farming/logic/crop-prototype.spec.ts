@@ -161,7 +161,7 @@ describe('crop prototypes', () => {
     expect(fruit!.ripeness.ripe).toBe(0xb8c23a);
   });
 
-  it('ships the avocado tree from the fruit_tree prototype with dark pear-shaped fruit and a tall oval canopy', () => {
+  it('ships the avocado tree from the fruit_tree prototype with dark pear-shaped fruit, a wide open crown of long leaves and a slim trunk', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('avocado_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;
 
@@ -169,15 +169,114 @@ describe('crop prototypes', () => {
     expect(crop.harvestItemId).toBe('avocado');
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_avocado_sapling', 'tree_avocado_young', 'tree_avocado_mature']);
     expect(trunk.style).toBe('woody');
+    expect(trunk.width).toBe(0.19);
     expect(canopy.shape).toBe('oval');
+    expect(canopy.sparse).toBeTrue();
+    expect(canopy.longLeaves).toBeTrue();
     expect(canopy.hangingBoughs).toBeFalse();
-    expect(canopy.sizeByState.mature.height).toBeGreaterThan(canopy.sizeByState.mature.width);
+    expect(canopy.sizeByState.mature.width).toBeGreaterThan(canopy.sizeByState.mature.height);
     expect(fruit!.fruitId).toBe('avocado');
     expect(fruit!.shape).toBe('pear');
     expect(fruit!.scale).toBe(1.1);
     expect(fruit!.maxVisible).toBe(10);
     expect(fruit!.slots.length).toBe(10);
     expect(fruit!.ripeness.ripe).toBe(0x4a6b2a);
+  });
+
+  it('ships the mango tree from the fruit_tree prototype: an open dark crown of long leaves on a slim trunk 30% taller than the apple, hanging boughs and large golden kidney-shaped fruit', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('mango_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('mango_sapling');
+    expect(crop.harvestItemId).toBe('mango');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_mango_sapling', 'tree_mango_young', 'tree_mango_mature']);
+    expect(crop.yield).toEqual({ min: 3, max: 6 });
+    const apple = new CropRegistry([...DEFAULT_CROPS]).get('apple_tree')!.visual!;
+    expect(trunk.style).toBe('woody');
+    expect(trunk.width).toBeLessThan(apple.trunk.width);
+    expect(trunk.height).toBeCloseTo(apple.trunk.height * 1.3, 5);
+    expect(canopy.shape).toBe('round');
+    expect(canopy.baseColor).toBe(0x2f6b2c);
+    expect(canopy.sparse).toBeTrue();
+    expect(canopy.longLeaves).toBeTrue();
+    expect(canopy.hangingBoughs).toBeTrue();
+    expect(canopy.sizeByState.mature).toEqual({ width: 3.5, height: 3.54 });
+    expect(canopy.sizeByState.sapling.width).toBeLessThan(canopy.sizeByState.young.width);
+    expect(fruit!.fruitId).toBe('mango');
+    expect(fruit!.shape).toBe('mango');
+    expect(fruit!.scale).toBe(1.2);
+    expect(fruit!.maxVisible).toBe(12);
+    expect(fruit!.slots.length).toBe(12);
+    expect(fruit!.slots.filter((s) => s.y >= 1).length).toBe(4);
+    expect(fruit!.ripeness.ripe).toBe(0xf5b82e);
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
+  });
+
+  it('ships the guava tree from the fruit_tree prototype: a tall open crown of broad leaves on limbs from low on a smooth pale trunk, light green fruit in clusters', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('guava_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('guava_sapling');
+    expect(crop.harvestItemId).toBe('guava');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_guava_sapling', 'tree_guava_young', 'tree_guava_mature']);
+    expect(crop.yield).toEqual({ min: 3, max: 6 });
+    expect(trunk.style).toBe('woody');
+    expect(trunk.smooth).toBeTrue();
+    expect(trunk.lowBranches).toBeTrue();
+    expect(trunk.color).toBe(0xb08466);
+    expect(canopy.shape).toBe('round');
+    expect(canopy.broadLeaves).toBeTrue();
+    expect(canopy.hangingBoughs).toBeFalse();
+    // 20% taller than its 2.6 x 2.6 first draft.
+    expect(canopy.sizeByState.mature).toEqual({ width: 2.6, height: 3.12 });
+    expect(trunk.height).toBe(0.96);
+    expect(canopy.sizeByState.sapling.width).toBeLessThan(canopy.sizeByState.young.width);
+    expect(canopy.sizeByState.young.width).toBeLessThan(canopy.sizeByState.mature.width);
+    expect(fruit!.fruitId).toBe('guava');
+    expect(fruit!.shape).toBe('round');
+    expect(fruit!.scale).toBe(1);
+    expect(fruit!.maxVisible).toBe(10);
+    expect(fruit!.slots.length).toBe(10);
+    expect(fruit!.ripeness.ripe).toBe(0xb5d45a);
+    const { width, height } = canopy.sizeByState.mature;
+    fruit!.slots.forEach((s) => expect(Math.hypot(s.x / (width / 2), s.y / (height / 2))).toBeLessThanOrEqual(0.85));
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
+    // Every fruit hangs next to another one: guavas ripen in clusters.
+    fruit!.slots.forEach((a) => expect(fruit!.slots.some((b) => b !== a && Math.hypot(a.x - b.x, a.y - b.y) <= 0.35)).toBeTrue());
+  });
+
+  it('ships the tamarind tree from the fruit_tree prototype: 80% taller than before on a slim, straight, clean trunk, a feathery crown with no hanging boughs, and brown beaded pods', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('tamarind_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('tamarind_sapling');
+    expect(crop.harvestItemId).toBe('tamarind');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_tamarind_sapling', 'tree_tamarind_young', 'tree_tamarind_mature']);
+    expect(crop.yield).toEqual({ min: 3, max: 6 });
+    expect(trunk.style).toBe('woody');
+    expect(trunk.width).toBe(0.28);
+    expect(trunk.height).toBe(2);
+    expect(trunk.smooth).toBeTrue();
+    expect(trunk.straight).toBeTrue();
+    expect(canopy.shape).toBe('round');
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect(canopy.pinnateLeaves).toBeTrue();
+    expect(canopy.baseColor).toBe(0x6e9e3a);
+    // The first tamarind stood 3.3 tiles tall.
+    expect(canopy.sizeByState.mature.height).toBeGreaterThanOrEqual(3.3 * 1.8);
+    expect(canopy.sizeByState.mature.width).toBe(3.5);
+    expect(canopy.sizeByState.sapling.height).toBeLessThan(canopy.sizeByState.young.height);
+    expect(canopy.sizeByState.young.height).toBeLessThan(canopy.sizeByState.mature.height);
+    expect(fruit!.fruitId).toBe('tamarind');
+    expect(fruit!.shape).toBe('beaded');
+    expect(fruit!.scale).toBe(0.9);
+    expect(fruit!.maxVisible).toBe(14);
+    expect(fruit!.slots.length).toBe(14);
+    expect(fruit!.ripeness.ripe).toBe(0x8b5a2b);
+    // The crown sits on the trunk top less the quarter of the trunk it overlaps; every pod hangs inside 85% of it.
+    const crown = { x: canopy.sizeByState.mature.width / 2, y: (canopy.sizeByState.mature.height - trunk.height * 0.75) / 2 };
+    fruit!.slots.forEach((s) => expect(Math.hypot(s.x / crown.x, s.y / crown.y)).toBeLessThanOrEqual(0.85));
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
   });
 
   it('ships the durian tree from the fruit_tree prototype with large round fruit and a tall canopy', () => {

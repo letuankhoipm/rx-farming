@@ -1,7 +1,7 @@
 import { CropRegistry, DEFAULT_CROPS, TreeVisualDefinition } from '@farming/index';
 import { climberVisual } from '@render/tests/kits/climbing-test-kit';
 import { climbHeight } from '@render/util/climbing-geometry.func';
-import { canopyCentre, treeGeometry } from '@render/util/tree-geometry.func';
+import { canopyCentre, crownReachesGround, treeGeometry } from '@render/util/tree-geometry.func';
 
 describe('treeGeometry', () => {
   const visual: TreeVisualDefinition = new CropRegistry([...DEFAULT_CROPS]).get('apple_tree')!.visual!;
@@ -63,6 +63,22 @@ describe('treeGeometry', () => {
     expect(g.canopyBase.y).toBe(0);
     expect(g.canopy.height).toBe(g.box.height);
     expect(canopyCentre(g).y + potato.fruit!.slots[0].y * 32).toBeCloseTo(0, -1);
+  });
+
+  it('lets a broad-leaf crown on a low-branching trunk (guava) reach the ground when young and mature, so limbs can leave the trunk near its foot', () => {
+    const guava = new CropRegistry([...DEFAULT_CROPS]).get('guava_tree')!.visual!;
+    (['young', 'mature'] as const).forEach((state) => {
+      const g = treeGeometry(guava, state, 32);
+      expect(crownReachesGround(guava, state)).withContext(state).toBeTrue();
+      expect(g.canopyBase.y).withContext(state).toBe(0);
+      expect(g.canopy.height).withContext(state).toBe(g.box.height);
+    });
+    expect(crownReachesGround(guava, 'sapling')).toBeFalse();
+    expect(treeGeometry(guava, 'sapling', 32).canopyBase.y).toBeLessThan(0);
+    // Low branches need the broad-leaf crown.
+    const plain = { ...guava, canopy: { ...guava.canopy, broadLeaves: undefined } };
+    expect(crownReachesGround(plain, 'mature')).toBeFalse();
+    expect(treeGeometry(plain, 'mature', 32).canopyBase.y).toBeLessThan(0);
   });
 
   it('trunks get thicker as the tree grows', () => {

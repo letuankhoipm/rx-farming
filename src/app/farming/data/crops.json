@@ -328,10 +328,17 @@
     "harvestItemId": "avocado",
     "visual": {
       "keyPrefix": "tree_avocado",
-      "trunk": { "width": 0.38 },
+      "trunk": { "width": 0.19 },
       "canopy": {
         "shape": "oval",
-        "sizeByState": { "mature": { "width": 3.0, "height": 3.2 } }
+        "sparse": true,
+        "longLeaves": true,
+        "sizeByState": {
+          "sapling": { "width": 0.7, "height": 0.875 },
+          "young": { "width": 1.3, "height": 1.375 },
+          "mature": { "width": 4.4, "height": 3.0 },
+          "withered": { "width": 1.8, "height": 1.625 }
+        }
       },
       "fruit": {
         "fruitId": "avocado",
@@ -339,21 +346,159 @@
         "scale": 1.1,
         "maxVisible": 10,
         "slots": [
-          { "x": 0.05, "y": -0.85 },
-          { "x": -0.6, "y": -0.45 },
-          { "x": 0.6, "y": -0.35 },
-          { "x": -0.95, "y": 0.1 },
-          { "x": -0.2, "y": -0.05 },
-          { "x": 0.45, "y": 0.15 },
-          { "x": 0.95, "y": 0.4 },
-          { "x": -0.55, "y": 0.5 },
-          { "x": 0.1, "y": 0.65 },
-          { "x": 0.6, "y": 0.8 }
+          { "x": 0.0, "y": -0.8 },
+          { "x": -0.75, "y": -0.6 },
+          { "x": 0.7, "y": -0.55 },
+          { "x": -1.3, "y": -0.1 },
+          { "x": -0.3, "y": -0.2 },
+          { "x": 0.4, "y": -0.05 },
+          { "x": 1.25, "y": 0.0 },
+          { "x": -0.85, "y": 0.3 },
+          { "x": 0.05, "y": 0.35 },
+          { "x": 0.85, "y": 0.35 }
         ],
         "ripeness": {
           "unripe": "#8cc04a",
           "ripening": "#6b9636",
           "ripe": "#4a6b2a"
+        }
+      }
+    }
+  },
+  {
+    "id": "mango_tree",
+    "displayName": "crop.mango_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "mango_sapling",
+    "harvestItemId": "mango",
+    "visual": {
+      "keyPrefix": "tree_mango",
+      "trunk": { "width": 0.3, "height": 1.04 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.75, "height": 1.1 },
+          "young": { "width": 2.04, "height": 2.27 },
+          "mature": { "width": 3.5, "height": 3.54 },
+          "withered": { "width": 1.5, "height": 2 }
+        },
+        "baseColor": "#2f6b2c",
+        "hangingBoughs": true,
+        "sparse": true,
+        "longLeaves": true
+      },
+      "fruit": {
+        "fruitId": "mango",
+        "shape": "mango",
+        "scale": 1.2,
+        "maxVisible": 12,
+        "slots": [
+          { "x": -0.25, "y": -0.65 },
+          { "x": 0.55, "y": -0.6 },
+          { "x": -0.95, "y": -0.35 },
+          { "x": 0.15, "y": -0.15 },
+          { "x": 1.0, "y": 0.05 },
+          { "x": -0.5, "y": 0.3 },
+          { "x": 0.45, "y": 0.5 },
+          { "x": -1.15, "y": 0.6 },
+          { "x": 1.26, "y": 1.18 },
+          { "x": 0.7, "y": 1.1 },
+          { "x": -1.15, "y": 1.15 },
+          { "x": -0.67, "y": 1.08 }
+        ],
+        "ripeness": {
+          "unripe": "#78b040",
+          "ripening": "#c2b838",
+          "ripe": "#f5b82e"
+        }
+      }
+    }
+  },
+  {
+    "id": "guava_tree",
+    "displayName": "crop.guava_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "guava_sapling",
+    "harvestItemId": "guava",
+    "visual": {
+      "keyPrefix": "tree_guava",
+      "trunk": { "color": "#b08466", "smooth": true, "width": 0.24, "height": 0.96, "lowBranches": true },
+      "canopy": {
+        "broadLeaves": true,
+        "sizeByState": {
+          "sapling": { "width": 0.56, "height": 0.87 },
+          "young": { "width": 1.52, "height": 1.79 },
+          "mature": { "width": 2.6, "height": 3.12 },
+          "withered": { "width": 1.11, "height": 1.58 }
+        }
+      },
+      "fruit": {
+        "fruitId": "guava",
+        "scale": 1.0,
+        "maxVisible": 10,
+        "slots": [
+          { "x": -0.955, "y": -0.09 },
+          { "x": -0.645, "y": -0.09 },
+          { "x": -0.8, "y": 0.17 },
+          { "x": 0.445, "y": -0.44 },
+          { "x": 0.755, "y": -0.44 },
+          { "x": 0.6, "y": -0.18 },
+          { "x": -0.41, "y": -0.83 },
+          { "x": -0.09, "y": -0.77 },
+          { "x": 0.64, "y": 0.42 },
+          { "x": 0.96, "y": 0.48 }
+        ],
+        "ripeness": {
+          "unripe": "#6fa83c",
+          "ripening": "#93bf4b",
+          "ripe": "#b5d45a"
+        }
+      }
+    }
+  },
+  {
+    "id": "tamarind_tree",
+    "displayName": "crop.tamarind_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "tamarind_sapling",
+    "harvestItemId": "tamarind",
+    "visual": {
+      "keyPrefix": "tree_tamarind",
+      "trunk": { "width": 0.28, "height": 2.0, "smooth": true, "straight": true },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.75, "height": 1.98 },
+          "young": { "width": 2.04, "height": 4.09 },
+          "mature": { "width": 3.5, "height": 6.0 },
+          "withered": { "width": 1.5, "height": 3.6 }
+        },
+        "baseColor": "#6e9e3a",
+        "pinnateLeaves": true
+      },
+      "fruit": {
+        "fruitId": "tamarind",
+        "shape": "beaded",
+        "scale": 0.9,
+        "maxVisible": 14,
+        "slots": [
+          { "x": -0.3, "y": -1.55 },
+          { "x": 0.45, "y": -1.3 },
+          { "x": -1.0, "y": -0.95 },
+          { "x": -0.05, "y": -0.7 },
+          { "x": 0.85, "y": -0.85 },
+          { "x": -1.3, "y": -0.15 },
+          { "x": -0.55, "y": -0.05 },
+          { "x": 0.3, "y": 0.05 },
+          { "x": 1.2, "y": -0.25 },
+          { "x": -1.0, "y": 0.6 },
+          { "x": -0.2, "y": 0.75 },
+          { "x": 0.75, "y": 0.5 },
+          { "x": -0.6, "y": 1.2 },
+          { "x": 0.35, "y": 1.25 }
+        ],
+        "ripeness": {
+          "unripe": "#8fae4a",
+          "ripening": "#a88a3c",
+          "ripe": "#8b5a2b"
         }
       }
     }

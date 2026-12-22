@@ -19,6 +19,13 @@ const BANANA = ['#a8690f', '#d79a1a', '#f6c927', '#ffe04a', '#fff08f'];
 const POTATO = ['#74482a', '#966238', '#b98049', '#d29d62', '#e8be86'];
 const COCONUT = ['#4a2412', '#6b361a', '#8a4e26', '#a9683a', '#d09a70'];
 const COCONUT_MEAT = ['#b9b6ae', '#d3d0c8', '#e6e4dd', '#f4f3ee', '#ffffff'];
+const AVOCADO = ['#1c3410', '#2c4a18', '#3f6424', '#5a8432', '#7ea64c'];
+const AVOCADO_FLESH = ['#a9b84a', '#c8d25e', '#dde27a', '#eeef9c', '#f9f8c8'];
+const AVOCADO_PIT = ['#3a1c0e', '#552a14', '#70391c', '#8c4c26', '#a86434'];
+const TAMARIND = ['#5a3416', '#7a4a22', '#8b5a2b', '#ab7a44', '#cfa066'];
+const GUAVA = ['#4f7f22', '#78a82e', '#9ccb3a', '#b5d45a', '#d4ec7c'];
+const MANGO = ['#a0581a', '#cf8a34', '#f5b82e', '#f8c856', '#fbdc8e'];
+const MANGO_LEAF = ['#2f5a2a', '#4a7a3a', '#6a9a4e', '#86b062', '#a8c884'];
 const DURIAN = ['#26361a', '#3e5a22', '#5f8a30', '#86b246', '#b4d86e'];
 const DURIAN_FLESH = ['#a8620c', '#d68c12', '#f5bb24', '#ffd84a', '#fff3a6'];
 const DURIAN_RIND = ['#b8a878', '#d4c694', '#e8dcb2', '#f6eed2', '#fffbea'];
@@ -154,6 +161,53 @@ const ICONS = {
       .add(leafShape([17.5, 7.5], [20, 2.5], [26.5, 4.5], 2.1), LEAF)
       .line(LEAF[1], [19, 6.5], [21, 4.5], [25, 5])
       .shine(10, 17),
+  // A whole pear-shaped fruit standing behind a half cut lengthwise: dark skin rim, pale flesh, a big brown stone.
+  avocado_tree: () => {
+    const half = (inset) => smooth(5, ellipse(18.5 + inset * 0.35, 22.4 - inset * 0.45, 9.6 - inset, 6.6 - inset, -0.12), ellipse(7.2 + inset * 0.5, 20.6 - inset * 0.3, 4.4 - inset, 3.8 - inset, -0.3));
+    return new Icon()
+      .add(smooth(6, ellipse(21.5, 10.5, 3.4, 4.2, 0.2), ellipse(21, 16.8, 6.8, 6.4)), AVOCADO, { bias: -0.4 })
+      .add(leafShape([21.8, 3.6], [16.5, 0.8], [10.5, 3.2], 1.8), LEAF)
+      .line(LEAF[1], [20, 3], [16.5, 2], [13, 2.8])
+      .add(stroke([22, 7.5], [21.6, 4.5], [23.5, 1.8], () => 0.75), WOOD)
+      .add(half(0), AVOCADO, { bias: -0.45 })
+      .add(half(1.2), AVOCADO_FLESH, { outline: null, bias: 0.45, inside: true })
+      .add(ellipse(19.6, 21.4, 4.4, 4), AVOCADO_PIT, { outline: AVOCADO_PIT[0], bias: 0.05, inside: true })
+      .dots(AVOCADO_PIT[4], [18, 19], [19, 19], [18, 20]);
+  },
+  // A round lime-green guava, a little fuller at the bottom and speckled, with a big dark leaf behind on the right.
+  guava_tree: () =>
+    new Icon()
+      .add(leafShape([17, 9], [28, 10], [28.5, 25], 3), LEAF, { bias: -0.35 })
+      .line(LEAF[0], [19, 10], [26, 13], [27.5, 22])
+      .add(smooth(5, ellipse(14.5, 17.5, 10, 9.4), ellipse(14.5, 22.5, 9.2, 6.6)), GUAVA, { bias: -0.3 })
+      .dots(GUAVA[1], [10, 21], [14, 24], [18, 20], [20, 25], [8, 17], [16, 16], [12, 27], [21, 15], [6, 23])
+      .dots(GUAVA[4], [11, 12], [15, 13], [7, 20])
+      .add(stroke([15.5, 9.5], [15.5, 6], [18, 3.5], () => 0.85), WOOD)
+      .add(leafShape([17, 6.5], [20, 1.5], [26.5, 3.5], 2), LEAF, { bias: 0.15 })
+      .line(LEAF[1], [18.5, 5.5], [21, 3.5], [25, 3.8])
+      .shine(8, 13),
+  // A tamarind pod lying aslant: four round beads pinched into a chain, each with a pale middle, the stem and a sprig
+  // of small paired leaflets at the top right.
+  tamarind_tree: () => {
+    const beads = [[6.5, 25.2, 3.6], [11.6, 21.6, 3.9], [16.9, 17.8, 4.1], [22.2, 13.6, 4.3]];
+    const icon = new Icon()
+      .add(stroke([24.5, 10.5], [26, 7.5], [27.5, 5], () => 0.9), WOOD)
+      .add(stroke([27, 5.5], [21, 2.5], [14, 3.5], () => 0.6), WOOD, { outline: null });
+    [[24, 3.9], [19.8, 2.9], [15.6, 3.3]].forEach(([x, y]) => {
+      icon.add(ellipse(x - 0.6, y - 1.6, 1.5, 0.9, -1.1), LEAF).add(ellipse(x + 0.4, y + 1.5, 1.5, 0.9, 1.1), LEAF, { bias: -0.2 });
+    });
+    beads.forEach(([x, y, r], i) => icon.add(ellipse(x, y, r, r * 0.94), TAMARIND, { bias: -0.4 - i * 0.03 }));
+    beads.forEach(([x, y, r]) => icon.add(ellipse(x - 0.5, y - 0.5, r * 0.45, r * 0.42), TAMARIND, { outline: null, bias: 0.35, inside: true }));
+    return icon.dots(TAMARIND[4], [4, 23], [9, 19], [14, 15], [19, 11]);
+  },
+  // A golden kidney-shaped mango lying aslant: stem and a drooping leaf at the top right, its rounded tip at the bottom left.
+  mango_tree: () =>
+    new Icon()
+      .add(leafShape([20.5, 7], [27.5, 8], [27.5, 18], 2.4), MANGO_LEAF, { bias: -0.2 })
+      .line(MANGO_LEAF[0], [21.5, 8], [25.5, 10], [26.5, 16])
+      .add(stroke([15.5, 11.5], [18.5, 20.5], [8.5, 23.5], (t) => 6.2 + 1.1 * sin(PI * t)), MANGO, { bias: -0.3 })
+      .add(stroke([19.5, 8], [20, 5], [21.5, 2.5], () => 0.85), WOOD)
+      .dots(MANGO[4], [11, 11], [12, 11], [10, 12], [11, 12], [10, 13], [7, 17]),
   orange_tree: () =>
     new Icon()
       .add(ellipse(16, 18.5, 10.2, 9.8), ORANGE)

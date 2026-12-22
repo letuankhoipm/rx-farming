@@ -25,6 +25,13 @@ export class PlayerStore extends PlayerHudService {
     return true;
   }
 
+  /** Gives money; refuses (and gives nothing) unless `amount` is a whole number of at least 0. */
+  public earn(currency: 'silver' | 'gold', amount: number): boolean {
+    if (!Number.isInteger(amount) || amount < 0) return false;
+    this._state.update((state) => ({ ...state, [currency]: state[currency] + amount }));
+    return true;
+  }
+
   public update(changes: Partial<PlayerHudState>): void {
     this._state.update((state) => ({ ...state, ...changes }));
   }

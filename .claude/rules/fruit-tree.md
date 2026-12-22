@@ -28,10 +28,15 @@ Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chu�
 | `trunk.style` | `woody` (mặc định) | Cây thân gỗ giữ `woody` |
 | `trunk.width` / `height` | 0.4 / 0.8 (đơn vị: tile) | Cây to: width 0.35–0.45 |
 | `trunk.smooth` | không khai báo (thân có hốc và mắt gỗ) | `true` cho thân trơn, không có hốc và mắt gỗ (cam). Chỉ áp dụng cho `woody`, gồm cả cây héo |
+| `trunk.straight` | không khai báo (thân hơi nghiêng) | `true` cho thân thẳng đứng, không nghiêng (me). Chỉ áp dụng cho `woody` không `twisted` |
 | `canopy.shape` | `round` (mặc định) | `oval` cho tán cao và hẹp (lê, bơ) |
 | `canopy.sizeByState.mature` | 3.45 × 3.12 | Cây cùng cỡ: width 3.0–3.6, height 2.8–3.3. Prototype là 1.5 × 2 |
 | `canopy.hangingBoughs` | `true` | **Chỉ dùng cho cây có cành rũ** (mặc định `false`). Phải đi kèm `woody` + `round`, nếu không thì bị bỏ qua |
-| `fruit.shape` | `round` (mặc định) | `pear` cho quả thắt eo (lê, ổi dáng lê); `crescent` cho một quả cong đơn lẻ; `bunch` (buồng) dành cho cây thân thảo, xem herbaceous-plant.md |
+| `canopy.broadLeaves` | không khai báo | `true` cho tán thưa gồm các cành con, mỗi cành mang các cặp lá bầu dục mọc đối, có gân giữa và gân bên (ổi). Mỗi chùm quả (các slot cách nhau ≤ 0.45) có sẵn một cành lá phía sau, nên quả không lơ lửng. Chỉ áp dụng cho `round`/`oval`. Hằng số `BROAD_*` trong factory và `broadleaf-painter.ts` |
+| `trunk.lowBranches` | không khai báo | `true` cho thân phân cành thấp: cành tách ra dọc thân từ sát gốc lên tới chạc. Chỉ có tác dụng khi có `canopy.broadLeaves`; khi đó texture tán của giai đoạn young và mature kéo xuống tận mặt đất (`crownReachesGround`), nên tâm tán (gốc toạ độ slot) thấp hơn: đặt lại slot |
+| `canopy.sparse` / `canopy.longLeaves` | không khai báo (tán dày, chùm lá tròn) | `sparse: true`: tán thưa, các chùm lá rời nhau và lộ cành. `longLeaves: true`: mỗi chùm là một nhúm lá dài nhọn toả ra rồi rủ xuống, áp dụng cho cả tán và cành rũ. Xoài dùng cả hai, kèm lá đậm `#2f6b2c` và thân ốm, cao (0.3 × 1.04) để khác hẳn táo |
+| `canopy.pinnateLeaves` | không khai báo | `true`: tán gồm các lá kép lông chim, mỗi lá là một cuống mảnh với từng cặp lá chét nhỏ có viền riêng, tán thưa hơn tán thường khoảng 10% (me). Không dùng chung với `longLeaves`; cành rũ (nếu có) vẫn vẽ chùm lá tròn |
+| `fruit.shape` | `round` (mặc định) | `pear` cho quả thắt eo (lê, ổi dáng lê); `crescent` cho một quả cong đơn lẻ; `beaded` cho quả đậu thắt thành chuỗi 4 múi tròn, treo dọc (me); `mango` cho quả hình thận nằm nghiêng, vai tròn dưới cuống, đầu thon, lá dài rủ bên cuống khi chín (xoài); `bunch` (buồng) dành cho cây thân thảo, xem herbaceous-plant.md |
 | `fruit.scale` | 1.13 | Quả nhỏ (anh đào) 0.7–0.9, quả to (bưởi, xoài) 1.2–1.4 |
 | `fruit.maxVisible` | 14 | Số slot phải ≥ `maxVisible` |
 
@@ -52,15 +57,16 @@ Nếu chỉ đổi kích thước `mature`, hãy kiểm tra lại `sapling`, `yo
 - Kích thước cây tính theo `RenderConfig.tree.unitPx` (32), **không theo `tileSize`** (64).
 - Mỗi loài có `tree.shapeVariants` (6) biến thể; tán và cành rũ thay đổi ±`tree.shapeJitter` (15%). Biến thể 0 là hình gốc. Mỗi cây chọn biến thể theo vị trí ô đất và ngày trồng. Quy tắc này tự áp dụng cho mọi loài mới.
 - Màu lá theo loài: đổi `canopy.baseColor` khi cần (ví dụ cam: lá đậm hơn). Màu quả chỉ lấy từ `ripeness`.
-- **Dáng quả mới** (khi `round`/`pear`/`crescent` không khớp hình mẫu) là ngoại lệ duy nhất được thêm code. Cần:
+- **Dáng quả mới** (khi `round`/`pear`/`crescent`/`beaded`/`mango` không khớp hình mẫu) là ngoại lệ duy nhất được thêm code. Cần:
   1. Thêm giá trị vào `FruitShape` và `FRUIT_SHAPES` (`farming/model/tree-visual.ts`).
-  2. Thêm hàm vẽ quả treo và quả rơi trong `tree-texture-factory.ts`, dùng chung `_fruitBody` (có thể thêm `neck` cho thuỳ phụ) để giữ cùng kiểu đổ bóng và viền.
+  2. Thêm hàm vẽ quả treo và quả rơi trong `tree-texture-factory.ts`, dùng chung `_fruitBody` (có thể thêm `neck` cho thuỳ phụ) để giữ cùng kiểu đổ bóng và viền. Thân quả không ghép được từ elip (xoài: thân quét dọc một đường cong) thì tô bằng `_fruitShader` rồi gọi `_fruitRim`, như `_mango`.
   3. Thêm test kích thước quả trong `tree-texture-factory.spec.ts` và test validation trong `crop-registry.spec.ts`.
 - Khi người dùng đưa ảnh quả mẫu: lấy màu chín gần màu chủ đạo của ảnh, màu ương và màu xanh nhạt dần về xanh lá. Xem quả phóng to cả 4 trạng thái (unripe, ripening, ripe, fallen) trước khi chốt.
 
 ## 5. Kiểm tra và test
 
 1. Thêm entry vào `crops.json`. Thêm id mới vào danh sách ở test `loads the default crops` (`crop-registry.spec.ts`) và viết một test cho loài mới trong `crop-prototype.spec.ts`. Nếu đổi giá trị đã khẳng định trong spec, cập nhật `farming/logic/crop-prototype.spec.ts` (và `crop-registry.spec.ts` nếu đụng tới validation).
+   Icon hạt giống (hộp thoại gieo hạt và cửa hàng) là ảnh `src/assets/icons/crops/<id>.png`. Thiếu ảnh thì giao diện vẽ một **quả tròn** mặc định, nên loài mới phải có ảnh này: thêm một mục vào `ICONS` trong `scripts/generate-crop-icons.mjs` (quả chín vẽ theo màu `ripe`, có cuống và lá) rồi chạy `node scripts/generate-crop-icons.mjs`. Không sửa file PNG bằng tay.
 2. Nếu đổi prototype hoặc kích thước, cập nhật `render/tests/util/tree-geometry.func.spec.ts` và `render/tests/assets/tree-texture-factory.spec.ts`.
 3. Chạy `npx ng test --watch=false --browsers=ChromeHeadless --code-coverage`. Kết quả phải xanh, và `src/app/farming/**` phải giữ ≥ 90% coverage.
 4. Kiểm tra hình thật: `npm start`, vào route grassland, bật **Dev: plant mature** rồi kéo chọn vài ô. Nhìn nhiều cây cùng lúc để thấy các biến thể. Quả phải nằm trên lá hoặc cành, không lơ lửng.

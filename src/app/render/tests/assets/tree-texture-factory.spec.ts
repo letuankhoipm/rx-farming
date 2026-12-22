@@ -10,6 +10,8 @@ import { fallenBloomSize, flowerStemExtent } from '@render/assets/flower-painter
 import { grainStalkExtent } from '@render/assets/herbaceous-painter';
 import { pulledRootSize, rootExtent } from '@render/assets/root-painter';
 import { TreeTextureFactory } from '@render/assets/tree-texture-factory';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
+import { barkTones } from '@render/assets/pixel-palette';
 
 interface Drawn {
   width: number;
@@ -88,6 +90,122 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(twisted.get(crown)!.width).toBe(plain.get(crown)!.width);
     expect(twisted.get(crown)!.instructions).toBeGreaterThan(0);
     expect(twisted.get(crown)!.instructions).not.toBe(plain.get(crown)!.instructions);
+  });
+
+  it('paints the broad-leaf crown of the guava down to the ground for every variant, differently from round tufts', () => {
+    const guava = visualOf('guava_tree');
+    const drawn = generate(guava);
+    const tufted = generate({ ...guava, canopy: { ...guava.canopy, broadLeaves: undefined }, trunk: { ...guava.trunk, lowBranches: undefined } });
+    (['young', 'mature'] as const).forEach((state) => {
+      for (let variant = 0; variant < RenderConfig.tree.shapeVariants; variant++) {
+        const geometry = treeGeometry(guava, state, tile, treeShapeVariant(guava.keyPrefix, variant, RenderConfig.tree.shapeJitter));
+        const crown = drawn.get(treeCanopyKey(guava.keyPrefix, state, variant))!;
+        expect(crown.width).withContext(`${state} ${variant}`).toBe(geometry.canopy.width);
+        expect(crown.height).withContext(`${state} ${variant}`).toBe(geometry.box.height);
+        expect(crown.instructions).withContext(`${state} ${variant}`).toBeGreaterThan(0);
+      }
+    });
+    const key = treeCanopyKey(guava.keyPrefix, 'mature');
+    expect(drawn.get(key)!.height).toBeGreaterThan(tufted.get(key)!.height);
+    expect(drawn.get(treeCanopyKey(guava.keyPrefix, 'sapling'))).toEqual(tufted.get(treeCanopyKey(guava.keyPrefix, 'sapling')));
+  });
+
+  it('paints a long-leaf crown (mango) and its hanging boughs differently from round tufts, at the same size', () => {
+    const mango = visualOf('mango_tree');
+    const tufted = { ...mango, canopy: { ...mango.canopy, longLeaves: undefined } };
+    const long = generate(mango);
+    const round = generate(tufted);
+    const crown = treeCanopyKey(mango.keyPrefix, 'mature');
+    const boughs = treeBoughsKey(mango.keyPrefix, 'mature');
+
+    [crown, treeCanopyKey(mango.keyPrefix, 'young'), boughs].forEach((key) => {
+      expect(long.get(key)!.width).withContext(key).toBe(round.get(key)!.width);
+      expect(long.get(key)!.height).withContext(key).toBe(round.get(key)!.height);
+      expect(long.get(key)!.instructions).withContext(key).toBeGreaterThan(0);
+      expect(long.get(key)!.instructions).withContext(key).not.toBe(round.get(key)!.instructions);
+    });
+  });
+
+  it('paints a feathery crown (tamarind) differently from round tufts, at the same size, and stands a straight trunk where a plain one leans', () => {
+    const tamarind = visualOf('tamarind_tree');
+    const tufted = generate({ ...tamarind, canopy: { ...tamarind.canopy, pinnateLeaves: undefined } });
+    const leaning = generate({ ...tamarind, trunk: { ...tamarind.trunk, straight: undefined } });
+    const feathery = generate(tamarind);
+
+    [treeCanopyKey(tamarind.keyPrefix, 'mature'), treeCanopyKey(tamarind.keyPrefix, 'young')].forEach((key) => {
+      expect(feathery.get(key)!.width).withContext(key).toBe(tufted.get(key)!.width);
+      expect(feathery.get(key)!.height).withContext(key).toBe(tufted.get(key)!.height);
+      // Every leaflet is drawn on its own, so the crown takes far more runs of pixels than round tufts.
+      expect(feathery.get(key)!.instructions).withContext(key).toBeGreaterThan(tufted.get(key)!.instructions);
+    });
+    const trunk = treeTrunkKey(tamarind.keyPrefix, 'mature');
+    expect(feathery.get(trunk)!.width).toBe(leaning.get(trunk)!.width);
+    expect(feathery.get(trunk)!.height).toBe(leaning.get(trunk)!.height);
+    expect(feathery.has(treeBoughsKey(tamarind.keyPrefix, 'mature'))).toBeFalse();
+
+    // How far the middle of the trunk wanders from row to row above its root flare, in grid px.
+    let painted: PixelCanvas | undefined;
+    spyOn(PixelCanvas.prototype, 'paint').and.callFake(function (this: PixelCanvas) {
+      painted = this;
+    });
+    const trunkCanvas = (visual: TreeVisualDefinition): PixelCanvas => {
+      const canvases = new Map<string, PixelCanvas>();
+      const draw = (_width: number, _height: number, paint: (g: Graphics) => void): Texture => {
+        painted = undefined;
+        const g = new Graphics();
+        paint(g);
+        g.destroy();
+        return Texture.EMPTY;
+      };
+      new TreeTextureFactory(draw, RenderConfig).createTree(visual, (key) => painted && canvases.set(key, painted));
+      return canvases.get(trunk)!;
+    };
+    const wander = (px: PixelCanvas): number => {
+      const centres: number[] = [];
+      for (let y = 0; y < px.height * 0.55; y++) {
+        const filled = Array.from({ length: px.width }, (_, x) => x).filter((x) => px.filled(x, y));
+        if (filled.length) centres.push((filled[0] + filled[filled.length - 1]) / 2);
+      }
+      return Math.max(...centres) - Math.min(...centres);
+    };
+    expect(wander(trunkCanvas(tamarind))).toBeLessThanOrEqual(1);
+    expect(wander(trunkCanvas({ ...tamarind, trunk: { ...tamarind.trunk, straight: undefined } }))).toBeGreaterThanOrEqual(2);
+  });
+
+  it('ends every limb under an open (sparse) crown in leaves, so no branch is left bare (avocado, olive)', () => {
+    // Tips of the limbs under the crown, as fractions of the canopy texture (UNDER_LIMBS in the factory).
+    const tips = [[0.18, 0.74], [0.82, 0.74], [0.34, 0.62], [0.66, 0.62]];
+    const paint = PixelCanvas.prototype.paint;
+    let last: PixelCanvas | null = null;
+    spyOn(PixelCanvas.prototype, 'paint').and.callFake(function (this: PixelCanvas, g: Graphics, scale?: number) {
+      last = this;
+      return paint.call(this, g, scale);
+    });
+    for (const id of ['avocado_tree', 'olive_tree']) {
+      const visual = visualOf(id);
+      const crown = treeCanopyKey(visual.keyPrefix, 'mature');
+      let canvas: PixelCanvas | null = null;
+      const draw = (_w: number, _h: number, fill: (g: Graphics) => void): Texture => {
+        const g = new Graphics();
+        last = null;
+        fill(g);
+        g.destroy();
+        return Texture.EMPTY;
+      };
+      new TreeTextureFactory(draw, RenderConfig).createTree(visual, (key) => {
+        if (key === crown) canvas = last;
+      });
+      const bark = Object.values(barkTones(visual.trunk.color));
+      const px = canvas!;
+
+      expect(visual.canopy.sparse).withContext(id).toBeTrue();
+      tips.forEach(([tx, ty]) => {
+        const x = Math.round(px.width * tx);
+        const y = Math.round(px.height * ty);
+        expect(px.filled(x, y)).withContext(`${id} ${tx},${ty}`).toBeTrue();
+        expect(bark).withContext(`${id} ${tx},${ty}`).not.toContain(px.get(x, y));
+      });
+    }
   });
 
   it('draws hanging boughs only where the data asks for them (the apple tree), mature only, standing on the ground under the crown', () => {
@@ -282,6 +400,20 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(fallen.width).toBeGreaterThan(fallen.height);
   });
 
+  it('draws mangoes leaning, taller than wide at every ripeness, growing as they ripen, and a fallen mango wider than tall', () => {
+    const drawn = generate(visualOf('mango_tree'));
+    const sizes = (['unripe', 'ripening', 'ripe'] as const).map((level) => drawn.get(fruitKey('mango', level))!);
+    const fallen = drawn.get(fruitKey('mango', 'fallen'))!;
+
+    sizes.forEach((fruit) => {
+      expect(fruit.height).toBeGreaterThan(fruit.width);
+      expect(fruit.instructions).toBeGreaterThan(0);
+    });
+    expect(sizes[2].width).toBeGreaterThan(sizes[0].width);
+    expect(fallen.width).toBeGreaterThan(fallen.height);
+    expect(fallen.instructions).toBeGreaterThan(0);
+  });
+
   it('draws coconuts wider than tall, with husk fibres a plain round fruit lacks', () => {
     const drawn = generate(visualOf('coconut_tree'));
     const ripe = drawn.get(fruitKey('coconut', 'ripe'))!;
@@ -303,6 +435,21 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(drawn.get(fruitKey('durian', 'ripe'))!.instructions).toBeGreaterThan(apple.instructions);
     const fallen = drawn.get(fruitKey('durian', 'fallen'))!;
     expect(fallen.width).toBeGreaterThan(fallen.height);
+  });
+
+  it('draws tamarind pods as a chain of beads: taller than wide when hanging, wider than tall when fallen, longer and more detailed than a round fruit', () => {
+    const drawn = generate(visualOf('tamarind_tree'));
+    const apple = generate(visualOf('apple_tree')).get(fruitKey('apple', 'ripe'))!;
+
+    (['unripe', 'ripening', 'ripe'] as const).forEach((level) => {
+      const pod = drawn.get(fruitKey('tamarind', level))!;
+      expect(pod.height).withContext(level).toBeGreaterThan(pod.width * 2);
+    });
+    const ripe = drawn.get(fruitKey('tamarind', 'ripe'))!;
+    expect(ripe.height).toBeGreaterThan(apple.height);
+    expect(ripe.instructions).toBeGreaterThan(apple.instructions);
+    const fallen = drawn.get(fruitKey('tamarind', 'fallen'))!;
+    expect(fallen.width).toBeGreaterThan(fallen.height * 2);
   });
 
   it('draws the rice plant as a tuft of blades that fills out as it grows and slumps when withered', () => {

@@ -159,6 +159,9 @@
   [open]="ui.dialog() === 'warehouse'"
   [items]="warehouse.items()"
   [gain]="warehouse.gain()"
+  [silver]="warehouse.silver()"
+  [sale]="warehouse.sale()"
+  (sell)="warehouse.sell($event.itemId, $event.quantity)"
   (closed)="ui.closeDialog()"
 ></app-warehouse>
 
