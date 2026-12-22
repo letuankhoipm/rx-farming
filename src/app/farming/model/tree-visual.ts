@@ -19,10 +19,10 @@ export type TreeTrunkStyle = 'woody' | 'stem' | 'vine' | 'cane';
 /** `round`/`oval`: blobby leaf mass; `cone`: sparse tiers of leaf clumps narrowing to a point at the top (durian); `fronds`: long arching leaves from the stem top (banana, palms); `blades`: tuft of narrow pointed leaves from the ground (rice, grasses); `bush`: low dome of many small leaves (berries); `vines`: single leaves growing along a climbing vine (`visual.leaf`); `basal_leaves`: a few broad leaves from the ground (flowers, `visual.leaf`); `stems`: a clump of soft upright stems from the ground carrying compound leaves (potato, leafy vegetables, `visual.leaf`). */
 export type TreeCanopyShape = 'round' | 'oval' | 'cone' | 'fronds' | 'bush' | 'blades' | 'vines' | 'basal_leaves' | 'umbrella' | 'column' | 'stems';
 /**
- * `round`: apple-like; `crescent`: curved finger fruit such as a banana; `mango`: a lopsided kidney-shaped fruit, leaning, with a leaf by its stem; `beaded`: a pod pinched between its seeds into a gently curved chain of round beads (tamarind); `coconut`: wide nut in a fibrous husk; `panicle`: ear of grain or plume; `stalk`: a whole grain stalk (rice), bending out of the root with its ear on top; `bloom`: a whole flower stem (`visual.bloom`), rooted like a `stalk`; `root`: the root or tuber of a root crop standing in the soil at the foot of a `basal_leaves` or `bush` canopy, partly above the ground (`visual.root`).
+ * `round`: apple-like; `hairy`: a round fruit bristling with soft curly spines, pale at their tips (rambutan); `crescent`: curved finger fruit such as a banana; `mango`: a lopsided kidney-shaped fruit, leaning, with a leaf by its stem; `beaded`: a pod pinched between its seeds into a gently curved chain of round beads (tamarind); `coconut`: wide nut in a fibrous husk; `panicle`: ear of grain or plume; `stalk`: a whole grain stalk (rice), bending out of the root with its ear on top; `bloom`: a whole flower stem (`visual.bloom`), rooted like a `stalk`; `root`: the root or tuber of a root crop standing in the soil at the foot of a `basal_leaves` or `bush` canopy, partly above the ground (`visual.root`).
  * On climbing plants only: `melon`, `gourd` (two bulbs and a waist), `cylinder`, `pod`, `cluster` (grapes), `dragon` (scaled), `passion`.
  */
-export type FruitShape = 'round' | 'crescent' | 'beaded' | 'pear' | 'mango' | 'bunch' | 'coconut' | 'durian' | 'panicle' | 'stalk' | 'bloom' | 'root' | VineFruitShape;
+export type FruitShape = 'round' | 'hairy' | 'crescent' | 'beaded' | 'pear' | 'mango' | 'bunch' | 'coconut' | 'durian' | 'panicle' | 'stalk' | 'bloom' | 'root' | VineFruitShape;
 export type VineFruitShape = 'melon' | 'gourd' | 'cylinder' | 'pod' | 'cluster' | 'dragon' | 'passion';
 
 /** `pole`: one post; `tripod`: three poles meeting at the top; `trellis`: two posts with crossbars and maybe a net; `arbor`: a post under an overhanging bar; `post_ring`: a thick post with a ring near its top that the stems hang over. */
@@ -44,7 +44,7 @@ export type FruitSling = 'net' | 'cloth';
 export const TREE_TRUNK_STYLES: readonly TreeTrunkStyle[] = ['woody', 'stem', 'vine', 'cane'];
 export const TREE_CANOPY_SHAPES: readonly TreeCanopyShape[] = ['round', 'oval', 'cone', 'fronds', 'bush', 'blades', 'vines', 'basal_leaves', 'umbrella', 'column', 'stems'];
 export const VINE_FRUIT_SHAPES: readonly VineFruitShape[] = ['melon', 'gourd', 'cylinder', 'pod', 'cluster', 'dragon', 'passion'];
-export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'crescent', 'beaded', 'pear', 'mango', 'bunch', 'coconut', 'durian', 'panicle', 'stalk', 'bloom', 'root', ...VINE_FRUIT_SHAPES];
+export const FRUIT_SHAPES: readonly FruitShape[] = ['round', 'hairy', 'crescent', 'beaded', 'pear', 'mango', 'bunch', 'coconut', 'durian', 'panicle', 'stalk', 'bloom', 'root', ...VINE_FRUIT_SHAPES];
 export const SUPPORT_KINDS: readonly SupportKind[] = ['pole', 'tripod', 'trellis', 'arbor', 'post_ring'];
 export const SUPPORT_MATERIALS: readonly SupportMaterial[] = ['bamboo', 'wood', 'concrete', 'metal'];
 export const LEAF_SHAPES: readonly LeafShape[] = ['heart', 'lobed', 'palmate', 'pinnate', 'trifoliate', 'rib'];

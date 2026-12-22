@@ -17,7 +17,7 @@ describe('CropRegistry', () => {
 
   it('loads the default crops', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
-    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'avocado_tree', 'mango_tree', 'guava_tree', 'tamarind_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'white_radish', 'potato_plant', 'dracaena_tree', 'cypress_tree', 'olive_tree']);
+    expect(registry.all().map((c) => c.id)).toEqual(['carrot', 'potato', 'tomato', 'cabbage', 'apple_tree', 'orange_tree', 'pear_tree', 'durian_tree', 'avocado_tree', 'mango_tree', 'guava_tree', 'tamarind_tree', 'rambutan_tree', 'longan_tree', 'banana_tree', 'coconut_tree', 'rice_plant', 'sugarcane_plant', 'tomato_plant', 'dragon_fruit_plant', 'passion_fruit_vine', 'pumpkin_vine', 'winter_melon_vine', 'winged_bean_vine', 'yardlong_bean_vine', 'cucumber_vine', 'bottle_gourd_vine', 'luffa_vine', 'purple_grape_vine', 'green_grape_vine', 'watermelon', 'cantaloupe_vine', 'tulip', 'white_radish', 'potato_plant', 'dracaena_tree', 'cypress_tree', 'olive_tree']);
   });
 
   describe('fruitSet', () => {
@@ -457,6 +457,10 @@ describe('CropRegistry', () => {
 
     it('accepts the beaded pod fruit shape', () => {
       expect(visualProblems((c) => (c.visual!.fruit!.shape = 'beaded'))).toEqual([]);
+    });
+
+    it('accepts the hairy fruit shape', () => {
+      expect(visualProblems((c) => (c.visual!.fruit!.shape = 'hairy'))).toEqual([]);
     });
 
     it('accepts the blades canopy and the panicle and stalk fruit shapes', () => {

@@ -126,6 +126,19 @@ describe('TreeTextureFactory (species traits)', () => {
     });
   });
 
+  it('hangs the same compound leaves as the feathery crown on the boughs (longan), at the size of round-tufted boughs', () => {
+    const longan = visualOf('longan_tree');
+    const tufted = generate({ ...longan, canopy: { ...longan.canopy, pinnateLeaves: undefined } });
+    const feathery = generate(longan);
+    const boughs = treeBoughsKey(longan.keyPrefix, 'mature');
+
+    expect(feathery.get(boughs)!.width).toBe(tufted.get(boughs)!.width);
+    expect(feathery.get(boughs)!.height).toBe(tufted.get(boughs)!.height);
+    // Every leaflet is drawn on its own, so the curtain takes more runs of pixels than round tufts, as the crown does.
+    expect(feathery.get(boughs)!.instructions).toBeGreaterThan(tufted.get(boughs)!.instructions);
+    expect(feathery.get(treeCanopyKey(longan.keyPrefix, 'mature'))!.instructions).toBeGreaterThan(tufted.get(treeCanopyKey(longan.keyPrefix, 'mature'))!.instructions);
+  });
+
   it('paints a feathery crown (tamarind) differently from round tufts, at the same size, and stands a straight trunk where a plain one leans', () => {
     const tamarind = visualOf('tamarind_tree');
     const tufted = generate({ ...tamarind, canopy: { ...tamarind.canopy, pinnateLeaves: undefined } });
@@ -422,6 +435,26 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(ripe.width).toBeGreaterThan(ripe.height);
     expect(ripe.instructions).toBeGreaterThan(apple.instructions);
     expect(drawn.has(fruitKey('coconut', 'fallen'))).toBeTrue();
+  });
+
+  it('draws hairy rambutans round under a stem, ringed with spines that make them wider and far more detailed than a plain round fruit of the same size', () => {
+    const rambutan = visualOf('rambutan_tree');
+    const round = { ...rambutan, fruit: { ...rambutan.fruit!, shape: 'round' as const } };
+    const drawn = generate(rambutan);
+    const plain = generate(round);
+
+    const sizes = (['unripe', 'ripening', 'ripe'] as const).map((level) => {
+      const fruit = drawn.get(fruitKey('rambutan', level))!;
+      const apple = plain.get(fruitKey('rambutan', level))!;
+      expect(fruit.height).withContext(level).toBe(fruit.width + 1);
+      expect(fruit.width).withContext(level).toBeGreaterThan(apple.width);
+      expect(fruit.instructions).withContext(level).toBeGreaterThan(apple.instructions);
+      return fruit.width;
+    });
+    expect(sizes[2]).toBeGreaterThan(sizes[0]);
+    const fallen = drawn.get(fruitKey('rambutan', 'fallen'))!;
+    expect(fallen.width).toBeGreaterThan(fallen.height);
+    expect(fallen.instructions).toBeGreaterThan(plain.get(fruitKey('rambutan', 'fallen'))!.instructions);
   });
 
   it('draws durians taller than wide when hanging, wider than tall when fallen, with far more detail than a plain round fruit', () => {

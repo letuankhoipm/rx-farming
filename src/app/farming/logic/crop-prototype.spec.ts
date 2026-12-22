@@ -279,6 +279,89 @@ describe('crop prototypes', () => {
     fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
   });
 
+  it('ships the rambutan tree from the fruit_tree prototype: thick trunk, wide open crown of small dark leaves, no hanging boughs, hairy fruit in clusters', () => {
+    const registry = new CropRegistry([...DEFAULT_CROPS]);
+    const crop = registry.get('rambutan_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+    const heightOf = (id: string) => registry.get(id)!.visual!.canopy.sizeByState.mature.height;
+
+    expect(crop.seedItemId).toBe('rambutan_sapling');
+    expect(crop.harvestItemId).toBe('rambutan');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_rambutan_sapling', 'tree_rambutan_young', 'tree_rambutan_mature']);
+    expect(crop.yield).toEqual({ min: 3, max: 6 });
+    expect(trunk.style).toBe('woody');
+    expect(trunk.width).toBe(0.45);
+    expect(canopy.shape).toBe('round');
+    expect(canopy.hangingBoughs).toBeFalse();
+    expect(canopy.broadLeaves).toBeTrue();
+    expect(canopy.baseColor).toBe(0x1e6640);
+    expect(canopy.baseColor).not.toBe(registry.get('mango_tree')!.visual!.canopy.baseColor);
+    expect(canopy.baseColor).not.toBe(registry.get('guava_tree')!.visual!.canopy.baseColor);
+    // Taller than the mango, shorter than the tamarind, and wider than tall.
+    expect(heightOf('rambutan_tree')).toBeGreaterThan(heightOf('mango_tree'));
+    expect(heightOf('rambutan_tree')).toBeLessThan(heightOf('tamarind_tree'));
+    expect(canopy.sizeByState.mature.width).toBeGreaterThan(registry.get('mango_tree')!.visual!.canopy.sizeByState.mature.width);
+    expect(canopy.sizeByState.sapling.height).toBeLessThan(canopy.sizeByState.young.height);
+    expect(canopy.sizeByState.young.height).toBeLessThan(canopy.sizeByState.mature.height);
+    expect(fruit!.fruitId).toBe('rambutan');
+    expect(fruit!.shape).toBe('hairy');
+    expect(fruit!.scale).toBe(0.9);
+    expect(fruit!.maxVisible).toBe(14);
+    expect(fruit!.slots.length).toBe(14);
+    expect(fruit!.ripeness.ripe).toBe(0xd7263d);
+    // Every fruit hangs inside 85% of the crown.
+    const crown = { x: canopy.sizeByState.mature.width / 2, y: (canopy.sizeByState.mature.height - trunk.height * 0.75) / 2 };
+    fruit!.slots.forEach((s) => expect(Math.hypot(s.x / crown.x, s.y / crown.y)).toBeLessThanOrEqual(0.85));
+    // Fruit grows in bunches: four clusters of slots (each within 0.45 of a neighbour, as a broad-leaf twig groups them), three or four apiece.
+    const clusters: number[][] = [];
+    fruit!.slots.forEach((s, i) => {
+      const near = clusters.filter((c) => c.some((j) => Math.hypot(fruit!.slots[j].x - s.x, fruit!.slots[j].y - s.y) <= 0.45));
+      clusters.splice(0, clusters.length, ...clusters.filter((c) => !near.includes(c)), [...near.flat(), i]);
+    });
+    expect(clusters.length).toBe(4);
+    clusters.forEach((c) => expect(c.length).toBeGreaterThanOrEqual(3));
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
+  });
+
+  it('ships the longan tree from the fruit_tree prototype: a tall rough trunk, an open crown of small compound leaves with hanging boughs, and small tan fruit in clusters', () => {
+    const crop = new CropRegistry([...DEFAULT_CROPS]).get('longan_tree')!;
+    const { trunk, canopy, fruit } = crop.visual!;
+
+    expect(crop.seedItemId).toBe('longan_sapling');
+    expect(crop.harvestItemId).toBe('longan');
+    expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_longan_sapling', 'tree_longan_young', 'tree_longan_mature']);
+    expect(crop.yield).toEqual({ min: 3, max: 6 });
+    const apple = new CropRegistry([...DEFAULT_CROPS]).get('apple_tree')!.visual!;
+    expect(trunk.style).toBe('woody');
+    expect(trunk.smooth).toBeFalsy();
+    expect(trunk.height).toBeCloseTo(apple.trunk.height * 1.4, 5);
+    expect(trunk.color).toBe(0x6b5038);
+    expect(canopy.shape).toBe('round');
+    expect(canopy.baseColor).toBe(0x3f6f2e);
+    expect(canopy.sparse).toBeTrue();
+    expect(canopy.pinnateLeaves).toBeTrue();
+    expect(canopy.longLeaves).toBeFalsy();
+    expect(canopy.hangingBoughs).toBeTrue();
+    expect(canopy.sizeByState.mature).toEqual({ width: 3.2, height: 3 });
+    expect(canopy.sizeByState.sapling.width).toBeLessThan(canopy.sizeByState.young.width);
+    expect(canopy.sizeByState.young.width).toBeLessThan(canopy.sizeByState.mature.width);
+    expect(fruit!.fruitId).toBe('longan');
+    expect(fruit!.shape).toBe('round');
+    expect(fruit!.scale).toBe(0.7);
+    expect(fruit!.maxVisible).toBe(14);
+    expect(fruit!.slots.length).toBe(14);
+    expect(fruit!.ripeness.ripe).toBe(0xc9a060);
+    // Ten fruit on the crown, inside 85% of it (the crown sits on the trunk top less the quarter it overlaps), two on each side's boughs.
+    const onBoughs = fruit!.slots.filter((s) => s.y >= 1);
+    expect(onBoughs.length).toBe(4);
+    expect(onBoughs.filter((s) => s.x > 0).length).toBe(2);
+    const crown = { x: canopy.sizeByState.mature.width / 2, y: (canopy.sizeByState.mature.height - trunk.height * 0.75) / 2 };
+    fruit!.slots.filter((s) => s.y < 1).forEach((s) => expect(Math.hypot(s.x / crown.x, s.y / crown.y)).toBeLessThanOrEqual(0.85));
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
+    // Longans hang in bunches: every fruit has a neighbour close by.
+    fruit!.slots.forEach((a) => expect(fruit!.slots.some((b) => b !== a && Math.hypot(a.x - b.x, a.y - b.y) <= 0.35)).toBeTrue());
+  });
+
   it('ships the durian tree from the fruit_tree prototype with large round fruit and a tall canopy', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('durian_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;

@@ -284,6 +284,18 @@ const DURIAN_SPIKE = 0.17;
 const DURIAN_SPIKE_BASE = 1.1;
 const DURIAN_STALK = 2;
 const DURIAN_FALLEN_HEIGHT = 0.8;
+/**
+ * Hairy fruit (rambutan): spine length over the fruit size (in grid px, at least `MIN_HAIR_PX`), how far a spine curls
+ * sideways over its length, rim px per spine, the pale yellow-green that tints the spine tips, how much of each spine
+ * is tip, and the spacing (in body radii) of the curls seen across the skin.
+ */
+const HAIRY_LENGTH = 0.24;
+const MIN_HAIR_PX = 2;
+const HAIRY_CURL = 0.55;
+const HAIRY_SPACING = 1.5;
+const HAIRY_TIP = 0xd9e07a;
+const HAIRY_TIP_SHARE = 0.34;
+const HAIRY_CURL_STEP = 0.62;
 const CRESCENT_WIDTH = 1.5;
 const CRESCENT_HEIGHT = 1.1;
 const MIN_CRESCENT_PX = 6;
@@ -631,6 +643,8 @@ export class TreeTextureFactory {
       return [(color, ripeness, _d, pose) => this._flowerStem(visual, color, ripeness, pose?.tilt ?? 0), (color) => this._fallenFlower(visual, color)];
     }
     switch (visual.fruit?.shape) {
+      case 'hairy':
+        return [(color, ripeness, d) => this._hairy(color, ripeness, d, true), (color, d) => this._hairy(color, 'ripe', d, false)];
       case 'crescent':
         return [this._crescent.bind(this), this._fallenCrescent.bind(this)];
       case 'beaded':
@@ -988,7 +1002,7 @@ export class TreeTextureFactory {
   private _hangingBoughs(visual: TreeVisualDefinition, geometry: TreeGeometry, seed: number, boughs: readonly BoughShape[]): Texture {
     const frame = boughFrame(geometry);
     return this._pixelTexture(frame.width, frame.height, (px, k) =>
-      this._paintBoughs(px, leafTones(visual.canopy.baseColor), barkTones(visual.trunk.color), k, seed, frame, boughs, visual.canopy.longLeaves === true),
+      this._paintBoughs(px, leafTones(visual.canopy.baseColor), barkTones(visual.trunk.color), k, seed, frame, boughs, boughLeafForm(visual)),
     );
   }
 
@@ -1000,11 +1014,17 @@ export class TreeTextureFactory {
     seed: number,
     frame: { width: number; height: number; head: number },
     boughs: readonly BoughShape[],
-    longLeaves = false,
+    leafForm: BoughLeafForm = 'round',
   ): void {
     const { width: w, height: h } = px;
     const rand = createSeededRandom(seed + 9);
-    const leafTuft = longLeaves ? this._longLeafTuft.bind(this) : this._leafTuft.bind(this);
+    // The boughs wear the crown's own leaves: round tufts, long drooping leaves (mango) or compound leaves (longan).
+    const leafTuft: (px: PixelCanvas, cx: number, cy: number, r: number, leaves: LeafTones, seed: number, lower: number, wide: number) => void =
+      leafForm === 'long'
+        ? this._longLeafTuft.bind(this)
+        : leafForm === 'pinnate'
+          ? (canvas, cx, cy, r, tones, tuftSeed, lower) => this._pinnateTuft(canvas, cx, cy, r, tones, tuftSeed, lower, k)
+          : this._leafTuft.bind(this);
     const wood = new PixelCanvas(w, h);
     const foliage = new PixelCanvas(w, h);
     boughs.forEach((bough) => {
@@ -1654,6 +1674,64 @@ export class TreeTextureFactory {
   }
 
   /**
+   * Hairy fruit (rambutan): a round body as `_apple` draws it, ringed with soft spines that curl the same way round the
+   * fruit, dark on the shaded lower right and fading to pale yellow-green tips, with short curls across the skin. A
+   * hanging fruit has no spines under its stem (and a leaf there when ripe); a fallen one lies a little squashed.
+   */
+  private _hairy(color: number, ripeness: Ripeness, d: number, hanging: boolean): Texture {
+    const k = this._detail;
+    const hair = Math.max(MIN_HAIR_PX, Math.round(d * k * HAIRY_LENGTH));
+    const margin = Math.ceil(hair / k);
+    const width = d + 2 * margin;
+    const height = hanging ? width + 1 : Math.max(3, Math.round(width * (1 + FALLEN_FLATTEN) / 2));
+    return this._pixelTexture(width, height, (px) => {
+      const rx = (d * k - k) / 2;
+      const ry = hanging ? rx : rx * FALLEN_FLATTEN;
+      const cx = px.width / 2;
+      const cy = px.height - margin * k - ry - (hanging ? 0 : 0.5);
+      this._fruitBody(px, cx, cy, rx, ry, color, k);
+      const small = Math.min(rx, ry) < SMALL_FRUIT_RADIUS * k;
+      const lit = lerpColor(color, APPLE_HIGHLIGHT, 0.2);
+      const shaded = lerpColor(color, PIXEL_OUTLINE, small ? 0.3 : 0.45);
+      const tip = lerpColor(color, HAIRY_TIP, 0.7);
+
+      // Spines round the rim, each leaving the skin square to it and curling clockwise as it goes out.
+      const count = Math.max(10, Math.round((Math.PI * (rx + ry)) / HAIRY_SPACING));
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * FULL_TURN + 0.2;
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        if (hanging && dy < -0.85) continue;
+        const length = hair * (0.8 + 0.4 * (((i * 7) % 5) / 4));
+        const base = -(dx * 0.6 + dy * 0.8) > 0 ? lit : shaded;
+        for (let t = 0; t <= length; t += 0.5) {
+          const curl = HAIRY_CURL * hair * (t / length) ** 2;
+          const x = cx + dx * (rx + 0.5 + t) - dy * curl;
+          const y = cy + dy * (ry + 0.5 + t) + dx * curl;
+          px.set(Math.floor(x), Math.floor(y), t > length * (1 - HAIRY_TIP_SHARE) ? tip : base);
+        }
+      }
+
+      // Curls across the skin: a pale hook with a dark tail, on a staggered grid inside the body.
+      const step = Math.max(3, Math.round(rx * HAIRY_CURL_STEP));
+      for (let gy = -ry, row = 0; gy <= ry; gy += step, row++) {
+        for (let gx = -rx + (row % 2) * (step / 2); gx <= rx; gx += step) {
+          if ((gx / rx) ** 2 + (gy / ry) ** 2 > 0.5) continue;
+          const x = Math.round(cx + gx);
+          const y = Math.round(cy + gy);
+          px.set(x, y, tip);
+          px.set(x + 1, y + 1, shaded);
+        }
+      }
+      px.set(Math.round(cx - rx * 0.4), Math.round(cy - ry * 0.4), lerpColor(color, APPLE_HIGHLIGHT, 0.8));
+      if (!hanging) return;
+      const stemX = Math.floor(cx - k / 2);
+      for (let y = 0; y < cy - ry + 1; y++) for (let x = 0; x < Math.max(1, k - 1); x++) px.set(stemX + x, y, APPLE_STEM);
+      if (ripeness === 'ripe') for (let x = 1; x <= 2 * k; x++) px.set(stemX + x, Math.min(k - 1, Math.floor(x / k)), APPLE_LEAF);
+    });
+  }
+
+  /**
    * Durian: an oval husk studded with big pointed pyramid spikes (each lit on its upper-left face, shaded on the other,
    * with a dark crease at its foot), hanging from a short brown stalk, or lying on its side when fallen.
    */
@@ -1920,4 +1998,12 @@ function turnedLeaves(visual: TreeVisualDefinition): [Season, TreeVisualDefiniti
     const baseColor = visual.seasonal?.[season]?.leafColor;
     return baseColor === undefined ? [] : [[season, { ...visual, canopy: { ...visual.canopy, baseColor } }]];
   });
+}
+
+/** Leaf tufts on the hanging boughs: the same leaves as the crown, long ones winning over compound ones as they do there. */
+type BoughLeafForm = 'round' | 'long' | 'pinnate';
+
+function boughLeafForm(visual: TreeVisualDefinition): BoughLeafForm {
+  if (visual.canopy.longLeaves === true) return 'long';
+  return visual.canopy.pinnateLeaves === true ? 'pinnate' : 'round';
 }

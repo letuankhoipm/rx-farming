@@ -35,8 +35,8 @@ Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chu�
 | `canopy.broadLeaves` | không khai báo | `true` cho tán thưa gồm các cành con, mỗi cành mang các cặp lá bầu dục mọc đối, có gân giữa và gân bên (ổi). Mỗi chùm quả (các slot cách nhau ≤ 0.45) có sẵn một cành lá phía sau, nên quả không lơ lửng. Chỉ áp dụng cho `round`/`oval`. Hằng số `BROAD_*` trong factory và `broadleaf-painter.ts` |
 | `trunk.lowBranches` | không khai báo | `true` cho thân phân cành thấp: cành tách ra dọc thân từ sát gốc lên tới chạc. Chỉ có tác dụng khi có `canopy.broadLeaves`; khi đó texture tán của giai đoạn young và mature kéo xuống tận mặt đất (`crownReachesGround`), nên tâm tán (gốc toạ độ slot) thấp hơn: đặt lại slot |
 | `canopy.sparse` / `canopy.longLeaves` | không khai báo (tán dày, chùm lá tròn) | `sparse: true`: tán thưa, các chùm lá rời nhau và lộ cành. `longLeaves: true`: mỗi chùm là một nhúm lá dài nhọn toả ra rồi rủ xuống, áp dụng cho cả tán và cành rũ. Xoài dùng cả hai, kèm lá đậm `#2f6b2c` và thân ốm, cao (0.3 × 1.04) để khác hẳn táo |
-| `canopy.pinnateLeaves` | không khai báo | `true`: tán gồm các lá kép lông chim, mỗi lá là một cuống mảnh với từng cặp lá chét nhỏ có viền riêng, tán thưa hơn tán thường khoảng 10% (me). Không dùng chung với `longLeaves`; cành rũ (nếu có) vẫn vẽ chùm lá tròn |
-| `fruit.shape` | `round` (mặc định) | `pear` cho quả thắt eo (lê, ổi dáng lê); `crescent` cho một quả cong đơn lẻ; `beaded` cho quả đậu thắt thành chuỗi 4 múi tròn, treo dọc (me); `mango` cho quả hình thận nằm nghiêng, vai tròn dưới cuống, đầu thon, lá dài rủ bên cuống khi chín (xoài); `bunch` (buồng) dành cho cây thân thảo, xem herbaceous-plant.md |
+| `canopy.pinnateLeaves` | không khai báo | `true`: tán gồm các lá kép lông chim, mỗi lá là một cuống mảnh với từng cặp lá chét nhỏ có viền riêng, tán thưa hơn tán thường khoảng 10% (me). Không dùng chung với `longLeaves`. Cành rũ (nếu có) mang cùng kiểu lá kép như tán (nhãn: `sparse` + `pinnateLeaves` + `hangingBoughs`, lá `#3f6f2e`); kiểu lá cành rũ chọn trong `boughLeafForm` của factory |
+| `fruit.shape` | `round` (mặc định) | `pear` cho quả thắt eo (lê, ổi dáng lê); `crescent` cho một quả cong đơn lẻ; `beaded` cho quả đậu thắt thành chuỗi 4 múi tròn, treo dọc (me); `mango` cho quả hình thận nằm nghiêng, vai tròn dưới cuống, đầu thon, lá dài rủ bên cuống khi chín (xoài); `hairy` cho quả tròn phủ lông mềm cong cùng chiều, chóp lông nhạt vàng xanh, có các nét cong trên vỏ (chôm chôm); `bunch` (buồng) dành cho cây thân thảo, xem herbaceous-plant.md |
 | `fruit.scale` | 1.13 | Quả nhỏ (anh đào) 0.7–0.9, quả to (bưởi, xoài) 1.2–1.4 |
 | `fruit.maxVisible` | 14 | Số slot phải ≥ `maxVisible` |
 
@@ -57,7 +57,7 @@ Nếu chỉ đổi kích thước `mature`, hãy kiểm tra lại `sapling`, `yo
 - Kích thước cây tính theo `RenderConfig.tree.unitPx` (32), **không theo `tileSize`** (64).
 - Mỗi loài có `tree.shapeVariants` (6) biến thể; tán và cành rũ thay đổi ±`tree.shapeJitter` (15%). Biến thể 0 là hình gốc. Mỗi cây chọn biến thể theo vị trí ô đất và ngày trồng. Quy tắc này tự áp dụng cho mọi loài mới.
 - Màu lá theo loài: đổi `canopy.baseColor` khi cần (ví dụ cam: lá đậm hơn). Màu quả chỉ lấy từ `ripeness`.
-- **Dáng quả mới** (khi `round`/`pear`/`crescent`/`beaded`/`mango` không khớp hình mẫu) là ngoại lệ duy nhất được thêm code. Cần:
+- **Dáng quả mới** (khi `round`/`hairy`/`pear`/`crescent`/`beaded`/`mango` không khớp hình mẫu) là ngoại lệ duy nhất được thêm code. Cần:
   1. Thêm giá trị vào `FruitShape` và `FRUIT_SHAPES` (`farming/model/tree-visual.ts`).
   2. Thêm hàm vẽ quả treo và quả rơi trong `tree-texture-factory.ts`, dùng chung `_fruitBody` (có thể thêm `neck` cho thuỳ phụ) để giữ cùng kiểu đổ bóng và viền. Thân quả không ghép được từ elip (xoài: thân quét dọc một đường cong) thì tô bằng `_fruitShader` rồi gọi `_fruitRim`, như `_mango`.
   3. Thêm test kích thước quả trong `tree-texture-factory.spec.ts` và test validation trong `crop-registry.spec.ts`.

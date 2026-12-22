@@ -504,6 +504,103 @@
     }
   },
   {
+    "id": "rambutan_tree",
+    "displayName": "crop.rambutan_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "rambutan_sapling",
+    "harvestItemId": "rambutan",
+    "visual": {
+      "keyPrefix": "tree_rambutan",
+      "trunk": { "width": 0.45, "height": 1.3 },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.9, "height": 1.37 },
+          "young": { "width": 2.45, "height": 2.82 },
+          "mature": { "width": 4.2, "height": 4.4 },
+          "withered": { "width": 1.8, "height": 2.49 }
+        },
+        "baseColor": "#1e6640",
+        "broadLeaves": true
+      },
+      "fruit": {
+        "fruitId": "rambutan",
+        "shape": "hairy",
+        "scale": 0.9,
+        "maxVisible": 14,
+        "slots": [
+          { "x": -1.05, "y": -0.85 },
+          { "x": -1.22, "y": -0.59 },
+          { "x": -0.88, "y": -0.59 },
+          { "x": -1.05, "y": -0.33 },
+          { "x": -0.06, "y": -1.2 },
+          { "x": 0.26, "y": -1.2 },
+          { "x": 0.1, "y": -0.93 },
+          { "x": 1.15, "y": -0.45 },
+          { "x": 0.98, "y": -0.19 },
+          { "x": 1.32, "y": -0.19 },
+          { "x": 1.15, "y": 0.07 },
+          { "x": -0.51, "y": 0.1 },
+          { "x": -0.19, "y": 0.1 },
+          { "x": -0.35, "y": 0.37 }
+        ],
+        "ripeness": {
+          "unripe": "#8cbf45",
+          "ripening": "#e07a32",
+          "ripe": "#d7263d"
+        }
+      }
+    }
+  },
+  {
+    "id": "longan_tree",
+    "displayName": "crop.longan_tree",
+    "prototype": "fruit_tree",
+    "seedItemId": "longan_sapling",
+    "harvestItemId": "longan",
+    "visual": {
+      "keyPrefix": "tree_longan",
+      "trunk": { "width": 0.4, "height": 1.12, "color": "#6b5038" },
+      "canopy": {
+        "sizeByState": {
+          "sapling": { "width": 0.69, "height": 1.0 },
+          "young": { "width": 1.86, "height": 2.06 },
+          "mature": { "width": 3.2, "height": 3.0 },
+          "withered": { "width": 1.37, "height": 1.82 }
+        },
+        "baseColor": "#3f6f2e",
+        "hangingBoughs": true,
+        "sparse": true,
+        "pinnateLeaves": true
+      },
+      "fruit": {
+        "fruitId": "longan",
+        "scale": 0.7,
+        "maxVisible": 14,
+        "slots": [
+          { "x": -0.25, "y": -0.55 },
+          { "x": 0.06, "y": -0.6 },
+          { "x": 0.55, "y": -0.05 },
+          { "x": 0.86, "y": -0.05 },
+          { "x": 0.7, "y": 0.21 },
+          { "x": -1.01, "y": 0.2 },
+          { "x": -0.7, "y": 0.2 },
+          { "x": -0.85, "y": 0.46 },
+          { "x": 0.05, "y": 0.5 },
+          { "x": 0.35, "y": 0.55 },
+          { "x": 1.22, "y": 1.06 },
+          { "x": 1.1, "y": 1.35 },
+          { "x": -1.12, "y": 1.0 },
+          { "x": -1.0, "y": 1.28 }
+        ],
+        "ripeness": {
+          "unripe": "#93ad52",
+          "ripening": "#b4a85a",
+          "ripe": "#c9a060"
+        }
+      }
+    }
+  },
+  {
     "id": "banana_tree",
     "displayName": "crop.banana_tree",
     "prototype": "banana_plant",

@@ -23,6 +23,9 @@ const AVOCADO = ['#1c3410', '#2c4a18', '#3f6424', '#5a8432', '#7ea64c'];
 const AVOCADO_FLESH = ['#a9b84a', '#c8d25e', '#dde27a', '#eeef9c', '#f9f8c8'];
 const AVOCADO_PIT = ['#3a1c0e', '#552a14', '#70391c', '#8c4c26', '#a86434'];
 const TAMARIND = ['#5a3416', '#7a4a22', '#8b5a2b', '#ab7a44', '#cfa066'];
+const RAMBUTAN = ['#7a0f22', '#a8182e', '#d7263d', '#ee4a5a', '#ff8a8a'];
+const RAMBUTAN_TIP = '#e6d27e';
+const LONGAN = ['#6e4f24', '#9a7438', '#c9a060', '#dcbb82', '#efd9ac'];
 const GUAVA = ['#4f7f22', '#78a82e', '#9ccb3a', '#b5d45a', '#d4ec7c'];
 const MANGO = ['#a0581a', '#cf8a34', '#f5b82e', '#f8c856', '#fbdc8e'];
 const MANGO_LEAF = ['#2f5a2a', '#4a7a3a', '#6a9a4e', '#86b062', '#a8c884'];
@@ -199,6 +202,47 @@ const ICONS = {
     beads.forEach(([x, y, r], i) => icon.add(ellipse(x, y, r, r * 0.94), TAMARIND, { bias: -0.4 - i * 0.03 }));
     beads.forEach(([x, y, r]) => icon.add(ellipse(x - 0.5, y - 0.5, r * 0.45, r * 0.42), TAMARIND, { outline: null, bias: 0.35, inside: true }));
     return icon.dots(TAMARIND[4], [4, 23], [9, 19], [14, 15], [19, 11]);
+  },
+  // A round red rambutan bristling with curled red spines tipped pale, short dark and light curls across its skin, a
+  // short stem and a dark leaf behind at the top right.
+  rambutan_tree: () => {
+    const [cx, cy, r] = [15.5, 18.5, 7.6];
+    const icon = new Icon()
+      .add(leafShape([17, 10], [22, 3.5], [29, 6], 2.4), LEAF, { bias: -0.2 })
+      .line(LEAF[1], [19, 8.5], [22.5, 5.5], [27, 6])
+      .add(ellipse(cx, cy, r, r), RAMBUTAN, { bias: -0.1 });
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * 2 * PI + 0.15;
+      if (sin(a) < -0.88) continue;
+      const lit = -(cos(a) * 0.6 + sin(a) * 0.8) > 0;
+      const length = 3.6 + (i % 3) * 0.6;
+      for (let t = 0; t <= length; t += 0.25) {
+        const curl = (0.7 * t * t) / length;
+        const x = cx + cos(a) * (r + 0.4 + t) - sin(a) * curl;
+        const y = cy + sin(a) * (r + 0.4 + t) + cos(a) * curl;
+        icon.set(floor(x), floor(y), t > length * 0.75 ? RAMBUTAN_TIP : lit ? RAMBUTAN[2] : RAMBUTAN[1]);
+      }
+    }
+    const curls = [[12, 16], [16, 14], [19, 17], [11, 20], [15, 19], [18, 21], [13, 23], [17, 24], [21, 22]];
+    curls.forEach(([x, y]) => icon.dots(RAMBUTAN[4], [x, y], [x + 1, y - 1]).dots(RAMBUTAN[0], [x + 1, y], [x + 2, y + 1]));
+    return icon.add(stroke([15.5, 11], [15.5, 7], [17.5, 4.5], () => 0.85), WOOD).shine(10, 13);
+  },
+  // A bunch of three round tan longans (two behind, one in front and lower), speckled, on short stalks from a stem
+  // with a pair of leaves at the top.
+  longan_tree: () => {
+    const fruit = [[9.5, 15.5, 6.2, -0.25], [22.5, 15.5, 6.2, -0.3], [16, 22.5, 7, -0.05]];
+    const icon = new Icon()
+      .add(leafShape([15.5, 7], [10, 2], [3.5, 4.5], 2.2), LEAF, { bias: -0.1 })
+      .line(LEAF[1], [13.5, 5.5], [10, 3.5], [6, 4.5])
+      .add(leafShape([16.5, 7], [22, 2], [28.5, 4.5], 2.2), LEAF)
+      .line(LEAF[1], [18.5, 5.5], [22, 3.5], [26, 4.5])
+      .add(stroke([16, 3], [16, 7], [16, 11], () => 0.8), WOOD)
+      .add(stroke([16, 10], [12, 9.5], [10, 10.5], () => 0.6), WOOD, { outline: null })
+      .add(stroke([16, 10], [20, 9.5], [22, 10.5], () => 0.6), WOOD, { outline: null });
+    fruit.forEach(([x, y, r, bias]) => icon.add(ellipse(x, y, r, r * 0.95), LONGAN, { bias }));
+    return icon
+      .dots(LONGAN[1], [7, 17], [11, 19], [24, 18], [20, 17], [13, 24], [18, 26], [20, 22], [14, 21])
+      .dots(LONGAN[4], [7, 12], [8, 12], [20, 12], [21, 12], [12, 19], [13, 19], [12, 20]);
   },
   // A golden kidney-shaped mango lying aslant: stem and a drooping leaf at the top right, its rounded tip at the bottom left.
   mango_tree: () =>

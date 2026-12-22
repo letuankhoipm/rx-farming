@@ -1,6 +1,6 @@
 ---
 description: Tạo một cây ăn trái thân gỗ mới (kiểu táo, lê, cam) bằng dữ liệu, theo .claude/rules/fruit-tree.md
-argument-hint: <loài> [quả=#hex] [dáng-quả=round|pear|crescent|beaded|mango] [tán=round|oval] [cỡ=nhỏ|vừa|to|WxH] [lá=#hex] [thân=#hex] [lá-dài=có|không] [thưa=có|không] [cành-rũ=có|không] [số-quả=N] [cỡ-quả=0.7..1.4] [mùa=xuân,hạ,thu,đông] [sản-lượng=min-max] [ngày=sapling,young] [mọc-lại=N] [cấp=N]
+argument-hint: <loài> [quả=#hex] [dáng-quả=round|hairy|pear|crescent|beaded|mango] [tán=round|oval] [cỡ=nhỏ|vừa|to|WxH] [lá=#hex] [thân=#hex] [lá-dài=có|không] [thưa=có|không] [cành-rũ=có|không] [số-quả=N] [cỡ-quả=0.7..1.4] [mùa=xuân,hạ,thu,đông] [sản-lượng=min-max] [ngày=sapling,young] [mọc-lại=N] [cấp=N]
 ---
 
 Tạo cây ăn trái thân gỗ mới trong RxFarming với tham số: `$ARGUMENTS`
@@ -21,7 +21,7 @@ Các tham số còn lại có dạng `khoá=giá trị`, thứ tự tuỳ ý. M�
 | Tham số | Trường dữ liệu | Mặc định |
 |---|---|---|
 | `quả=#hex` | `visual.fruit.ripeness.ripe`. Hai màu `unripe` và `ripening` tự suy ra, nhạt dần về xanh lá | Màu chín thật của loài |
-| `dáng-quả` | `visual.fruit.shape`: `round` \| `pear` \| `crescent` \| `beaded` (quả đậu thắt thành chuỗi múi, như me) \| `mango` (quả hình thận nằm nghiêng, như xoài) | `round` |
+| `dáng-quả` | `visual.fruit.shape`: `round` \| `hairy` (quả tròn phủ lông, như chôm chôm) \| `pear` \| `crescent` \| `beaded` (quả đậu thắt thành chuỗi múi, như me) \| `mango` (quả hình thận nằm nghiêng, như xoài) | `round` |
 | `tán` | `visual.canopy.shape`: `round` \| `oval` (tán cao, hẹp) | `round` |
 | `cỡ` | `canopy.sizeByState.mature`: `nhỏ` ≈ 2.6×2.6, `vừa` ≈ 3.2×3.0, `to` ≈ 3.5×3.3, hoặc `WxH` | `vừa` |
 | `lá=#hex` | `canopy.baseColor` | Kế thừa từ prototype |
@@ -51,7 +51,7 @@ Khi đổi `cỡ`, phải chỉnh `sapling`, `young` và `withered` theo cùng t
 2. Đặt `fruit.slots` theo mục 3 của rule:
    - Slot tính từ tâm tán, trong khoảng ±2, cách nhau ≥ 0.3, nằm trong khoảng 85% bán kính tán.
    - Nếu có cành rũ: 4 slot nằm trên cành rũ.
-3. Cấm thêm code, trừ khi cần **dáng quả mới**, tức là `round`, `pear`, `crescent`, `beaded` và `mango` đều không khớp ảnh mẫu. Khi đó:
+3. Cấm thêm code, trừ khi cần **dáng quả mới**, tức là `round`, `hairy`, `pear`, `crescent`, `beaded` và `mango` đều không khớp ảnh mẫu. Khi đó:
    - Nói rõ với người dùng.
    - Làm đủ 3 bước ở mục 4 của rule: thêm vào `FruitShape`, viết hàm vẽ trong `tree-texture-factory.ts`, viết test.
 4. Thêm icon hạt giống: một mục `<loài>_tree` trong `ICONS` của `scripts/generate-crop-icons.mjs`, rồi chạy `node scripts/generate-crop-icons.mjs`. Thiếu icon thì hộp thoại gieo hạt và cửa hàng hiện quả tròn mặc định.
