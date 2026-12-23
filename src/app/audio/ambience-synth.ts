@@ -26,12 +26,14 @@ export class AmbienceSynth {
   private _cicadaLevel = 0;
   private _buzzing = true;
   private _gate!: GainNode;
+  private _music: HTMLAudioElement | null = null;
   private _cicadaTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly _audio: AudioContext,
     private readonly _config: AmbienceConfigValues,
     private readonly _random: () => number = Math.random,
+    musicUrl: string | null = null,
   ) {
     this._out = _audio.createGain();
     this._out.gain.value = _config.master;
@@ -41,6 +43,7 @@ export class AmbienceSynth {
     this._sfxOut.connect(_audio.destination);
     this._noise = this._makeNoise();
     this._drops = this._makeDrops();
+    if (musicUrl) this._music = this._makeMusic(musicUrl);
     this._gains = { wind: this._wind(), rain: this._rain(), downpour: this._downpour(), cicadas: this._cicadas(), birds: this._gain(0, this._out) };
   }
 
@@ -110,8 +113,21 @@ export class AmbienceSynth {
     if (this._cicadaTimer !== null) clearTimeout(this._cicadaTimer);
     this._cicadaTimer = null;
     this._sources.forEach((source) => source.stop());
+    this._music?.pause();
+    this._music = null;
     this._out.disconnect();
     this._sfxOut.disconnect();
+  }
+
+  /** The countryside tune: a looping file played through the background output, so its volume and mute follow the sounds. */
+  private _makeMusic(url: string): HTMLAudioElement {
+    const element = new Audio(url);
+    element.loop = true;
+    element.preload = 'auto';
+    this._audio.createMediaElementSource(element).connect(this._gain(this._config.musicLevel, this._out));
+    // Refused only if the browser blocks it; the next gesture starts a new synth anyway.
+    element.play().catch(() => undefined);
+    return element;
   }
 
   private _wind(): GainNode {

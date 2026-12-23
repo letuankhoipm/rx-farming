@@ -27,12 +27,15 @@ export interface AmbienceConfigValues {
   cicadaGapMs: { min: number; max: number };
   /** How many drops a second fall while `rain` is at full loudness. */
   dropsPerSecond: number;
+  /** Loudness of the background music file against the synthesized sounds. */
+  musicLevel: number;
   /** Loudness of the thunder of the nearest strike (above 1: it must ring out over the storm); a near one also cracks first. */
   thunder: number;
 }
 
 export const AmbienceConfig: AmbienceConfigValues = {
   master: 0.15,
+  musicLevel: 2.5,
   fadeMs: 3000,
   seasons: {
     spring: { birds: 0.8, cicadas: 0, wind: 0.08, rain: 0.45, downpour: 0.3 },

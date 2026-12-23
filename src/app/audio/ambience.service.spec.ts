@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AmbienceSynth } from './ambience-synth';
 import { AmbienceConfig } from './ambience.config';
-import { AmbienceService, AUDIO_CONTEXT_FACTORY } from './ambience.service';
+import { AmbienceService, AUDIO_CONTEXT_FACTORY, MUSIC_URL } from './ambience.service';
 
 const SPRING = { from: 'spring', to: 'summer', t: 0 } as const;
 
@@ -15,7 +15,7 @@ describe('AmbienceService', () => {
     contexts.push(context);
     return context;
   }) => {
-    TestBed.configureTestingModule({ providers: [AmbienceService, { provide: AUDIO_CONTEXT_FACTORY, useValue: create }] });
+    TestBed.configureTestingModule({ providers: [AmbienceService, { provide: AUDIO_CONTEXT_FACTORY, useValue: create }, { provide: MUSIC_URL, useValue: null }] });
     return TestBed.inject(AmbienceService);
   };
 

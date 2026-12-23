@@ -14,6 +14,12 @@ export const AUDIO_CONTEXT_FACTORY = new InjectionToken<() => AudioContext | nul
   factory: () => () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
 });
 
+/** Countryside tune "Bama Country" by Kevin MacLeod (CC BY 4.0, instrumental country guitar), see `assets/audio/CREDITS.md`; null: no music. */
+export const MUSIC_URL = new InjectionToken<string | null>('MUSIC_URL', {
+  providedIn: 'root',
+  factory: () => 'assets/audio/countryside-music.mp3',
+});
+
 /** What the player set in the settings panel, each 0..1. */
 export interface AmbienceVolumes {
   master: number;
@@ -35,6 +41,7 @@ interface Scene {
 export class AmbienceService implements OnDestroy {
   private readonly _createContext = inject(AUDIO_CONTEXT_FACTORY);
   private readonly _zone = inject(NgZone);
+  private readonly _musicUrl = inject(MUSIC_URL);
   private readonly _muted = signal(readMuted());
   private _audio: AudioContext | null = null;
   private _synth: AmbienceSynth | null = null;
@@ -88,7 +95,7 @@ export class AmbienceService implements OnDestroy {
     this._zone.runOutsideAngular(() => {
       this._audio = this._createContext();
       if (!this._audio) return;
-      this._synth = new AmbienceSynth(this._audio, AmbienceConfig);
+      this._synth = new AmbienceSynth(this._audio, AmbienceConfig, Math.random, this._musicUrl);
       this._synth.setVolumes(this._volumes);
       this._applyScene();
       this._onVisibility();
