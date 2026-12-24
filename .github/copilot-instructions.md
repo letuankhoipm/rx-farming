@@ -4,6 +4,8 @@ Farm game built as an Angular app (`@angular/*` ^22, NgModule-based, zone.js, SC
 
 ## Commands
 
+The Angular app lives in `provisions/frontend/`; run these from there (`cd provisions/frontend`).
+
 ```bash
 npm start                                   # ng serve → http://localhost:4200
 npm run build                               # ng build → dist/
@@ -16,11 +18,12 @@ npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # unit tes
 ## Project layout
 
 ```
+provisions/frontend/                        # the Angular app: package.json, angular.json, tsconfig*, karma.conf.js, scripts/, src/
 business/features/<TICKET>/requirement.md   # source-of-truth feature specs (read before implementing a ticket)
 business/mechanism/                         # game mechanism notes
 planning/<TICKET>/                          # /vl:plan output: analysis, requirements, research, technical-design, tasks
 prompts/                                    # reusable task prompts
-src/app/
+provisions/frontend/src/app/
   components/      shared UI (toolbar)
   core/            reusable components + functions (@core/*)
   layouts/         auth-layouts, game-layouts
