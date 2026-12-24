@@ -1,0 +1,9 @@
+@if (state !== 'off') {
+  <div class="rxf--save-sync" [attr.data-state]="state">
+    <span class="rxf--save-sync-dot" aria-hidden="true"></span>
+    <span class="rxf--save-sync-text" role="status" aria-live="polite" [title]="label">{{ label }}</span>
+    @if (button; as b) {
+      <button type="button" class="rxf--save-sync-button" (click)="action.emit(b.action)">{{ b.label }}</button>
+    }
+  </div>
+}

@@ -1,0 +1,105 @@
+@use '../../../styles/hud';
+
+// Bottom left, beside the toolbar on wide screens and above it where the toolbar takes the whole bottom.
+:host {
+  position: fixed;
+  bottom: var(--hud-inset, 12px);
+  left: var(--hud-inset, 12px);
+  z-index: 1040;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+
+  @media (max-width: 1023.98px) {
+    // Toolbar: 64px button, 26px padding, 6px border, 12px from the bottom.
+    bottom: 116px;
+  }
+
+  @media (max-width: 575.98px) {
+    bottom: 96px;
+    left: 8px;
+  }
+}
+
+.rxf--save-sync {
+  @include hud.hud-panel;
+
+  display: flex;
+  align-items: center;
+  gap: var(--hud-gap, 8px);
+  padding: 6px 10px;
+  font-size: 14px;
+
+  @media (max-width: 575.98px) {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}
+
+.rxf--save-sync-dot {
+  flex: none;
+  width: var(--hud-px, 4px);
+  height: var(--hud-px, 4px);
+  box-shadow: 0 0 0 2px var(--hud-outline);
+  background: var(--hud-track);
+  // Pixel dot: twice the design pixel, square.
+  padding: 2px;
+
+  [data-state='saved'] & {
+    background: var(--hud-fill);
+  }
+
+  [data-state='saving'] & {
+    background: var(--hud-edge);
+    animation: rxf--save-sync-blink 1s steps(1) infinite;
+  }
+
+  [data-state='conflict'] &,
+  [data-state='error'] & {
+    background: var(--hud-highlight);
+  }
+}
+
+.rxf--save-sync-text {
+  overflow: hidden;
+  padding-block: 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rxf--save-sync-button {
+  flex: none;
+  padding: 3px 8px;
+  border: 2px solid var(--hud-outline);
+  background: hsl(var(--bk-accent));
+  color: var(--hud-outline);
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: 2px 2px 0 var(--hud-outline);
+  }
+
+  &:active {
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hud-outline);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes rxf--save-sync-blink {
+  50% {
+    background: var(--hud-track);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--save-sync-dot {
+    animation: none !important;
+  }
+}

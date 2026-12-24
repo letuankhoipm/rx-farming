@@ -4,50 +4,92 @@
   <section class="rxf--login-panel">
     <div class="rxf--login-board rxf--pixel-wood">
       <div class="rxf--login-paper rxf--pixel-frame">
-        <h1 class="rxf--login-heading">Good morning, farmer!</h1>
-        <p class="rxf--login-sub">Sign in to your farm.</p>
+        @if (mode() === 'signIn') {
+          <h1 class="rxf--login-heading">Good morning, farmer!</h1>
+          <p class="rxf--login-sub">Sign in to your farm.</p>
+        } @else {
+          <h1 class="rxf--login-heading">Start a new farm</h1>
+          <p class="rxf--login-sub">Your farm is saved online, on every device.</p>
+        }
+
+        @if (mode() === 'signIn' && session.user(); as user) {
+          <button type="button" class="rxf--login-alt rxf--login-continue" [disabled]="busy()" (click)="continueAsUser()">
+            Continue as {{ user.name }}
+          </button>
+        }
 
         <form novalidate [attr.aria-busy]="busy()" (submit)="onSubmit($event)">
+          @if (mode() === 'signUp') {
+            <div class="rxf--login-field">
+              <label for="rxf-login-name">Farmer Name</label>
+              <input
+                #nameInput
+                id="rxf-login-name"
+                name="name"
+                type="text"
+                placeholder="The name others see"
+                autocomplete="nickname"
+                maxlength="24"
+                spellcheck="false"
+                required
+                aria-describedby="rxf-login-error"
+                [value]="name()"
+                [disabled]="busy()"
+                [attr.aria-invalid]="isInvalid('name')"
+                (input)="onInput('name', $event)"
+              />
+            </div>
+          }
           <div class="rxf--login-field">
-            <label for="rxf-login-username">Farmer Name</label>
+            <label for="rxf-login-email">Email</label>
             <input
-              #usernameInput
-              id="rxf-login-username"
-              name="username"
-              type="text"
-              placeholder="Your farmer name"
-              autocomplete="username"
+              #emailInput
+              id="rxf-login-email"
+              name="email"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
               autocapitalize="none"
               spellcheck="false"
               required
               aria-describedby="rxf-login-error"
-              [value]="username()"
+              [value]="email()"
               [disabled]="busy()"
-              [attr.aria-invalid]="usernameInvalid()"
-              (input)="onUsername($event)"
+              [attr.aria-invalid]="isInvalid('email')"
+              (input)="onInput('email', $event)"
             />
           </div>
           <div class="rxf--login-field">
-            <label for="rxf-login-password">Secret Key</label>
+            <label for="rxf-login-password">Password</label>
             <input
               #passwordInput
               id="rxf-login-password"
               name="password"
               type="password"
-              placeholder="Your secret key"
-              autocomplete="current-password"
+              [placeholder]="mode() === 'signUp' ? 'At least 8 characters' : 'Your password'"
+              [attr.autocomplete]="mode() === 'signUp' ? 'new-password' : 'current-password'"
               required
               aria-describedby="rxf-login-error"
               [value]="password()"
               [disabled]="busy()"
-              [attr.aria-invalid]="passwordInvalid()"
-              (input)="onPassword($event)"
+              [attr.aria-invalid]="isInvalid('password')"
+              (input)="onInput('password', $event)"
             />
           </div>
           <p class="rxf--login-error" id="rxf-login-error" role="alert">{{ error() }}</p>
           <!-- Sound hook: play a pixel click here (no audio file is shipped). -->
-          <button type="submit" class="rxf--login-button" [disabled]="busy()">Start Farming</button>
+          <button type="submit" class="rxf--login-button" [disabled]="busy()">
+            {{ mode() === 'signIn' ? 'Start Farming' : 'Create Farm' }}
+          </button>
         </form>
+
+        <div class="rxf--login-more">
+          <button type="button" class="rxf--login-link" [disabled]="busy()" (click)="switchMode()">
+            {{ mode() === 'signIn' ? 'New here? Create an account' : 'Have an account? Sign in' }}
+          </button>
+          <button type="button" class="rxf--login-alt" [disabled]="busy()" (click)="playAsGuest()">Play as guest</button>
+          <p class="rxf--login-note">A guest farm stays on this device. Sign in later to keep it online.</p>
+        </div>
       </div>
     </div>
   </section>

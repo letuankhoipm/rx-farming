@@ -1,0 +1,26 @@
+{
+  "name": "@rxf/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Types, limits and schemas shared by the RxFarming frontend and backend (RXF-012).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

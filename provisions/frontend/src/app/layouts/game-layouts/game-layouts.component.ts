@@ -1,16 +1,30 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { GAME_TITLE } from '@components/game-loading/game-loading.component';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
+import { SaveBadgeAction, SaveBadgeState } from '@components/save-sync-badge/save-sync-badge.component';
+import { LOGIN_URL } from '@modules/game/game-core/player.guard';
 import { AdjustPanelStore, HotkeyStore, SettingsApplier } from '@settings/index';
-import { FarmSaveService, FarmUiStore, GAME_STATE_PROVIDERS, GameSessionService, ShopSaveService } from '@state/index';
+import {
+  CloudSaveService,
+  FarmSaveService,
+  FarmUiStore,
+  GAME_MODE,
+  GAME_STATE_PROVIDERS,
+  GameSessionService,
+  LOCAL_SAVE_LISTENER,
+  SessionStore,
+  ShopSaveService,
+} from '@state/index';
 
 @Component({
     selector: 'app-game-layouts',
     templateUrl: './game-layouts.component.html',
     styleUrls: ['./game-layouts.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    providers: GAME_STATE_PROVIDERS,
+    // The local saves tell the cloud sync about each write; it uploads only the signed-in player's land.
+    providers: [...GAME_STATE_PROVIDERS, { provide: LOCAL_SAVE_LISTENER, useExisting: CloudSaveService }],
     standalone: false
 })
 export class GameLayoutsComponent implements OnInit, OnDestroy {
@@ -19,6 +33,17 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
   public readonly loadingVisible = signal(true);
 
   private _panelEvents: Subscription | null = null;
+  private readonly _mode = inject(GAME_MODE);
+  private readonly _cloud = inject(CloudSaveService);
+  private readonly _sessionStore = inject(SessionStore);
+  private readonly _router = inject(Router);
+
+  /** Where the farm is saved; only the player's land is synced, the demo farm shows nothing. */
+  public readonly syncState = computed<SaveBadgeState>(() => {
+    if (this._mode.id !== 'my-land') return 'off';
+    if (this._sessionStore.guest()) return 'guest';
+    return this._sessionStore.user() ? this._cloud.status() : 'off';
+  });
 
   constructor(
     public readonly playerHud: PlayerHudService,
@@ -37,6 +62,8 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     this._save.start();
     // Money, items and bought land come back after the farm, whose own starter seeds they replace.
     this._shopSave.start();
+    // After the local saves, so that on `pagehide` they write first and the cloud sends what they wrote.
+    this._cloud.start(this._mode.saveKey);
     this._applier.start();
     // The panel only says it opened or closed; the systems that care react here.
     this._panelEvents = this._panel.events$.subscribe(({ type }) => {
@@ -53,7 +80,13 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     this._panelEvents?.unsubscribe();
     this._save.stop();
     this._shopSave.stop();
+    this._cloud.stop();
     this._applier.stop();
+  }
+
+  public onSyncAction(action: SaveBadgeAction): void {
+    if (action === 'reload') window.location.reload();
+    else void this._router.navigate([LOGIN_URL], { queryParams: { return: this._router.url } });
   }
 
   /**

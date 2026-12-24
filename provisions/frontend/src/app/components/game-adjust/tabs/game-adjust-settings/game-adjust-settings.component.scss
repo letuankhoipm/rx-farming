@@ -90,3 +90,19 @@ div.rxf--setting-control {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.rxf--account {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 3px solid hsl(var(--bk-border));
+}
+
+.rxf--account-title {
+  margin: 0 0 8px;
+  font-size: inherit;
+}
+
+.rxf--account-text {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}

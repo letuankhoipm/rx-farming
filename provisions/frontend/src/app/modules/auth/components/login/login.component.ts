@@ -1,16 +1,21 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_TITLE } from '@components/game-loading/game-loading.component';
+import { SessionStore } from '@state/index';
 
-/** TEMPORARY hardcoded credentials until a real API exists. */
-const TEMP_EMAIL = 'inspector';
-const TEMP_PASSWORD = '123456789';
+export type LoginMode = 'signIn' | 'signUp';
 
-export interface LoginSession {
-  username: string;
-}
+/** Where the game opens after signing in, unless the login was asked for by another game page (`?return=`). */
+export const DEFAULT_GAME_URL = '/game/my-land';
+export const MAX_FARMER_NAME = 24;
+export const MIN_PASSWORD = 8;
 
-/** Login screen: key art on the left, the card on the right. The game opens behind its own loading screen. */
+type Field = 'name' | 'email' | 'password';
+
+/**
+ * Login screen: key art on the left, the card on the right. Signs in or registers through the API (RXF-012), or lets
+ * the player go on as a guest, whose farm stays on this device. The game opens behind its own loading screen.
+ */
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
@@ -19,30 +24,42 @@ export interface LoginSession {
   standalone: false,
 })
 export class LoginComponent {
+  public readonly session = inject(SessionStore);
+  private readonly _router = inject(Router);
+  private readonly _route = inject(ActivatedRoute, { optional: true });
+
   public readonly title = GAME_TITLE;
   public readonly tagline = 'Plant. Grow. Harvest.';
-  public readonly username = signal('');
+  public readonly mode = signal<LoginMode>('signIn');
+  public readonly name = signal('');
+  public readonly email = signal('');
   public readonly password = signal('');
-  public readonly usernameInvalid = signal(false);
-  public readonly passwordInvalid = signal(false);
+  public readonly invalid = signal<ReadonlySet<Field>>(new Set());
   public readonly error = signal('');
-  /** The form is locked while the login runs and the game opens. */
+  /** The form is locked while the request runs and the game opens. */
   public readonly busy = signal(false);
 
-  @ViewChild('usernameInput') private readonly _usernameInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('nameInput') private readonly _nameInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('emailInput') private readonly _emailInput?: ElementRef<HTMLInputElement>;
   @ViewChild('passwordInput') private readonly _passwordInput?: ElementRef<HTMLInputElement>;
 
-  constructor(private readonly _router: Router) {}
+  public isInvalid(field: Field): boolean {
+    return this.invalid().has(field);
+  }
 
-  public onUsername(event: Event): void {
-    this.username.set((event.target as HTMLInputElement).value);
-    this.usernameInvalid.set(false);
+  public onInput(field: Field, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    ({ name: this.name, email: this.email, password: this.password })[field].set(value);
+    const next = new Set(this.invalid());
+    next.delete(field);
+    this.invalid.set(next);
     this.error.set('');
   }
 
-  public onPassword(event: Event): void {
-    this.password.set((event.target as HTMLInputElement).value);
-    this.passwordInvalid.set(false);
+  public switchMode(): void {
+    if (this.busy()) return;
+    this.mode.set(this.mode() === 'signIn' ? 'signUp' : 'signIn');
+    this.invalid.set(new Set());
     this.error.set('');
   }
 
@@ -50,45 +67,64 @@ export class LoginComponent {
   public async onSubmit(event: Event): Promise<void> {
     event.preventDefault();
     if (this.busy()) return;
-    const message = this._validate();
-    this.error.set(message);
-    if (message) {
-      (this.usernameInvalid() ? this._usernameInput : this._passwordInput)?.nativeElement.focus();
+    const problem = this._validate();
+    this.error.set(problem?.message ?? '');
+    if (problem) {
+      this._focus(problem.field);
       return;
     }
     this.busy.set(true);
-    try {
-      this.onGameReady(await this.handleLogin(this.username().trim(), this.password()));
-    } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'Login failed. Please try again.');
-      this.busy.set(false);
+    const email = this.email().trim();
+    const outcome =
+      this.mode() === 'signIn'
+        ? await this.session.signIn(email, this.password())
+        : await this.session.signUp(this.name().trim(), email, this.password());
+    if (outcome.ok) {
+      this._openGame();
+      return;
     }
+    this.error.set(outcome.message);
+    this.busy.set(false);
   }
 
-  /**
-   * MOCK LOGIN: replace the body with a real API call. It resolves on success and throws an `Error` on failure.
-   * TODO(spec): where do the credentials go, and what does the player's session hold?
-   */
-  protected async handleLogin(username: string, password: string): Promise<LoginSession> {
-    if (username.toLowerCase() !== TEMP_EMAIL || password !== TEMP_PASSWORD) {
-      throw new Error('Wrong email or password.');
-    }
-    return { username };
+  public playAsGuest(): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.session.playAsGuest();
+    this._openGame();
   }
 
-  /** Hook for the real game launch; for now it opens the my-land screen, which shows its own loading screen. */
-  protected onGameReady(_session: LoginSession): void {
-    void this._router.navigateByUrl('/game/my-land');
+  /** For a player this browser still knows: back to their farm without typing anything. */
+  public continueAsUser(): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this._openGame();
   }
 
-  private _validate(): string {
-    const noUsername = this.username().trim() === '';
-    const noPassword = this.password().trim() === '';
-    this.usernameInvalid.set(noUsername);
-    this.passwordInvalid.set(noPassword);
-    if (noUsername && noPassword) return 'Please enter your farmer name and secret key.';
-    if (noUsername) return 'Please enter your farmer name.';
-    if (noPassword) return 'Please enter your secret key.';
-    return '';
+  private _openGame(): void {
+    const requested = this._route?.snapshot.queryParamMap.get('return');
+    void this._router.navigateByUrl(requested?.startsWith('/game/') ? requested : DEFAULT_GAME_URL);
+  }
+
+  private _validate(): { field: Field; message: string } | null {
+    const signUp = this.mode() === 'signUp';
+    const name = this.name().trim();
+    const email = this.email().trim();
+    const password = this.password();
+    const problems: { field: Field; message: string }[] = [];
+    if (signUp && name === '') problems.push({ field: 'name', message: 'Please enter your farmer name.' });
+    else if (signUp && name.length > MAX_FARMER_NAME)
+      problems.push({ field: 'name', message: `The farmer name can have at most ${MAX_FARMER_NAME} characters.` });
+    if (email === '') problems.push({ field: 'email', message: 'Please enter your email.' });
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push({ field: 'email', message: 'Please enter a valid email.' });
+    if (password.trim() === '') problems.push({ field: 'password', message: 'Please enter your password.' });
+    else if (signUp && password.length < MIN_PASSWORD)
+      problems.push({ field: 'password', message: `The password needs at least ${MIN_PASSWORD} characters.` });
+    this.invalid.set(new Set(problems.map((problem) => problem.field)));
+    return problems[0] ?? null;
+  }
+
+  private _focus(field: Field): void {
+    ({ name: this._nameInput, email: this._emailInput, password: this._passwordInput })[field]?.nativeElement.focus();
   }
 }

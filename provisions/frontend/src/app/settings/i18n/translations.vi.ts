@@ -185,4 +185,20 @@ export const VI: Readonly<Record<TranslationKey, string>> = {
   'wh.sold': 'Đã bán {quantity} {name}, nhận {amount}.',
   'cur.silver': 'denarius',
   'cur.gold': 'aureus',
+
+  'sync.saved': 'Đã lưu trực tuyến',
+  'sync.saving': 'Đang lưu…',
+  'sync.offline': 'Mất kết nối: đã lưu trên máy này',
+  'sync.conflict': 'Nông trại đã đổi trên thiết bị khác. Tải lại để chơi tiếp.',
+  'sync.reload': 'Tải lại',
+  'sync.signedOut': 'Đã đăng xuất: đã lưu trên máy này',
+  'sync.signIn': 'Đăng nhập',
+  'sync.error': 'Không lưu trực tuyến được',
+  'sync.guest': 'Khách: chỉ lưu trên máy này',
+
+  'account.title': 'Tài khoản',
+  'account.signedInAs': 'Đã đăng nhập: {name} ({email})',
+  'account.signOut': 'Đăng xuất',
+  'account.guest': 'Bạn đang chơi với tư cách khách. Nông trại chỉ được lưu trên máy này.',
+  'account.signIn': 'Đăng nhập để lưu trực tuyến',
 };

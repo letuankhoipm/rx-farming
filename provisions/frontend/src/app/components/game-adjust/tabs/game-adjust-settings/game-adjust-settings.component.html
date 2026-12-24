@@ -39,3 +39,14 @@
     <button type="button" class="btn btn-light" (click)="reset()">{{ i18n.t('settings.reset') }}</button>
   </div>
 </form>
+
+<section class="rxf--account" aria-labelledby="rxf-account-title">
+  <h3 class="rxf--setting-label rxf--account-title" id="rxf-account-title">{{ i18n.t('account.title') }}</h3>
+  @if (session.user(); as user) {
+    <p class="rxf--account-text">{{ i18n.t('account.signedInAs', { name: user.name, email: user.email }) }}</p>
+    <button type="button" class="btn btn-light" [disabled]="signingOut()" (click)="signOut()">{{ i18n.t('account.signOut') }}</button>
+  } @else {
+    <p class="rxf--account-text">{{ i18n.t('account.guest') }}</p>
+    <button type="button" class="btn btn-primary" (click)="signIn()">{{ i18n.t('account.signIn') }}</button>
+  }
+</section>

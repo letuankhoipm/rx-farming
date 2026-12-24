@@ -3,7 +3,9 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: false
+  production: false,
+  /** Where the API answers: the same origin, proxied by `ng serve` (proxy.conf.json) and by Vercel (vercel.json). */
+  apiBase: '/api',
 };
 
 /*

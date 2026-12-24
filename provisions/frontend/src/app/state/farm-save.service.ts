@@ -1,9 +1,10 @@
-import { Inject, Injectable, NgZone, OnDestroy } from '@angular/core';
+import { Inject, Injectable, NgZone, OnDestroy, Optional } from '@angular/core';
 import { PlantingEventName } from '@farming/index';
 import { DemoFarm, snapshotFarm } from '@modules/farm/views/maps/garden/demo-farm';
 import { removeKey, writeJson } from '@settings/safe-storage';
 import { FARM } from './farm.token';
 import { GAME_MODE, GameModeConfig } from './game-mode';
+import { LOCAL_SAVE_LISTENER, LocalSaveListener } from './local-save-listener';
 
 /** Changes that are worth a save. Watering rounds and ticks come often, so saves wait for a quiet moment. */
 const SAVE_EVENTS: readonly PlantingEventName[] = [
@@ -45,6 +46,7 @@ export class FarmSaveService implements OnDestroy {
     @Inject(FARM) private readonly _farm: DemoFarm,
     @Inject(GAME_MODE) private readonly _mode: GameModeConfig,
     private readonly _zone: NgZone,
+    @Optional() @Inject(LOCAL_SAVE_LISTENER) private readonly _listener: LocalSaveListener | null = null,
   ) {}
 
   public start(): void {
@@ -54,10 +56,16 @@ export class FarmSaveService implements OnDestroy {
     window.addEventListener('pagehide', this._flush);
   }
 
-  /** Writes the save now (a pending one included). */
+  /**
+   * Writes the save now (a pending one included). The listener (the cloud sync) hears of it only when a change was
+   * waiting, because the page also saves when it hides, changed or not.
+   */
   public saveNow(): void {
+    const changed = this._timer !== null;
     this._cancel();
-    if (this._mode.saveKey && !this._cleared) writeJson(this._mode.saveKey, snapshotFarm(this._farm));
+    if (!this._mode.saveKey || this._cleared) return;
+    writeJson(this._mode.saveKey, snapshotFarm(this._farm));
+    if (changed) this._listener?.localSaved(this._mode.saveKey);
   }
 
   /** Deletes the save and stops saving, so the next load starts a new game (dev reset). */

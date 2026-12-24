@@ -13,6 +13,7 @@ import { ShopSaveService } from './shop-save.service';
 import { ShopStore } from './shop.store';
 import { WarehouseStore } from './warehouse.store';
 
+export * from './cloud-save.service';
 export * from './dev-tools.store';
 export * from './environment.store';
 export * from './farm-save.service';
@@ -22,7 +23,10 @@ export * from './game-mode';
 export * from './game-session.service';
 export * from './inventory.store';
 export * from './land.store';
+export * from './local-save-listener';
 export * from './player.store';
+export * from './save-keys';
+export * from './session.store';
 export * from './shop-save.service';
 export * from './shop.store';
 export * from './warehouse.store';

@@ -7,6 +7,8 @@ import { HudResourcesModule } from '@components/hud-resources/hud-resources.modu
 import { GameAdjustModule } from '@components/game-adjust/game-adjust.module';
 import { devOnlyGuard } from '@modules/game/game-core/dev-only.guard';
 import { provideGameMode } from '@modules/game/game-core/game-modes.config';
+import { playerGuard } from '@modules/game/game-core/player.guard';
+import { SaveSyncBadgeModule } from '@components/save-sync-badge/save-sync-badge.module';
 
 /**
  * Each game route has a layout of its own, with the mode in its route `providers`: going from one to the other ends one
@@ -16,6 +18,8 @@ import { provideGameMode } from '@modules/game/game-core/game-modes.config';
 const routes: Routes = [
   {
     path: 'my-land',
+    // A signed-in player (whose cloud save is then put in place) or a guest; anyone else signs in first.
+    canActivate: [playerGuard],
     component: GameLayoutsComponent,
     providers: [provideGameMode('my-land')],
     children: [{ path: '', loadChildren: () => import('@modules/game/my-land/my-land.module').then((mod) => mod.MyLandModule) }],
@@ -35,6 +39,6 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [GameLayoutsComponent],
-  imports: [CommonModule, RouterModule.forChild(routes), HudResourcesModule, GameLoadingModule, GameAdjustModule],
+  imports: [CommonModule, RouterModule.forChild(routes), HudResourcesModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
 })
 export class GameLayoutsModule {}

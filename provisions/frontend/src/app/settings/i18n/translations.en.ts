@@ -186,6 +186,22 @@ export const EN = {
   'wh.sold': 'Sold {quantity} {name} for {amount}.',
   'cur.silver': 'denarius',
   'cur.gold': 'aureus',
+
+  'sync.saved': 'Saved online',
+  'sync.saving': 'Saving…',
+  'sync.offline': 'Offline: saved on this device',
+  'sync.conflict': 'Changed on another device. Reload to continue.',
+  'sync.reload': 'Reload',
+  'sync.signedOut': 'Signed out: saved on this device',
+  'sync.signIn': 'Sign in',
+  'sync.error': 'Could not save online',
+  'sync.guest': 'Guest: saved on this device',
+
+  'account.title': 'Account',
+  'account.signedInAs': 'Signed in as {name} ({email})',
+  'account.signOut': 'Sign out',
+  'account.guest': 'You play as a guest. Your farm is saved on this device only.',
+  'account.signIn': 'Sign in to save online',
 } as const;
 
 export type TranslationKey = keyof typeof EN;

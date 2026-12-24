@@ -24,6 +24,7 @@
       "@layouts/*": ["./src/app/layouts/*"],
       "@core/*": ["./src/app/core/*"],
       "@farming/*": ["./src/app/farming/*"],
+      "@rxf/contracts": ["../packages/contracts/src/index.ts"],
       "@game-core/*": ["./src/app/game-core/*"],
       "@audio/*": ["./src/app/audio/*"],
       "@render/*": ["./src/app/render/*"],

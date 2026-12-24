@@ -159,6 +159,85 @@ app-login-scene {
   }
 }
 
+// Secondary actions: the same pixel button in cream, and a plain text link.
+.rxf--login-alt {
+  width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--hud-text);
+  background: var(--hud-bg);
+  border: 3px solid var(--hud-outline);
+  border-radius: 0;
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 45%),
+    inset -3px -3px 0 var(--hud-edge),
+    0 4px 0 var(--hud-outline);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow:
+      inset 3px 3px 0 rgb(255 255 255 / 45%),
+      inset -3px -3px 0 var(--hud-edge),
+      0 2px 0 var(--hud-outline);
+  }
+
+  &:focus-visible {
+    outline: 3px dashed var(--hud-highlight);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.rxf--login-continue {
+  margin-bottom: 20px;
+}
+
+.rxf--login-more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.rxf--login-link {
+  align-self: center;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--hud-text);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px dashed var(--hud-highlight);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.rxf--login-note {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+
 @media (max-width: 767.98px) {
   .rxf--login-screen {
     flex-direction: column;

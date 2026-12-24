@@ -1,6 +1,7 @@
 <app-hud-resources [state]="playerHud.state()"></app-hud-resources>
 <router-outlet></router-outlet>
 <app-game-adjust></app-game-adjust>
+<app-save-sync-badge [state]="syncState()" (action)="onSyncAction($event)"></app-save-sync-badge>
 @if (loadingVisible()) {
   <app-game-loading
     [title]="title"

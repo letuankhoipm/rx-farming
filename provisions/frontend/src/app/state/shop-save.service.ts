@@ -1,11 +1,11 @@
-import { effect, Inject, Injectable, Injector, NgZone, OnDestroy } from '@angular/core';
+import { effect, Inject, Injectable, Injector, NgZone, OnDestroy, Optional } from '@angular/core';
 import { readJson, removeKey, writeJson } from '@settings/safe-storage';
 import { GAME_MODE, GameModeConfig } from './game-mode';
 import { InventoryStore } from './inventory.store';
+import { LOCAL_SAVE_LISTENER, LocalSaveListener } from './local-save-listener';
 import { PlayerStore } from './player.store';
+import { shopSaveKey } from './save-keys';
 import { ShopStore } from './shop.store';
-
-const SUFFIX = ':shop';
 
 /**
  * Keeps money, items and bought land in `localStorage` next to the farm save (key `<saveKey>:shop`), so a reload loses
@@ -24,6 +24,7 @@ export class ShopSaveService implements OnDestroy {
     @Inject(GAME_MODE) private readonly _mode: GameModeConfig,
     private readonly _injector: Injector,
     private readonly _zone: NgZone,
+    @Optional() @Inject(LOCAL_SAVE_LISTENER) private readonly _listener: LocalSaveListener | null = null,
   ) {}
 
   public start(): void {
@@ -49,9 +50,14 @@ export class ShopSaveService implements OnDestroy {
     };
   }
 
+  /** Writes now. The listener (the cloud sync) hears of it only when a change was waiting, as in `FarmSaveService`. */
   public saveNow(): void {
+    const changed = this._timer !== null;
     this._cancel();
-    if (this._key) writeJson(this._key, this._shop.toSave());
+    const key = this._key;
+    if (!key) return;
+    writeJson(key, this._shop.toSave());
+    if (changed && this._mode.saveKey) this._listener?.localSaved(this._mode.saveKey);
   }
 
   /** Deletes the saved wallet (dev reset). */
@@ -72,7 +78,7 @@ export class ShopSaveService implements OnDestroy {
   }
 
   private get _key(): string | null {
-    return this._mode.saveKey ? this._mode.saveKey + SUFFIX : null;
+    return this._mode.saveKey ? shopSaveKey(this._mode.saveKey) : null;
   }
 
   private readonly _flush = (): void => this.saveNow();

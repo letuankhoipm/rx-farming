@@ -1,0 +1,16 @@
+{
+  "name": "rx-farming-workspace",
+  "private": true,
+  "description": "npm workspaces: the Angular game, the API and what they share (RXF-012).",
+  "workspaces": [
+    "packages/contracts",
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "start": "npm start -w rx-farming",
+    "build": "npm run build -w rx-farming",
+    "build:backend": "npm run build -w @rxf/backend",
+    "test:backend": "npm test -w @rxf/backend"
+  }
+}

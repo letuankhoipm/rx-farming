@@ -8,6 +8,7 @@
 
 # Node
 /provisions/frontend/node_modules
+/provisions/node_modules
 npm-debug.log
 yarn-error.log
 
