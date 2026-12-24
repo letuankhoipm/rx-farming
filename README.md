@@ -1,5 +1,7 @@
 # RxFarming — Features / Tính năng
 
+![RxFarming](src/assets/backgrounds/farm_mkt.webp)
+
 A pixel-style farm game built with Angular, PixiJS and WebAudio. This document lists every feature built so far.
 
 Game nông trại phong cách pixel, xây dựng bằng Angular, PixiJS và WebAudio. Tài liệu này liệt kê toàn bộ tính năng đã có trong dự án.
