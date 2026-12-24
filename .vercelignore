@@ -1,0 +1,15 @@
+# Vercel runs `npm ci` and `npm run build` itself; upload source only.
+node_modules
+dist
+coverage
+.angular
+.git
+.claude
+.vscode
+.github
+.DS_Store
+planning
+business
+prompts
+yarn.lock
+.env.local
