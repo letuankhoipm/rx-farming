@@ -1,0 +1,96 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block rxf--sea-stock" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-sea-stock-title" (click)="close()">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-sea-stock-title">{{ i18n.t('sea.stock.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('sea.close')" (click)="close()"></button>
+        </div>
+        <div class="rxf--sea-tabs" role="tablist" [attr.aria-label]="i18n.t('sea.stock.tabs')">
+          @for (group of groups; track group.id; let i = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="rxf--sea-tab"
+              [id]="'rxf-sea-stock-tab-' + group.id"
+              [class.active]="group.id === activeGroup?.id"
+              [attr.aria-selected]="group.id === activeGroup?.id"
+              [attr.aria-controls]="'rxf-sea-stock-panel-' + group.id"
+              [attr.tabindex]="group.id === activeGroup?.id ? 0 : -1"
+              (click)="selectGroup(group.id)"
+              (keydown)="onTabKeydown($event, i)"
+            >
+              {{ i18n.t(group.labelKey) }}
+            </button>
+          }
+        </div>
+        @if (activeGroup; as group) {
+          <div
+            class="modal-body rxf--sea-panel"
+            role="tabpanel"
+            tabindex="0"
+            [id]="'rxf-sea-stock-panel-' + group.id"
+            [attr.aria-labelledby]="'rxf-sea-stock-tab-' + group.id"
+          >
+            <ul class="rxf--sea-cards">
+              @for (offer of group.items; track offer.species.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="rxf--sea-card"
+                    [class.active]="offer.species.id === selectedId"
+                    [class.rxf--sea-card-locked]="!offer.unlocked"
+                    [attr.aria-pressed]="offer.species.id === selectedId"
+                    [attr.data-species]="offer.species.id"
+                    (click)="select(offer)"
+                  >
+                    <span class="rxf--sea-card-picture"><img [src]="icon(offer)" alt="" aria-hidden="true" /></span>
+                    <span class="rxf--sea-card-label">{{ name(offer) }}</span>
+                    @if (offer.unlocked) {
+                      <span class="rxf--sea-card-count">x{{ offer.owned }}</span>
+                    } @else {
+                      <span class="rxf--sea-card-count">{{ i18n.t('sea.stock.level', { n: offer.species.unlockLevel }) }}</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        <div class="modal-footer rxf--sea-stock-footer">
+          @if (selected; as offer) {
+            <div class="rxf--sea-stock-facts">
+              <strong>{{ name(offer) }}</strong>
+              <span>{{ i18n.t('sea.stock.pack', { n: offer.species.packSize, cost: coins(offer.packCost) }) }}</span>
+              <span>{{ i18n.t('sea.stock.grows', { min: offer.species.growthMs / 60000 }) }} · {{ i18n.t('sea.stock.sells', { n: offer.species.sellPrice }) }}</span>
+              <span>
+                @if (feedName(offer); as feed) {
+                  {{ i18n.t('sea.stock.feed', { name: feed, min: (offer.species.feedIntervalMs ?? 0) / 60000 }) }}
+                } @else {
+                  {{ i18n.t('sea.stock.noFeed') }}
+                }
+              </span>
+              <span>{{ i18n.t('sea.stock.ideal', { s: offer.species.idealSalinity.join('–'), t: offer.species.idealTemperature.join('–') }) }} · {{ i18n.t('sea.stock.owned', { n: offer.owned }) }}</span>
+            </div>
+            <div class="rxf--sea-stock-count" role="group" [attr.aria-label]="i18n.t('sea.stock.perTile')">
+              <label for="rxf-sea-stock-count">{{ i18n.t('sea.stock.perTile') }}</label>
+              <button type="button" class="btn btn-light" [attr.aria-label]="i18n.t('sea.stock.less')" (click)="step(-1)">−</button>
+              <input id="rxf-sea-stock-count" class="form-control" type="number" min="1" [max]="offer.maxStock" [value]="perTile" (change)="setCount($any($event.target).value)" />
+              <button type="button" class="btn btn-light" [attr.aria-label]="i18n.t('sea.stock.more')" (click)="step(1)">+</button>
+              <small>{{ i18n.t('sea.stock.max', { n: offer.maxStock }) }}</small>
+            </div>
+            <div class="rxf--sea-stock-actions">
+              <button type="button" class="btn btn-warning" [disabled]="!offer.unlocked" (click)="buy.emit(offer.species.id)">{{ i18n.t('sea.stock.buy') }}</button>
+              <button type="button" class="btn btn-primary" [disabled]="!offer.unlocked" (click)="confirm()">
+                {{ i18n.t(target === null ? 'sea.stock.choose' : 'sea.stock.here') }}
+              </button>
+            </div>
+          } @else {
+            <p class="text-muted my-1">{{ i18n.t('sea.stock.pick') }}</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

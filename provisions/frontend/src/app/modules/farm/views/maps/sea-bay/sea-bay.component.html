@@ -1,38 +1,85 @@
 @if (region(); as region) {
   <app-aqua-sea-scene class="rxf--region-scene">
-    <div class="rxf--region-plots" role="group" [attr.aria-label]="name(region.config.name)">
-      @for (plot of plots(); track plot.id) {
-        <app-aqua-plot
-          [view]="plot"
-          [selected]="selected()?.id === plot.id"
-          [gain]="gainFor(plot.id)"
-          [feed]="feedFor(plot.id)"
-          (picked)="select(plot.id)"
-        ></app-aqua-plot>
-      }
+    <div class="rxf--sea-farm">
+      <app-sea-grid
+        [tiles]="sea.tiles()"
+        [cols]="sea.config.grid.cols"
+        [rows]="sea.config.grid.rows"
+        [tool]="ui.tool()"
+        [careTool]="ui.careTool()"
+        [selected]="ui.selected()"
+        [buildCost]="sea.buildCost()"
+        (picked)="onPick($event)"
+      ></app-sea-grid>
     </div>
   </app-aqua-sea-scene>
-  <app-aqua-header [title]="name(region.config.name)" [catchCount]="catchCount()" (back)="back()" (openCatch)="openCatch()"></app-aqua-header>
-  @if (selected(); as plot) {
-    <app-aqua-plot-panel
-      [view]="plot"
-      [region]="region"
-      (build)="build(plot)"
-      (stock)="stock(plot, $event)"
-      (feed)="feed(plot)"
-      (maintain)="maintain(plot)"
-      (harvest)="harvest(plot)"
-      (reinforce)="reinforce(plot)"
-      (closed)="select(null)"
-    ></app-aqua-plot-panel>
+  <app-aqua-header [title]="name(region.config.name)" (back)="back()"></app-aqua-header>
+  @if (hint()) {
+    <p class="rxf--sea-hint" aria-live="polite">{{ hint() }}</p>
   }
-  <app-aqua-actions [region]="region" (feedAll)="feedAll()" (maintainAll)="maintainAll()" (harvestAll)="harvestAll()"></app-aqua-actions>
-  <app-aqua-catch-dialog
-    [open]="catchOpen()"
-    [lines]="region.catch"
-    (sell)="sell($event.speciesId, $event.quantity)"
+  <app-sea-toolbar
+    [tool]="ui.tool()"
+    [careTool]="ui.careTool()"
+    [tile]="selectedTile()"
+    [dialog]="ui.dialog()"
+    [inventoryCount]="sea.inventoryCount()"
+    [tankCount]="sea.tank().used"
+    [cleanCost]="sea.config.tuning.cleanCost"
+    [shortcutsEnabled]="shortcutsEnabled()"
+    (pressed)="onTool($event)"
+    (care)="onCare($event)"
+  ></app-sea-toolbar>
+  <app-sea-stock-dialog
+    [open]="ui.dialog() === 'stock'"
+    [offers]="sea.offers()"
+    [config]="sea.config"
+    [target]="ui.stockTarget()"
+    [speciesId]="ui.stockSpecies()"
+    [count]="ui.stockCount()"
+    (buy)="buyJuveniles($event)"
+    (choose)="chooseStock($event)"
+    (closed)="ui.closeDialog()"
+  ></app-sea-stock-dialog>
+  <app-sea-inventory-dialog
+    [open]="ui.dialog() === 'inventory'"
+    [offers]="sea.offers()"
+    [supplies]="sea.supplies()"
+    [tank]="sea.tank()"
+    (buySupply)="buySupply($event)"
+    (buyJuveniles)="buyJuveniles($event)"
+    (openTank)="ui.openDialog('tank')"
+    (closed)="ui.closeDialog()"
+  ></app-sea-inventory-dialog>
+  <app-sea-tank-dialog
+    [open]="ui.dialog() === 'tank'"
+    [tank]="sea.tank()"
+    [config]="sea.config"
+    (sell)="sellLot($event)"
     (sellAll)="sellAll()"
-    (closed)="closeCatch()"
-  ></app-aqua-catch-dialog>
+    (upgrade)="upgradeTank()"
+    (closed)="ui.closeDialog()"
+  ></app-sea-tank-dialog>
+  @if (underwaterTile(); as tile) {
+    <app-sea-underwater
+      [view]="tile"
+      [config]="sea.config"
+      (feed)="feed(tile.index)"
+      (clean)="clean(tile.index)"
+      (treat)="treat(tile.index)"
+      (harvest)="harvest(tile.index)"
+      (stock)="stockFromUnderwater(tile.index)"
+      (closed)="ui.closeUnderwater()"
+    ></app-sea-underwater>
+  }
+  <app-confirm-modal
+    [open]="pendingBuild() !== null"
+    [title]="i18n.t('sea.build.title')"
+    [confirmLabel]="i18n.t('sea.build.ok')"
+    [cancelLabel]="i18n.t('sea.cancel')"
+    [closeLabel]="i18n.t('sea.close')"
+    (confirmed)="confirmBuild()"
+    (cancelled)="cancelBuild()"
+    >{{ buildText() }}</app-confirm-modal
+  >
 }
 <app-aqua-notice [text]="notice()"></app-aqua-notice>

@@ -1,0 +1,54 @@
+@use '../sea-dialog';
+
+@include sea-dialog.dialog;
+
+.rxf--sea-stock-footer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: stretch;
+}
+
+.rxf--sea-stock-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+  grid-row: span 2;
+}
+
+.rxf--sea-stock-count {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+
+  input {
+    width: 4.5rem;
+    text-align: center;
+  }
+
+  small {
+    display: block;
+    width: 100%;
+  }
+
+  flex-wrap: wrap;
+  max-width: 16rem;
+}
+
+.rxf--sea-stock-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+@media (max-width: 575.98px) {
+  .rxf--sea-stock-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .rxf--sea-stock-facts {
+    grid-row: auto;
+  }
+}

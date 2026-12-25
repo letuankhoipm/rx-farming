@@ -8,6 +8,9 @@ A world map from which the player picks a region: **Farming land** (the existing
 **Offshore**. The three water regions add aquaculture: buy seed stock, stock an empty plot, feed and maintain it, wait,
 harvest, sell, build more plots.
 
+> Sea bay's gameplay is now RXF-016 (a tile grid, the sea toolbar and seafood models). The plot rules below still hold
+> for Pond / Lake and Offshore.
+
 ## Screens and routes
 
 Every route sits under the game layout of its mode (`/game/my-land/...`, `/game/demo-farm/...`), so the HUD (coins and
@@ -79,7 +82,7 @@ level), the Esc panel and the running farm are shared.
 - A locked region's screen sends the player back to the map.
 - A hungry plot does not grow; feeding is refused when not hungry yet.
 - Overcrowding lowers pond oxygen faster than the same pond within capacity.
-- Oysters and seaweed slow the fouling of a fish cage.
+- Filter feeders (pearl oysters) slow the fouling of a fish cage.
 - A storm destroys only plots that are not reinforced; reinforcement is used up.
 - Early harvest is allowed only during a storm warning and from half grown.
 - Growth continues offline: a save brought up to a later time grows the same as a game that stayed open.

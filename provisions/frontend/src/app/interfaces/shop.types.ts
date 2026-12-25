@@ -73,6 +73,8 @@ export interface ShopSaveData {
   /** Player progress (RXF-015); older saves have none. */
   level?: number;
   xp?: number;
+  /** The Sea bay farm (`SeaFarmState`, RXF-016); older saves have none. */
+  sea?: unknown;
   /** The world map and aquaculture (`AquaState`, RXF-015); older saves have none. */
   world?: unknown;
 }

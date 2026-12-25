@@ -71,7 +71,9 @@ describe('aquaculture actions', () => {
     });
 
     it('lists the species a region keeps', () => {
-      expect(regionSpecies(AQUA_CONFIG, 'sea-bay').map((species) => species.id)).toEqual(['oyster', 'seaweed', 'grouper']);
+      expect(regionSpecies(AQUA_CONFIG, 'offshore').map((species) => species.id)).toEqual(['cobia', 'pearl_oyster']);
+      // The bay's farm is a tile grid of its own (RXF-016), not plots.
+      expect(regionSpecies(AQUA_CONFIG, 'sea-bay')).toEqual([]);
       expect(regionSpecies(AQUA_CONFIG, 'moon')).toEqual([]);
     });
   });
@@ -108,7 +110,7 @@ describe('aquaculture actions', () => {
 
     it('refuses to stock what the plot does not keep, an unknown species, a plot not built or without the coins', () => {
       const state = newState();
-      expect(code(stockPlot(state, 'pond-1', 'grouper', ctx()))).toBe('speciesNotAllowed');
+      expect(code(stockPlot(state, 'pond-1', 'cobia', ctx()))).toBe('speciesNotAllowed');
       expect(code(stockPlot(state, 'pond-1', 'whale', ctx()))).toBe('unknownSpecies');
       expect(code(stockPlot(state, 'pond-3', 'tilapia', ctx()))).toBe('notBuilt');
       expect(code(stockPlot(state, 'nowhere', 'tilapia', ctx()))).toBe('unknownPlot');
@@ -136,12 +138,12 @@ describe('aquaculture actions', () => {
     });
 
     it('dirties a sea cage when it is fed', () => {
-      const state = withStock(newState(), 'bay-cage-1', 'grouper', { fedUntil: T0 });
-      expect(ok(feedPlot(state, 'bay-cage-1', ctx())).state.plots['bay-cage-1'].cleanliness).toBe(97);
+      const state = withStock(unlocked(), 'off-cage-1', 'cobia', { fedUntil: T0 });
+      expect(ok(feedPlot(state, 'off-cage-1', ctx())).state.plots['off-cage-1'].cleanliness).toBe(97);
     });
 
     it('refuses to feed filter feeders, empty plots, ready plots and without the coins', () => {
-      expect(code(feedPlot(withStock(newState(), 'bay-rack-1', 'oyster'), 'bay-rack-1', ctx()))).toBe('noFeed');
+      expect(code(feedPlot(withStock(unlocked(), 'off-rack-1', 'pearl_oyster'), 'off-rack-1', ctx()))).toBe('noFeed');
       expect(code(feedPlot(newState(), 'pond-1', ctx()))).toBe('empty');
       expect(code(feedPlot(withStock(newState(), 'pond-1', 'tilapia', { growth: 1 }), 'pond-1', ctx()))).toBe('notReady');
       expect(code(feedPlot(withStock(newState(), 'pond-1', 'tilapia', { fedUntil: T0 }), 'pond-1', ctx(T0, 4)))).toBe('coins');
@@ -171,24 +173,24 @@ describe('aquaculture actions', () => {
     });
 
     it('cleans one sea plot and cures it', () => {
-      const state = withStock(newState(), 'bay-cage-1', 'grouper', { cleanliness: 40, sick: true });
-      const result = ok(maintain(state, 'sea-bay', 'bay-cage-1', ctx()));
-      expect(result.cost).toBe(10);
-      expect(result.state.plots['bay-cage-1']).toEqual(jasmine.objectContaining({ cleanliness: 100, sick: false }));
-      expect(code(maintain(result.state, 'sea-bay', 'bay-cage-1', ctx()))).toBe('notNeeded');
-      expect(code(maintain(state, 'sea-bay', 'pond-1', ctx()))).toBe('unknownPlot');
-      expect(code(maintain(state, 'sea-bay', null, ctx()))).toBe('notNeeded');
+      const state = withStock(unlocked(), 'off-cage-1', 'cobia', { cleanliness: 40, sick: true });
+      const result = ok(maintain(state, 'offshore', 'off-cage-1', ctx()));
+      expect(result.cost).toBe(25);
+      expect(result.state.plots['off-cage-1']).toEqual(jasmine.objectContaining({ cleanliness: 100, sick: false }));
+      expect(code(maintain(result.state, 'offshore', 'off-cage-1', ctx()))).toBe('notNeeded');
+      expect(code(maintain(state, 'offshore', 'pond-1', ctx()))).toBe('unknownPlot');
+      expect(code(maintain(state, 'offshore', null, ctx()))).toBe('notNeeded');
       expect(code(maintain(state, 'farm', null, ctx()))).toBe('notNeeded');
       expect(code(maintain(state, 'moon', null, ctx()))).toBe('unknownRegion');
     });
 
     it('cleans every stocked sea plot that is dirty or sick', () => {
-      let state = withStock(newState(), 'bay-cage-1', 'grouper', { cleanliness: 50 });
-      state = withStock(state, 'bay-rack-1', 'oyster', { cleanliness: 95 });
-      const result = ok(maintainRegion(state, 'sea-bay', ctx()));
-      expect(result.cost).toBe(10);
-      expect(result.state.plots['bay-rack-1'].cleanliness).toBe(95);
-      expect(code(maintainRegion(result.state, 'sea-bay', ctx()))).toBe('nothing');
+      let state = withStock(unlocked(), 'off-cage-1', 'cobia', { cleanliness: 50 });
+      state = withStock(state, 'off-rack-1', 'pearl_oyster', { cleanliness: 95 });
+      const result = ok(maintainRegion(state, 'offshore', ctx()));
+      expect(result.cost).toBe(25);
+      expect(result.state.plots['off-rack-1'].cleanliness).toBe(95);
+      expect(code(maintainRegion(result.state, 'offshore', ctx()))).toBe('nothing');
     });
   });
 
@@ -236,10 +238,10 @@ describe('aquaculture actions', () => {
     });
 
     it('sells all the catch of a region and leaves the other regions alone', () => {
-      const state = { ...newState(), catch: { tilapia: 6, shrimp: 10, grouper: 5 } };
+      const state = { ...newState(), catch: { tilapia: 6, shrimp: 10, cobia: 5 } };
       const sold = ok(sellRegionCatch(state, 'pond', ctx()));
       expect(sold.earned).toBe(6 * 18 + 10 * 12);
-      expect(sold.state.catch).toEqual({ grouper: 5 });
+      expect(sold.state.catch).toEqual({ cobia: 5 });
       expect(code(sellRegionCatch(sold.state, 'pond', ctx()))).toBe('nothing');
     });
   });

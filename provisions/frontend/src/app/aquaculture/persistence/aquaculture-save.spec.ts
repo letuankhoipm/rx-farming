@@ -22,12 +22,12 @@ describe('repairAquaState', () => {
     state['seed'] = 'nope';
     state['unlocked'] = ['offshore', 'offshore', 'pond', 'moon', 7];
     state['plots']['ghost'] = { built: true, speciesId: 'tilapia' };
-    state['plots']['pond-1'] = { built: true, speciesId: 'grouper', growth: 0.5 };
+    state['plots']['pond-1'] = { built: true, speciesId: 'cobia', growth: 0.5 };
     state['plots']['pond-2'] = { speciesId: 'tilapia', growth: 7, cleanliness: -20, fedUntil: 'soon', sick: 'yes' };
     state['plots']['pond-3'] = { built: 'yes', speciesId: 'tilapia' };
-    state['plots']['bay-cage-1'] = 'broken';
+    state['plots']['off-cage-1'] = 'broken';
     state['water']['pond'] = { oxygen: 400, cleanliness: 'muddy' };
-    state['catch'] = { tilapia: 2.5, shrimp: -1, grouper: 4, whale: 9 };
+    state['catch'] = { tilapia: 2.5, shrimp: -1, cobia: 4, whale: 9 };
     state['storms']['offshore'] = { nextAt: 'later', endsAt: null, count: 0 };
 
     const repaired = repairAquaState(state, AQUA_CONFIG, T0, 5);
@@ -37,18 +37,18 @@ describe('repairAquaState', () => {
     expect(repaired.plots['pond-1']).toEqual(jasmine.objectContaining({ built: true, speciesId: null, growth: 0 }));
     expect(repaired.plots['pond-2']).toEqual(jasmine.objectContaining({ speciesId: 'tilapia', growth: 1, cleanliness: 0, fedUntil: 0, sick: false }));
     expect(repaired.plots['pond-3']).toEqual(jasmine.objectContaining({ built: false, speciesId: null }));
-    expect(repaired.plots['bay-cage-1']).toEqual(createAquaState(AQUA_CONFIG, T0, 5).plots['bay-cage-1']);
+    expect(repaired.plots['off-cage-1']).toEqual(createAquaState(AQUA_CONFIG, T0, 5).plots['off-cage-1']);
     expect(repaired.water['pond']).toEqual({ oxygen: 100, cleanliness: 100 });
-    expect(repaired.catch).toEqual({ grouper: 4 });
+    expect(repaired.catch).toEqual({ cobia: 4 });
     expect(repaired.storms['offshore']).toEqual(createAquaState(AQUA_CONFIG, T0, 5).storms['offshore']);
   });
 
   it('adds the plots of a config that grew since the save', () => {
     const state = JSON.parse(JSON.stringify(newState())) as Record<string, any>;
-    delete state['plots']['bay-line-2'];
+    delete state['plots']['pond-4'];
     delete state['storms'];
     const repaired = repairAquaState(state, AQUA_CONFIG, T0, SEED);
-    expect(repaired.plots['bay-line-2']).toEqual(jasmine.objectContaining({ built: false, speciesId: null }));
+    expect(repaired.plots['pond-4']).toEqual(jasmine.objectContaining({ built: false, speciesId: null }));
     expect(repaired.storms['offshore']).toBeDefined();
   });
 

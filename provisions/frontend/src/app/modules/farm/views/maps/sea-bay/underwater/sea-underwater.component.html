@@ -1,0 +1,66 @@
+<div class="rxf--underwater" role="dialog" aria-modal="true" aria-labelledby="rxf-underwater-title" [attr.data-tile]="view.index">
+  <canvas #scene class="rxf--underwater-scene" aria-hidden="true"></canvas>
+  <div class="rxf--underwater-top">
+    <button #backButton type="button" class="btn btn-light rxf--underwater-back" (click)="close()">
+      <span aria-hidden="true">←</span> {{ i18n.t('sea.uw.back') }}
+    </button>
+  </div>
+  <section class="rxf--underwater-card">
+    <h2 class="rxf--underwater-title" id="rxf-underwater-title">{{ title }}</h2>
+    @if (view.species) {
+      <p class="rxf--underwater-status" [attr.data-status]="view.status">{{ statusText }} · {{ stage }}</p>
+      <dl class="rxf--underwater-facts">
+        <dt>{{ i18n.t('sea.uw.quantity') }}</dt>
+        <dd class="rxf--underwater-count">{{ i18n.t('sea.uw.count', { count: view.count, stocked: view.stocked }) }}</dd>
+      </dl>
+      @for (meter of meters; track meter.key) {
+        <div class="rxf--underwater-meter" [class.rxf--underwater-warn]="meter.warn">
+          <span>{{ i18n.t(meter.key) }} {{ meter.value }}%</span>
+          <span class="rxf--underwater-bar" role="progressbar" [attr.aria-label]="i18n.t(meter.key)" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="meter.value"
+            ><span [style.width.%]="meter.value"></span
+          ></span>
+        </div>
+      }
+      <ul class="rxf--underwater-extra">
+        @if (view.details.moltCount !== undefined) {
+          <li>{{ i18n.t('sea.uw.molts', { n: view.details.molts ?? 0, total: view.details.moltCount }) }} · {{ i18n.t('sea.uw.shell', { n: view.details.shell ?? 0 }) }}</li>
+        }
+        @if (view.details.softShell) {
+          <li class="rxf--underwater-alert">{{ i18n.t('sea.uw.soft') }}</li>
+        }
+        @if (view.details.size !== undefined) {
+          <li>{{ i18n.t('sea.uw.size', { n: view.details.size }) }}</li>
+        }
+        @if (view.details.meat !== undefined) {
+          <li>{{ i18n.t('sea.uw.meat', { n: view.details.meat }) }}</li>
+        }
+        @if (view.details.clawless) {
+          <li class="rxf--underwater-alert">{{ i18n.t('sea.uw.clawless', { n: view.details.clawless }) }}</li>
+        }
+        <li>{{ i18n.t('sea.uw.grade', { grade: grade }) }}</li>
+      </ul>
+    } @else {
+      <p class="rxf--underwater-empty">{{ i18n.t('sea.uw.empty') }}</p>
+    }
+    <h3 class="rxf--underwater-sub">{{ i18n.t('sea.uw.water') }}</h3>
+    <ul class="rxf--underwater-water">
+      @for (line of water; track line.text) {
+        <li [class.rxf--underwater-alert]="line.off">{{ line.text }}</li>
+      }
+      @if (gear) {
+        <li>{{ i18n.t('sea.uw.gear', { list: gear }) }}</li>
+      }
+    </ul>
+    <div class="rxf--underwater-actions" role="group" [attr.aria-label]="i18n.t('sea.uw.actions')">
+      @if (view.species) {
+        <button type="button" class="btn btn-primary" data-action="feed" [disabled]="!view.allows.feed" (click)="feed.emit()">{{ feedLabel }}</button>
+        <button type="button" class="btn btn-light" data-action="clean" [disabled]="!view.allows.clean" (click)="clean.emit()">{{ cleanLabel }}</button>
+        <button type="button" class="btn btn-light" data-action="treat" [disabled]="!view.allows.treat" (click)="treat.emit()">{{ i18n.t('sea.uw.treat') }}</button>
+        <button type="button" class="btn btn-warning" data-action="harvest" [disabled]="!view.allows.harvest" (click)="harvest.emit()">{{ i18n.t('sea.uw.harvest') }}</button>
+      } @else {
+        <button type="button" class="btn btn-primary" data-action="stock" (click)="stock.emit()">{{ i18n.t('sea.uw.stock') }}</button>
+        <button type="button" class="btn btn-light" data-action="clean" [disabled]="!view.allows.clean" (click)="clean.emit()">{{ cleanLabel }}</button>
+      }
+    </div>
+  </section>
+</div>

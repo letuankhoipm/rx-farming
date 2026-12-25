@@ -1,0 +1,7 @@
+// A tool that cannot be used on the tile picked: dimmed and flat, as the farm's tools wait while the shop is open.
+.rxf--tool:disabled,
+.rxf--subtool:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  pointer-events: none;
+}

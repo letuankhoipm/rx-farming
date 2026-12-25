@@ -10,6 +10,7 @@ import { GameSessionService } from './game-session.service';
 import { InventoryStore } from './inventory.store';
 import { LandStore } from './land.store';
 import { PlayerStore } from './player.store';
+import { SeaFarmStore } from './sea-farm.store';
 import { ShopSaveService } from './shop-save.service';
 import { ShopStore } from './shop.store';
 import { WarehouseStore } from './warehouse.store';
@@ -28,6 +29,8 @@ export * from './land.store';
 export * from './local-save-listener';
 export * from './player.store';
 export * from './save-keys';
+export * from './sea-farm.store';
+export * from './sea-ui.store';
 export * from './session.store';
 export * from './shop-save.service';
 export * from './shop.store';
@@ -50,6 +53,7 @@ export const GAME_STATE_PROVIDERS: Provider[] = [
   PlayerStore,
   ShopStore,
   AquacultureStore,
+  SeaFarmStore,
   ShopSaveService,
   { provide: PlayerHudService, useExisting: PlayerStore },
 ];

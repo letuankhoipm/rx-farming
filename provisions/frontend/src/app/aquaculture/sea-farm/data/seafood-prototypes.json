@@ -1,0 +1,114 @@
+{
+  "seafood": {
+    "packSize": 10,
+    "unlockLevel": 1,
+    "health": 100,
+    "hungerRate": 1,
+    "diseaseResistance": 0.5,
+    "feedPerHead": 0.1,
+    "idealSalinity": [25, 34],
+    "idealTemperature": [25, 31],
+    "yield": 1,
+    "xp": 20,
+    "stages": [
+      { "id": "juvenile", "name": { "en": "Juvenile", "vi": "Con giống" }, "at": 0, "size": 0.5 },
+      { "id": "growing", "name": { "en": "Growing", "vi": "Đang lớn" }, "at": 0.35, "size": 0.75 },
+      { "id": "adult", "name": { "en": "Adult", "vi": "Trưởng thành" }, "at": 0.75, "size": 1 }
+    ]
+  },
+  "fish": {
+    "prototype": "seafood",
+    "category": "fish",
+    "model": "fish",
+    "feedType": "feed:fish_pellet",
+    "feedIntervalMinutes": 6,
+    "diseaseResistance": 0.6,
+    "stages": [
+      { "id": "fry", "name": { "en": "Fry", "vi": "Cá bột" }, "at": 0, "size": 0.45 },
+      { "id": "fingerling", "name": { "en": "Fingerling", "vi": "Cá hương" }, "at": 0.3, "size": 0.7 },
+      { "id": "adult", "name": { "en": "Market size", "vi": "Cá thương phẩm" }, "at": 0.75, "size": 1 }
+    ],
+    "visual": { "painter": "fish", "motion": "swim" }
+  },
+  "crustacean": {
+    "prototype": "seafood",
+    "category": "crustacean",
+    "model": "crustacean",
+    "oxygenSensitivity": 0.6,
+    "shellHardness": 70,
+    "molt": { "count": 3, "softShellMinutes": 3, "softRisk": 2.5 },
+    "stages": [
+      { "id": "postlarva", "name": { "en": "Post-larva", "vi": "Hậu ấu trùng" }, "at": 0, "size": 0.45 },
+      { "id": "juvenile", "name": { "en": "Juvenile", "vi": "Con non" }, "at": 0.3, "size": 0.7 },
+      { "id": "adult", "name": { "en": "Adult", "vi": "Trưởng thành" }, "at": 0.75, "size": 1 }
+    ]
+  },
+  "shrimp": {
+    "prototype": "crustacean",
+    "model": "shrimp",
+    "feedType": "feed:shrimp_pellet",
+    "feedIntervalMinutes": 4,
+    "feedPerHead": 0.05,
+    "packSize": 50,
+    "maxDensity": 50,
+    "diseaseResistance": 0.25,
+    "hungerRate": 1.1,
+    "yield": 0.4,
+    "behavior": { "crowdRisk": 0.08 },
+    "visual": { "painter": "shrimp", "motion": "school" }
+  },
+  "crab": {
+    "prototype": "crustacean",
+    "model": "crab",
+    "feedType": "feed:trash_fish",
+    "feedIntervalMinutes": 6,
+    "feedPerHead": 0.3,
+    "packSize": 6,
+    "maxDensity": 6,
+    "diseaseResistance": 0.6,
+    "oxygenSensitivity": 0.4,
+    "shellHardness": 85,
+    "molt": { "count": 4, "softShellMinutes": 4, "softRisk": 2 },
+    "behavior": { "aggression": 0.08, "killChance": 0.35, "meatAfterMolt": 25, "meatPerMinute": 0.6, "meatStart": 60 },
+    "visual": { "painter": "crab", "motion": "walk" }
+  },
+  "squid": {
+    "prototype": "seafood",
+    "category": "cephalopod",
+    "model": "cephalopod",
+    "feedType": "feed:trash_fish",
+    "feedIntervalMinutes": 5,
+    "feedPerHead": 0.15,
+    "diseaseResistance": 0.45,
+    "visual": { "painter": "squid", "motion": "jet" }
+  },
+  "bivalve": {
+    "prototype": "seafood",
+    "category": "shellfish",
+    "model": "shellfish",
+    "feedType": null,
+    "feedIntervalMinutes": null,
+    "feedPerHead": 0,
+    "packSize": 40,
+    "diseaseResistance": 0.7,
+    "yield": 0.5,
+    "stages": [
+      { "id": "spat", "name": { "en": "Spat", "vi": "Con giống" }, "at": 0, "size": 0.5 },
+      { "id": "growing", "name": { "en": "Growing", "vi": "Đang lớn" }, "at": 0.4, "size": 0.75 },
+      { "id": "adult", "name": { "en": "Market size", "vi": "Thương phẩm" }, "at": 0.8, "size": 1 }
+    ],
+    "visual": { "painter": "shell", "motion": "sessile", "shell": "clam" }
+  },
+  "snail": {
+    "prototype": "seafood",
+    "category": "shellfish",
+    "model": "shellfish",
+    "feedType": "feed:trash_fish",
+    "feedIntervalMinutes": 7,
+    "feedPerHead": 0.05,
+    "packSize": 30,
+    "diseaseResistance": 0.55,
+    "yield": 0.5,
+    "visual": { "painter": "shell", "motion": "crawl", "shell": "spiral" }
+  }
+}

@@ -1,0 +1,97 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block rxf--sea-inventory" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-sea-inv-title" (click)="close()">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-sea-inv-title">{{ i18n.t('sea.inv.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('sea.close')" (click)="close()"></button>
+        </div>
+        <div class="rxf--sea-tabs" role="tablist" [attr.aria-label]="i18n.t('sea.inv.tabs')">
+          @for (tab of tabs; track tab.id; let i = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="rxf--sea-tab"
+              [id]="'rxf-sea-inv-tab-' + tab.id"
+              [class.active]="tab.id === active"
+              [attr.aria-selected]="tab.id === active"
+              [attr.aria-controls]="'rxf-sea-inv-panel'"
+              [attr.tabindex]="tab.id === active ? 0 : -1"
+              (click)="select(tab.id)"
+              (keydown)="onTabKeydown($event, i)"
+            >
+              {{ i18n.t(tab.labelKey) }}
+              <span class="rxf--sea-badge">{{ countOf(tab.id) }}</span>
+            </button>
+          }
+        </div>
+        <div class="modal-body rxf--sea-panel" role="tabpanel" tabindex="0" id="rxf-sea-inv-panel" [attr.aria-labelledby]="'rxf-sea-inv-tab-' + active">
+          @switch (active) {
+            @case ('juveniles') {
+              <ul class="rxf--sea-cards">
+                @for (offer of juveniles; track offer.species.id) {
+                  <li class="rxf--sea-item" [attr.data-item]="'juvenile:' + offer.species.id">
+                    <div class="rxf--sea-card">
+                      <span class="rxf--sea-card-picture"><img [src]="icon(offer.species)" alt="" aria-hidden="true" /></span>
+                      <span class="rxf--sea-card-label">{{ name(offer.species.name) }}</span>
+                      <span class="rxf--sea-card-count">x{{ offer.owned }}</span>
+                      <span class="rxf--sea-card-actions">
+                        <button type="button" class="btn btn-sm btn-warning" [disabled]="!offer.unlocked" (click)="buyJuveniles.emit(offer.species.id)">
+                          {{ buyLabel(offer.species.packSize, offer.packCost) }}
+                        </button>
+                      </span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+            @case ('products') {
+              @if (tank.lots.length === 0) {
+                <p class="text-muted text-center my-3">{{ i18n.t('sea.tank.empty') }}</p>
+              } @else {
+                <ul class="rxf--sea-cards">
+                  @for (entry of tank.lots; track entry.lot.id) {
+                    <li class="rxf--sea-item" [attr.data-item]="'lot:' + entry.lot.id">
+                      <div class="rxf--sea-card">
+                        <span class="rxf--sea-card-picture">
+                          @if (entry.species) {
+                            <img [src]="icon(entry.species)" alt="" aria-hidden="true" />
+                          }
+                        </span>
+                        <span class="rxf--sea-card-label">{{ entry.species ? name(entry.species.name) : entry.lot.speciesId }}</span>
+                        <span class="rxf--sea-card-count">x{{ entry.lot.count }}</span>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+              <p class="text-center mt-3">
+                <button type="button" class="btn btn-primary" (click)="openTank.emit()">{{ i18n.t('sea.inv.openTank') }}</button>
+              </p>
+            }
+            @default {
+              <ul class="rxf--sea-cards">
+                @for (entry of suppliesOf(active); track entry.supply.id) {
+                  <li class="rxf--sea-item" [attr.data-item]="entry.supply.id">
+                    <div class="rxf--sea-card">
+                      <span class="rxf--sea-card-picture" [style.background]="entry.supply.color"><img [src]="supplyIcon(entry.supply)" alt="" aria-hidden="true" class="rxf--sea-supply-icon" /></span>
+                      <span class="rxf--sea-card-label">{{ name(entry.supply.name) }}</span>
+                      <span class="rxf--sea-card-count">x{{ entry.owned }}</span>
+                      <small class="rxf--sea-item-use">{{ use(entry.supply) }}</small>
+                      <span class="rxf--sea-card-actions">
+                        <button type="button" class="btn btn-sm btn-warning" (click)="buySupply.emit(entry.supply.id)">
+                          {{ buyLabel(entry.supply.pack, entry.supply.price) }}
+                        </button>
+                      </span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

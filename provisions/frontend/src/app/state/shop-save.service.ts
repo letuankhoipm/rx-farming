@@ -6,12 +6,13 @@ import { GAME_MODE, GameModeConfig } from './game-mode';
 import { InventoryStore } from './inventory.store';
 import { LOCAL_SAVE_LISTENER, LocalSaveListener } from './local-save-listener';
 import { PlayerStore } from './player.store';
+import { SeaFarmStore } from './sea-farm.store';
 import { shopSaveKey } from './save-keys';
 import { ShopStore } from './shop.store';
 
 /**
  * Keeps money, items and bought land in `localStorage` next to the farm save (key `<saveKey>:shop`), so a reload loses
- * nothing. The player's level and XP and the world map with its aquaculture (RXF-015) ride along, so the cloud save
+ * nothing. The player's level and XP and the world map with its aquaculture (RXF-015) and the Sea bay farm (RXF-016) ride along, so the cloud save
  * carries them too. Writes follow every change a moment later, and once more when the page hides. Without a save key it
  * does nothing. Bought land is part of the farm save, not of this one.
  */
@@ -25,6 +26,7 @@ export class ShopSaveService implements OnDestroy {
     private readonly _player: PlayerStore,
     private readonly _inventory: InventoryStore,
     private readonly _world: AquacultureStore,
+    private readonly _sea: SeaFarmStore,
     @Inject(GAME_MODE) private readonly _mode: GameModeConfig,
     private readonly _injector: Injector,
     private readonly _zone: NgZone,
@@ -43,6 +45,7 @@ export class ShopSaveService implements OnDestroy {
         this._inventory.entries();
         // Only actions: time going by is replayed from the save.
         this._world.revision();
+        this._sea.revision();
         if (first) first = false;
         else this._schedule();
       },
@@ -83,7 +86,7 @@ export class ShopSaveService implements OnDestroy {
   }
 
   private _data(): ShopSaveData {
-    return { ...this._shop.toSave(), ...this._player.progress(), world: this._world.toSave() };
+    return { ...this._shop.toSave(), ...this._player.progress(), world: this._world.toSave(), sea: this._sea.toSave() };
   }
 
   /** Money and items first, then level and XP, then the world, which runs the time gone by since the save. */
@@ -92,6 +95,7 @@ export class ShopSaveService implements OnDestroy {
     const save = data as Partial<ShopSaveData>;
     this._player.restoreProgress(save.level, save.xp);
     if (save.world !== undefined) this._world.restore(save.world);
+    if (save.sea !== undefined) this._sea.restore(save.sea);
   }
 
   private get _key(): string | null {

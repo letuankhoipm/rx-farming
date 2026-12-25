@@ -9,7 +9,7 @@ The Angular app lives in `provisions/frontend/`; run these from there (`cd provi
 ```bash
 npm start                                   # ng serve → http://localhost:4200
 npm run build                               # ng build → dist/
-npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # unit tests (Karma + Jasmine)
+npx ng test --watch=false --browsers=ChromeHeadless --include='src/app/<area>/**/*.spec.ts'   # unit tests of the files touched (Karma + Jasmine)
 ```
 
 `provisions/` is an npm workspace root (`packages/contracts`, `frontend`, `backend`) with the one `package-lock.json`; run `npm install` there, not in a workspace.
@@ -22,7 +22,7 @@ npm run db:generate -w @rxf/backend         # new Drizzle migration after editin
 ```
 
 - `npm start` proxies `/api` to the backend on `http://localhost:3000` (`frontend/proxy.conf.json`); start it with `DATABASE_URL`, `AUTH_SECRET`, `APP_ORIGIN` set (`backend/.env.example`).
-- Run the headless test command after any change under `src/app/farming/`; it must stay green.
+- After creating or editing code, run only the spec files it affects: the spec next to each changed file, plus the specs of code that uses it, passing one `--include` per file or glob (`--include` can be repeated). They must pass. Skip `--code-coverage` and the full suite to save time and resources; run them only when the user asks.
 - `coverage/` and `dist/` are generated output; never commit or hand-edit them.
 
 ## Project layout
@@ -78,6 +78,12 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 9. **Seasons (RXF-011):** `SeasonManager` (`season/season-manager.ts`) is the `Calendar`: 15 days per season, `DayChanged` / `SeasonChanged` on the bus. All rule numbers per season are in `config/season.config.ts`, pests in `config/pest.config.ts`; the look is `render/config/season-look.config.ts`, the sound `audio/ambience.config.ts`. Weather is one per day, rolled a day ahead (`forecast`). Growth of a day = season × weather × `preferredSeasons` × pests, in fractions of a day. Nets (`StormCoverService`) save crops from the storm of the next day. Save version is 4 (adds the unlocked land blocks; each unlocked 8×8 block is a field of tilled soil, see `land/plot-block.service.ts`).
 10. **Out of scope until a new ticket:** fertilizer, greenhouse, other weather effects on crops other than rain (watering and growth, RXF-005), storms (RXF-009) and the fruit set (a crop's optional `fruitSet`: clusters such as banana bunches, `min`..`max` rolled by `logic/fruit-set.ts` when the crop ripens, shifted by season and weather, stored as `CropInstance.fruitCount`; harvest yields `fruitCount * perFruit` instead of `yield`), UI screens/rendering, crafting. Extension hooks (`GrowthModifier`, `YieldModifier`) exist; do not implement features through them yet.
 
+## Sea Bay farm (`src/app/aquaculture/sea-farm/`, ticket RXF-016)
+
+- Pure TypeScript like the farming domain, on the aquaculture clock of RXF-015 (5 s ticks, hashed randomness, offline catch-up). Species are data: `data/seafood.json` over `data/seafood-prototypes.json`, merged like the crops; numbers in `config/sea-farm.config.ts`.
+- Models are stateless, one per species, from `SeafoodFactory.create(speciesId)`: Seafood > Crustacean > Shrimp / Crab, plus Fish, Cephalopod, Shellfish. A species with behaviour of its own registers a subclass under its `model` name; others need data only.
+- `SeaFarmStore` (`@state/sea-farm.store`) runs it and is saved as the `sea` field of the shop save; `SeaUiStore` (tool, dialog, Underwater View) is provided by the Sea Bay page. Its art is in `sea-bay/art/seafood-painter.ts`; the Underwater View is a canvas scene (`sea-bay/underwater/underwater-scene.ts`) run outside the zone.
+
 ## Backend and cloud save (RXF-012)
 
 - The backend stores saves but does not trust them: it checks size, schema and version only. Server checks of money, items and crops are RXF-013; never make game logic depend on the server before then.
@@ -91,7 +97,7 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 - Jasmine specs sit next to the source as `*.spec.ts`; shared fixture is `farming/testing/farming-test-kit.ts`. Exception: `src/app/render/` keeps code and tests apart: specs live in `render/tests/<area>/` (same area names as the code: `assets`, `core`, `layers`, `trees`, `util`) and shared kits in `render/tests/kits/`; import code through `@render/*`.
 - Use the injected `SeededRng` and `InMemoryCalendar`; no real time or unseeded randomness in tests.
 - Every spec edge case in `business/features/<TICKET>/requirement.md` needs its own named `it`.
-- `src/app/farming/**` must keep ≥ 90% line coverage (configured in `karma.conf.js`).
+- `src/app/farming/**` must keep ≥ 90% line coverage (configured in `karma.conf.js`); it is checked only when the user asks for a coverage run.
 - Existing component specs print NG0303/NG0304 console noise; that is known and not a failure.
 
 ## Workflow

@@ -47,10 +47,11 @@ describe('aquaculture simulation', () => {
   });
 
   it('grows filter feeders without feeding, and stops at ready with a ready event', () => {
-    const state = withStock(newState(), 'bay-line-1', 'seaweed', { fedUntil: 0 });
-    const { state: later, events } = advance(state, T0 + 20 * MINUTE, AQUA_CONFIG);
-    expect(later.plots['bay-line-1'].growth).toBe(1);
-    expect(events).toContain({ type: 'ready', regionId: 'sea-bay', plotId: 'bay-line-1', speciesId: 'seaweed' });
+    const calm = withStorm({ intervalMs: [10_000 * MINUTE, 20_000 * MINUTE] });
+    const state = withStock(newState(calm), 'off-rack-1', 'pearl_oyster', { fedUntil: 0 });
+    const { state: later, events } = advance(state, T0 + 70 * MINUTE, calm);
+    expect(later.plots['off-rack-1'].growth).toBe(1);
+    expect(events).toContain({ type: 'ready', regionId: 'offshore', plotId: 'off-rack-1', speciesId: 'pearl_oyster' });
   });
 
   it('lowers pond oxygen faster when the pond is overcrowded', () => {
@@ -65,19 +66,19 @@ describe('aquaculture simulation', () => {
     expect(b.cleanliness).toBeLessThan(a.cleanliness);
   });
 
-  it('slows the fouling of a fish cage when oysters and seaweed are near', () => {
-    const alone = withStock(newState(), 'bay-cage-1', 'grouper');
-    const shared = withStock(withStock(alone, 'bay-rack-1', 'oyster'), 'bay-line-1', 'seaweed');
-    const a = advance(alone, T0 + 10 * MINUTE, AQUA_CONFIG).state.plots['bay-cage-1'].cleanliness;
-    const b = advance(shared, T0 + 10 * MINUTE, AQUA_CONFIG).state.plots['bay-cage-1'].cleanliness;
+  it('slows the fouling of a fish cage when filter feeders (pearl oysters) are near', () => {
+    const alone = withStock(newState(), 'off-cage-1', 'cobia');
+    const shared = withStock(alone, 'off-rack-1', 'pearl_oyster');
+    const a = advance(alone, T0 + 10 * MINUTE, AQUA_CONFIG).state.plots['off-cage-1'].cleanliness;
+    const b = advance(shared, T0 + 10 * MINUTE, AQUA_CONFIG).state.plots['off-cage-1'].cleanliness;
     expect(a).toBeCloseTo(86.8, 5);
-    expect(b).toBeGreaterThan(a + 5);
+    expect(b).toBeCloseTo(90, 5);
   });
 
   it('lets an empty sea plot clean itself', () => {
     const state = newState();
-    state.plots['bay-cage-1'].cleanliness = 50;
-    expect(advance(state, T0 + 5 * MINUTE, AQUA_CONFIG).state.plots['bay-cage-1'].cleanliness).toBeCloseTo(60, 5);
+    state.plots['off-cage-1'].cleanliness = 50;
+    expect(advance(state, T0 + 5 * MINUTE, AQUA_CONFIG).state.plots['off-cage-1'].cleanliness).toBeCloseTo(60, 5);
   });
 
   it('makes a plot in poor water fall sick, and a sick plot stops growing', () => {
@@ -106,7 +107,6 @@ describe('aquaculture simulation', () => {
 
   it('grows a game left open and a save brought up to the same time the same way (growth continues offline)', () => {
     let state = withStock(newState(), 'pond-1', 'tilapia', { fedUntil: T0 + 20 * MINUTE });
-    state = withStock(state, 'bay-cage-1', 'grouper', { fedUntil: T0 + 10 * MINUTE });
     state = withStock(state, 'off-cage-1', 'cobia', { fedUntil: T0 + 15 * MINUTE });
     state = withStock(state, 'off-rack-1', 'pearl_oyster', { fedUntil: 0 });
     state.water['pond'] = { oxygen: 30, cleanliness: 35 };
@@ -126,11 +126,12 @@ describe('aquaculture simulation', () => {
 
   it('brings at most the catch-up limit up to date and skips older time (7 days in the game)', () => {
     expect(MAX_CATCH_UP_MS).toBe(7 * 24 * 60 * MINUTE);
-    const state = withStock(newState(), 'bay-line-1', 'seaweed');
-    const { state: later } = advance(state, T0 + 30 * 24 * 60 * MINUTE, AQUA_CONFIG, 6 * MINUTE);
+    const calm = withStorm({ intervalMs: [60 * 24 * 60 * MINUTE, 61 * 24 * 60 * MINUTE] });
+    const state = withStock(newState(calm), 'off-rack-1', 'pearl_oyster');
+    const { state: later } = advance(state, T0 + 30 * 24 * 60 * MINUTE, calm, 30 * MINUTE);
     expect(later.updatedAt).toBe(T0 + 30 * 24 * 60 * MINUTE);
-    // Seaweed takes 12 minutes: only the last 6 were run.
-    expect(later.plots['bay-line-1'].growth).toBeCloseTo(0.5, 5);
+    // Pearl oysters take 60 minutes: only the last 30 were run.
+    expect(later.plots['off-rack-1'].growth).toBeCloseTo(0.5, 5);
   });
 
   describe('storms', () => {

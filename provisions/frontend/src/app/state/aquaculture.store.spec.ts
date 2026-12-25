@@ -58,16 +58,6 @@ describe('AquacultureStore', () => {
     expect(player.state().silver).toBe(1000 - 40 - 3 * 5 + 6 * 18);
   });
 
-  it('runs a full cycle in the sea bay: stock, clean, harvest, sell', () => {
-    store.stock('bay-line-1', 'seaweed');
-    now += 12 * MINUTE;
-    store.tick();
-    expect(store.plots('sea-bay')()[2].status).toBe('ready');
-    expect(store.harvestAll('sea-bay').ok).toBeTrue();
-    expect(store.sell('seaweed', 15).ok).toBeTrue();
-    expect(player.state().silver).toBe(1000 - 20 + 15 * 4);
-  });
-
   it('cannot open Offshore at level 5, and opens it at level 10 for 5,000 coins', () => {
     expect(store.isOpen('offshore')).toBeFalse();
     expect(store.unlock('offshore')).toEqual({ ok: false, error: { code: 'level', need: 10 } });
@@ -99,12 +89,13 @@ describe('AquacultureStore', () => {
   });
 
   it('reports what the simulation did as numbered batches', () => {
-    store.stock('bay-line-1', 'seaweed');
-    now += 12 * MINUTE;
+    store.stock('pond-1', 'tilapia');
+    store.state().plots['pond-1'].growth = 0.95;
+    now += 2 * MINUTE;
     store.tick();
     const batch = store.events();
     expect(batch.id).toBe(1);
-    expect(batch.events).toContain({ type: 'ready', regionId: 'sea-bay', plotId: 'bay-line-1', speciesId: 'seaweed' });
+    expect(batch.events).toContain({ type: 'ready', regionId: 'pond', plotId: 'pond-1', speciesId: 'tilapia' });
   });
 
   it('shows the water, salinity and storm of each region', () => {
@@ -128,12 +119,12 @@ describe('AquacultureStore', () => {
   it('lets time go by on its own once started', () => {
     jasmine.clock().install();
     try {
-      store.stock('bay-line-1', 'seaweed');
+      store.stock('pond-1', 'tilapia');
       store.start();
       store.start();
-      now += 12 * MINUTE;
+      now += 2 * MINUTE;
       jasmine.clock().tick(1000);
-      expect(store.plots('sea-bay')()[2].status).toBe('ready');
+      expect(store.plots('pond')()[0].growth).toBeCloseTo(0.1, 5);
       store.stop();
     } finally {
       jasmine.clock().uninstall();

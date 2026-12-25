@@ -1,0 +1,17 @@
+@use '../sea-dialog';
+
+@include sea-dialog.dialog;
+
+.rxf--sea-supply-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.rxf--sea-item-use {
+  display: block;
+  min-height: 2.4em;
+  padding: 0 0.5rem 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+}

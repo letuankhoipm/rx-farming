@@ -1,0 +1,65 @@
+@use '../sea-dialog';
+@use '../../../../../../../styles/crop-card';
+
+@include sea-dialog.dialog;
+
+.rxf--sea-tank-room {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: var(--bk-border-width) solid crop-card.$ink;
+
+  small {
+    color: hsl(var(--bk-muted-foreground, 0 0% 40%));
+  }
+}
+
+.rxf--sea-tank-fill {
+  height: 14px;
+}
+
+.rxf--sea-lots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0 4px 4px 0;
+  list-style: none;
+}
+
+.rxf--sea-lot {
+  display: grid;
+  grid-template-columns: auto 1fr 9rem auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border: var(--bk-border-width) solid crop-card.$ink;
+  background: hsl(var(--bk-card));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 crop-card.$shadow;
+}
+
+.rxf--sea-lot-picture img {
+  width: 48px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.rxf--sea-lot-name,
+.rxf--sea-lot-fresh {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+  .rxf--sea-tank-room {
+    grid-template-columns: 1fr;
+  }
+
+  .rxf--sea-lot {
+    grid-template-columns: auto 1fr;
+  }
+}

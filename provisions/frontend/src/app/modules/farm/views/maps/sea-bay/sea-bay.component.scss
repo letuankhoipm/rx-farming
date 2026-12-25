@@ -1,3 +1,5 @@
+@use '../../../../../../styles/hud';
+
 :host {
   position: relative;
   display: block;
@@ -11,19 +13,42 @@
   inset: 0;
 }
 
-// The plots float on the water; room is left for the action bar below.
-.rxf--region-plots {
+// The tiles float on the water, above the toolbar.
+.rxf--sea-farm {
   display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
+  align-items: center;
   justify-content: center;
-  gap: 28px 44px;
   height: 100%;
   overflow: auto;
-  padding: 36px 12px 150px;
+  padding: 24px 12px 150px;
 
   @media (max-width: 575.98px) {
-    gap: 20px 14px;
-    padding-bottom: 180px;
+    padding-bottom: 130px;
+  }
+}
+
+// What the tool in hand does, right above the toolbar.
+.rxf--sea-hint {
+  @include hud.hud-panel;
+
+  position: fixed;
+  bottom: 112px;
+  left: 50%;
+  z-index: 1030;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 4px 10px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  // The Care sub-tools take the room above the toolbar.
+  @media (max-width: 575.98px) {
+    bottom: 88px;
+    font-size: 12px;
   }
 }

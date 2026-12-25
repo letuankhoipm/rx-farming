@@ -5,6 +5,7 @@ import { GAME_MODE } from './game-mode';
 import { GAME_STATE_PROVIDERS } from './index';
 import { PlayerStore } from './player.store';
 import { shopSaveKey } from './save-keys';
+import { SeaFarmStore } from './sea-farm.store';
 import { ShopSaveService } from './shop-save.service';
 import { OPEN_FIELD_MAP } from './testing/game-mode.testing';
 
@@ -41,6 +42,26 @@ describe('ShopSaveService', () => {
     expect(second.world.isOpen('offshore')).toBeTrue();
     expect(second.world.plots('pond')()[0].species?.id).toBe('tilapia');
     second.save.stop();
+  });
+
+  it('keeps the Sea bay tiles, holding tank and inventory after the game restarts', () => {
+    const first = game();
+    const sea = TestBed.inject(SeaFarmStore);
+    first.save.start();
+    expect(sea.buyJuveniles('whiteleg_shrimp').ok).toBeTrue();
+    expect(sea.stock(sea.tiles().findIndex((tile) => tile.built), 'whiteleg_shrimp', 30).ok).toBeTrue();
+    first.save.saveNow();
+    first.save.stop();
+
+    const data = readJson(shopSaveKey(KEY)) as Record<string, unknown>;
+    expect((data['sea'] as { version: number }).version).toBe(1);
+
+    game().save.start();
+    const again = TestBed.inject(SeaFarmStore);
+    const stocked = again.tiles().find((tile) => tile.batch);
+    expect(stocked?.species?.id).toBe('whiteleg_shrimp');
+    expect(stocked?.count).toBe(30);
+    expect(again.state().inventory['juvenile:whiteleg_shrimp']).toBe(20);
   });
 
   it('reads a wallet saved before the world map, keeping the level and a new world', () => {

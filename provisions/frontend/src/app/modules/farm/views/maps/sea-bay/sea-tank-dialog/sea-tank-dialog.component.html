@@ -1,0 +1,72 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block rxf--sea-tank" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-sea-tank-title" (click)="close()">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-sea-tank-title">{{ i18n.t('sea.tank.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('sea.close')" (click)="close()"></button>
+        </div>
+        <div class="rxf--sea-tank-room">
+          <span>{{ i18n.t('sea.tank.capacity', { used: tank.used, capacity: tank.capacity }) }}</span>
+          <span
+            class="rxf--sea-bar rxf--sea-tank-fill"
+            role="progressbar"
+            [attr.aria-label]="i18n.t('sea.tank.capacity', { used: tank.used, capacity: tank.capacity })"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="tank.capacity"
+            [attr.aria-valuenow]="tank.used"
+            ><span [style.width.%]="fill()"></span
+          ></span>
+          <small>{{ i18n.t('sea.tank.loss', { n: tank.freshnessLoss }) }}</small>
+        </div>
+        <div class="modal-body rxf--sea-panel">
+          @if (tank.lots.length === 0) {
+            <p class="text-muted text-center my-3">{{ i18n.t('sea.tank.empty') }}</p>
+          } @else {
+            <ul class="rxf--sea-lots">
+              @for (entry of tank.lots; track entry.lot.id) {
+                <li class="rxf--sea-lot" [attr.data-lot]="entry.lot.id">
+                  <span class="rxf--sea-lot-picture">
+                    @if (entry.species) {
+                      <img [src]="icon(entry.species)" alt="" aria-hidden="true" />
+                    }
+                  </span>
+                  <span class="rxf--sea-lot-name">
+                    <strong>{{ entry.lot.count }} × {{ name(entry) }}</strong>
+                    <small>{{ i18n.t('sea.tank.grade', { grade: grade(entry) }) }} · {{ i18n.t('sea.tank.price', { n: coins(entry.unitPrice) }) }}</small>
+                  </span>
+                  <span class="rxf--sea-lot-fresh">
+                    <small>{{ i18n.t('sea.tank.freshness') }} {{ freshness(entry) }}%</small>
+                    <span
+                      class="rxf--sea-bar"
+                      role="progressbar"
+                      [attr.aria-label]="i18n.t('sea.tank.freshness')"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-valuenow]="freshness(entry)"
+                      ><span [style.width.%]="entry.lot.freshness"></span
+                    ></span>
+                  </span>
+                  <button type="button" class="btn btn-warning" (click)="sell.emit(entry.lot.id)">{{ i18n.t('sea.tank.sell') }} · {{ coins(entry.value) }}</button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+        <div class="modal-footer">
+          @if (tank.next; as next) {
+            <button type="button" class="btn btn-light rxf--sea-tank-upgrade" (click)="upgrade.emit()">
+              {{ i18n.t('sea.tank.upgrade', { capacity: next.capacity, cost: coins(next.cost) }) }}
+            </button>
+          } @else {
+            <span class="text-muted">{{ i18n.t('sea.tank.max') }}</span>
+          }
+          <button type="button" class="btn btn-primary rxf--sea-tank-sell-all" [disabled]="tank.lots.length === 0" (click)="sellAll.emit()">
+            {{ i18n.t('sea.tank.sellAll', { n: coins(tank.value) }) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
