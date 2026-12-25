@@ -5,7 +5,7 @@ import { PIXEL_OUTLINE } from '../assets/pixel-palette';
 import { DepthLayer } from '../layers/depth-layer';
 import { RenderContext } from '../layers/render-context';
 import { advanceWander, shelterSpot, startWander, WanderState, Yard, yardOf } from './animal-motion.func';
-import { ANIMAL_FRAME_COUNTS, ANIMAL_FRAME_MS, animalFrameKey, paintAnimal, paintPenIcon } from './animal-painter';
+import { ANIMAL_FRAME_COUNTS, ANIMAL_FRAME_MS, ANIMAL_TEXELS_PER_TILE, animalFrameKey, paintAnimal, paintPenIcon } from './animal-painter';
 import { drawFenceRun, drawPenGround, paintShelter, SHELTER_TILE_TEXELS, shelterKey } from './pen-painter';
 import { PenAnimalView, PenPreview, PenSource, PenView } from './pen-view';
 
@@ -31,8 +31,6 @@ export interface PenRendererDeps {
 export const PEN_PREVIEW_VALID = 0x4cd964;
 export const PEN_PREVIEW_INVALID = 0xd4262c;
 
-/** Size of one texel of an animal, as a part of a tile. */
-const TEXELS_PER_TILE = 24;
 const ALERT_ORDER: readonly PenAlert[] = ['sick', 'hungry', 'dirty', 'ready'];
 const MAX_ICONS = 4;
 
@@ -224,7 +222,7 @@ export class PenRenderer {
   }
 
   private get _texel(): number {
-    return this._deps.ctx.config.tileSize / TEXELS_PER_TILE;
+    return this._deps.ctx.config.tileSize / ANIMAL_TEXELS_PER_TILE;
   }
 
   private _texture(key: string, paint: () => PaintedSprite): Baked {

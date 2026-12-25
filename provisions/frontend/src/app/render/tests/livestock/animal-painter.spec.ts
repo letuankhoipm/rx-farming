@@ -1,6 +1,7 @@
+import { RenderConfig } from '@render/config/render.config';
 import { ANIMAL_ANIMATIONS, AnimalPainter } from '@livestock/model/livestock.types';
 import { PixelCanvas } from '@render/assets/pixel-canvas';
-import { ANIMAL_FRAME_COUNTS, animalFrameKey, paintAnimal, paintPenIcon } from '@render/livestock/animal-painter';
+import { ANIMAL_FRAME_COUNTS, ANIMAL_TEXELS_PER_TILE, animalFrameKey, paintAnimal, paintPenIcon } from '@render/livestock/animal-painter';
 import { paintShelter, shelterKey, shelterStyle } from '@render/livestock/pen-painter';
 import { AnimalLook } from '@render/livestock/pen-view';
 
@@ -68,6 +69,19 @@ describe('animal painter', () => {
   it('draws a chicken with a comb and a duck with a bill differently', () => {
     const duck: AnimalLook = { painter: 'bird', color: '#f6f1e4', accent: '#4f8a4a', detail: '#f0a230', drawnSize: 0.85 };
     expect(pixels(paintAnimal(duck, 'idle', 0).canvas)).not.toBe(pixels(paintAnimal(LOOKS.bird, 'idle', 0).canvas));
+  });
+
+  it('paints animals at the detail of the trees and crops: as many texels per tile as they have', () => {
+    expect(ANIMAL_TEXELS_PER_TILE).toBe(RenderConfig.tileSize * RenderConfig.tree.pixelDetail);
+  });
+
+  it('shades every animal in several tones of each colour, as the crops are', () => {
+    for (const look of Object.values(LOOKS)) {
+      const tones = new Set<number>();
+      const { canvas } = paintAnimal(look, 'idle', 0);
+      for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) if (canvas.filled(x, y)) tones.add(canvas.get(x, y));
+      expect(tones.size).withContext(look.painter).toBeGreaterThan(15);
+    }
   });
 
   it('paints the four icons of the signs', () => {

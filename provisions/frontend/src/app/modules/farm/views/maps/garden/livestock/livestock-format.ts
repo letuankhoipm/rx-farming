@@ -65,7 +65,7 @@ export function animalIcon(species: AnimalSpecies, fleece = 1): string {
   let url = ICONS.get(key);
   if (!url) {
     const { painter, color, accent, detail } = species.visual;
-    url = spriteUrl(paintAnimal({ painter, color, accent, detail, drawnSize: 1 }, 'idle', 0, fleece), 2);
+    url = spriteUrl(paintAnimal({ painter, color, accent, detail, drawnSize: 1 }, 'idle', 0, fleece), 1);
     ICONS.set(key, url);
   }
   return url;
