@@ -1,5 +1,5 @@
 import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
-import { buildShopItems, cartTotals, matchesSearch, resolveCart } from './shop-catalog.func';
+import { buildShopItems, cartTotals, LAND_KEY, matchesSearch, resolveCart, SHOP_CATALOG, ShopCatalog } from './shop-catalog.func';
 
 describe('shop catalogue', () => {
   const registry = new CropRegistry([...DEFAULT_CROPS]);
@@ -16,10 +16,20 @@ describe('shop catalogue', () => {
     expect(buildShopItems(registry, 99).some((i) => i.locked)).toBeFalse();
   });
 
-  it('gives each of the four soils a price in aureus and the land tab four entries', () => {
-    const soils = buildShopItems(registry, 1).filter((i) => i.tab === 'soil');
-    expect(soils.map((s) => s.id)).toEqual(['latium', 'tiber', 'limestone', 'sand']);
-    expect(soils.every((s) => s.currency === 'gold' && s.price === 10 && s.itemId === null)).toBeTrue();
+  it('puts one block of land on the land tab, at 10,000 denarius, with no soil types', () => {
+    const land = buildShopItems(registry, 1).filter((i) => i.tab === 'land');
+    expect(land.length).toBe(1);
+    expect(land[0]).toEqual(jasmine.objectContaining({ key: LAND_KEY, price: 10000, currency: 'silver', itemId: null, locked: false }));
+    expect(land[0].name.en).toBe('Land block');
+  });
+
+  it('takes the price of land from the catalogue', () => {
+    const catalog: ShopCatalog = { ...SHOP_CATALOG, land: { ...SHOP_CATALOG.land, price: 250 } };
+    expect(buildShopItems(registry, 1, catalog).find((i) => i.key === LAND_KEY)?.price).toBe(250);
+  });
+
+  it('lists no soil a seed prefers, since land has no soil types', () => {
+    expect(buildShopItems(registry, 99).some((i) => 'soils' in i)).toBeFalse();
   });
 
   it('finds a seed by Latin name, Vietnamese name without accents, or English name', () => {
@@ -35,7 +45,8 @@ describe('shop catalogue', () => {
   it('drops cart lines whose item is gone and totals each currency apart', () => {
     const items = buildShopItems(registry, 99);
     const lines = resolveCart([{ key: 'seeds:olive_tree', qty: 2 }, { key: 'soil:sand', qty: 1 }, { key: 'x:y', qty: 1 }], items);
-    expect(lines.length).toBe(2);
-    expect(cartTotals(lines)).toEqual({ silver: 120, gold: 10 });
+    expect(lines.length).toBe(1);
+    expect(cartTotals(lines)).toEqual({ silver: 120, gold: 0 });
+    expect(cartTotals(resolveCart([{ key: LAND_KEY, qty: 2 }, { key: 'pesticide:sulphur', qty: 1 }], items)).gold).toBe(0);
   });
 });

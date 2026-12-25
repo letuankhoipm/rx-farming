@@ -152,13 +152,34 @@ describe('ShopComponent', () => {
 
   it('lists land, fertilizer and pest control with their facts', () => {
     open();
-    component.selectTab('soil');
+    component.selectTab('land');
     fixture.detectChanges();
-    expect(all('.rxf--shop-card').length).toBe(4);
-    expect(q('.rxf--shop-grid')!.textContent).toContain('10 aureus');
+    expect(all('.rxf--shop-card').length).toBe(1);
+    expect(q('.rxf--shop-grid')!.textContent).toContain('10,000 denarius');
+    expect(q('.rxf--shop-grid')!.textContent).toContain('A field of 8 × 8 tiles');
+    expect(q('.rxf--shop-grid')!.textContent).toContain('Opens next to your land');
+    expect(q('.rxf--shop-note')!.textContent).toContain('5 blocks of land still for sale');
     component.selectTab('pesticide');
     fixture.detectChanges();
     expect(all('.rxf--shop-card').length).toBe(1);
+  });
+
+  it('buys a block of land from the land tab, opens it next to the starter block and counts it in the inventory', () => {
+    open();
+    player.update({ silver: 10000 });
+    component.selectTab('land');
+    fixture.detectChanges();
+    q('.rxf--shop-card .rxf--shop-add')!.click();
+    fixture.detectChanges();
+    all('.rxf--shop-checkout .btn-primary')[0].click();
+    fixture.detectChanges();
+    expect(q('.rxf--shop-toast')!.textContent).toContain('Bought 1 items for 10,000 denarius');
+    expect(TestBed.inject(LandStore).blocks().find((b) => b.id === 'block-1-0')?.status).toBe('unlocked');
+    expect(q('.rxf--shop-note')!.textContent).toContain('4 blocks of land still for sale');
+    component.side.set('owned');
+    fixture.detectChanges();
+    const land = all('.rxf--shop-owned li').find((row) => row.textContent!.includes('Land blocks'));
+    expect(land?.textContent).toContain('x2');
   });
 
   it('keeps focus inside: Tab from the last control goes to the first', () => {

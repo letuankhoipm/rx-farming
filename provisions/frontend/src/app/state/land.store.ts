@@ -26,6 +26,18 @@ export class LandStore implements OnDestroy {
     return this._farm.blocks.tileAccess(x, y);
   }
 
+  /** Blocks the player owns. */
+  public readonly ownedBlocks = computed(() => this._blocks().filter((b) => b.status === 'unlocked').length);
+  /** Side of a block in tiles. */
+  public get blockSize(): number {
+    return this._farm.blocks.layout.blockSize;
+  }
+
+  /** The block the next purchase opens: next to the land already owned (see `PlotBlockService.nextPurchasableBlock`). */
+  public nextBlock(): Readonly<PlotBlock> | null {
+    return this._farm.blocks.nextPurchasableBlock();
+  }
+
   /** The hook for the shop: opens a block once its price is paid (the caller takes the price). */
   public unlock(id: string): ActionResult<Readonly<PlotBlock>> {
     return this._farm.blocks.unlockPlotBlock(id);

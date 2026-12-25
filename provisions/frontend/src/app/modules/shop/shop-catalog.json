@@ -4,72 +4,45 @@
       "latin": "Cupressus sempervirens",
       "vi": "Bách Địa Trung Hải",
       "price": 40,
-      "category": "woody",
-      "soils": [
-        "limestone",
-        "latium"
-      ]
+      "category": "woody"
     },
     "olive_tree": {
       "latin": "Olea europaea",
       "vi": "Ô liu",
       "price": 60,
-      "category": "woody",
-      "soils": [
-        "limestone",
-        "latium"
-      ]
+      "category": "woody"
     },
     "dracaena_tree": {
       "latin": "Dracaena draco",
       "vi": "Huyết long",
       "price": 90,
       "category": "woody",
-      "soils": [
-        "sand",
-        "limestone"
-      ],
       "unlockLevel": 6
     },
     "apple_tree": {
       "latin": "Malus domestica",
       "vi": "Táo",
       "price": 50,
-      "category": "fruit",
-      "soils": [
-        "latium",
-        "tiber"
-      ]
+      "category": "fruit"
     },
     "orange_tree": {
       "latin": "Citrus x sinensis",
       "vi": "Cam",
       "price": 70,
       "category": "fruit",
-      "soils": [
-        "tiber",
-        "latium"
-      ],
       "unlockLevel": 6
     },
     "pear_tree": {
       "latin": "Pyrus communis",
       "vi": "Lê",
       "price": 55,
-      "category": "fruit",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "fruit"
     },
     "durian_tree": {
       "latin": "Durio zibethinus",
       "vi": "Sầu riêng",
       "price": 180,
       "category": "fruit",
-      "soils": [
-        "tiber"
-      ],
       "unlockLevel": 9
     },
     "banana_tree": {
@@ -77,9 +50,6 @@
       "vi": "Chuối",
       "price": 65,
       "category": "fruit",
-      "soils": [
-        "tiber"
-      ],
       "unlockLevel": 7
     },
     "coconut_tree": {
@@ -87,9 +57,6 @@
       "vi": "Dừa",
       "price": 85,
       "category": "fruit",
-      "soils": [
-        "sand"
-      ],
       "unlockLevel": 8
     },
     "purple_grape_vine": {
@@ -97,10 +64,6 @@
       "vi": "Nho tím",
       "price": 75,
       "category": "fruit",
-      "soils": [
-        "latium",
-        "limestone"
-      ],
       "unlockLevel": 6
     },
     "green_grape_vine": {
@@ -108,270 +71,127 @@
       "vi": "Nho xanh",
       "price": 75,
       "category": "fruit",
-      "soils": [
-        "latium",
-        "limestone"
-      ],
       "unlockLevel": 6
     },
     "passion_fruit_vine": {
       "latin": "Passiflora edulis",
       "vi": "Chanh dây",
       "price": 60,
-      "category": "fruit",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "fruit"
     },
     "dragon_fruit_plant": {
       "latin": "Selenicereus undatus",
       "vi": "Thanh long",
       "price": 95,
       "category": "fruit",
-      "soils": [
-        "sand",
-        "limestone"
-      ],
       "unlockLevel": 8
     },
     "watermelon": {
       "latin": "Citrullus lanatus",
       "vi": "Dưa hấu",
       "price": 45,
-      "category": "fruit",
-      "soils": [
-        "sand",
-        "tiber"
-      ]
+      "category": "fruit"
     },
     "cantaloupe_vine": {
       "latin": "Cucumis melo",
       "vi": "Dưa lưới",
       "price": 50,
-      "category": "fruit",
-      "soils": [
-        "sand",
-        "tiber"
-      ]
+      "category": "fruit"
     },
     "pumpkin_vine": {
       "latin": "Cucurbita pepo",
       "vi": "Bí ngô",
       "price": 35,
-      "category": "fruit",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "fruit"
     },
     "winter_melon_vine": {
       "latin": "Benincasa hispida",
       "vi": "Bí đao",
       "price": 35,
-      "category": "fruit",
-      "soils": [
-        "tiber"
-      ]
+      "category": "fruit"
     },
     "tomato_plant": {
       "latin": "Solanum lycopersicum",
       "vi": "Cà chua",
       "price": 25,
-      "category": "herb",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "herb"
     },
     "cucumber_vine": {
       "latin": "Cucumis sativus",
       "vi": "Dưa leo",
       "price": 25,
-      "category": "herb",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "herb"
     },
     "winged_bean_vine": {
       "latin": "Psophocarpus tetragonolobus",
       "vi": "Đậu rồng",
       "price": 30,
-      "category": "herb",
-      "soils": [
-        "tiber"
-      ]
+      "category": "herb"
     },
     "yardlong_bean_vine": {
       "latin": "Vigna unguiculata sesquipedalis",
       "vi": "Đậu đũa",
       "price": 30,
-      "category": "herb",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "herb"
     },
     "bottle_gourd_vine": {
       "latin": "Lagenaria siceraria",
       "vi": "Bầu",
       "price": 30,
-      "category": "herb",
-      "soils": [
-        "tiber"
-      ]
+      "category": "herb"
     },
     "luffa_vine": {
       "latin": "Luffa aegyptiaca",
       "vi": "Mướp",
       "price": 30,
-      "category": "herb",
-      "soils": [
-        "tiber"
-      ]
+      "category": "herb"
     },
     "rice_plant": {
       "latin": "Oryza sativa",
       "vi": "Lúa",
       "price": 20,
-      "category": "herb",
-      "soils": [
-        "tiber"
-      ]
+      "category": "herb"
     },
     "sugarcane_plant": {
       "latin": "Saccharum officinarum",
       "vi": "Mía",
       "price": 45,
       "category": "herb",
-      "soils": [
-        "tiber",
-        "sand"
-      ],
       "unlockLevel": 7
     },
     "carrot": {
       "latin": "Daucus carota subsp. sativus",
       "vi": "Cà rốt",
       "price": 15,
-      "category": "herb",
-      "soils": [
-        "sand",
-        "tiber"
-      ]
+      "category": "herb"
     },
     "white_radish": {
       "latin": "Raphanus sativus var. longipinnatus",
       "vi": "Củ cải trắng",
       "price": 20,
-      "category": "herb",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "herb"
     },
     "potato_plant": {
       "latin": "Solanum tuberosum",
       "vi": "Khoai tây",
       "price": 20,
-      "category": "herb",
-      "soils": [
-        "tiber",
-        "latium"
-      ]
+      "category": "herb"
     },
     "tulip": {
       "latin": "Tulipa gesneriana",
       "vi": "Tulip",
       "price": 40,
-      "category": "flower",
-      "soils": [
-        "latium",
-        "sand"
-      ]
+      "category": "flower"
     }
   },
-  "soils": [
-    {
-      "id": "latium",
-      "name": {
-        "en": "Latium hill soil",
-        "vi": "Đất đồi Latium"
-      },
-      "region": {
-        "en": "Hills of Latium",
-        "vi": "Đồi Latium"
-      },
-      "water": 3,
-      "fertility": 3,
-      "groups": [
-        "woody",
-        "fruit",
-        "flower"
-      ],
-      "price": 10,
-      "color": "#a0522d"
+  "land": {
+    "name": {
+      "en": "Land block",
+      "vi": "Khối đất"
     },
-    {
-      "id": "tiber",
-      "name": {
-        "en": "Tiber river silt",
-        "vi": "Đất phù sa ven sông Tiber"
-      },
-      "region": {
-        "en": "Banks of the Tiber",
-        "vi": "Ven sông Tiber"
-      },
-      "water": 5,
-      "fertility": 5,
-      "groups": [
-        "fruit",
-        "herb"
-      ],
-      "price": 10,
-      "color": "#6b4a2b"
-    },
-    {
-      "id": "limestone",
-      "name": {
-        "en": "Limestone soil",
-        "vi": "Đất đá vôi"
-      },
-      "region": {
-        "en": "Rocky slopes",
-        "vi": "Sườn đá"
-      },
-      "water": 2,
-      "fertility": 2,
-      "groups": [
-        "woody",
-        "fruit"
-      ],
-      "price": 10,
-      "color": "#d9cdb0"
-    },
-    {
-      "id": "sand",
-      "name": {
-        "en": "Sandy soil",
-        "vi": "Đất cát"
-      },
-      "region": {
-        "en": "Coastal dunes",
-        "vi": "Cồn cát ven biển"
-      },
-      "water": 1,
-      "fertility": 1,
-      "groups": [
-        "woody",
-        "fruit",
-        "flower"
-      ],
-      "price": 10,
-      "color": "#e3c98a"
-    }
-  ],
+    "price": 10000,
+    "color": "#8b5a2b"
+  },
   "fertilizers": [
     {
       "id": "organic",

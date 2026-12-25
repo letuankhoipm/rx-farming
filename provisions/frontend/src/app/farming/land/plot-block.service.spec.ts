@@ -187,6 +187,60 @@ describe('PlotBlockService', () => {
     expect(service.toSave()).toEqual({ unlocked: ['block-1-0'] });
   });
 
+  describe('the next block to buy', () => {
+    const buyAll = (service: PlotBlockService): string[] => {
+      const order: string[] = [];
+      for (let block = service.nextPurchasableBlock(); block; block = service.nextPurchasableBlock()) {
+        order.push(block.id);
+        service.unlockPlotBlock(block.id);
+      }
+      return order;
+    };
+
+    it('opens a block next to the starter block first, then grows outward from the land owned', () => {
+      expect(buyAll(create())).toEqual(['block-1-0', 'block-0-1', 'block-2-0', 'block-1-1', 'block-2-1']);
+    });
+
+    it('only picks a block that shares a side with land owned, never one that only touches a corner', () => {
+      const service = create();
+      service.lockPlotBlock('block-0-0', () => undefined);
+      service.unlockPlotBlock('block-1-1');
+
+      // block-0-0 and block-2-0 touch block-1-1 by a corner only; block-1-0 (the nearest to the starter) shares a side.
+      expect(service.nextPurchasableBlock()?.id).toBe('block-1-0');
+    });
+
+    it('prefers the block nearest the starter block when several touch the land owned', () => {
+      const service = create();
+      service.unlockPlotBlock('block-1-0');
+      service.unlockPlotBlock('block-2-0');
+
+      // block-0-1, block-1-1 and block-2-1 all share a side with the land; block-0-1 is nearest the starter.
+      expect(service.nextPurchasableBlock()?.id).toBe('block-0-1');
+    });
+
+    it('starts again from the starter block when no land is owned at all', () => {
+      const service = create({ starterBlocks: [{ col: 2, row: 1 }] });
+      service.lockPlotBlock('block-2-1', () => undefined);
+
+      expect(service.nextPurchasableBlock()?.id).toBe('block-2-1');
+    });
+
+    it('grows from block (0, 0) on a map with no starter block', () => {
+      expect(create({ starterBlocks: [] }).nextPurchasableBlock()?.id).toBe('block-0-0');
+    });
+
+    it('is null once every block is open, and changes nothing by itself', () => {
+      const service = create();
+      buyAll(service);
+      events = [];
+
+      expect(service.nextPurchasableBlock()).toBeNull();
+      expect(events).toEqual([]);
+      expect(service.usableTileCount).toBe(384);
+    });
+  });
+
   describe('fields of soil', () => {
     /** The world of a game: tilling asks the blocks, which prepare the soil of the open ones. */
     const createField = (changes: Partial<GameMapConfig> = {}) => {

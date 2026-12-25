@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { LAND_KEY } from '@modules/shop/shop-catalog.func';
 import { FARM, createFarm } from './farm.token';
 import { InventoryStore } from './inventory.store';
 import { LandStore } from './land.store';
@@ -26,7 +27,7 @@ describe('ShopStore', () => {
 
   it('lists the four tabs, with every crop as a seed', () => {
     const tabs = new Set(shop.items().map((i) => i.tab));
-    expect([...tabs]).toEqual(['seeds', 'soil', 'fertilizer', 'pesticide']);
+    expect([...tabs]).toEqual(['seeds', 'land', 'fertilizer', 'pesticide']);
     expect(shop.items().filter((i) => i.tab === 'pesticide').length).toBe(1);
   });
 
@@ -73,34 +74,63 @@ describe('ShopStore', () => {
     expect(shop.checkout()).toEqual({ ok: false, error: { code: 'empty' } });
   });
 
-  it('prices land in aureus: 10 each, and opens a block per parcel', () => {
-    const soil = item('soil:latium');
-    expect(soil.currency).toBe('gold');
-    expect(soil.price).toBe(10);
-    const unlocked = land.usableTiles();
-    const left = shop.landLeft();
-    player.update({ gold: 10 });
-    shop.add(soil, 1);
-    expect(shop.checkout().ok).toBeTrue();
-    expect(player.state().gold).toBe(0);
-    expect(shop.landLeft()).toBe(left - 1);
-    expect(land.usableTiles()).toBeGreaterThan(unlocked);
-    expect(shop.soilsOwned().get('latium')).toBe(1);
-  });
+  describe('land', () => {
+    const unlocked = (): string[] => land.blocks().filter((b) => b.status === 'unlocked').map((b) => b.id);
 
-  it('says how many aureus are missing for land and keeps the land closed', () => {
-    player.update({ gold: 4 });
-    shop.add(item('soil:tiber'), 1);
-    const left = shop.landLeft();
-    expect(shop.checkout()).toEqual({ ok: false, error: { code: 'short', silver: 0, gold: 6 } });
-    expect(shop.landLeft()).toBe(left);
-  });
+    it('sells one kind of land, with no soil types: a block for 10,000 denarius', () => {
+      const blocks = shop.items().filter((i) => i.tab === 'land');
+      expect(blocks.map((b) => b.key)).toEqual([LAND_KEY]);
+      expect(blocks[0]).toEqual(jasmine.objectContaining({ price: 10000, currency: 'silver', itemId: null, locked: false }));
+    });
 
-  it('never lets the cart hold more land than is left, across soils', () => {
-    const left = shop.landLeft();
-    expect(shop.add(item('soil:sand'), left + 3)).toBe(left);
-    expect(shop.add(item('soil:limestone'), 1)).toBe(0);
-    expect(shop.maxQty(item('soil:limestone'))).toBe(0);
+    it('opens the block next to the starter block, and takes 10,000 denarius', () => {
+      player.update({ silver: 10000 });
+      const left = shop.landLeft();
+      shop.add(item(LAND_KEY), 1);
+      expect(shop.checkout()).toEqual({ ok: true, totals: { silver: 10000, gold: 0 }, count: 1 });
+      expect(player.state().silver).toBe(0);
+      expect(unlocked()).toEqual(['block-0-0', 'block-1-0']);
+      expect(shop.landLeft()).toBe(left - 1);
+      expect(shop.landOwned()).toBe(2);
+    });
+
+    it('grows the land outward when several blocks are bought at once', () => {
+      player.update({ silver: 30000 });
+      shop.add(item(LAND_KEY), 3);
+      expect(shop.checkout().ok).toBeTrue();
+      expect(unlocked()).toEqual(['block-0-0', 'block-1-0', 'block-2-0', 'block-0-1']);
+    });
+
+    it('keeps growing from the land already owned on the next purchase', () => {
+      player.update({ silver: 20000 });
+      shop.add(item(LAND_KEY), 1);
+      shop.checkout();
+      shop.add(item(LAND_KEY), 1);
+      shop.checkout();
+      expect(unlocked()).toEqual(['block-0-0', 'block-1-0', 'block-0-1']);
+    });
+
+    it('says how many denarius are missing for land and keeps the land closed', () => {
+      player.update({ silver: 9999 });
+      shop.add(item(LAND_KEY), 1);
+      const left = shop.landLeft();
+      expect(shop.checkout()).toEqual({ ok: false, error: { code: 'short', silver: 1, gold: 0 } });
+      expect(shop.landLeft()).toBe(left);
+      expect(player.state().silver).toBe(9999);
+    });
+
+    it('never lets the cart hold more land than is left', () => {
+      const left = shop.landLeft();
+      expect(shop.add(item(LAND_KEY), left + 3)).toBe(left);
+      expect(shop.add(item(LAND_KEY), 1)).toBe(0);
+      expect(shop.maxQty(item(LAND_KEY))).toBe(left);
+    });
+
+    it('refuses land once every block is open', () => {
+      land.blocks().forEach((b) => land.unlock(b.id));
+      expect(shop.landLeft()).toBe(0);
+      expect(shop.add(item(LAND_KEY), 1)).toBe(0);
+    });
   });
 
   it('adds up one line per item and removes a single line', () => {
@@ -114,35 +144,41 @@ describe('ShopStore', () => {
     expect(shop.lines().map((l) => l.item.key)).toEqual(['pesticide:sulphur']);
   });
 
-  it('sums the two currencies apart', () => {
+  it('adds land and seeds up in denarius', () => {
     shop.add(seed(), 1);
-    shop.add(item('soil:sand'), 1);
-    expect(shop.totals()).toEqual({ silver: seed().price, gold: 10 });
+    shop.add(item(LAND_KEY), 1);
+    expect(shop.totals()).toEqual({ silver: seed().price + 10000, gold: 0 });
   });
 
-  it('keeps money, items and bought land across a save', () => {
-    player.update({ gold: 10 });
-    shop.add(item('soil:sand'), 1);
+  it('keeps money and items across a save, and saves no soil per block', () => {
+    player.update({ silver: 20000, gold: 3 });
+    shop.add(item(LAND_KEY), 1);
     shop.add(item('fertilizer:compost'), 3);
     shop.checkout();
     const saved = JSON.parse(JSON.stringify(shop.toSave()));
+    expect(Object.keys(saved).sort()).toEqual(['gold', 'items', 'silver', 'version']);
     player.update({ silver: 1, gold: 99 });
     inventory.restore({});
     expect(shop.restore(saved)).toBeTrue();
     expect(player.state().silver).toBe(saved.silver);
-    expect(player.state().gold).toBe(0);
+    expect(player.state().gold).toBe(3);
     expect(inventory.count('fertilizer_compost')).toBe(3);
-    expect(shop.soilsOwned().get('sand')).toBe(1);
+  });
+
+  it('reads an older save that still names a soil per block, and ignores that part', () => {
+    expect(shop.restore({ version: 1, silver: 500, gold: 2, items: { c: 4 }, blockSoils: { 'block-0-0': 'sand' } })).toBeTrue();
+    expect(player.state().silver).toBe(500);
+    expect(inventory.count('c')).toBe(4);
+    expect(shop.toSave()).toEqual({ version: 1, silver: 500, gold: 2, items: { c: 4 } });
   });
 
   it('ignores a broken save', () => {
     const silver = player.state().silver;
     expect(shop.restore(null)).toBeFalse();
     expect(shop.restore({ version: 9 })).toBeFalse();
-    expect(shop.restore({ version: 1, silver: -5, gold: 'x', items: { a: -1, b: 2.5, c: 4 }, blockSoils: { nope: 'sand' } })).toBeTrue();
+    expect(shop.restore({ version: 1, silver: -5, gold: 'x', items: { a: -1, b: 2.5, c: 4 } })).toBeTrue();
     expect(player.state().silver).toBe(silver);
     expect(inventory.count('c')).toBe(4);
     expect(inventory.count('a')).toBe(0);
-    expect(shop.blockSoils()).toEqual({});
   });
 });

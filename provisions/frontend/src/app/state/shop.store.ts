@@ -9,29 +9,28 @@ import { PlayerStore } from './player.store';
 
 /**
  * The shop: what is on sale, the cart (shared by the four tabs) and the checkout. Money comes from `PlayerStore`,
- * goods go to `InventoryStore`, land is opened through `LandStore`. Stock is unlimited, so nothing is counted down.
- * A failed checkout changes nothing: every check runs before the first change.
+ * goods go to `InventoryStore`, land is opened through `LandStore`, one block next to the land already owned per block
+ * bought. Stock is unlimited (land: up to the blocks left), so nothing is counted down. A failed checkout changes
+ * nothing: every check runs before the first change.
  */
 @Injectable()
 export class ShopStore {
   private readonly _cart = signal<readonly CartLine[]>([]);
-  private readonly _blockSoils = signal<Readonly<Record<string, string>>>({});
 
   public readonly cart = this._cart.asReadonly();
-  /** Block id -> soil it was bought as; saved with the wallet. */
-  public readonly blockSoils = this._blockSoils.asReadonly();
   public readonly items = computed<ShopItem[]>(() => buildShopItems(this._farm.registry, this._player.state().level));
   public readonly lines = computed(() => resolveCart(this._cart(), this.items()));
   public readonly totals = computed(() => cartTotals(this.lines()));
   public readonly count = computed(() => this.lines().reduce((sum, line) => sum + line.qty, 0));
   /** Blocks still for sale: the most land that can be bought. */
   public readonly landLeft = computed(() => this._land.blocks().filter((block) => block.status === 'locked-purchasable').length);
-  /** Land blocks owned per soil, for the inventory view. */
-  public readonly soilsOwned = computed(() => {
-    const owned = new Map<string, number>();
-    for (const soil of Object.values(this._blockSoils())) owned.set(soil, (owned.get(soil) ?? 0) + 1);
-    return owned;
-  });
+  /** Blocks of land the player owns, the starter block included, for the inventory view. */
+  public readonly landOwned = computed(() => this._land.ownedBlocks());
+
+  /** Side of a block in tiles, for the land card. */
+  public get blockSize(): number {
+    return this._land.blockSize;
+  }
 
   constructor(
     @Inject(FARM) private readonly _farm: DemoFarm,
@@ -44,11 +43,9 @@ export class ShopStore {
     return this._cart().find((line) => line.key === key)?.qty ?? 0;
   }
 
-  /** Most of `item` the cart may hold: land is limited by the blocks left (shared by all soils), the rest by a sanity cap. */
+  /** Most of `item` the cart may hold: land is limited by the blocks left, the rest by a sanity cap. */
   public maxQty(item: ShopItem): number {
-    if (item.tab !== 'soil') return MAX_LINE_QTY;
-    const others = this.lines().reduce((sum, line) => (line.item.tab === 'soil' && line.item.key !== item.key ? sum + line.qty : sum), 0);
-    return Math.max(0, this.landLeft() - others);
+    return item.tab === 'land' ? this.landLeft() : MAX_LINE_QTY;
   }
 
   /** Puts `qty` more of an item in the cart, up to its maximum; returns how many were really added. */
@@ -77,45 +74,43 @@ export class ShopStore {
 
   /**
    * Pays for the cart. Checks, in order: the cart is not empty, no seed is still locked, enough land is left, enough of
-   * each currency. Only then does it take the money, fill the inventory and open one block per parcel of soil.
+   * each currency. Only then does it take the money, fill the inventory and open the blocks: each one next to the land
+   * owned, so several blocks bought at once grow the land outward one after another.
    */
   public checkout(): CheckoutResult {
     const lines = this.lines();
     if (lines.length === 0) return { ok: false, error: { code: 'empty' } };
     const locked = lines.filter((line) => line.item.locked).map((line) => line.item.name.en);
     if (locked.length > 0) return { ok: false, error: { code: 'locked', names: locked } };
-    const parcels = lines.filter((line) => line.item.tab === 'soil').reduce((sum, line) => sum + line.qty, 0);
-    if (parcels > this.landLeft()) return { ok: false, error: { code: 'land', left: this.landLeft() } };
+    const blocks = lines.filter((line) => line.item.tab === 'land').reduce((sum, line) => sum + line.qty, 0);
+    if (blocks > this.landLeft()) return { ok: false, error: { code: 'land', left: this.landLeft() } };
     const totals = this.totals();
     const wallet = this._player.state();
     const short = { silver: Math.max(0, totals.silver - wallet.silver), gold: Math.max(0, totals.gold - wallet.gold) };
     if (short.silver > 0 || short.gold > 0) return { ok: false, error: { code: 'short', ...short } };
 
-    // Land first: it is the only step that can still refuse, so the money is taken last.
-    const bought: Record<string, string> = {};
-    const free = this._land.blocks().filter((block) => block.status === 'locked-purchasable');
-    let next = 0;
-    for (const line of lines.filter((l) => l.item.tab === 'soil')) {
-      for (let i = 0; i < line.qty; i++) {
-        const block = free[next++];
-        if (!this._land.unlock(block.id).ok) return { ok: false, error: { code: 'land', left: this.landLeft() } };
-        bought[block.id] = line.item.id;
-      }
+    // Land first: it is the only step that can still refuse, so the money is taken last. Each block is picked after the
+    // one before it is open, so the next one can sit beside it.
+    for (let i = 0; i < blocks; i++) {
+      const block = this._land.nextBlock();
+      if (!block || !this._land.unlock(block.id).ok) return { ok: false, error: { code: 'land', left: this.landLeft() } };
     }
     this._player.spend('silver', totals.silver);
     this._player.spend('gold', totals.gold);
     for (const line of lines) if (line.item.itemId) this._inventory.add(line.item.itemId, line.qty);
-    if (parcels > 0) this._blockSoils.update((soils) => ({ ...soils, ...bought }));
     this._cart.set([]);
     return { ok: true, totals, count: lines.reduce((sum, line) => sum + line.qty, 0) };
   }
 
   public toSave(): ShopSaveData {
     const { silver, gold } = this._player.state();
-    return { version: 1, silver, gold, items: Object.fromEntries(this._inventory.entries()), blockSoils: { ...this._blockSoils() } };
+    return { version: 1, silver, gold, items: Object.fromEntries(this._inventory.entries()) };
   }
 
-  /** Puts a save back. Bad parts are ignored, never thrown on; returns whether anything was used. */
+  /**
+   * Puts a save back. Bad parts are ignored, never thrown on; returns whether anything was used. The `blockSoils` of an
+   * older save (the soil each block was bought as) is ignored: land has no soil types any more.
+   */
   public restore(data: unknown): boolean {
     const save = data as Partial<ShopSaveData> | null;
     if (typeof save !== 'object' || save === null || save.version !== 1) return false;
@@ -124,10 +119,6 @@ export class ShopStore {
     const gold = whole(save.gold);
     this._player.update({ ...(silver !== undefined ? { silver } : {}), ...(gold !== undefined ? { gold } : {}) });
     if (typeof save.items === 'object' && save.items !== null) this._inventory.restore(save.items as Record<string, number>);
-    if (typeof save.blockSoils === 'object' && save.blockSoils !== null) {
-      const known = new Map(this._land.blocks().map((block) => [block.id, block.status]));
-      this._blockSoils.set(Object.fromEntries(Object.entries(save.blockSoils).filter(([id, soil]) => known.get(id) === 'unlocked' && typeof soil === 'string')));
-    }
     return true;
   }
 
