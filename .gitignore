@@ -9,6 +9,8 @@
 # Node
 /provisions/frontend/node_modules
 /provisions/node_modules
+/provisions/packages/*/node_modules
+/provisions/packages/*/dist
 npm-debug.log
 yarn-error.log
 

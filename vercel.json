@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "angular",
-  "installCommand": "npm ci --prefix provisions/frontend",
-  "buildCommand": "npm run build --prefix provisions/frontend",
+  "installCommand": "npm ci --prefix provisions",
+  "buildCommand": "npm run build --prefix provisions",
   "outputDirectory": "provisions/frontend/dist/rx-farming/browser",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

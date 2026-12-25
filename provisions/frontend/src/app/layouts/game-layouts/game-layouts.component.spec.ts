@@ -6,6 +6,7 @@ import { GameLoadingModule } from '@components/game-loading/game-loading.module'
 import { HudResourcesModule } from '@components/hud-resources/hud-resources.module';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { PlayerHudState } from '@components/hud-resources/player-hud-state';
+import { SaveSyncBadgeModule } from '@components/save-sync-badge/save-sync-badge.module';
 import { AdjustPanelStore, HotkeyStore } from '@settings/index';
 import { FarmUiStore, GameSessionService } from '@state/index';
 import { GameLayoutsComponent } from './game-layouts.component';
@@ -18,7 +19,7 @@ describe('GameLayoutsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ GameLayoutsComponent ],
-      imports: [ HudResourcesModule, GameLoadingModule, GameAdjustModule ],
+      imports: [ HudResourcesModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule ],
     })
     // The layout provides the player of its game itself; the spec puts a fixed one in its place.
     .overrideProvider(PlayerHudService, { useValue: { state: signal(state) } })

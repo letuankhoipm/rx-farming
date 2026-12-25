@@ -1,0 +1,33 @@
+# Fly.io app for the API (RXF-012). Deploy from `provisions/`, which is the build context:
+#   fly deploy . --config backend/fly.toml --dockerfile backend/Dockerfile
+# Secrets (never in this file): fly secrets set DATABASE_URL=... AUTH_SECRET=... APP_ORIGIN=https://<game site>
+# Keep ONE machine (fly scale count 1): the save rate limiter and Better Auth's rate limit live in memory.
+
+app = "rxf-api"            # TODO: the name chosen with `fly launch --no-deploy`
+primary_region = "sin"     # TODO: the region nearest the players and the Neon database
+
+[deploy]
+  release_command = "node backend/dist/db/migrate.js"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1

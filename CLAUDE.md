@@ -1,6 +1,6 @@
 # RxFarming
 
-Farm game built as an Angular app (`@angular/*` ^22, NgModule-based, zone.js, SCSS, Bootstrap 5). No backend, no ESLint/Prettier configured, not a git repo yet.
+Farm game built as an Angular app (`@angular/*` ^22, NgModule-based, zone.js, SCSS, Bootstrap 5), with a NestJS API for accounts and cloud saves (RXF-012). No ESLint/Prettier configured.
 
 ## Commands
 
@@ -12,6 +12,16 @@ npm run build                               # ng build → dist/
 npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # unit tests (Karma + Jasmine)
 ```
 
+`provisions/` is an npm workspace root (`packages/contracts`, `frontend`, `backend`) with the one `package-lock.json`; run `npm install` there, not in a workspace.
+
+```bash
+# from provisions/
+npm run build:backend                       # contracts + backend → backend/dist
+npm run test:backend                        # Vitest; Postgres is in-memory PGlite, no Docker needed
+npm run db:generate -w @rxf/backend         # new Drizzle migration after editing backend/src/db/schema.ts
+```
+
+- `npm start` proxies `/api` to the backend on `http://localhost:3000` (`frontend/proxy.conf.json`); start it with `DATABASE_URL`, `AUTH_SECRET`, `APP_ORIGIN` set (`backend/.env.example`).
 - Run the headless test command after any change under `src/app/farming/`; it must stay green.
 - `coverage/` and `dist/` are generated output; never commit or hand-edit them.
 
@@ -19,6 +29,8 @@ npx ng test --watch=false --browsers=ChromeHeadless --code-coverage   # unit tes
 
 ```
 provisions/frontend/                        # the Angular app: package.json, angular.json, tsconfig*, karma.conf.js, scripts/, src/
+provisions/backend/                         # NestJS 12 on Fastify, ESM: src/{auth,saves,db,config,health}, drizzle/ migrations, test/ e2e
+provisions/packages/contracts/              # @rxf/contracts: API types and limits; `./schema` (Zod) for the backend only
 business/features/<TICKET>/requirement.md   # source-of-truth feature specs (read before implementing a ticket)
 business/mechanism/                         # game mechanism notes
 planning/<TICKET>/                          # /vl:plan output: analysis, requirements, research, technical-design, tasks
@@ -65,6 +77,14 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 8. **Decisions already made (RXF-001):** watering is automatic only (RXF-005): `EnvironmentService` runs `WateringService.waterAll()` every `WATER_INTERVAL_MS`, free of energy, skipping withered crops; rain (`rainWeathers`) pauses that countdown and waters `rainWateringRate` (3) times as often instead, and a day on which it rained is worth `rainGrowthDays` (3) days of growth for watered crops, times the rate of the season (`WeatherSource.growthDays`), and there is no player watering action; storms (RXF-009): `stormy` starts only when a day starts and lasts `StormConfig.durationDays` whole days, floods all soil (counts as watered), and once, when it starts, `StormService` (`weather/storm.service.ts`) picks `round(n × rate)` living crops of each type (`StormConfig.deathRate`, or a crop's optional `stormDeathRate`), which wither one at a time in real time (`firstDeathMs`, then `deathGapMs` apart, through `EnvironmentService.advance`; the rest at the end of the day); regrow uses `daysToRegrow` via `requiredDaysOverride`; grid size and tillable flags are `PlotGrid` constructor params.
 9. **Seasons (RXF-011):** `SeasonManager` (`season/season-manager.ts`) is the `Calendar`: 15 days per season, `DayChanged` / `SeasonChanged` on the bus. All rule numbers per season are in `config/season.config.ts`, pests in `config/pest.config.ts`; the look is `render/config/season-look.config.ts`, the sound `audio/ambience.config.ts`. Weather is one per day, rolled a day ahead (`forecast`). Growth of a day = season × weather × `preferredSeasons` × pests, in fractions of a day. Nets (`StormCoverService`) save crops from the storm of the next day. Save version is 4 (adds the unlocked land blocks; each unlocked 8×8 block is a field of tilled soil, see `land/plot-block.service.ts`).
 10. **Out of scope until a new ticket:** fertilizer, greenhouse, other weather effects on crops other than rain (watering and growth, RXF-005), storms (RXF-009) and the fruit set (a crop's optional `fruitSet`: clusters such as banana bunches, `min`..`max` rolled by `logic/fruit-set.ts` when the crop ripens, shifted by season and weather, stored as `CropInstance.fruitCount`; harvest yields `fruitCount * perFruit` instead of `yield`), UI screens/rendering, crafting. Extension hooks (`GrowthModifier`, `YieldModifier`) exist; do not implement features through them yet.
+
+## Backend and cloud save (RXF-012)
+
+- The backend stores saves but does not trust them: it checks size, schema and version only. Server checks of money, items and crops are RXF-013; never make game logic depend on the server before then.
+- Better Auth owns `/api/auth/*` (httpOnly cookie session); other routes are Nest controllers under `/api`, guarded by `SessionGuard`.
+- Writes use the revision: `If-Match: "<n>"` to update, `If-None-Match: *` to create; a stale one gets `409` with the current save.
+- The frontend talks to it through `ApiClient` (`@core/api`, on `fetch`), never `HttpClient`. `CloudSaveService` follows the local saves (`LOCAL_SAVE_LISTENER`); local saving must keep working with the server down.
+- Imports inside `backend/src` end in `.js` (NodeNext).
 
 ## Testing
 

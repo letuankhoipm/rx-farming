@@ -1,6 +1,6 @@
 # RXF-012 requirements: accounts and cloud save
 
-Once the questions are answered, this becomes `business/features/RXF-012/requirement.md`, the source of truth.
+The questions are answered: the source of truth is now `business/features/RXF-012/requirement.md` (guests may play, Q4). This file is the plan as first written.
 
 ## 1. Accounts
 
@@ -57,7 +57,7 @@ Server checks of money, items or crops (RXF-013); offline growth (**Q1**); passw
 
 ## 6. Questions for /vl:clarify
 
-**Q2, Q4 and Q7 need an answer before implementation.** The others can go ahead with the default.
+Answered: Q2 NestJS container; **Q4 guests may play** (not the default below); Q7 cloud wins, local kept as backup. The others take the default.
 
 | # | Question | Default |
 |---|---|---|
