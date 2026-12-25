@@ -1,0 +1,109 @@
+@if (open && pen; as view) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-ls-pen-title" (click)="close()">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-ls-pen-title">{{ title(view) }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('livestock.close')" (click)="close()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="rxf--ls-row mb-3">
+            <img [src]="penPicture(view)" alt="" aria-hidden="true" />
+            <div class="rxf--ls-row-body">
+              <span>
+                {{ i18n.t('livestock.pen.animals', { n: view.pen.animals.length, max: view.capacity }) }}
+                @for (shown of view.alerts; track shown) {
+                  <span class="rxf--ls-badge" [class.rxf--ls-badge-danger]="shown === 'sick'">{{ alert(shown) }}</span>
+                }
+              </span>
+              <div class="rxf--ls-meters">
+                <span>
+                  {{ i18n.t('livestock.pen.clean', { n: percent(view.cleanliness) }) }}
+                  <span class="rxf--sea-bar" role="presentation"><span [style.width.%]="percent(view.cleanliness)"></span></span>
+                </span>
+              </div>
+              <small>{{ storageText(view) }}</small>
+              <small>{{ feedText(view) }}</small>
+            </div>
+            <label class="form-check form-switch mb-0">
+              <input type="checkbox" class="form-check-input" [checked]="view.pen.sheltered" (change)="shelter.emit($any($event.target).checked)" />
+              <span class="form-check-label">{{ i18n.t('livestock.pen.shelter') }}</span>
+            </label>
+          </div>
+
+          <div class="rxf--ls-actions mb-3" role="group" [attr.aria-label]="i18n.t('livestock.tools')">
+            <button type="button" class="btn btn-sm btn-primary" data-action="feed" [disabled]="!view.allows.feed" (click)="feed.emit()">{{ i18n.t('livestock.tool.feed') }}</button>
+            <button type="button" class="btn btn-sm btn-primary" data-action="clean" [disabled]="!view.allows.clean" (click)="clean.emit()">
+              {{ i18n.t('livestock.tool.clean', { cost: coins(cleanCost) }) }}
+            </button>
+            <button type="button" class="btn btn-sm btn-primary" data-action="treat" [disabled]="!view.allows.treat" (click)="treat.emit()">{{ i18n.t('livestock.tool.treat') }}</button>
+            <button type="button" class="btn btn-sm btn-warning" data-action="collect" [disabled]="!view.allows.collect" (click)="collect.emit()">{{ i18n.t('livestock.tool.collect') }}</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-action="buy" [disabled]="!view.allows.buy" (click)="buy.emit()">{{ i18n.t('livestock.tool.buy') }}</button>
+            @if (view.next; as next) {
+              <button type="button" class="btn btn-sm btn-secondary" data-action="upgrade" (click)="upgrade.emit()">
+                {{ i18n.t('livestock.pen.upgrade', { n: coins(next.cost), cap: next.capacity }) }}
+              </button>
+            } @else {
+              <button type="button" class="btn btn-sm btn-secondary" data-action="upgrade" disabled>{{ i18n.t('livestock.pen.maxLevel') }}</button>
+            }
+          </div>
+
+          @if (view.animals.length === 0) {
+            <p class="text-muted mb-0">{{ i18n.t('livestock.pen.empty') }}</p>
+          }
+          <ul class="rxf--ls-rows">
+            @for (item of view.animals; track item.animal.id) {
+              <li class="rxf--ls-row" [attr.data-animal]="item.animal.id">
+                <img [src]="icon(item)" alt="" aria-hidden="true" />
+                <div class="rxf--ls-row-body">
+                  <span>
+                    <strong>{{ name(item) }}</strong> · {{ stage(item) }}
+                    @if (item.animal.sick) {
+                      <span class="rxf--ls-badge rxf--ls-badge-danger">{{ alert('sick') }}</span>
+                    }
+                    @if (item.hungry) {
+                      <span class="rxf--ls-badge">{{ alert('hungry') }}</span>
+                    }
+                    @if (item.ready) {
+                      <span class="rxf--ls-badge">{{ alert('ready') }}</span>
+                    }
+                  </span>
+                  <div class="rxf--ls-meters">
+                    <span>
+                      {{ i18n.t('livestock.animal.health', { n: percent(item.animal.health) }) }}
+                      <span class="rxf--sea-bar" role="presentation"><span [style.width.%]="percent(item.animal.health)"></span></span>
+                    </span>
+                    <span>
+                      {{ i18n.t('livestock.animal.fed', { n: percent(100 - item.animal.hunger) }) }}
+                      <span class="rxf--sea-bar" role="presentation"><span [style.width.%]="percent(100 - item.animal.hunger)"></span></span>
+                    </span>
+                    <span>
+                      {{ i18n.t('livestock.animal.happy', { n: percent(item.animal.happiness) }) }}
+                      <span class="rxf--sea-bar" role="presentation"><span [style.width.%]="percent(item.animal.happiness)"></span></span>
+                    </span>
+                    @if (!item.grown) {
+                      <span>
+                        {{ i18n.t('livestock.animal.growth', { n: percent(item.animal.growth * 100) }) }}
+                        <span class="rxf--sea-bar" role="presentation"><span [style.width.%]="percent(item.animal.growth * 100)"></span></span>
+                      </span>
+                    } @else if (progress(item); as next) {
+                      <span>
+                        {{ i18n.t('livestock.animal.product', { n: next }) }}
+                        <span class="rxf--sea-bar" role="presentation"><span [style.width.%]="next"></span></span>
+                      </span>
+                    }
+                    @if (item.weight !== undefined) {
+                      <span>{{ i18n.t('livestock.animal.weight', { n: percent(item.weight * 100) }) }}</span>
+                    }
+                  </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-light" (click)="sell.emit(item.animal.id)">{{ i18n.t('livestock.animal.sell', { n: coins(item.value) }) }}</button>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+}

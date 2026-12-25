@@ -1,0 +1,65 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-ls-buy-title" (click)="close()">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-ls-buy-title">{{ i18n.t('livestock.buy.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('livestock.close')" (click)="close()"></button>
+        </div>
+        <div class="modal-body rxf--sea-panel">
+          <ul class="rxf--sea-cards">
+            @for (offer of visible; track offer.species.id) {
+              <li>
+                <button
+                  type="button"
+                  class="rxf--sea-card"
+                  [class.active]="offer.species.id === selectedId"
+                  [class.rxf--sea-card-locked]="!offer.unlocked"
+                  [attr.aria-pressed]="offer.species.id === selectedId"
+                  [attr.data-species]="offer.species.id"
+                  (click)="selectedId = offer.species.id"
+                >
+                  <span class="rxf--sea-card-picture"><img [src]="icon(offer)" alt="" aria-hidden="true" /></span>
+                  <span class="rxf--sea-card-label">{{ name(offer) }}</span>
+                  @if (offer.unlocked) {
+                    <span class="rxf--sea-card-count">{{ coins(offer.species.cost) }}</span>
+                  } @else {
+                    <span class="rxf--sea-card-count">{{ i18n.t('livestock.level', { n: offer.species.unlockLevel }) }}</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+        <div class="modal-footer rxf--ls-footer">
+          @if (selected; as offer) {
+            <p class="rxf--ls-facts">
+              <strong>{{ name(offer) }}</strong>
+              <span>{{ i18n.t('livestock.buy.cost', { n: coins(offer.species.cost), sell: coins(offer.species.sellPrice) }) }}</span>
+              <span>{{ i18n.t('livestock.buy.lives', { pen: penName(offer) }) }} · {{ i18n.t('livestock.buy.grows', { min: offer.species.growthMinutes }) }}</span>
+              <span>{{ i18n.t('livestock.buy.eats', { name: feedName(offer), min: offer.species.feedIntervalMinutes }) }}</span>
+              <span>{{ product(offer) }}</span>
+              @if (!target) {
+                <span>{{ i18n.t('livestock.buy.room', { n: offer.pensWithRoom }) }}</span>
+              }
+            </p>
+            <div class="rxf--ls-actions">
+              @if (target) {
+                <button type="button" class="btn btn-primary" [disabled]="!offer.unlocked || targetFull" (click)="buyInTarget()">
+                  {{ targetFull ? i18n.t('livestock.buy.full') : i18n.t('livestock.buy.here', { n: coins(offer.species.cost) }) }}
+                </button>
+              } @else {
+                <button type="button" class="btn btn-primary" [disabled]="!offer.unlocked" (click)="confirm()">
+                  {{ offer.unlocked ? i18n.t('livestock.buy.choose') : i18n.t('livestock.level', { n: offer.species.unlockLevel }) }}
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="text-muted my-1">{{ i18n.t('livestock.buy.pick') }}</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

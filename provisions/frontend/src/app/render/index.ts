@@ -17,3 +17,5 @@ export * from './util/seeded-random.func';
 export * from './util/tree-geometry.func';
 export * from './util/tree-state.func';
 export * from './util/tree-texture-key.func';
+export * from './livestock/pen-view';
+export * from './livestock/pen-renderer';

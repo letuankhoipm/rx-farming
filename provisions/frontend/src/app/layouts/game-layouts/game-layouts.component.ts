@@ -16,6 +16,7 @@ import {
   GameSessionService,
   LOCAL_SAVE_LISTENER,
   SeaFarmStore,
+  LivestockStore,
   SessionStore,
   ShopSaveService,
 } from '@state/index';
@@ -58,6 +59,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     private readonly _shopSave: ShopSaveService,
     private readonly _aqua: AquacultureStore,
     private readonly _sea: SeaFarmStore,
+    private readonly _livestock: LivestockStore,
   ) { }
 
   ngOnInit(): void {
@@ -69,6 +71,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     // Aquaculture runs on real time on every screen of the game; the save above brought it up to now.
     this._aqua.start();
     this._sea.start();
+    this._livestock.start();
     // After the local saves, so that on `pagehide` they write first and the cloud sends what they wrote.
     this._cloud.start(this._mode.saveKey);
     this._applier.start();
@@ -89,6 +92,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     this._shopSave.stop();
     this._aqua.stop();
     this._sea.stop();
+    this._livestock.stop();
     this._cloud.stop();
     this._applier.stop();
   }

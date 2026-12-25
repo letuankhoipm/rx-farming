@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { CropRegistry, EventBus, PlotGrid, TilePoint } from '@farming/index';
 import { HouseService } from '@game-core/structures';
-import { createFarmState, FarmRenderer, FarmViewEvents, LandSource, RenderConfig } from '@render/index';
+import { createFarmState, FarmRenderer, FarmViewEvents, LandSource, PenSource, RenderConfig } from '@render/index';
 
 /**
  * Hosts the PixiJS farm view. The renderer runs outside the Angular zone; clicks and selections re-enter it.
@@ -34,6 +34,8 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() land?: LandSource;
   /** The player's house, drawn with its forecourt; without it the map has no building. */
   @Input() house?: HouseService;
+  /** The livestock pens (RXF-018), drawn on the grass; their tiles are lots like the house's. */
+  @Input() pens?: PenSource;
   /** Zoom the view opens with. */
   @Input() defaultZoom = RenderConfig.defaultZoom;
   /** Dev flags; `?gallery` / `?perf` in the URL enable them too. */
@@ -82,7 +84,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   public ngAfterViewInit(): void {
     const { grid, registry, bus } = this;
     if (!grid || !registry || !bus) return;
-    const renderer = new FarmRenderer({ bus, house: this.house, config: { defaultZoom: this.defaultZoom, minZoom: Math.min(RenderConfig.minZoom, this.defaultZoom) }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
+    const renderer = new FarmRenderer({ bus, house: this.house, pens: this.pens, config: { defaultZoom: this.defaultZoom, minZoom: Math.min(RenderConfig.minZoom, this.defaultZoom) }, devFlags: { gallery: this.showGallery, perfOverlay: this.showPerf } });
     this._renderer = renderer;
     renderer.on('panning', (panning) => this.isPanning.set(panning));
     renderer.on('tileClick', (click) => this._zone.run(() => this.tileClick.emit(click)));
@@ -93,7 +95,7 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     });
     renderer.on('tileSelect', (rect) => this._zone.run(() => this.tileSelect.emit(rect)));
     this._zone
-      .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry, undefined, this.land, this.house ? (x, y) => this.house!.isLotTile(x, y) : undefined, this.house && this.land ? () => this._openingFocus() : undefined)))
+      .runOutsideAngular(() => renderer.init(this._host.nativeElement, createFarmState(grid, registry, undefined, this.land, this._lotTile(), this.house && this.land ? () => this._openingFocus() : undefined)))
       .then(() => {
         if (!this._destroyed) this._zone.run(() => this.ready.emit());
       })
@@ -109,6 +111,14 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
     this.isSweeping.set(false);
     this._renderer?.destroy();
     this._renderer = null;
+  }
+
+  /** Tiles of the house's lot and of the pens: the veil of locked land is not drawn over them. */
+  private _lotTile(): ((x: number, y: number) => boolean) | undefined {
+    const house = this.house;
+    const pens = this.pens;
+    if (!house && !pens) return undefined;
+    return (x, y) => (house?.isLotTile(x, y) ?? false) || (pens?.isPenTile(x, y) ?? false);
   }
 
   /** The camera opens on the middle of the house and the blocks that are open, so both are in view. */

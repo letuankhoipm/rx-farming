@@ -1,0 +1,60 @@
+<app-farm-mode-switch [mode]="ui.mode()" (changed)="ui.setMode($event)"></app-farm-mode-switch>
+
+@if (ui.isLivestock()) {
+  <app-livestock-toolbar
+    [tool]="ui.tool()"
+    [dialog]="ui.dialog()"
+    [pen]="pen"
+    [penCount]="store.state().pens.length"
+    [barnCount]="store.barnCount()"
+    [cleanCost]="store.config.tuning.cleanCost"
+    [shortcutsEnabled]="farmUi.shortcutsEnabled()"
+    (pressed)="onTool($event)"
+  ></app-livestock-toolbar>
+}
+
+<app-livestock-build-dialog
+  [open]="ui.dialog() === 'build'"
+  [offers]="store.penTypes()"
+  [catalog]="store.factory.catalog"
+  [typeId]="ui.buildType()"
+  (choose)="ui.chooseBuild($event)"
+  (closed)="ui.closeDialog()"
+></app-livestock-build-dialog>
+
+<app-livestock-buy-dialog
+  [open]="ui.dialog() === 'buy'"
+  [offers]="store.offers()"
+  [supplies]="store.config.supplies"
+  [target]="buyTarget"
+  [speciesId]="ui.buySpecies()"
+  (choose)="ui.chooseBuy($event)"
+  (buyHere)="onBuyHere($event)"
+  (closed)="ui.closeDialog()"
+></app-livestock-buy-dialog>
+
+<app-livestock-barn-dialog
+  [open]="ui.dialog() === 'barn'"
+  [lines]="store.barn()"
+  [recipes]="store.recipes()"
+  (sell)="onSell($event)"
+  (sellAll)="onSellAll()"
+  (buySupply)="onBuySupply($event)"
+  (make)="onMake($event)"
+  (closed)="ui.closeDialog()"
+></app-livestock-barn-dialog>
+
+<app-livestock-pen-dialog
+  [open]="ui.dialog() === 'pen'"
+  [pen]="pen"
+  [cleanCost]="store.config.tuning.cleanCost"
+  (feed)="onPenAction('feed')"
+  (clean)="onPenAction('clean')"
+  (treat)="onPenAction('treat')"
+  (collect)="onPenAction('collect')"
+  (buy)="onPenBuy()"
+  (upgrade)="onUpgrade()"
+  (shelter)="onShelter($event)"
+  (sell)="onSellAnimal($event)"
+  (closed)="ui.closeDialog()"
+></app-livestock-pen-dialog>

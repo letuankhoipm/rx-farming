@@ -11,9 +11,10 @@ import { PlacementFailure } from '@game-core/structures';
 import { buildSupplyGroups, fertilizerEffect } from '@modules/inventory/inventory-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { AdjustPanelStore, HotkeyStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
-import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, WarehouseStore } from '@state/index';
+import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, LivestockStore, LivestockUiStore, WarehouseStore } from '@state/index';
 import { gameUrl, WORLD_MAP_PATH } from '../world-routes';
 import { DemoFarm } from './demo-farm';
+import { LivestockController } from './livestock/livestock-controller.service';
 
 /** Colour of the hovered plot while the remove tool is on. */
 const REMOVE_TINT = 0xff4d4d;
@@ -32,7 +33,7 @@ const PLACE_TINT = 0x7cfc5a;
     selector: 'app-garden',
     templateUrl: './garden.component.html',
     styleUrls: ['./garden.component.scss'],
-    providers: [AmbienceService],
+    providers: [AmbienceService, LivestockUiStore, LivestockController],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
@@ -46,6 +47,10 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   /** Every crop of the game for the catalogue, read once: `registry.all()` makes a new array on each call. */
   public readonly catalogueCrops: readonly CropDefinition[];
   private readonly _router = inject(Router);
+  /** The pens and animals of the farm (RXF-018), drawn on the map and run from the livestock toolbar. */
+  public readonly livestock = inject(LivestockStore);
+  public readonly livestockUi = inject(LivestockUiStore);
+  private readonly _livestockCtl = inject(LivestockController);
   private readonly _modeId: GameModeConfig['id'];
 
   @ViewChild(FarmCanvasComponent) private readonly _canvas?: FarmCanvasComponent;
@@ -119,6 +124,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (this.ui.ornamentMenu()) this.ui.closeOrnamentMenu();
     else if (this.ui.movingOrnament()) this._stopMoving();
     else if (this.ui.isRemoving() && this.ui.shortcutsEnabled()) this.ui.selectCursor();
+    else if (this.livestockUi.isLivestock() && this.livestockUi.tool() && this.ui.shortcutsEnabled()) this.livestockUi.setTool(null);
   }
 
   /** W/A/S/D move the map: the renderer camera keeps it within the field. */
@@ -160,6 +166,11 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
         renderer.clearHover();
         return;
       }
+      // In Livestock mode the pens take the hover (and the footprint of the pen to build follows the pointer).
+      if (this._livestockCtl.hover(tile, renderer)) {
+        this.lockTip.set(false);
+        return;
+      }
       const access = tile ? this.farm.blocks.tileAccess(tile.x, tile.y) : null;
       this.lockTip.set(access === 'locked-purchasable');
       if (tile && this.ui.movingOrnament()) {
@@ -182,6 +193,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       } else if (tile) renderer.setHoverTile(tile.x, tile.y, undefined);
       else renderer.clearHover();
     });
+    effect(() => { if (!this.livestockUi.isLivestock() || this.livestockUi.tool() !== 'build') this._livestockCtl.clearPreview(renderer); }, { injector: this._injector });
     renderer.on('lightning', ({ power, thunderDelayMs }) => this.ambience.thunder(power, thunderDelayMs));
     effect(() => renderer.setSelectMode(this.ui.isSelecting()), { injector: this._injector });
     effect(() => renderer.setSweepMode(this.ui.isSweeping()), { injector: this._injector });
@@ -237,6 +249,10 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       this.ui.selectCursor();
       return;
     }
+    if (button === 2 && this.livestockUi.isLivestock() && this.livestockUi.tool()) {
+      this.livestockUi.setTool(null);
+      return;
+    }
     if (button !== 0) return;
     if (this._dev?.housePlacing() && this.farm.house.movable) {
       this._dropHouse(x, y);
@@ -251,6 +267,8 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       this._dropOrnament(x, y);
       return;
     }
+    // Livestock mode takes every click; in Crops mode a click on a pen opens its detail view.
+    if (this._livestockCtl.click(x, y, this._canvas?.renderer ?? undefined)) return;
     if (!this.ui.isRemoving() && !this.ui.isHarvesting() && this._isOrnamental(x, y)) {
       this.ui.openOrnamentMenu({ x, y, ...this._pointer });
       return;
@@ -518,6 +536,12 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     const result = this.farm.covers.coverAll();
     if (!result.ok && result.reason === 'INSUFFICIENT_ENERGY') this.ui.showNotice('Not enough energy to cover more crops.');
     this.environment.refresh();
+  }
+
+  /** Takes every animal into its shelter, against the storm (RXF-018). */
+  public onShelterAnimals(): void {
+    const result = this.livestock.shelterAll(true);
+    if (result.ok) this.ui.showNotice(this.i18n.t('livestock.done.shelter'));
   }
 
   /** Harvests every ripe crop at once; the note adds up what they gave. */

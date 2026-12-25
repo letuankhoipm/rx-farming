@@ -1,0 +1,113 @@
+// The livestock dialogs: BoldKit modals with the Sea bay dialogs' tab bar and picture cards (see the HUD and modal rules).
+@use '../../sea-bay/sea-dialog';
+@use '../../../../../../../styles/crop-card';
+
+@mixin dialog {
+  @include sea-dialog.dialog;
+
+  .rxf--sea-card-picture {
+    background: hsl(96 45% 78%);
+
+    img {
+      width: auto;
+      max-width: 96px;
+      height: 56px;
+      object-fit: contain;
+    }
+  }
+
+  .rxf--ls-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .rxf--ls-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .rxf--ls-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+  }
+
+  .rxf--ls-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rxf--ls-row {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.5rem;
+    border: var(--bk-border-width) solid crop-card.$ink;
+    background: hsl(var(--bk-card));
+    box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 crop-card.$shadow;
+
+    img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+  }
+
+  .rxf--ls-swatch {
+    width: 40px;
+    height: 40px;
+    margin: 4px;
+    border: 3px solid crop-card.$ink;
+  }
+
+  .rxf--ls-row-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+
+  .rxf--ls-meters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.25rem 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .rxf--ls-badge {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0 0.35rem;
+    border: 2px solid crop-card.$ink;
+    background: hsl(var(--bk-accent));
+    font-size: 0.75rem;
+  }
+
+  .rxf--ls-badge-danger {
+    background: hsl(var(--bk-destructive));
+    color: #fff;
+  }
+
+  @media (max-width: 575.98px) {
+    .rxf--ls-row {
+      grid-template-columns: 48px 1fr;
+
+      > :last-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}

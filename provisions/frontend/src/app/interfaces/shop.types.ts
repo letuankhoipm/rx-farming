@@ -77,4 +77,6 @@ export interface ShopSaveData {
   sea?: unknown;
   /** The world map and aquaculture (`AquaState`, RXF-015); older saves have none. */
   world?: unknown;
+  /** The livestock of the farm (`LivestockState`, RXF-018); older saves have none. */
+  livestock?: unknown;
 }

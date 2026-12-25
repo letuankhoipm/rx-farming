@@ -1,0 +1,85 @@
+{
+  "animal": {
+    "unlockLevel": 1,
+    "health": 100,
+    "hungerRate": 1,
+    "dirtRate": 0.6,
+    "diseaseResistance": 0.5,
+    "feedPerHead": 1,
+    "xp": 10,
+    "product": null,
+    "stages": [
+      { "id": "young", "name": { "en": "Young", "vi": "Con non" }, "at": 0, "size": 0.55 },
+      { "id": "growing", "name": { "en": "Growing", "vi": "Đang lớn" }, "at": 0.4, "size": 0.8 },
+      { "id": "adult", "name": { "en": "Adult", "vi": "Trưởng thành" }, "at": 1, "size": 1 }
+    ]
+  },
+  "poultry": {
+    "prototype": "animal",
+    "category": "poultry",
+    "model": "poultry",
+    "feedType": "feed:grain",
+    "feedIntervalMinutes": 8,
+    "growthMinutes": 15,
+    "dirtRate": 0.5,
+    "behavior": { "happyLayBonus": 0.25 },
+    "stages": [
+      { "id": "chick", "name": { "en": "Chick", "vi": "Gà con" }, "at": 0, "size": 0.5 },
+      { "id": "pullet", "name": { "en": "Young bird", "vi": "Gà tơ" }, "at": 0.45, "size": 0.78 },
+      { "id": "adult", "name": { "en": "Adult", "vi": "Trưởng thành" }, "at": 1, "size": 1 }
+    ],
+    "visual": { "painter": "bird" }
+  },
+  "cattle": {
+    "prototype": "animal",
+    "category": "cattle",
+    "model": "cattle",
+    "feedType": "feed:hay",
+    "feedIntervalMinutes": 14,
+    "feedPerHead": 3,
+    "growthMinutes": 40,
+    "dirtRate": 0.9,
+    "diseaseResistance": 0.6,
+    "stages": [
+      { "id": "calf", "name": { "en": "Calf", "vi": "Bê con" }, "at": 0, "size": 0.55 },
+      { "id": "heifer", "name": { "en": "Young cow", "vi": "Bò tơ" }, "at": 0.45, "size": 0.8 },
+      { "id": "adult", "name": { "en": "Adult", "vi": "Trưởng thành" }, "at": 1, "size": 1 }
+    ],
+    "visual": { "painter": "cow" }
+  },
+  "swine": {
+    "prototype": "animal",
+    "category": "swine",
+    "model": "swine",
+    "feedType": "feed:slop",
+    "feedIntervalMinutes": 10,
+    "feedPerHead": 2,
+    "growthMinutes": 30,
+    "dirtRate": 1.1,
+    "diseaseResistance": 0.45,
+    "behavior": { "weightGain": 1, "startWeight": 0.6, "minWeight": 0.5, "maxWeight": 1.3, "mudLover": 1 },
+    "stages": [
+      { "id": "piglet", "name": { "en": "Piglet", "vi": "Heo con" }, "at": 0, "size": 0.5 },
+      { "id": "grower", "name": { "en": "Grower", "vi": "Heo choai" }, "at": 0.45, "size": 0.8 },
+      { "id": "adult", "name": { "en": "Market weight", "vi": "Heo xuất chuồng" }, "at": 1, "size": 1 }
+    ],
+    "visual": { "painter": "pig" }
+  },
+  "wool": {
+    "prototype": "animal",
+    "category": "wool",
+    "model": "wool",
+    "feedType": "feed:hay",
+    "feedIntervalMinutes": 12,
+    "feedPerHead": 2,
+    "growthMinutes": 30,
+    "dirtRate": 0.7,
+    "diseaseResistance": 0.55,
+    "stages": [
+      { "id": "lamb", "name": { "en": "Lamb", "vi": "Cừu non" }, "at": 0, "size": 0.55 },
+      { "id": "hogget", "name": { "en": "Young sheep", "vi": "Cừu tơ" }, "at": 0.45, "size": 0.8 },
+      { "id": "adult", "name": { "en": "Adult", "vi": "Trưởng thành" }, "at": 1, "size": 1 }
+    ],
+    "visual": { "painter": "sheep" }
+  }
+}

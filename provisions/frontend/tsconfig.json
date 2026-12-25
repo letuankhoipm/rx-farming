@@ -25,6 +25,7 @@
       "@core/*": ["./src/app/core/*"],
       "@farming/*": ["./src/app/farming/*"],
       "@aquaculture/*": ["./src/app/aquaculture/*"],
+      "@livestock/*": ["./src/app/livestock/*"],
       "@rxf/contracts": ["../packages/contracts/src/index.ts"],
       "@game-core/*": ["./src/app/game-core/*"],
       "@audio/*": ["./src/app/audio/*"],

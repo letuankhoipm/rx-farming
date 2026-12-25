@@ -20,6 +20,8 @@ import { SoilSnowRenderer } from '../layers/soil-snow-renderer';
 import { GroundRenderer } from '../layers/ground-renderer';
 import { LandRenderer } from '../layers/land-renderer';
 import { LightningRenderer } from '../layers/lightning-renderer';
+import { PenRenderer } from '../livestock/pen-renderer';
+import { PenPreview, PenSource } from '../livestock/pen-view';
 import { RenderContext } from '../layers/render-context';
 import { SeasonLightRenderer } from '../layers/season-light-renderer';
 import { SoilHint, SoilRenderer } from '../layers/soil-renderer';
@@ -40,6 +42,8 @@ export interface FarmRendererOptions {
   manifestUrl?: string | null;
   /** The player's house; absent means the map has no building. */
   house?: HouseService;
+  /** The livestock pens (RXF-018); absent means the map has none. */
+  pens?: PenSource;
   /** Dev flags (RXF-003 G3 / G10). */
   devFlags?: { gallery?: boolean; perfOverlay?: boolean };
 }
@@ -106,6 +110,7 @@ export class FarmRenderer {
   private _land!: LandRenderer;
   private _house: HouseRenderer | null = null;
   private _housePreview: Graphics | null = null;
+  private _pens: PenRenderer | null = null;
   private _night = false;
   /** Static grass and decor: the only layers big enough to cull, re-culled whenever the camera moves. */
   private _cullLayers: Container[] = [];
@@ -148,6 +153,7 @@ export class FarmRenderer {
     this._crops.updateIdle(this._wind.timeMs, gust);
     this._marks.update(this._elapsedMs);
     this._house?.update(this._elapsedMs);
+    this._pens?.update(this._elapsedMs);
     this._ambient.update(ticker.deltaMS, this._view);
     this._seasonLight.update(ticker.deltaMS, this._view);
     this._sky.update(ticker.deltaMS, this._view);
@@ -257,6 +263,7 @@ export class FarmRenderer {
     this._ground.build();
     this._land.build();
     this._house?.build();
+    this._pens?.rebuild();
     this._cullDirty = true;
     this._buildLabels();
     this.syncAll();
@@ -313,6 +320,11 @@ export class FarmRenderer {
     const size = this.config.tileSize;
     const color = valid ? 0x4cd964 : 0xd4262c;
     g.rect(origin.x * size, origin.y * size, house.footprint.cols * size, house.footprint.rows * size).fill({ color, alpha: 0.38 }).stroke({ width: 4, color, alpha: 0.95 });
+  }
+
+  /** The footprint of a pen being placed, green where it may stand and red where not; `null` clears it. */
+  public setPenPreview(preview: PenPreview | null): void {
+    this._pens?.setPreview(preview);
   }
 
   /** While on, a left-button drag selects tiles (`tileSelect`) instead of panning the camera. May be set before `init` finishes. */
@@ -429,6 +441,8 @@ export class FarmRenderer {
     this._effects.destroy();
     this._land.destroy();
     this._house?.destroy();
+    this._pens?.destroy();
+    this._pens = null;
     this._sky.destroy();
     this._windSky.destroy();
     this._lightning.destroy();
@@ -464,12 +478,15 @@ export class FarmRenderer {
     // Upright things share one layer so they sort together: crops, trees, the house and its walls (and actors later).
     const crop = new DepthLayer();
     const marks = layer();
+    // Signs of the pens: above the upright things, so a tree or the house never hides the count.
+    const penSigns = layer();
+    penSigns.eventMode = 'none';
     const labels = (this._labelLayer = layer());
     labels.eventMode = 'none';
     const effects = layer();
     const overlay = (this._overlay = layer());
     overlay.eventMode = 'none';
-    this._world.addChild(ground, groundDecor, landPlane, soil, soilSnow, flood, crop, marks, landIcons, labels, effects, overlay);
+    this._world.addChild(ground, groundDecor, landPlane, soil, soilSnow, flood, crop, marks, penSigns, landIcons, labels, effects, overlay);
     const sky = layer();
     sky.eventMode = 'none';
     const windSky = layer();
@@ -516,6 +533,21 @@ export class FarmRenderer {
       this._house.setNight(this._night);
       this._unsubscribers.push(houseService.on('houseMoved', () => this._onHouseMoved()));
     }
+    const penSource = this._options.pens;
+    if (penSource) {
+      this._pens = new PenRenderer({
+        ctx,
+        source: penSource,
+        layer: crop,
+        plane: landPlane,
+        signs: penSigns,
+        overlay,
+        bake: (sprite) => this._bakePainted(app, sprite),
+        register: (key, texture) => this._textures.registerPlaceholder(key, texture),
+        appFont: appFontFamily,
+      });
+      this._unsubscribers.push(penSource.onChange(() => this._onPensChanged()));
+    }
     this._soil = new SoilRenderer(soil, ctx);
     this._soilSnow = new SoilSnowRenderer(soilSnow, ctx);
     this._flood = new FloodRenderer(flood, ctx);
@@ -533,6 +565,7 @@ export class FarmRenderer {
     this._land.setGridVisible(this._gridVisible);
     this._house?.build();
     this._house?.setSeason(this._season.from);
+    this._pens?.sync();
     this._applyWeather(true);
     this._buildLabels();
 
@@ -700,6 +733,17 @@ export class FarmRenderer {
     this._cullDirty = true;
   }
 
+  /** Pens were built, moved, removed or changed: they are reconciled, and the veil of locked land follows their tiles. */
+  private _onPensChanged(): void {
+    if (!this._pens) return;
+    const before = this._pens.footprintKey;
+    this._pens.sync();
+    if (this._pens.footprintKey !== before) {
+      this._land.build();
+      this._cullDirty = true;
+    }
+  }
+
   /** A painted grid (`PixelCanvas`) as a nearest-neighbour texture, one texel per pixel. */
   private _bakePainted(app: Application, sprite: PaintedSprite): Texture {
     const g = new Graphics();
@@ -726,6 +770,7 @@ export class FarmRenderer {
     this._cullDirty = false;
     for (const layer of this._cullLayers) Culler.shared.cull(layer, app.renderer.screen, false);
     this._house?.cull(app.renderer.screen);
+    this._pens?.cull(app.renderer.screen);
   }
 
   private _applyPerf(): void {

@@ -55,13 +55,14 @@ export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemory
   const bus = new SimpleEventBus();
   const layout = resolveMapLayout(map);
   const { worldCols, worldRows } = layout;
+  const lots = new BuiltLots();
   // Tilling asks the blocks first, so no action can ever use a locked tile. `blocks` exists by the time anything tills.
-  // An ornamental may stand on any grass too, but not in a block still for sale nor on the lot of the house.
+  // An ornamental may stand on any grass too, but not in a block still for sale, on the lot of the house or under a pen.
   const grid: PlotGrid = new PlotGrid(
     worldCols,
     worldRows,
     (x, y) => blocks.isUsable(x, y),
-    (x, y) => blocks.tileAccess(x, y) !== 'locked-purchasable' && !house.isLotTile(x, y),
+    (x, y) => blocks.tileAccess(x, y) !== 'locked-purchasable' && !house.isLotTile(x, y) && !lots.isTaken(x, y),
   );
   const blocks: PlotBlockService = new PlotBlockService({ config: map, bus, grid });
   const registry = new CropRegistry([...DEFAULT_CROPS]);
@@ -93,7 +94,25 @@ export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemory
   const house = new HouseService({ layout, movable: houseMovable });
   /** Names shown on the ground. */
   const labels: TileLabel[] = [];
-  return { grid, blocks, registry, inventory, calendar, bus, planting, growth, environment, pests, fertilizer, covers, house, labels, zoom: RenderConfig.defaultZoom };
+  return { grid, blocks, registry, inventory, calendar, bus, planting, growth, environment, pests, fertilizer, covers, house, lots, labels, zoom: RenderConfig.defaultZoom };
+}
+
+/** Tiles built on after the map was made (livestock pens, RXF-018): no ornamental tree may be planted there. */
+export class BuiltLots {
+  private readonly _owners: ((x: number, y: number) => boolean)[] = [];
+
+  /** Adds an owner of tiles; returns the function that takes it away again. */
+  public add(isTaken: (x: number, y: number) => boolean): () => void {
+    this._owners.push(isTaken);
+    return () => {
+      const index = this._owners.indexOf(isTaken);
+      if (index >= 0) this._owners.splice(index, 1);
+    };
+  }
+
+  public isTaken(x: number, y: number): boolean {
+    return this._owners.some((isTaken) => isTaken(x, y));
+  }
 }
 
 export type DemoFarm = ReturnType<typeof createDemoFarm>;

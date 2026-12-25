@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GardenComponent } from './garden.component';
+import { LivestockModule } from './livestock/livestock.module';
 import { CroplandModule } from '@core/components/cropland/cropland.module';
 import { ConfirmModalModule } from '@components/confirm-modal/confirm-modal.module';
 import { EnvControlModule } from '@components/env-control/env-control.module';
@@ -38,6 +39,7 @@ import { SeedPickerModalModule } from '@components/seed-picker-modal/seed-picker
     ShopModule,
     InventoryModule,
     CatalogueModule,
+    LivestockModule,
   ],
 })
 export class GardenModule {}

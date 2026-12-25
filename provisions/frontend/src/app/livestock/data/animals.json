@@ -1,0 +1,64 @@
+[
+  {
+    "id": "chicken",
+    "prototype": "poultry",
+    "name": { "en": "Chicken", "vi": "Gà" },
+    "pen": "chicken_coop",
+    "cost": 60,
+    "sellPrice": 90,
+    "unlockLevel": 1,
+    "xp": 8,
+    "product": { "itemId": "product:egg", "name": { "en": "Egg", "vi": "Trứng gà" }, "amount": 1, "minutes": 5, "price": 12, "xp": 2 },
+    "visual": { "color": "#f4efe2", "accent": "#d4262c", "detail": "#e8a33a", "drawnSize": 0.8 }
+  },
+  {
+    "id": "duck",
+    "prototype": "poultry",
+    "name": { "en": "Duck", "vi": "Vịt" },
+    "pen": "duck_pond",
+    "cost": 80,
+    "sellPrice": 120,
+    "unlockLevel": 3,
+    "growthMinutes": 18,
+    "dirtRate": 0.4,
+    "diseaseResistance": 0.6,
+    "xp": 10,
+    "product": { "itemId": "product:duck_egg", "name": { "en": "Duck egg", "vi": "Trứng vịt" }, "amount": 1, "minutes": 7, "price": 18, "xp": 3 },
+    "visual": { "color": "#f6f1e4", "accent": "#4f8a4a", "detail": "#f0a230", "drawnSize": 0.85 }
+  },
+  {
+    "id": "cow",
+    "prototype": "cattle",
+    "name": { "en": "Cow", "vi": "Bò sữa" },
+    "pen": "cow_barn",
+    "cost": 400,
+    "sellPrice": 620,
+    "unlockLevel": 5,
+    "xp": 30,
+    "product": { "itemId": "product:milk", "name": { "en": "Milk", "vi": "Sữa bò" }, "amount": 1, "minutes": 9, "price": 55, "xp": 6 },
+    "visual": { "color": "#f7f4ee", "accent": "#2b2522", "detail": "#e7a0a0", "drawnSize": 1.25 }
+  },
+  {
+    "id": "pig",
+    "prototype": "swine",
+    "name": { "en": "Pig", "vi": "Heo" },
+    "pen": "pig_pen",
+    "cost": 150,
+    "sellPrice": 420,
+    "unlockLevel": 2,
+    "xp": 25,
+    "visual": { "color": "#f2b3ae", "accent": "#d9827d", "detail": "#7a4a44", "drawnSize": 1 }
+  },
+  {
+    "id": "sheep",
+    "prototype": "wool",
+    "name": { "en": "Sheep", "vi": "Cừu" },
+    "pen": "sheep_pen",
+    "cost": 260,
+    "sellPrice": 380,
+    "unlockLevel": 4,
+    "xp": 20,
+    "product": { "itemId": "product:wool", "name": { "en": "Wool", "vi": "Lông cừu" }, "amount": 2, "minutes": 12, "price": 32, "xp": 5 },
+    "visual": { "color": "#f1ece0", "accent": "#3b3330", "detail": "#cfc6b4", "drawnSize": 1.05 }
+  }
+]

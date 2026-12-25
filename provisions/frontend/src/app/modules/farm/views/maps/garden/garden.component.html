@@ -5,8 +5,9 @@
     [bus]="farm.bus"
     [land]="farm.blocks"
     [house]="farm.house"
+    [pens]="livestock.penSource"
     [defaultZoom]="farm.zoom"
-    [grab]="ui.isCursor() && !ui.isRemoving()"
+    [grab]="livestockUi.isLivestock() ? !livestockUi.tool() : ui.isCursor() && !ui.isRemoving()"
     [sweepCursor]="ui.sweepCursor()"
     [supplyCursor]="ui.supplyInHand()?.image ?? null"
     (tileClick)="onTileClick($event)"
@@ -67,9 +68,15 @@
     <button type="button" class="btn btn-sm btn-primary" [disabled]="env.uncovered === 0" (click)="onCoverCrops()">
       {{ env.uncovered === 0 ? 'All crops covered' : 'Cover crops (' + env.uncovered + ')' }}
     </button>
+    @if (livestock.state().pens.length > 0) {
+      <button type="button" class="btn btn-sm btn-primary" [disabled]="livestock.unsheltered() === 0" (click)="onShelterAnimals()">
+        {{ livestock.unsheltered() === 0 ? i18n.t('livestock.storm.allSheltered') : i18n.t('livestock.storm.shelter', { n: livestock.unsheltered() }) }}
+      </button>
+    }
   </div>
 }
 
+@if (!livestockUi.isLivestock()) {
 <app-toolbar
   [warehouseCount]="warehouse.count()"
   [inventoryCount]="warehouse.supplyCount()"
@@ -95,6 +102,9 @@
   ($inventory)="ui.toggleInventory()"
   ($catalogue)="ui.toggleCatalogue()"
 ></app-toolbar>
+}
+
+<app-livestock-panel></app-livestock-panel>
 
 <app-confirm-modal
   [open]="!!ui.pendingRemoval()"

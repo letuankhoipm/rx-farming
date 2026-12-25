@@ -3,6 +3,7 @@ import { readJson, writeJson } from '@settings/safe-storage';
 import { AquacultureStore } from './aquaculture.store';
 import { GAME_MODE } from './game-mode';
 import { GAME_STATE_PROVIDERS } from './index';
+import { LivestockStore } from './livestock.store';
 import { PlayerStore } from './player.store';
 import { shopSaveKey } from './save-keys';
 import { SeaFarmStore } from './sea-farm.store';
@@ -62,6 +63,23 @@ describe('ShopSaveService', () => {
     expect(stocked?.species?.id).toBe('whiteleg_shrimp');
     expect(stocked?.count).toBe(30);
     expect(again.state().inventory['juvenile:whiteleg_shrimp']).toBe(20);
+  });
+
+  it('keeps the livestock after the game restarts', () => {
+    const first = game();
+    const livestock = TestBed.inject(LivestockStore);
+    first.save.start();
+    const hay = livestock.state().inventory['feed:hay'] ?? 0;
+    expect(livestock.buySupply('feed:hay', 2).ok).toBeTrue();
+    first.save.saveNow();
+    first.save.stop();
+
+    const data = readJson(shopSaveKey(KEY)) as Record<string, unknown>;
+    expect((data['livestock'] as { version: number }).version).toBe(1);
+
+    game().save.start();
+    const again = TestBed.inject(LivestockStore);
+    expect(again.state().inventory['feed:hay']).toBe(hay + 2 * again.config.supplies.find((supply) => supply.id === 'feed:hay')!.pack);
   });
 
   it('reads a wallet saved before the world map, keeping the level and a new world', () => {

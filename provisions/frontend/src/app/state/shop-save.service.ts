@@ -6,6 +6,7 @@ import { GAME_MODE, GameModeConfig } from './game-mode';
 import { InventoryStore } from './inventory.store';
 import { LOCAL_SAVE_LISTENER, LocalSaveListener } from './local-save-listener';
 import { PlayerStore } from './player.store';
+import { LivestockStore } from './livestock.store';
 import { SeaFarmStore } from './sea-farm.store';
 import { shopSaveKey } from './save-keys';
 import { ShopStore } from './shop.store';
@@ -27,6 +28,7 @@ export class ShopSaveService implements OnDestroy {
     private readonly _inventory: InventoryStore,
     private readonly _world: AquacultureStore,
     private readonly _sea: SeaFarmStore,
+    private readonly _livestock: LivestockStore,
     @Inject(GAME_MODE) private readonly _mode: GameModeConfig,
     private readonly _injector: Injector,
     private readonly _zone: NgZone,
@@ -46,6 +48,7 @@ export class ShopSaveService implements OnDestroy {
         // Only actions: time going by is replayed from the save.
         this._world.revision();
         this._sea.revision();
+        this._livestock.revision();
         if (first) first = false;
         else this._schedule();
       },
@@ -86,7 +89,7 @@ export class ShopSaveService implements OnDestroy {
   }
 
   private _data(): ShopSaveData {
-    return { ...this._shop.toSave(), ...this._player.progress(), world: this._world.toSave(), sea: this._sea.toSave() };
+    return { ...this._shop.toSave(), ...this._player.progress(), world: this._world.toSave(), sea: this._sea.toSave(), livestock: this._livestock.toSave() };
   }
 
   /** Money and items first, then level and XP, then the world, which runs the time gone by since the save. */
@@ -96,6 +99,7 @@ export class ShopSaveService implements OnDestroy {
     this._player.restoreProgress(save.level, save.xp);
     if (save.world !== undefined) this._world.restore(save.world);
     if (save.sea !== undefined) this._sea.restore(save.sea);
+    if (save.livestock !== undefined) this._livestock.restore(save.livestock);
   }
 
   private get _key(): string | null {

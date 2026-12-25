@@ -1,0 +1,6 @@
+// A tool that cannot be used on the pen picked: dimmed and flat, as on the Sea bay toolbar.
+.rxf--tool:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  pointer-events: none;
+}

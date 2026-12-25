@@ -1,0 +1,27 @@
+<div class="rxf--toolbar">
+  <div class="rxf--toolbar-panel" role="toolbar" [attr.aria-label]="i18n.t('livestock.tools')">
+    @for (item of tools; track item.id) {
+      <button
+        #tool
+        type="button"
+        class="btn rxf--tool"
+        [class.btn-secondary]="!isActive(item)"
+        [class.btn-primary]="isActive(item)"
+        [class.rxf--tool-active]="isActive(item)"
+        [attr.aria-keyshortcuts]="keyLabel(item)"
+        [attr.aria-label]="label(item)"
+        [attr.aria-pressed]="isActive(item)"
+        [attr.data-tool]="item.id"
+        [disabled]="isDisabled(item)"
+        [title]="label(item)"
+        (click)="pressed.emit(item.id)"
+      >
+        <span class="rxf--tool-key" aria-hidden="true">{{ keyLabel(item) }}</span>
+        <img class="rxf--tool-icon" [src]="item.iconSrc" alt="" aria-hidden="true" />
+        @if (countOf(item); as count) {
+          <span class="rxf--tool-count">{{ count > 999 ? '999+' : count }}</span>
+        }
+      </button>
+    }
+  </div>
+</div>

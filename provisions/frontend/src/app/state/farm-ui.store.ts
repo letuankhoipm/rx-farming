@@ -3,8 +3,11 @@ import { SeedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption } from '@core/functions/seed-option.func';
 import { CropInstance } from '@farming/index';
 
-/** `region`: a dialog of the world map or of a region screen (they have no toolbar, but Esc and the shortcuts wait for it too). */
-export type FarmDialog = 'seeds' | 'warehouse' | 'house' | 'shop' | 'inventory' | 'catalogue' | 'region';
+/**
+ * `region`: a dialog of the world map or of a region screen (they have no toolbar, but Esc and the shortcuts wait for it too).
+ * `livestock`: a dialog of the livestock of the farm (RXF-018); `LivestockUiStore` says which.
+ */
+export type FarmDialog = 'seeds' | 'warehouse' | 'house' | 'shop' | 'inventory' | 'catalogue' | 'region' | 'livestock';
 
 /** A fertilizer or pesticide taken from the inventory: its picture replaces the pointer over the field. */
 export interface HeldSupply {

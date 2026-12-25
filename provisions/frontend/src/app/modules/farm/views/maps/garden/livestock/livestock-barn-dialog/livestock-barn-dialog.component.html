@@ -1,0 +1,97 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-ls-barn-title" (click)="close()">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-ls-barn-title">{{ i18n.t('livestock.barn.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('livestock.close')" (click)="close()"></button>
+        </div>
+        <div class="rxf--sea-tabs" role="tablist" [attr.aria-label]="i18n.t('livestock.barn.title')">
+          @for (item of tabs; track item.id; let i = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="rxf--sea-tab"
+              [id]="'rxf-ls-barn-tab-' + item.id"
+              [class.active]="item.id === tab"
+              [attr.aria-selected]="item.id === tab"
+              [attr.aria-controls]="'rxf-ls-barn-panel'"
+              [attr.tabindex]="item.id === tab ? 0 : -1"
+              (click)="tab = item.id"
+              (keydown)="onTabKeydown($event, i)"
+            >
+              {{ i18n.t(item.labelKey) }}
+            </button>
+          }
+        </div>
+        <div class="modal-body rxf--sea-panel" id="rxf-ls-barn-panel" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'rxf-ls-barn-tab-' + tab">
+          @switch (tab) {
+            @case ('products') {
+              <ul class="rxf--ls-rows">
+                @for (line of products; track line.itemId) {
+                  <li class="rxf--ls-row" [attr.data-item]="line.itemId">
+                    <span class="rxf--ls-swatch" [style.background]="line.color" aria-hidden="true"></span>
+                    <span class="rxf--ls-row-body">
+                      <strong>{{ name(line) }} ×{{ line.count }}</strong>
+                      <small>{{ i18n.t('livestock.barn.each', { n: coins(line.price) }) }}</small>
+                    </span>
+                    <span class="rxf--ls-actions">
+                      <button type="button" class="btn btn-sm btn-light" [disabled]="line.count === 0" (click)="sell.emit({ itemId: line.itemId, quantity: 1 })">
+                        {{ i18n.t('livestock.barn.sellOne') }}
+                      </button>
+                      <button type="button" class="btn btn-sm btn-warning" [disabled]="line.count === 0" (click)="sell.emit({ itemId: line.itemId, quantity: line.count })">
+                        {{ i18n.t('livestock.barn.sellLine', { n: coins(line.count * line.price) }) }}
+                      </button>
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+            @case ('supplies') {
+              <ul class="rxf--ls-rows">
+                @for (line of supplies; track line.itemId) {
+                  <li class="rxf--ls-row" [attr.data-item]="line.itemId">
+                    <span class="rxf--ls-swatch" [style.background]="line.color" aria-hidden="true"></span>
+                    <span class="rxf--ls-row-body">
+                      <strong>{{ name(line) }} ×{{ line.count }}</strong>
+                      <small>{{ i18n.t('livestock.barn.pack', { n: line.pack, price: coins(line.price) }) }}</small>
+                    </span>
+                    <button type="button" class="btn btn-sm btn-primary" (click)="buySupply.emit(line.itemId)">{{ i18n.t('livestock.barn.buy', { n: coins(line.price) }) }}</button>
+                  </li>
+                }
+              </ul>
+            }
+            @case ('mill') {
+              <p class="mb-2">{{ i18n.t('livestock.barn.millHelp') }}</p>
+              @for (recipe of recipes; track recipe.recipe.id) {
+                <h6 class="mt-3">{{ name(recipe.feed) }} · {{ i18n.t('livestock.barn.owned', { n: owned(recipe) }) }}</h6>
+                <ul class="rxf--ls-rows">
+                  @for (option of recipe.options; track option.itemId) {
+                    <li class="rxf--ls-row" [attr.data-crop]="option.itemId">
+                      <span class="rxf--ls-swatch" [style.background]="recipe.feed.color" aria-hidden="true"></span>
+                      <span class="rxf--ls-row-body">
+                        <strong>{{ option.label }}</strong>
+                        <small>{{ i18n.t('livestock.barn.recipe', { n: option.count, out: recipe.recipe.output, owned: option.owned }) }}</small>
+                      </span>
+                      <button type="button" class="btn btn-sm btn-primary" [disabled]="option.batches === 0" (click)="make.emit({ recipeId: recipe.recipe.id, itemId: option.itemId })">
+                        {{ i18n.t('livestock.barn.make') }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        </div>
+        @if (tab === 'products') {
+          <div class="modal-footer">
+            <button type="button" class="btn btn-warning" [disabled]="productsValue === 0" (click)="sellAll.emit()">
+              {{ i18n.t('livestock.barn.sellAll', { n: coins(productsValue) }) }}
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

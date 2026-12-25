@@ -1,0 +1,15 @@
+<div class="rxf--mode-switch" role="group" [attr.aria-label]="i18n.t('livestock.mode.label')">
+  @for (item of modes; track item.id) {
+    <button
+      type="button"
+      class="rxf--mode"
+      [class.rxf--mode-active]="item.id === mode"
+      [attr.aria-pressed]="item.id === mode"
+      [attr.data-mode]="item.id"
+      (click)="changed.emit(item.id)"
+    >
+      <img [src]="item.iconSrc" alt="" aria-hidden="true" />
+      <span>{{ i18n.t(item.labelKey) }}</span>
+    </button>
+  }
+</div>
