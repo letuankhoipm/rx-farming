@@ -1,6 +1,6 @@
 import { Crab, SeafoodMotion } from '@aquaculture/index';
 import { SeaTileView } from '@state/index';
-import { seafoodSprite, SPRITE_H, SPRITE_W } from '../art/seafood-painter';
+import { seafoodSprite, spriteSize } from '../art/seafood-painter';
 
 /** The scene is drawn at this size in art pixels and scaled up, pixelated, by CSS. */
 export const SCENE_W = 320;
@@ -11,7 +11,8 @@ export const MAX_DRAWN = 16;
 /** How long a batch counts as just fed, for the eating animation. */
 const FED_MS = 4000;
 const FRAME_MS = 240;
-const DRAWN_SCALE: Record<SeafoodMotion, number> = { school: 0.9, walk: 1.15, swim: 1.2, jet: 1.1, sessile: 0.9, crawl: 0.85 };
+/** Drawn size of a grown animal, times its sprite. Shrimp (`school`) and crabs (`walk`) are painted at their drawn size. */
+const DRAWN_SCALE: Record<SeafoodMotion, number> = { school: 1, walk: 1, swim: 1.2, jet: 1.1, sessile: 0.9, crawl: 0.85 };
 
 interface Critter {
   x: number;
@@ -240,8 +241,9 @@ export class UnderwaterScene {
     if (!view?.species || !view.model || !view.batch) return;
     const motion = view.species.visual.motion;
     const scale = DRAWN_SCALE[motion] * (view.stage?.size ?? 1);
-    const w = Math.max(6, Math.round(SPRITE_W * scale));
-    const h = Math.max(4, Math.round(SPRITE_H * scale));
+    const size = spriteSize(view.species);
+    const w = Math.max(6, Math.round(size.w * scale));
+    const h = Math.max(4, Math.round(size.h * scale));
     const clawless = view.model instanceof Crab ? view.model.clawless(view.batch) : 0;
     // Draw back to front: the ones lower in the water are nearer.
     const order = this._critters.map((critter, index) => ({ critter, index })).sort((a, b) => a.critter.y - b.critter.y);

@@ -26,7 +26,7 @@ describe('SeafoodCatalog', () => {
     expect(shrimp.growthMs).toBe(18 * MINUTE);
     expect(shrimp.feedIntervalMs).toBe(4 * MINUTE);
     expect(shrimp.molt).toEqual({ count: 3, softShellMinutes: 2, softRisk: 2.5 });
-    expect(shrimp.visual).toEqual({ painter: 'shrimp', motion: 'school', color: '#f3c2ac', accent: '#e8694f' });
+    expect(shrimp.visual).toEqual({ painter: 'shrimp', motion: 'school', color: '#f3c2ac', accent: '#e8694f', markings: 'plain' });
     expect(shrimp.stages.map((stage) => stage.id)).toEqual(['postlarva', 'juvenile', 'adult']);
   });
 

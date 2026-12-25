@@ -11,6 +11,12 @@ export type SeafoodPainter = 'shrimp' | 'crab' | 'fish' | 'squid' | 'shell';
 /** Shell of a `shell` painter. */
 export type ShellShape = 'clam' | 'oyster' | 'spiral';
 
+/** Patterns on the body: `banded` stripes the segments in the accent colour (tiger shrimp), `spotted` dots the shell. */
+export type SeafoodMarkings = 'plain' | 'banded' | 'spotted';
+
+/** Build of a `crab` painter: `mud` is bulky with heavy claws, `swimmer` has long side spines, slim claws and paddles. */
+export type CrabForm = 'mud' | 'swimmer';
+
 /** What one animal is doing; every painter draws a frame set for each. */
 export type SeafoodAnimation = 'idle' | 'moving' | 'eating' | 'molting' | 'sick';
 
@@ -43,6 +49,10 @@ export interface SeafoodVisual {
   accent: string;
   /** For the `shell` painter. */
   shell?: ShellShape;
+  /** For the `shrimp` and `crab` painters; `plain` if left out. */
+  markings?: SeafoodMarkings;
+  /** For the `crab` painter; `mud` if left out. */
+  crab?: CrabForm;
 }
 
 /** One entry of `seafood.json` before its prototype is merged in: everything may come from the prototype. */

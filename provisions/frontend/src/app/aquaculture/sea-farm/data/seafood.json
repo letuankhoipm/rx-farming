@@ -11,7 +11,7 @@
     "idealTemperature": [26, 32],
     "xp": 20,
     "molt": { "softShellMinutes": 2 },
-    "visual": { "color": "#f3c2ac", "accent": "#e8694f" }
+    "visual": { "color": "#f3c2ac", "accent": "#e8694f", "markings": "plain" }
   },
   {
     "id": "tiger_shrimp",
@@ -28,7 +28,7 @@
     "idealSalinity": [15, 32],
     "idealTemperature": [26, 31],
     "xp": 30,
-    "visual": { "color": "#5b6b55", "accent": "#e8cf62" }
+    "visual": { "color": "#5b6b55", "accent": "#e8cf62", "markings": "banded" }
   },
   {
     "id": "mud_crab",
@@ -41,7 +41,7 @@
     "idealSalinity": [10, 30],
     "idealTemperature": [25, 32],
     "xp": 40,
-    "visual": { "color": "#5f6d3c", "accent": "#d9803e" }
+    "visual": { "color": "#5f6d3c", "accent": "#d9803e", "crab": "mud" }
   },
   {
     "id": "blue_crab",
@@ -56,7 +56,7 @@
     "idealSalinity": [25, 35],
     "idealTemperature": [25, 31],
     "xp": 35,
-    "visual": { "color": "#3f73b5", "accent": "#e6f0f7" }
+    "visual": { "color": "#3f73b5", "accent": "#e6f0f7", "crab": "swimmer", "markings": "spotted" }
   },
   {
     "id": "sea_bass",
