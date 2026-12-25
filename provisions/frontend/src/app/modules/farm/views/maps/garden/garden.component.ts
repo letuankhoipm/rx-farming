@@ -7,6 +7,7 @@ import { seedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption, seedLabel } from '@core/functions/seed-option.func';
 import { CropDefinition, CropInstance, FailureReason, HarvestValue, isOrnamentalCrop, TilePoint } from '@farming/index';
 import { PlacementFailure } from '@game-core/structures';
+import { buildSupplyGroups, fertilizerEffect } from '@modules/inventory/inventory-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { AdjustPanelStore, HotkeyStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
 import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, WarehouseStore } from '@state/index';
@@ -270,6 +271,14 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       if (this.ui.removeTool() === 'single') this._removeAt(x, y);
       return;
     }
+    const supply = this.ui.supplyInHand();
+    // A supply in hand takes the click whatever the plot holds: a pesticide sprays (instead of picking by hand), a
+    // fertilizer goes on the crop.
+    if (supply) {
+      if (supply.tab === 'pesticide') this._spray(x, y, supply.itemId);
+      else this._fertilize(x, y, supply.itemId);
+      return;
+    }
     // Picking pests off needs no tool, so it works with the cursor too.
     if (!this.ui.isHarvesting() && plot.crop?.pestDays !== undefined) {
       this._removePests(x, y);
@@ -361,6 +370,12 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Name of a supply, in the language of the UI; also once none is left in stock (every catalogue item counts as one). */
+  private _supplyName(itemId: string): string {
+    const item = buildSupplyGroups(() => 1).flatMap((group) => group.items).find((entry) => entry.itemId === itemId);
+    return item ? item.name[this.i18n.language] || item.name.en : itemId;
+  }
+
   private _isRipe(x: number, y: number): boolean {
     const crop = this.farm.grid.get(x, y)?.crop;
     const definition = crop && this.farm.registry.get(crop.cropId);
@@ -429,6 +444,58 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (!this._isRipe(x, y)) return;
     const result = this.farm.planting.harvest(x, y);
     if (result.ok) this.warehouse.showGain([result.value]);
+  }
+
+  /**
+   * One unit of the pesticide kills the pests of one crop. A plot without pests uses nothing. Once the last unit is gone
+   * the empty bag is put away, so the next click is a normal one again.
+   */
+  private _spray(x: number, y: number, itemId: string): void {
+    const name = this._supplyName(itemId);
+    const result = this.farm.pests.spray(x, y, itemId);
+    if (!result.ok) {
+      if (result.reason === 'NO_ITEM_IN_INVENTORY') {
+        this.ui.selectCursor();
+        this.ui.showNotice(this.i18n.t('inv.noneLeft', { name }));
+      } else {
+        this.ui.showNotice(this.i18n.t('inv.noPests'));
+      }
+      return;
+    }
+    if (this.farm.inventory.count(itemId) === 0) {
+      this.ui.selectCursor();
+      this.ui.showNotice(this.i18n.t('inv.usedUp', { name }));
+    }
+  }
+
+  /**
+   * One unit of the fertilizer goes on one crop and works for the days the shop lists. The notice says what it does, as
+   * nothing on the field shows it; a refused click uses nothing. Once the last unit is gone the empty bag is put away.
+   */
+  private _fertilize(x: number, y: number, itemId: string): void {
+    const name = this._supplyName(itemId);
+    const effect = fertilizerEffect(itemId);
+    const crop = this.farm.grid.get(x, y)?.crop;
+    const result = effect ? this.farm.fertilizer.apply(x, y, itemId, effect) : ({ ok: false, reason: 'NOT_FERTILIZABLE' } as const);
+    if (!result.ok) {
+      if (result.reason === 'NO_ITEM_IN_INVENTORY') {
+        this.ui.selectCursor();
+        this.ui.showNotice(this.i18n.t('inv.noneLeft', { name }));
+      } else if (result.reason === 'ALREADY_FERTILIZED') {
+        this.ui.showNotice(this.i18n.t('inv.alreadyFertilized', { days: crop?.fertilizer?.daysLeft ?? 0 }));
+      } else if (result.reason === 'NOT_FERTILIZABLE' && effect?.kind === 'growth' && crop && !isOrnamentalCrop(this.farm.registry, crop)) {
+        this.ui.showNotice(this.i18n.t('inv.ripe', { name }));
+      } else {
+        this.ui.showNotice(this.i18n.t('inv.noCrop'));
+      }
+      return;
+    }
+    if (this.farm.inventory.count(itemId) === 0) {
+      this.ui.selectCursor();
+      this.ui.showNotice(this.i18n.t('inv.usedUp', { name }));
+    } else {
+      this.ui.showNotice(this.i18n.t('inv.fertilized', { name, days: effect!.days }));
+    }
   }
 
   private _removePests(x: number, y: number): void {

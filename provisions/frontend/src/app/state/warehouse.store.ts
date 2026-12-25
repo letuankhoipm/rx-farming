@@ -2,6 +2,7 @@ import { computed, Inject, Injectable, signal } from '@angular/core';
 import { buildSeedOptions } from '@core/functions/seed-option.func';
 import { HarvestValue } from '@farming/index';
 import { DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
+import { buildSupplyGroups, supplyTotal } from '@modules/inventory/inventory-item.func';
 import {
   buildWarehouseGain,
   buildWarehouseItems,
@@ -17,8 +18,8 @@ import { InventoryStore } from './inventory.store';
 import { PlayerStore } from './player.store';
 
 /**
- * What is in stock, derived from `InventoryStore`: the seeds to plant and the produce, plus the latest harvest. Produce
- * sells here for denarii (silver), paid into `PlayerStore`.
+ * What is in stock, derived from `InventoryStore`: the seeds to plant, the produce and the supplies bought in the shop, plus
+ * the latest harvest. Produce sells here for denarii (silver), paid into `PlayerStore`.
  */
 @Injectable()
 export class WarehouseStore {
@@ -29,6 +30,10 @@ export class WarehouseStore {
   public readonly items = computed(() => buildWarehouseItems(this._farm.registry, this._inventory));
   /** All produce in stock. */
   public readonly count = computed(() => this.items().reduce((sum, item) => sum + item.count, 0));
+  /** Fertilizer and pesticide in stock, one group per inventory tab. */
+  public readonly supplies = computed(() => buildSupplyGroups((itemId) => this._inventory.count(itemId)));
+  /** All fertilizer and pesticide in stock, for the Inventory button. */
+  public readonly supplyCount = computed(() => supplyTotal(this.supplies()));
   /** What the latest harvest gave. */
   public readonly gain = this._gain.asReadonly();
   /** The latest sale that went through, of one item or of everything at once. */

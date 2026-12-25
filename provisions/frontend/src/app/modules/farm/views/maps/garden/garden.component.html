@@ -8,6 +8,7 @@
     [defaultZoom]="farm.zoom"
     [grab]="ui.isCursor() && !ui.isRemoving()"
     [sweepCursor]="ui.sweepCursor()"
+    [supplyCursor]="ui.supplyInHand()?.image ?? null"
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
     (tileSweep)="onTileSweep($event)"
@@ -70,8 +71,10 @@
 
 <app-toolbar
   [warehouseCount]="warehouse.count()"
-  [shopOpen]="ui.dialog() === 'shop'"
+  [inventoryCount]="warehouse.supplyCount()"
+  [inventoryActive]="ui.dialog() === 'inventory' || !!ui.supplyInHand()"
   [catalogueOpen]="ui.dialog() === 'catalogue'"
+  [shopOpen]="ui.dialog() === 'shop'"
   [removing]="ui.isRemoving()"
   [harvesting]="ui.isHarvesting()"
   [harvestTool]="ui.harvestTool()"
@@ -88,6 +91,7 @@
   ($cursor)="ui.selectCursor()"
   ($warehouse)="ui.openDialog('warehouse')"
   ($shop)="ui.toggleShop()"
+  ($inventory)="ui.toggleInventory()"
   ($catalogue)="ui.toggleCatalogue()"
 ></app-toolbar>
 
@@ -169,6 +173,14 @@
 ></app-warehouse>
 
 <app-shop [open]="ui.dialog() === 'shop'" (closed)="ui.closeDialog()"></app-shop>
+
+<app-inventory
+  [open]="ui.dialog() === 'inventory'"
+  [groups]="warehouse.supplies()"
+  [heldItemId]="ui.supplyInHand()?.itemId ?? null"
+  (supplySelected)="ui.selectSupply({ itemId: $event.itemId, tab: $event.tab, image: $event.image ?? null })"
+  (closed)="ui.closeDialog()"
+></app-inventory>
 
 <app-catalogue [open]="ui.dialog() === 'catalogue'" [crops]="catalogueCrops" (closed)="ui.closeDialog()"></app-catalogue>
 

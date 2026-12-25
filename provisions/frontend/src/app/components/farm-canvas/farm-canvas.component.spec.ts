@@ -102,6 +102,24 @@ describe('FarmCanvasComponent', () => {
     });
   });
 
+  describe('supply cursor', () => {
+    const canvas = () => fixture.nativeElement.querySelector('.rxf--farm-canvas') as HTMLElement;
+
+    it('turns the pointer into the picture of the supply in hand', () => {
+      component.supplyCursor = '/assets/icons/supplies/fertilizer_npk.png';
+      fixture.detectChanges();
+      expect(canvas().classList).toContain('rxf--supply');
+      expect(canvas().style.getPropertyValue('--rxf-supply-cursor')).toContain('/assets/icons/supplies/fertilizer_npk.png');
+      expect(getComputedStyle(canvas()).cursor).toContain('fertilizer_npk.png');
+    });
+
+    it('leaves the pointer alone with no supply in hand', () => {
+      fixture.detectChanges();
+      expect(canvas().classList).not.toContain('rxf--supply');
+      expect(canvas().style.getPropertyValue('--rxf-supply-cursor')).toBe('');
+    });
+  });
+
   it('destroys the renderer on teardown', () => {
     const farm = createFixture({ width: 4, height: 4 });
     component.grid = farm.grid;

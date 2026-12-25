@@ -48,6 +48,48 @@ describe('FarmUiStore', () => {
     expect(ui.shortcutsEnabled()).toBeTrue();
   });
 
+  describe('supply in hand', () => {
+    const NPK = { itemId: 'fertilizer_npk', tab: 'fertilizer' as const, image: '/assets/icons/supplies/fertilizer_npk.png' };
+
+    it('opens the inventory with its button and closes it with the same', () => {
+      ui.toggleInventory();
+      expect(ui.dialog()).toBe('inventory');
+      expect(ui.shortcutsEnabled()).toBeFalse();
+      ui.toggleInventory();
+      expect(ui.dialog()).toBeNull();
+    });
+
+    it('takes the picked supply in hand, closes the inventory and puts every other tool away', () => {
+      ui.selectSeed(SEED);
+      ui.setRemoving(true);
+      ui.openDialog('inventory');
+      ui.selectSupply(NPK);
+      expect([ui.supplyInHand(), ui.dialog(), ui.selectedSeed(), ui.isRemoving(), ui.isHarvesting(), ui.isCursor()]).toEqual([NPK, null, null, false, false, false]);
+      expect(ui.sweepCursor()).toBeNull();
+    });
+
+    it('puts the supply away when another tool is chosen', () => {
+      const others: [string, () => void][] = [
+        ['cursor', () => ui.selectCursor()],
+        ['seed', () => ui.selectSeed(SEED)],
+        ['harvest', () => ui.selectHarvest()],
+        ['remove', () => ui.setRemoving(true)],
+        ['dev planting', () => ui.setDevPlantMature(true)],
+      ];
+      for (const [name, choose] of others) {
+        ui.selectSupply(NPK);
+        choose();
+        expect(ui.supplyInHand()).withContext(name).toBeNull();
+      }
+    });
+
+    it('keeps the supply when the remove tool is switched off', () => {
+      ui.selectSupply(NPK);
+      ui.setRemoving(false);
+      expect(ui.supplyInHand()).toEqual(NPK);
+    });
+  });
+
   it('takes the chosen seed in hand, closes the picker and puts the remove tool away', () => {
     ui.setRemoving(true);
     ui.openDialog('seeds');

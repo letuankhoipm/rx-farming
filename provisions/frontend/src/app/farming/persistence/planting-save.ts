@@ -3,7 +3,8 @@ import { PlotBlockSave } from '../land/land.types';
 import { CropRegistry } from '../logic/crop-registry';
 import { PlotGrid } from '../model/plot-grid';
 import { bloomColorCount } from '../model/tree-visual';
-import { CropInstance, DoomedCrop, hasSoil, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
+import { isFertilizerEffect } from '../fertilizer/fertilizer';
+import { CropFertilizer, CropInstance, DoomedCrop, hasSoil, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
 
 export const PLANTING_SAVE_VERSION = 4;
 
@@ -117,6 +118,11 @@ export function load(
           delete plot.crop.pestDays;
           repair(logger.warn, `Plot ${at}: invalid pestDays ${JSON.stringify(pestDays)}; pests removed`);
         }
+        const fertilizer: unknown = plot.crop.fertilizer;
+        if (fertilizer !== undefined && !isCropFertilizer(fertilizer)) {
+          delete plot.crop.fertilizer;
+          repair(logger.warn, `Plot ${at}: invalid fertilizer ${JSON.stringify(fertilizer)}; fertilizer removed`);
+        }
         const colorIndex: unknown = plot.crop.colorIndex;
         if (colorIndex !== undefined && !(Number.isInteger(colorIndex) && (colorIndex as number) >= 0 && (colorIndex as number) < bloomColorCount(registry.get(plot.crop.cropId)?.visual))) {
           // Only the colour is wrong: the plant keeps the species' own.
@@ -166,6 +172,16 @@ function readSeason(data: unknown): SeasonState | null {
   const { day, season, dayInSeason } = (data ?? {}) as Partial<SeasonState>;
   if (!season || !SEASONS.includes(season) || !isCount(day, 1) || !isCount(dayInSeason, 1)) return null;
   return { day, season, dayInSeason };
+}
+
+function isCropFertilizer(value: unknown): value is CropFertilizer {
+  const fertilizer = value as Partial<CropFertilizer> | null;
+  return (
+    typeof fertilizer === 'object' &&
+    fertilizer !== null &&
+    typeof fertilizer.itemId === 'string' &&
+    isFertilizerEffect({ kind: fertilizer.kind, rate: fertilizer.rate, days: fertilizer.daysLeft })
+  );
 }
 
 function isCount(value: unknown, min: number): value is number {

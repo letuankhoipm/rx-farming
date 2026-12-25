@@ -10,6 +10,7 @@ paths:
   - "src/app/components/season-debug/**"
   - "src/app/components/game-loading/**"
   - "src/app/modules/warehouse/**"
+  - "src/app/modules/inventory/**"
   - "src/app/modules/catalogue/**"
   - "src/app/modules/farm/views/maps/garden/garden.component.scss"
 ---
@@ -87,7 +88,7 @@ Giữ đúng thang này, không chọn số khác:
 | Toolbar, ghi chú thu hoạch (`.rxf--warehouse-gains`) | 1030 |
 | HUD: `env-control`, `hud-resources`, `.rxf--storm-warning`, `.rxf--notice` | 1040 |
 | Modal Bootstrap (mặc định) | 1050+ |
-| Modal của game: `.rxf--confirm`, `.rxf--seed-picker`, `.rxf--warehouse`, `.rxf--catalogue` | 1060 |
+| Modal của game: `.rxf--confirm`, `.rxf--seed-picker`, `.rxf--warehouse`, `.rxf--inventory`, `.rxf--catalogue` | 1060 |
 | Màn hình loading | 1070 |
 
 HUD phải nằm dưới dialog để không che nút đóng.

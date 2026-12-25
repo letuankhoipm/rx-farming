@@ -37,8 +37,8 @@
       >
         <span class="rxf--tool-key" aria-hidden="true">{{ keyLabel(tool.id) }}</span>
         <img class="rxf--tool-icon" [src]="tool.iconSrc" alt="" aria-hidden="true" />
-        @if (tool.id === 'warehouse' && warehouseCount > 0) {
-          <span class="rxf--tool-count">{{ warehouseCount > 999 ? '999+' : warehouseCount }}</span>
+        @if (countOf(tool.id); as count) {
+          <span class="rxf--tool-count">{{ count > 999 ? '999+' : count }}</span>
         }
       </button>
     }

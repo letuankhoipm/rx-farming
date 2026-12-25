@@ -111,7 +111,12 @@
                       }
                       @default {
                         <p>{{ item.effect ? (language === 'vi' ? item.effect.vi : item.effect.en) : '' }}</p>
-                        <p>{{ i18n.t('shop.effect.duration', { days: item.durationDays ?? 0 }) }} &middot; {{ i18n.t('shop.effect.uses', { uses: item.uses ?? 0 }) }}</p>
+                        <p>
+                          @if (item.durationDays) {
+                            {{ i18n.t('shop.effect.duration', { days: item.durationDays }) }} &middot;
+                          }
+                          {{ i18n.t('shop.effect.perCrop') }}
+                        </p>
                       }
                     }
                     @if (item.tab !== 'land') {

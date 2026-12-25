@@ -4,6 +4,7 @@ import { EventBus } from '../events/planting-events';
 import { PlotGrid } from '../model/plot-grid';
 import { CropDefinition, CropInstance, GrowthModifier, Plot, Season } from '../model/types';
 import { Calendar, GameClock, Rng, WeatherSource } from '../ports/ports';
+import { fertilizerGrowthRate } from '../fertilizer/fertilizer';
 import { CropRegistry } from './crop-registry';
 import { rollFruitSet } from './fruit-set';
 
@@ -188,10 +189,10 @@ export class GrowthService {
     }
   }
 
-  /** The crop's own part of its growth rate: whether it likes the season, and pests. */
+  /** The crop's own part of its growth rate: whether it likes the season, pests, and a growth fertilizer. */
   private _cropRate(crop: CropInstance, definition: CropDefinition, season: Season): number {
     const liked = definition.preferredSeasons?.includes(season) ?? true;
-    return (liked ? 1 : this._offSeasonRate) * (crop.pestDays === undefined ? 1 : this._pestRate);
+    return (liked ? 1 : this._offSeasonRate) * (crop.pestDays === undefined ? 1 : this._pestRate) * fertilizerGrowthRate(crop);
   }
 
   /** Adds `days` (a fraction, too) of growth; what is left over after a stage counts for the next one. */

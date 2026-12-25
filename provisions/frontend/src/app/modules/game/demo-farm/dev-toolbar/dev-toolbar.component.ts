@@ -141,7 +141,16 @@ export class DevToolbarComponent {
   }
 
   public giveMoney(): void {
-    this._player.update({ silver: this._player.state().silver + DEV_GIFTS.silver });
+    this._player.earn('silver', DEV_GIFTS.silver);
+  }
+
+  public giveGold(): void {
+    this._player.earn('gold', DEV_GIFTS.gold);
+  }
+
+  /** A gift amount with thousands separators, for the button labels. */
+  public amount(n: number): string {
+    return n.toLocaleString('en-US');
   }
 
   public setDraft(key: keyof MapDraft, value: number): void {

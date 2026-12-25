@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SellAllError, SellError } from '@modules/warehouse/warehouse-item.func';
-import { FARM, GAME_STATE_PROVIDERS, InventoryStore, PlayerStore, WarehouseStore } from './index';
+import { FARM, GAME_STATE_PROVIDERS, InventoryStore, PlayerStore, ShopStore, WarehouseStore } from './index';
 
 describe('WarehouseStore', () => {
   let inventory: InventoryStore;
@@ -30,6 +30,36 @@ describe('WarehouseStore', () => {
     const [seed] = warehouse.seeds();
     inventory.remove(seed.seedItemId, seed.count);
     expect(warehouse.seeds().some((option) => option.seedItemId === seed.seedItemId)).toBeFalse();
+  });
+
+  describe('supplies', () => {
+    it('has both tabs, empty, before anything is bought', () => {
+      expect(warehouse.supplies()).toEqual([
+        { id: 'fertilizer', items: [] },
+        { id: 'pesticide', items: [] },
+      ]);
+      expect(warehouse.supplyCount()).toBe(0);
+    });
+
+    it('puts what the shop sells in the tab of its kind, with the units bought', () => {
+      const shop = TestBed.inject(ShopStore);
+      TestBed.inject(PlayerStore).update({ silver: 1000 });
+      const item = (key: string) => shop.items().find((entry) => entry.key === key)!;
+      shop.add(item('fertilizer:npk'), 3);
+      shop.add(item('pesticide:sulphur'), 2);
+      expect(shop.checkout().ok).toBeTrue();
+
+      const [fertilizer, pesticide] = warehouse.supplies();
+      expect(fertilizer.items).toEqual([jasmine.objectContaining({ itemId: 'fertilizer_npk', tab: 'fertilizer', count: 3 })]);
+      expect(pesticide.items).toEqual([jasmine.objectContaining({ itemId: 'pesticide_sulphur', tab: 'pesticide', count: 2 })]);
+      expect(warehouse.supplyCount()).toBe(5);
+    });
+
+    it('keeps supplies out of the produce for sale', () => {
+      inventory.add('fertilizer_npk', 2);
+      expect(warehouse.items()).toEqual([]);
+      expect(warehouse.count()).toBe(0);
+    });
   });
 
   it('gives each harvest an id of its own', () => {

@@ -2,6 +2,7 @@ import {
   CropRegistry,
   DEFAULT_CROPS,
   EnvironmentService,
+  FertilizerService,
   GAME_MAP_CONFIG,
   GameMapConfig,
   GrowthService,
@@ -85,13 +86,14 @@ export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemory
   const environment = new EnvironmentService({ watering, storm, calendar, clock, rng: new SeededRng(Date.now()), bus });
   // Fruit sets (banana bunches) are rolled on ripening, from the season and the weather of that moment.
   const growth = new GrowthService({ grid, registry, calendar, clock, bus, rng: new SeededRng(Date.now() + 1), weather: environment });
-  const pests = new PestService({ grid, stats, rng: new SeededRng(Date.now() + 3), bus, registry });
+  const pests = new PestService({ grid, stats, rng: new SeededRng(Date.now() + 3), bus, registry, inventory });
+  const fertilizer = new FertilizerService({ grid, inventory, bus, registry });
   const covers = new StormCoverService({ grid, stats, bus, forecast: environment, registry });
   // The house stands outside the playable area; it checks its place against the layout of this map.
   const house = new HouseService({ layout, movable: houseMovable });
   /** Names shown on the ground. */
   const labels: TileLabel[] = [];
-  return { grid, blocks, registry, inventory, calendar, bus, planting, growth, environment, pests, covers, house, labels, zoom: RenderConfig.defaultZoom };
+  return { grid, blocks, registry, inventory, calendar, bus, planting, growth, environment, pests, fertilizer, covers, house, labels, zoom: RenderConfig.defaultZoom };
 }
 
 export type DemoFarm = ReturnType<typeof createDemoFarm>;

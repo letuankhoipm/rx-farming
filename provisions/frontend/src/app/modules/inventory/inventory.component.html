@@ -1,0 +1,88 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div
+    class="modal d-block rxf--inventory"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rxf-inventory-title"
+    (click)="close()"
+  >
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-inventory-title">{{ i18n.t('inv.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('inv.close')" (click)="close()"></button>
+        </div>
+
+        <div class="rxf--inventory-tabs" role="tablist" [attr.aria-label]="i18n.t('inv.tabs')">
+          @for (group of groups; track group.id; let i = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="rxf--inventory-tab"
+              [id]="'rxf-inventory-tab-' + group.id"
+              [class.active]="group.id === activeGroup?.id"
+              [attr.aria-selected]="group.id === activeGroup?.id"
+              [attr.aria-controls]="'rxf-inventory-panel-' + group.id"
+              [attr.tabindex]="group.id === activeGroup?.id ? 0 : -1"
+              (click)="selectTab(group.id)"
+              (keydown)="onTabKeydown($event, i)"
+            >
+              {{ tabLabel(group.id) }}
+              <span class="rxf--inventory-badge">{{ unitsOf(group) }}</span>
+            </button>
+          }
+        </div>
+
+        @if (activeGroup; as group) {
+          <div
+            class="modal-body rxf--inventory-panel"
+            role="tabpanel"
+            tabindex="0"
+            [id]="'rxf-inventory-panel-' + group.id"
+            [attr.aria-labelledby]="'rxf-inventory-tab-' + group.id"
+          >
+            @if (group.items.length === 0) {
+              <p class="rxf--inventory-empty text-muted text-center my-3">{{ emptyText(group.id) }}</p>
+            } @else {
+              <ul class="rxf--inventory-grid">
+                @for (item of group.items; track item.itemId) {
+                  <li>
+                    <button
+                      type="button"
+                      class="rxf--inventory-item"
+                      [class.active]="item.itemId === heldItemId"
+                      [attr.aria-pressed]="item.itemId === heldItemId"
+                      [attr.aria-label]="i18n.t('inv.take', { name: nameOf(item) }) + ', ' + i18n.t('inv.stock', { count: item.count })"
+                      [title]="effectOf(item)"
+                      (click)="select(item)"
+                    >
+                      <span class="rxf--inventory-picture" [style.background]="item.image ? null : item.color">
+                        @if (item.image) {
+                          <img class="rxf--inventory-bag" [src]="item.image" alt="" aria-hidden="true" />
+                        } @else {
+                          <span aria-hidden="true">{{ nameOf(item).charAt(0) }}</span>
+                        }
+                      </span>
+                      <span class="rxf--inventory-label">{{ nameOf(item) }}</span>
+                      <span class="rxf--inventory-uses">{{ item.durationDays ? i18n.t('shop.effect.duration', { days: item.durationDays }) : i18n.t('shop.effect.perCrop') }}</span>
+                      <span class="rxf--inventory-count">{{ i18n.t('inv.unit', { count: item.count }) }}</span>
+                      @if (item.itemId === heldItemId) {
+                        <span class="rxf--inventory-held">{{ i18n.t('inv.inHand') }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
+        <div class="modal-footer rxf--inventory-footer">
+          <span class="rxf--inventory-hint">{{ i18n.t('inv.hint') }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+}

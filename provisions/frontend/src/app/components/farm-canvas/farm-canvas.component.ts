@@ -43,6 +43,13 @@ export class FarmCanvasComponent implements AfterViewInit, OnDestroy {
   @Input() grab = false;
   /** Sweep mode: the pointer is this tool, tilted while a drag works. */
   @Input() sweepCursor: 'sickle' | 'shovel' | 'seed' | null = null;
+  /** Picture of the fertilizer or pesticide in hand: it becomes the pointer over the field. */
+  @Input() supplyCursor: string | null = null;
+
+  /** The pointer of the supply in hand, centred on the picture, with the native pointer as fallback. */
+  public get supplyCursorStyle(): string | null {
+    return this.supplyCursor ? `url('${this.supplyCursor}') 16 16, pointer` : null;
+  }
 
   @Output() tileClick = new EventEmitter<FarmViewEvents['tileClick']>();
   @Output() tileSelect = new EventEmitter<FarmViewEvents['tileSelect']>();

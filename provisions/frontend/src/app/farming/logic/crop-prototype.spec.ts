@@ -68,7 +68,7 @@ describe('crop prototypes', () => {
     expect(crop.stages.map((s) => s.spriteKey)).toEqual(['tree_orange_sapling', 'tree_orange_young', 'tree_orange_mature']);
   });
 
-  it('gives the orange tree a wide round crown on a slim, smooth trunk, with fruit spread over the crown', () => {
+  it('gives the orange tree a wide round crown of small dark leaves on a slim, smooth trunk, with fruit spread over the crown', () => {
     const registry = new CropRegistry([...DEFAULT_CROPS]);
     const { trunk, canopy, fruit } = registry.get('orange_tree')!.visual!;
     const { width, height } = canopy.sizeByState.mature;
@@ -78,7 +78,12 @@ describe('crop prototypes', () => {
     expect(trunk.width).toBeLessThan(registry.get('apple_tree')!.visual!.trunk.width);
     expect(canopy.shape).toBe('round');
     expect(canopy.hangingBoughs).toBeFalse();
-    expect({ width, height }).toEqual({ width: 3.5, height: 3.3 });
+    expect({ width, height }).toEqual({ width: 4.55, height: 3.3 });
+    expect(canopy.sizeByState.young).toEqual({ width: 2.65, height: 2.27 });
+    // Small leaves on long twigs, a darker green than the apple's.
+    expect(canopy.twigLeaves).toBeTrue();
+    const lightness = (color: number) => ((color >> 16) & 255) + ((color >> 8) & 255) + (color & 255);
+    expect(lightness(canopy.baseColor)).toBeLessThan(lightness(registry.get('apple_tree')!.visual!.canopy.baseColor));
     expect(fruit!.maxVisible).toBe(10);
     expect(fruit!.slots.length).toBe(fruit!.maxVisible);
     fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
@@ -144,7 +149,7 @@ describe('crop prototypes', () => {
     expect(seasonal?.winter?.bare).toBeFalse();
   });
 
-  it('ships the pear tree from the fruit_tree prototype with pear-shaped fruit and a tall canopy', () => {
+  it('ships the pear tree from the fruit_tree prototype with pear-shaped fruit and a tall canopy of small leaves on long twigs, pointed at the top', () => {
     const crop = new CropRegistry([...DEFAULT_CROPS]).get('pear_tree')!;
     const { trunk, canopy, fruit } = crop.visual!;
 
@@ -154,6 +159,14 @@ describe('crop prototypes', () => {
     expect(trunk.style).toBe('woody');
     expect(canopy.hangingBoughs).toBeFalse();
     expect(canopy.sizeByState.mature.height).toBeGreaterThan(canopy.sizeByState.mature.width);
+    // Small leaves on long twigs, like the apple, on a slim trunk.
+    expect(canopy.twigLeaves).toBeTrue();
+    expect(trunk.width).toBe(0.3);
+    // 20% taller than it was (canopy 3.4, trunk 0.8), with a crown pointed at the top and widest low down.
+    expect(canopy.sizeByState.mature).toEqual({ width: 2.9, height: 4.08 });
+    expect(trunk.height).toBe(0.96);
+    expect(canopy.taper).toBe(0.6);
+    fruit!.slots.forEach((a, i) => fruit!.slots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.3)));
     expect(fruit!.fruitId).toBe('pear');
     expect(fruit!.shape).toBe('pear');
     expect(fruit!.maxVisible).toBe(10);

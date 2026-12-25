@@ -16,11 +16,13 @@ interface SeedEntry {
 interface SupplyEntry {
   id: string;
   name: Localized;
-  /** What it acts on (`speed`, `soil`, `yield`, `pest`); the catalogue names it. */
+  /** What it acts on (`speed`, `soil`, `yield`, `pest`); the catalogue names it. A fertilizer is `speed` or `yield`. */
   kind?: string;
+  /** Fertilizer: how much it adds, 0.2 = +20% growth (`speed`) or harvest (`yield`). */
+  rate?: number;
   effect: Localized;
-  durationDays: number;
-  uses: number;
+  /** Fertilizer: days it works on a crop. A pesticide acts at once and has none. One unit treats one crop. */
+  durationDays?: number;
   price: number;
   color: string;
   /** Picture of the bag, shown instead of the swatch. */
@@ -112,7 +114,6 @@ export function buildShopItems(registry: CropRegistry, level: number, catalog: S
       locked: false,
       effect: entry.effect,
       durationDays: entry.durationDays,
-      uses: entry.uses,
       image: entry.image,
     }));
   return [...seeds, land, ...supply('fertilizer', catalog.fertilizers, fertilizerItemId), ...supply('pesticide', catalog.pesticides, pesticideItemId)];

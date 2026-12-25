@@ -103,6 +103,68 @@ describe('PestService (RXF-011)', () => {
     expect(t.crop(0).pestDays).toBe(1);
   });
 
+  describe('pesticide', () => {
+    const sulphur = 'pesticide_sulphur';
+
+    it('kills the pests of one crop for one unit, and no energy', () => {
+      const t = setup();
+      plantAt(t.f, 0, 0, 'carrot');
+      t.crop(0).pestDays = 2;
+      t.inventory.add(sulphur, 3);
+      const { energy } = t.stats;
+      expect(t.pests.spray(0, 0, sulphur)).toEqual({ ok: true, value: undefined });
+      expect('pestDays' in t.crop(0)).toBeFalse();
+      expect(t.inventory.count(sulphur)).toBe(2);
+      expect(t.stats.energy).toBe(energy);
+      expect(t.events[t.events.length - 1]).toEqual({ type: 'PestsRemoved', x: 0, y: 0, cropId: 'carrot' });
+    });
+
+    it('takes one unit per infested crop: two units for two crops', () => {
+      const t = setup();
+      plantAt(t.f, 0, 0, 'carrot');
+      plantAt(t.f, 1, 0, 'carrot');
+      t.crop(0).pestDays = 0;
+      t.crop(1).pestDays = 3;
+      t.inventory.add(sulphur, 2);
+      expect(t.pests.spray(0, 0, sulphur).ok).toBeTrue();
+      expect(t.pests.spray(1, 0, sulphur).ok).toBeTrue();
+      expect(t.inventory.count(sulphur)).toBe(0);
+      expect([t.crop(0).pestDays, t.crop(1).pestDays]).toEqual([undefined, undefined]);
+    });
+
+    it('uses nothing on a crop without pests, a dead crop, an empty plot or outside the field', () => {
+      const t = setup();
+      plantAt(t.f, 0, 0, 'carrot');
+      plantAt(t.f, 2, 0, 'carrot');
+      t.crop(2).withered = true;
+      t.crop(2).pestDays = 1;
+      t.inventory.add(sulphur, 1);
+      expect(t.pests.spray(0, 0, sulphur)).toEqual({ ok: false, reason: 'NO_PESTS' });
+      expect(t.pests.spray(2, 0, sulphur)).toEqual({ ok: false, reason: 'NO_CROP' });
+      expect(t.pests.spray(1, 0, sulphur)).toEqual({ ok: false, reason: 'NO_CROP' });
+      expect(t.pests.spray(-1, 0, sulphur)).toEqual({ ok: false, reason: 'OUT_OF_BOUNDS' });
+      expect(t.inventory.count(sulphur)).toBe(1);
+    });
+
+    it('refuses with no pesticide left, and the pests stay', () => {
+      const t = setup();
+      plantAt(t.f, 0, 0, 'carrot');
+      t.crop(0).pestDays = 1;
+      expect(t.pests.spray(0, 0, sulphur)).toEqual({ ok: false, reason: 'NO_ITEM_IN_INVENTORY' });
+      expect(t.crop(0).pestDays).toBe(1);
+      expect(t.types()).not.toContain('PestsRemoved');
+    });
+
+    it('refuses when no inventory was given to the service', () => {
+      const f = createFixture({ width: 2, height: 1, energy: 100 });
+      const pests = new PestService({ grid: f.grid, stats: f.stats, rng: new SeededRng(1), bus: f.bus });
+      plantAt(f, 0, 0, 'carrot');
+      f.grid.get(0, 0)!.crop!.pestDays = 0;
+      f.inventory.add(sulphur, 1);
+      expect(pests.spray(0, 0, sulphur)).toEqual({ ok: false, reason: 'NO_ITEM_IN_INVENTORY' });
+    });
+  });
+
   it('follow the config: pests stay away when the season rate is set to 0', () => {
     const summer = { ...SeasonConfig.seasons.summer, pestRate: 0 };
     const f = createFixture({ season: 'summer' });

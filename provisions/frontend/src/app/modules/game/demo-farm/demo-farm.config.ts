@@ -2,4 +2,4 @@
 export const DEV_TOOLS_KEY = { code: 'Backquote', label: '`' } as const;
 
 /** How much each "test items" button gives. */
-export const DEV_GIFTS = { seeds: 5, silver: 100, produce: 5 } as const;
+export const DEV_GIFTS = { seeds: 5, silver: 100000, gold: 1000, produce: 5 } as const;

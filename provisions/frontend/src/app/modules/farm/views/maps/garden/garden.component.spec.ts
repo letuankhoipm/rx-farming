@@ -840,6 +840,164 @@ describe('GardenComponent with a canvas', () => {
       expect(component.ui.notice()).toContain('Not enough energy');
     });
 
+    describe('with a pesticide in hand', () => {
+      const sulphur = 'pesticide_sulphur';
+      const click = (x: number) => component.onTileClick({ x, y: 0, button: 0 } as any);
+      const hold = (units: number) => {
+        if (units > 0) component.farm.inventory.add(sulphur, units);
+        component.ui.selectSupply({ itemId: sulphur, tab: 'pesticide', image: null });
+      };
+
+      it('kills the pests of the crop clicked for one unit, instead of picking them by hand', () => {
+        const crop = plant(0);
+        crop.pestDays = 2;
+        hold(3);
+        const byHand = spyOn(component.farm.pests, 'remove').and.callThrough();
+        click(0);
+        expect(crop.pestDays).toBeUndefined();
+        expect(component.farm.inventory.count(sulphur)).toBe(2);
+        expect(byHand).not.toHaveBeenCalled();
+        expect(component.ui.supplyInHand()?.itemId).toBe(sulphur);
+        expect(component.ui.notice()).toBeNull();
+      });
+
+      it('takes one unit for each infested crop', () => {
+        const a = plant(0);
+        const b = plant(1);
+        a.pestDays = 0;
+        b.pestDays = 3;
+        hold(5);
+        click(0);
+        click(1);
+        expect(a.pestDays).toBeUndefined();
+        expect(b.pestDays).toBeUndefined();
+        expect(component.farm.inventory.count(sulphur)).toBe(3);
+      });
+
+      it('puts the empty bag away after the last unit, and says so', () => {
+        const crop = plant(0);
+        crop.pestDays = 1;
+        hold(1);
+        click(0);
+        expect(crop.pestDays).toBeUndefined();
+        expect(component.farm.inventory.count(sulphur)).toBe(0);
+        expect(component.ui.supplyInHand()).toBeNull();
+        expect(component.ui.isCursor()).toBeTrue();
+        expect(component.ui.notice()).toBe('That was the last Sulphur dust.');
+      });
+
+      it('uses nothing on a crop without pests or an empty plot, and keeps the bag in hand', () => {
+        plant(0);
+        Object.assign(component.farm.grid.get(1, 0)!, { state: 'tilled', crop: null });
+        hold(2);
+        click(0);
+        expect(component.ui.notice()).toBe('No pests here to kill.');
+        click(1);
+        expect(component.farm.grid.get(1, 0)!.crop).toBeNull();
+        expect(component.farm.inventory.count(sulphur)).toBe(2);
+        expect(component.ui.supplyInHand()?.itemId).toBe(sulphur);
+      });
+
+      it('says none is left when the bag in hand is already empty, and puts it away', () => {
+        const crop = plant(0);
+        crop.pestDays = 1;
+        hold(0);
+        click(0);
+        expect(crop.pestDays).toBe(1);
+        expect(component.ui.notice()).toBe('No Sulphur dust left. Buy more in the shop.');
+        expect(component.ui.supplyInHand()).toBeNull();
+      });
+    });
+
+    describe('with a fertilizer in hand', () => {
+      const phosphate = 'fertilizer_phosphate';
+      const npk = 'fertilizer_npk';
+      const click = (x: number) => component.onTileClick({ x, y: 0, button: 0 } as any);
+      const hold = (itemId: string, units: number) => {
+        if (units > 0) component.farm.inventory.add(itemId, units);
+        component.ui.selectSupply({ itemId, tab: 'fertilizer', image: null });
+      };
+
+      it('puts one unit on the crop clicked, with the effect of its description, and says for how long', () => {
+        const crop = plant(0);
+        hold(phosphate, 3);
+        click(0);
+        expect(crop.fertilizer).toEqual({ itemId: phosphate, kind: 'growth', rate: 0.2, daysLeft: 5 });
+        expect(component.farm.inventory.count(phosphate)).toBe(2);
+        expect(component.ui.supplyInHand()?.itemId).toBe(phosphate);
+        expect(component.ui.notice()).toBe('Phosphate works on this crop for 5 days.');
+      });
+
+      it('feeds an infested crop instead of picking its pests by hand', () => {
+        const crop = plant(0);
+        crop.pestDays = 1;
+        hold(npk, 1);
+        const byHand = spyOn(component.farm.pests, 'remove').and.callThrough();
+        click(0);
+        expect(byHand).not.toHaveBeenCalled();
+        expect(crop.pestDays).toBe(1);
+        expect(crop.fertilizer?.kind).toBe('yield');
+      });
+
+      it('takes one unit for each crop', () => {
+        const a = plant(0);
+        const b = plant(1);
+        hold(npk, 5);
+        click(0);
+        click(1);
+        expect(a.fertilizer?.itemId).toBe(npk);
+        expect(b.fertilizer?.itemId).toBe(npk);
+        expect(component.farm.inventory.count(npk)).toBe(3);
+      });
+
+      it('uses nothing on a crop that already has fertilizer, and says how long it still works', () => {
+        plant(0);
+        hold(phosphate, 2);
+        click(0);
+        click(0);
+        expect(component.farm.inventory.count(phosphate)).toBe(1);
+        expect(component.ui.notice()).toBe('This crop already has fertilizer, for 5 more days.');
+      });
+
+      it('uses nothing on an empty plot, and keeps the bag in hand', () => {
+        Object.assign(component.farm.grid.get(1, 0)!, { state: 'tilled', crop: null });
+        hold(phosphate, 2);
+        click(1);
+        expect(component.farm.grid.get(1, 0)!.crop).toBeNull();
+        expect(component.farm.inventory.count(phosphate)).toBe(2);
+        expect(component.ui.notice()).toBe('Fertilizer goes on a living crop.');
+        expect(component.ui.supplyInHand()?.itemId).toBe(phosphate);
+      });
+
+      it('refuses a growth fertilizer on a ripe crop, which grows no more', () => {
+        const crop = plant(0);
+        crop.stageIndex = component.farm.registry.get(crop.cropId)!.stages.length - 1;
+        hold(phosphate, 1);
+        click(0);
+        expect(crop.fertilizer).toBeUndefined();
+        expect(component.farm.inventory.count(phosphate)).toBe(1);
+        expect(component.ui.notice()).toBe('This crop is ripe and grows no more: Phosphate does nothing now.');
+      });
+
+      it('puts the empty bag away after the last unit, and says so', () => {
+        const crop = plant(0);
+        hold(npk, 1);
+        click(0);
+        expect(crop.fertilizer?.itemId).toBe(npk);
+        expect(component.ui.supplyInHand()).toBeNull();
+        expect(component.ui.notice()).toBe('That was the last NPK blend.');
+      });
+
+      it('says none is left when the bag in hand is already empty, and puts it away', () => {
+        const crop = plant(0);
+        hold(npk, 0);
+        click(0);
+        expect(crop.fertilizer).toBeUndefined();
+        expect(component.ui.notice()).toBe('No NPK blend left. Buy more in the shop.');
+        expect(component.ui.supplyInHand()).toBeNull();
+      });
+    });
+
     it('warns the day before a storm and covers the crops from there', () => {
       const crop = plant(0);
       expect(warning()).toBeNull();

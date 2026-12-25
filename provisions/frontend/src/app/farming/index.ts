@@ -24,6 +24,8 @@ export * from './model/tree-visual';
 export * from './model/types';
 export * from './persistence/planting-save';
 export * from './pests/pest.service';
+export * from './fertilizer/fertilizer';
+export * from './fertilizer/fertilizer.service';
 export * from './ports/in-memory';
 export * from './ports/ports';
 export * from './season/season-date';

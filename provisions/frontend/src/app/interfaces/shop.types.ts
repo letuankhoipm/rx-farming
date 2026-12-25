@@ -35,8 +35,8 @@ export interface ShopItem {
   locked: boolean;
   /** Fertilizer and pesticide. */
   effect?: Localized;
+  /** Fertilizer: days it works on a crop. One unit treats one crop. */
   durationDays?: number;
-  uses?: number;
 }
 
 export interface CartLine {
