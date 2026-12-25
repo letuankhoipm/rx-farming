@@ -154,3 +154,13 @@ Reading the cloud copy into the local keys before the farm is built means `creat
 | Server rebuilds the farm with the domain on every write | Needs the domain package now. Moved to RXF-013 |
 | JWT in `localStorage` | Easier to steal through XSS; a cookie works because the API is same-origin |
 | Last write wins, without revisions | Two tabs silently overwrite each other |
+
+## Changes made during implementation
+
+- **Guests (Q4):** `/game/my-land` takes a session or the choice to play as a guest (`playerGuard`). A guest saves under `my-land:save` only; the first account without a cloud save takes that farm over.
+- **Farmer name:** Better Auth's `user.name`; no `farmer_name` column.
+- **HTTP on the client:** a small `ApiClient` over `fetch` (tokens `FETCH`, `API_BASE`), not `HttpClient`, so `keepalive` works on `pagehide` and specs need no HTTP testing module.
+- **Lost answers:** each upload sends a random `x-save-id`, stored as `farm_save.client_save_id`; the client remembers its last ids in `<key>:sync`, so an upload whose answer was lost is recognised on the next opening or in a `409`.
+- **Backend tests:** Vitest (with SWC for decorator metadata) and PGlite (in-memory Postgres) instead of Jest and Testcontainers; no Docker needed. HTTP through `fastify.inject`.
+- **ESM:** Nest 12, Better Auth, Drizzle and Zod 4 are ESM-only, so the backend is `"type": "module"` with NodeNext imports (`.js` extensions).
+- **Origin check:** Better Auth skips it when `NODE_ENV=test`; `advanced.disableOriginCheck: false` keeps it on so the specs cover it.
