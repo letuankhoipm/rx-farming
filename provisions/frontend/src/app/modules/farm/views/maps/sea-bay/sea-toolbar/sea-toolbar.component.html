@@ -1,4 +1,4 @@
-<div class="rxf--toolbar">
+<div class="rxf--toolbar" [class.rxf--toolbar-over-shop]="overStore">
   @if (tool === 'care') {
     <div class="rxf--subtools" role="toolbar" [attr.aria-label]="i18n.t('sea.careTools')">
       @for (sub of careTools; track sub.id) {

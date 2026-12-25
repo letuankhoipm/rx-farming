@@ -1,0 +1,88 @@
+// The farm's Store gives the look (`shop.component.scss`); this adds what only the Aqua Store has.
+@use '../../../../../../../styles/crop-card' as crop-card;
+
+.rxf--astore-art {
+  width: 75%;
+  height: 75%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.rxf--astore-detail,
+.rxf--astore-where {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.rxf--astore-where {
+  opacity: 0.75;
+}
+
+.rxf--astore-sell + .rxf--astore-sell {
+  margin-top: 1rem;
+}
+
+.rxf--astore-sell-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  .rxf--shop-note,
+  .rxf--shop-owned-title {
+    margin: 0;
+  }
+}
+
+.rxf--astore-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rxf--astore-row {
+  @include crop-card.card;
+  flex-direction: row;
+  align-items: center;
+  height: auto;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.rxf--astore-row-picture {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+}
+
+.rxf--astore-row-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+
+  .rxf--shop-name {
+    margin: 0;
+  }
+}
+
+.rxf--astore-row-meta {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.rxf--astore-sell-one {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .rxf--astore-row {
+    flex-wrap: wrap;
+  }
+}

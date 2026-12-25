@@ -132,7 +132,7 @@ export function buildPlot(state: AquaState, plotId: string, ctx: ActionContext):
   return done(withPlot(state, plotId, { ...found.plot, built: true }), { cost: found.config.buildCost });
 }
 
-/** Buys seed stock and puts it in an empty plot; it comes fed. */
+/** Puts seed stock in an empty plot, one bought in the Aqua Store if there is one, else bought now; it comes fed. */
 export function stockPlot(state: AquaState, plotId: string, speciesId: string, ctx: ActionContext): AquaResult {
   const found = target(state, plotId, ctx);
   if (!isTarget(found)) return found;
@@ -141,10 +141,55 @@ export function stockPlot(state: AquaState, plotId: string, speciesId: string, c
   if (found.plot.speciesId !== null) return fail('occupied');
   if (!found.config.species.includes(species.id)) return fail('speciesNotAllowed');
   if (regionStorm(ctx.config, state, found.region.id, ctx.now) === 'storm') return fail('storm');
-  const short = afford(ctx, species.seedCost);
+  const owned = state.juveniles[species.id] ?? 0;
+  const cost = owned > 0 ? 0 : species.seedCost;
+  const short = afford(ctx, cost);
   if (short) return short;
   const plot: PlotState = { ...found.plot, speciesId: species.id, growth: 0, sick: false, fedUntil: ctx.now + (species.feedLastsMs ?? 0) };
-  return done(withPlot(state, plotId, plot), { cost: species.seedCost });
+  const next = withPlot(state, plotId, plot);
+  return done(owned > 0 ? withJuveniles(next, species.id, -1) : next, { cost });
+}
+
+function withJuveniles(state: AquaState, speciesId: string, change: number): AquaState {
+  const juveniles = { ...state.juveniles, [speciesId]: (state.juveniles[speciesId] ?? 0) + change };
+  if (juveniles[speciesId] <= 0) delete juveniles[speciesId];
+  return { ...state, juveniles };
+}
+
+/** Regions whose plots keep a species, in the order of the map. */
+export function speciesRegions(config: AquaConfig, speciesId: string): RegionConfig[] {
+  return config.regions.filter((region) => region.plots.some((plot) => plot.species.includes(speciesId)));
+}
+
+/** Whether a species can be kept now: at least one region that keeps it is open. */
+export function speciesOpen(config: AquaConfig, state: AquaState, speciesId: string): boolean {
+  return speciesRegions(config, speciesId).some((region) => isRegionOpen(config, state, region.id));
+}
+
+/** Buys seed stock in the Aqua Store, to stock plots later; refused while every region that keeps it is locked. */
+export function buySeedStock(state: AquaState, speciesId: string, quantity: number, ctx: ActionContext): AquaResult {
+  const species = speciesOf(ctx.config, speciesId);
+  if (!species) return fail('unknownSpecies');
+  if (!Number.isInteger(quantity) || quantity < 1) return fail('quantity');
+  if (!speciesOpen(ctx.config, state, species.id)) return fail('locked');
+  const cost = species.seedCost * quantity;
+  const short = afford(ctx, cost);
+  if (short) return short;
+  return done(withJuveniles(state, species.id, quantity), { cost });
+}
+
+/** Coins one seed stock sells back for, at `rate` of its price. */
+export function seedStockSellPrice(species: SpeciesConfig, rate: number): number {
+  return Math.floor(species.seedCost * rate);
+}
+
+/** Sells seed stock that is not needed back to the Aqua Store, at `rate` of its price. */
+export function sellSeedStock(state: AquaState, speciesId: string, quantity: number, rate: number, ctx: ActionContext): AquaResult {
+  const species = speciesOf(ctx.config, speciesId);
+  if (!species) return fail('unknownSpecies');
+  const have = state.juveniles[species.id] ?? 0;
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > have) return fail('quantity');
+  return done(withJuveniles(state, species.id, -quantity), { earned: seedStockSellPrice(species, rate) * quantity });
 }
 
 /** Feeds one plot; the food dirties the water. */

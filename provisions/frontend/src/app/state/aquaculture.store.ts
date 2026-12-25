@@ -8,6 +8,7 @@ import {
   AquaResult,
   AquaState,
   buildPlot,
+  buySeedStock,
   canFeed,
   createAquaState,
   feedPlot,
@@ -36,6 +37,7 @@ import {
   salinityGood,
   sellCatch,
   sellRegionCatch,
+  sellSeedStock,
   SpeciesConfig,
   speciesOf,
   stockPlot,
@@ -92,6 +94,8 @@ export interface RegionView {
   load: RegionLoad;
   /** Produce of the region waiting to be sold. */
   catch: { species: SpeciesConfig; count: number }[];
+  /** Seed stock owned for the species of the region, by species id: stocking uses one before paying. */
+  seedStock: Record<string, number>;
 }
 
 /** Events of the simulation, numbered so a screen can tell a new batch from the last one. */
@@ -237,6 +241,16 @@ export class AquacultureStore implements OnDestroy {
     return this._apply((state, ctx) => sellRegionCatch(state, regionId, ctx));
   }
 
+  /** Buys seed stock in the Aqua Store. */
+  public buySeedStock(speciesId: string, quantity: number): AquaResult {
+    return this._apply((state, ctx) => buySeedStock(state, speciesId, quantity, ctx));
+  }
+
+  /** Sells seed stock back to the Aqua Store at `rate` of its price. */
+  public sellSeedStock(speciesId: string, quantity: number, rate: number): AquaResult {
+    return this._apply((state, ctx) => sellSeedStock(state, speciesId, quantity, rate, ctx));
+  }
+
   /** The state to save: plain JSON. */
   public toSave(): AquaState {
     return this._state();
@@ -287,6 +301,7 @@ export class AquacultureStore implements OnDestroy {
       catch: regionSpecies(this.config, regionId)
         .map((species) => ({ species, count: state.catch[species.id] ?? 0 }))
         .filter((entry) => entry.count > 0),
+      seedStock: Object.fromEntries(regionSpecies(this.config, regionId).map((species) => [species.id, state.juveniles[species.id] ?? 0])),
     };
   }
 

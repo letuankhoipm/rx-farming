@@ -1,7 +1,8 @@
-import { computed, Directive, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { computed, Directive, effect, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AquaEvent, AquaResult, LocalText, speciesOf } from '@aquaculture/index';
-import { I18nService, TranslationKey } from '@settings/index';
+import { isEditableTarget } from '@core/input/pan-controller.func';
+import { HotkeyStore, I18nService, TranslationKey } from '@settings/index';
 import { AquacultureStore, FarmUiStore, GAME_MODE, GameSessionService, PlotView } from '@state/index';
 import { gameUrl, WORLD_MAP_PATH } from '../world-routes';
 import { errorText, formatCoins, localText } from './aqua-format';
@@ -31,10 +32,12 @@ export abstract class AquaRegionPage implements OnInit, OnDestroy {
   private readonly _session = inject(GameSessionService);
   private readonly _router = inject(Router);
   private readonly _mode = inject(GAME_MODE);
+  private readonly _hotkeys = inject(HotkeyStore);
 
   private readonly _selectedId = signal<string | null>(null);
   private readonly _notice = signal<string | null>(null);
   private readonly _catchOpen = signal(false);
+  private readonly _storeOpen = signal(false);
   private readonly _gain = signal<PlotPulse | null>(null);
   private readonly _feed = signal<PlotPulse[]>([]);
   private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -46,6 +49,7 @@ export abstract class AquaRegionPage implements OnInit, OnDestroy {
   public readonly selected = computed(() => this.plots().find((plot) => plot.id === this._selectedId()) ?? null);
   public readonly notice = this._notice.asReadonly();
   public readonly catchOpen = this._catchOpen.asReadonly();
+  public readonly storeOpen = this._storeOpen.asReadonly();
   public readonly gain = this._gain.asReadonly();
   public readonly feedPulses = this._feed.asReadonly();
   public readonly catchCount = computed(() => (this.region()?.catch ?? []).reduce((sum, entry) => sum + entry.count, 0));
@@ -90,6 +94,31 @@ export abstract class AquaRegionPage implements OnInit, OnDestroy {
 
   public closeCatch(): void {
     this._catchOpen.set(false);
+    this._ui.closeDialog();
+  }
+
+  /** The region the Aqua Store narrows its goods to when opened here. */
+  public get storeRegion(): string {
+    return this.regionId;
+  }
+
+  /** The farm's Store key opens the Aqua Store while nothing else is open (the store closes itself with it). */
+  @HostListener('document:keydown', ['$event'])
+  public onStoreKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented || this._storeOpen() || this._ui.dialog() !== null || !this._ui.shortcutsEnabled()) return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isEditableTarget(event.target)) return;
+    if (this._hotkeys.actionFor(event.code) !== 'tool.store') return;
+    event.preventDefault();
+    this.openStore();
+  }
+
+  public openStore(): void {
+    this._storeOpen.set(true);
+    this._ui.openDialog('region');
+  }
+
+  public closeStore(): void {
+    this._storeOpen.set(false);
     this._ui.closeDialog();
   }
 

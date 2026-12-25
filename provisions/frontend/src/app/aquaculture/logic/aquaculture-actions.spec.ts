@@ -3,6 +3,7 @@ import { AquaResult, AquaState, AquaSuccess } from '../model/aquaculture.types';
 import { ctx, MINUTE, newState, T0, withStock } from '../testing/aqua-test-kit';
 import {
   buildPlot,
+  buySeedStock,
   feedPlot,
   feedRegion,
   harvestPlot,
@@ -16,6 +17,8 @@ import {
   reinforcePlot,
   sellCatch,
   sellRegionCatch,
+  sellSeedStock,
+  speciesRegions,
   stockPlot,
   unlockRegion,
 } from './aquaculture-actions';
@@ -266,5 +269,52 @@ describe('aquaculture actions', () => {
       expect(code(feedRegion(raging, 'offshore', ctx(nextAt)))).toBe('storm');
       expect(code(reinforcePlot(raging, 'off-cage-1', ctx(nextAt)))).toBe('storm');
     });
+  });
+});
+
+describe('aquaculture seed stock (Aqua Store)', () => {
+  it('buys seed stock for the seed cost of each, to stock plots later', () => {
+    const result = ok(buySeedStock(newState(), 'tilapia', 3, ctx()));
+    expect(result.cost).toBe(120);
+    expect(result.state.juveniles['tilapia']).toBe(3);
+  });
+
+  it('refuses seed stock of a species only kept in locked regions, a bad quantity or without the coins, and takes nothing', () => {
+    const state = newState();
+    expect(code(buySeedStock(state, 'cobia', 1, ctx()))).toBe('locked');
+    expect(code(buySeedStock(state, 'tilapia', 0, ctx()))).toBe('quantity');
+    expect(code(buySeedStock(state, 'tilapia', 1.5, ctx()))).toBe('quantity');
+    expect(code(buySeedStock(state, 'nope', 1, ctx()))).toBe('unknownSpecies');
+    const poor = buySeedStock(state, 'tilapia', 2, ctx(T0, 79));
+    expect(poor.ok ? null : poor.error).toEqual({ code: 'coins', need: 1 });
+    expect(ok(buySeedStock(unlocked(state), 'cobia', 1, ctx())).state.juveniles['cobia']).toBe(1);
+  });
+
+  it('stocks a plot with seed stock owned before paying for one', () => {
+    const owned = ok(buySeedStock(newState(), 'tilapia', 1, ctx())).state;
+    const first = ok(stockPlot(owned, 'pond-1', 'tilapia', ctx()));
+    expect(first.cost).toBe(0);
+    expect(first.state.juveniles['tilapia']).toBeUndefined();
+    const second = ok(stockPlot(first.state, 'pond-2', 'tilapia', ctx()));
+    expect(second.cost).toBe(AQUA_CONFIG.species.find((species) => species.id === 'tilapia')!.seedCost);
+  });
+
+  it('stocks with seed stock owned even without coins', () => {
+    const owned = ok(buySeedStock(newState(), 'tilapia', 1, ctx())).state;
+    expect(ok(stockPlot(owned, 'pond-1', 'tilapia', ctx(T0, 0))).state.plots['pond-1'].speciesId).toBe('tilapia');
+  });
+
+  it('sells seed stock back at the rate given, rounded down, and no more than is owned', () => {
+    const owned = ok(buySeedStock(newState(), 'shrimp', 3, ctx())).state;
+    const sold = ok(sellSeedStock(owned, 'shrimp', 2, 0.5, ctx()));
+    expect(sold.earned).toBe(60);
+    expect(sold.state.juveniles['shrimp']).toBe(1);
+    expect(code(sellSeedStock(owned, 'shrimp', 4, 0.5, ctx()))).toBe('quantity');
+    expect(code(sellSeedStock(owned, 'tilapia', 1, 0.5, ctx()))).toBe('quantity');
+  });
+
+  it('names the regions that keep a species', () => {
+    expect(speciesRegions(AQUA_CONFIG, 'tilapia').map((region) => region.id)).toEqual(['pond']);
+    expect(speciesRegions(AQUA_CONFIG, 'cobia').map((region) => region.id)).toEqual(['offshore']);
   });
 });

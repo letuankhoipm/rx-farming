@@ -1,0 +1,14 @@
+import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
+import { RenderConfig } from '@render/config/render.config';
+import { TreeTextureFactory } from '@render/assets/tree-texture-factory';
+import { PixelCanvas } from '@render/assets/pixel-canvas';
+let last: PixelCanvas | null = null;
+const orig = PixelCanvas.prototype.paint;
+PixelCanvas.prototype.paint = function (this: PixelCanvas, g: any, s?: number) { last = this; return orig.call(this, g, s); };
+const g: any = { rect() { return { fill() { return g; } }; }, ellipse() { return { fill() { return g; } }; }, circle() { return { fill() { return g; } }; } };
+const pear = new CropRegistry([...DEFAULT_CROPS]).get('pear_tree')!.visual!;
+const crown = (v: any) => { let c: PixelCanvas | null = null; new TreeTextureFactory(((_w: number, _h: number, p: any) => { last = null; p(g); return {}; }) as any, RenderConfig as any).createTree(v, (k: string) => { if (k === 'tree_pear_canopy_mature') c = last; }); return c!; };
+const wAt = (px: PixelCanvas, f: number) => { const y = Math.round(px.height * f); const xs = [...Array(px.width).keys()].filter((x) => px.filled(x, y)); return xs.length ? xs[xs.length - 1] - xs[0] : 0; };
+const t = crown(pear), d = crown({ ...pear, canopy: { ...pear.canopy, taper: undefined } });
+console.log('size', t.width, t.height);
+for (const f of [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.8]) console.log(f, wAt(t, f), wAt(d, f));

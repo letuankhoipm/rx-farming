@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
-import { SeafoodSpecies, SupplyConfig, SupplyKind } from '@aquaculture/index';
+import { AquaStoreView, SeafoodSpecies, SupplyConfig, SupplyKind } from '@aquaculture/index';
 import { I18nService, TranslationKey } from '@settings/index';
 import { SpeciesOffer, SupplyStock, TankView } from '@state/index';
-import { formatCoins, localText } from '../../aqua-shared/aqua-format';
+import { localText } from '../../aqua-shared/aqua-format';
 import { seafoodIcon } from '../art/seafood-painter';
 
 export type InventoryTab = 'juveniles' | SupplyKind | 'products';
@@ -23,8 +23,8 @@ const SUPPLY_ICONS: Record<string, string> = {
 };
 
 /**
- * The Sea bay inventory: juveniles, feed, medicine and equipment, each with what the player owns and a button to buy
- * more, and the products waiting in the holding tank.
+ * The Sea bay inventory: juveniles, feed, medicine and equipment, each with what the player owns, and the products
+ * waiting in the holding tank. Goods are bought, and sold, in the Aqua Store, which it opens on the matching tab.
  */
 @Component({
   selector: 'app-sea-inventory-dialog',
@@ -39,8 +39,7 @@ export class SeaInventoryDialogComponent implements OnChanges {
   @Input({ required: true }) supplies: readonly SupplyStock[] = [];
   @Input({ required: true }) tank!: TankView;
 
-  @Output() readonly buySupply = new EventEmitter<string>();
-  @Output() readonly buyJuveniles = new EventEmitter<string>();
+  @Output() readonly openStore = new EventEmitter<AquaStoreView>();
   @Output() readonly openTank = new EventEmitter<void>();
   @Output() readonly closed = new EventEmitter<void>();
 
@@ -81,8 +80,9 @@ export class SeaInventoryDialogComponent implements OnChanges {
     return SUPPLY_ICONS[supply.effect ?? supply.kind] ?? SUPPLY_ICONS['feed'];
   }
 
-  public buyLabel(n: number, cost: number): string {
-    return this.i18n.t('sea.inv.buy', { n, cost: formatCoins(cost, this.i18n) });
+  /** The tab of the Aqua Store for the tab open here: products are sold there. */
+  public get storeView(): AquaStoreView {
+    return this.active === 'products' ? 'sell' : this.active;
   }
 
   /** What a supply is for. */

@@ -45,8 +45,7 @@
     [offers]="sea.offers()"
     [supplies]="sea.supplies()"
     [tank]="sea.tank()"
-    (buySupply)="buySupply($event)"
-    (buyJuveniles)="buyJuveniles($event)"
+    (openStore)="openStore($event)"
     (openTank)="ui.openDialog('tank')"
     (closed)="ui.closeDialog()"
   ></app-sea-inventory-dialog>
@@ -59,6 +58,7 @@
     (upgrade)="upgradeTank()"
     (closed)="ui.closeDialog()"
   ></app-sea-tank-dialog>
+  <app-aqua-store [open]="ui.dialog() === 'store'" region="sea-bay" [view]="storeView()" (closed)="ui.closeDialog()"></app-aqua-store>
   @if (underwaterTile(); as tile) {
     <app-sea-underwater
       [view]="tile"

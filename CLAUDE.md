@@ -84,6 +84,11 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 - Models are stateless, one per species, from `SeafoodFactory.create(speciesId)`: Seafood > Crustacean > Shrimp / Crab, plus Fish, Cephalopod, Shellfish. A species with behaviour of its own registers a subclass under its `model` name; others need data only.
 - `SeaFarmStore` (`@state/sea-farm.store`) runs it and is saved as the `sea` field of the shop save; `SeaUiStore` (tool, dialog, Underwater View) is provided by the Sea Bay page. Its art is in `sea-bay/art/seafood-painter.ts`; the Underwater View is a canvas scene (`sea-bay/underwater/underwater-scene.ts`) run outside the zone.
 
+## Aqua Store (`src/app/aquaculture/store/`, ticket RXF-017)
+
+- One store for every water region, buying and selling only: `buildGoods` / `planCheckout` / `buildSellRows` are pure; `AquaShopStore` (`@state/aqua-shop.store`) holds the cart and runs each line through `SeaFarmStore` or `AquacultureStore`. Checkout is all or nothing. Numbers in `store/aqua-store.config.ts` (sell-back 50%).
+- `app-aqua-store` (`AquaSharedModule`) reuses the farm Store's dialog and `rxf--shop-*` styles. Pond / Offshore seed stock is `AquaState.juveniles`, used before paying when a plot is stocked.
+
 ## Backend and cloud save (RXF-012)
 
 - The backend stores saves but does not trust them: it checks size, schema and version only. Server checks of money, items and crops are RXF-013; never make game logic depend on the server before then.

@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, Output, QueryList, ViewChildren } from '@angular/core';
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { HotkeyActionId, HotkeyStore, I18nService, TranslationKey } from '@settings/index';
-import { SeaCareTool, SeaTileView, SeaToolId } from '@state/index';
+import { SeaCareTool, SeaDialog, SeaTileView, SeaToolId } from '@state/index';
 
 /** The buttons of the Sea bay toolbar: the tools that stay in hand, the dialogs, and the cursor that puts tools away. */
-export type SeaToolButtonId = SeaToolId | 'tank' | 'inventory' | 'cursor';
+export type SeaToolButtonId = SeaToolId | 'store' | 'tank' | 'inventory' | 'cursor';
 
 export interface SeaToolButton {
   id: SeaToolButtonId;
@@ -30,10 +30,12 @@ export const SEA_TOOLS: readonly SeaToolButton[] = [
   { id: 'stock', labelKey: 'sea.tool.stock', iconSrc: `${SEA_ICONS}/tool-stock.svg`, hotkey: 'tool.seeding' },
   { id: 'feed', labelKey: 'sea.tool.feed', iconSrc: `${SEA_ICONS}/tool-feed.svg`, hotkey: 'tool.harvesting' },
   { id: 'harvest', labelKey: 'sea.tool.harvest', iconSrc: `${SEA_ICONS}/tool-harvest.svg`, hotkey: 'tool.remove' },
-  { id: 'tank', labelKey: 'sea.tool.tank', iconSrc: `${SEA_ICONS}/tool-tank.svg`, hotkey: 'tool.store' },
-  { id: 'inventory', labelKey: 'sea.tool.inventory', iconSrc: `${TOOL_ICONS}/tool-inventory.svg`, hotkey: 'tool.warehouse' },
+  // The Store and the store of produce sit on the keys of the farm's Store and Warehouse.
+  { id: 'store', labelKey: 'sea.tool.store', iconSrc: `${TOOL_ICONS}/tool-store.svg`, hotkey: 'tool.store' },
+  { id: 'tank', labelKey: 'sea.tool.tank', iconSrc: `${SEA_ICONS}/tool-tank.svg`, hotkey: 'tool.warehouse' },
   { id: 'care', labelKey: 'sea.tool.care', iconSrc: `${SEA_ICONS}/tool-care.svg`, hotkey: 'tool.cursor' },
-  { id: 'cursor', labelKey: 'sea.tool.cursor', iconSrc: `${TOOL_ICONS}/tool-cursor.svg`, hotkey: 'tool.inventory' },
+  { id: 'inventory', labelKey: 'sea.tool.inventory', iconSrc: `${TOOL_ICONS}/tool-inventory.svg`, hotkey: 'tool.inventory' },
+  { id: 'cursor', labelKey: 'sea.tool.cursor', iconSrc: `${TOOL_ICONS}/tool-cursor.svg`, hotkey: 'tool.catalogue' },
 ];
 
 export const SEA_CARE_TOOLS: readonly SeaCareButton[] = [
@@ -61,7 +63,7 @@ export class SeaToolbarComponent {
   @Input() careTool: SeaCareTool = 'clean';
   /** The tile picked last; its allowed actions enable the tools. */
   @Input() tile: SeaTileView | null = null;
-  @Input() dialog: 'stock' | 'tank' | 'inventory' | null = null;
+  @Input() dialog: SeaDialog | null = null;
   @Input() inventoryCount = 0;
   @Input() tankCount = 0;
   @Input() cleanCost = 0;
@@ -90,14 +92,20 @@ export class SeaToolbarComponent {
   }
 
   public isActive(tool: SeaToolButton): boolean {
-    if (tool.id === 'tank' || tool.id === 'inventory') return this.dialog === tool.id;
+    if (tool.id === 'store' || tool.id === 'tank' || tool.id === 'inventory') return this.dialog === tool.id;
     if (tool.id === 'stock') return this.tool === 'stock' || this.dialog === 'stock';
     if (tool.id === 'cursor') return this.tool === null && this.dialog === null;
     return this.tool === tool.id;
   }
 
-  /** Feed, Harvest and Care are off for a tile they cannot be used on. */
+  /** The Aqua Store is open: the toolbar rises above it so its button can close it, and the other tools wait. */
+  public get overStore(): boolean {
+    return this.dialog === 'store';
+  }
+
+  /** Feed, Harvest and Care are off for a tile they cannot be used on; every tool but the Store waits while it is open. */
   public isDisabled(tool: SeaToolButton): boolean {
+    if (this.overStore) return tool.id !== 'store';
     if (!this.tile) return false;
     const allows = this.tile.allows;
     if (tool.id === 'feed') return !allows.feed;
@@ -117,7 +125,7 @@ export class SeaToolbarComponent {
 
   @HostListener('document:keydown', ['$event'])
   public onKeydown(event: KeyboardEvent): void {
-    if (!this.shortcutsEnabled || isEditableTarget(event.target) || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.defaultPrevented || !this.shortcutsEnabled || isEditableTarget(event.target) || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     const action = this._hotkeys.actionFor(event.code);
     const index = this.tools.findIndex((tool) => tool.hotkey === action);
     if (index >= 0) this._buttons.get(index)?.nativeElement.click();

@@ -13,7 +13,7 @@ describe('repairAquaState', () => {
 
   it('gives back a good save as it was', () => {
     let state = withStock(newState(), 'pond-1', 'tilapia', { growth: 0.4, fedUntil: T0 + 3 * MINUTE, sick: true });
-    state = { ...state, unlocked: ['offshore'], catch: { tilapia: 3 } };
+    state = { ...state, unlocked: ['offshore'], catch: { tilapia: 3 }, juveniles: { cobia: 2 } };
     expect(repairAquaState(JSON.parse(JSON.stringify(state)), AQUA_CONFIG, T0, 99)).toEqual(state);
   });
 
@@ -66,5 +66,13 @@ describe('repairAquaState', () => {
     expect(repairAquaState(state, AQUA_CONFIG, T0, SEED).storms['offshore']).toEqual({ nextAt: T0, endsAt: T0 + MINUTE, count: 3 });
     state['storms']['offshore'] = { nextAt: T0, endsAt: T0 - MINUTE, count: 3 };
     expect(repairAquaState(state, AQUA_CONFIG, T0, SEED).storms['offshore'].count).toBe(0);
+  });
+
+  it('keeps the seed stock owned, drops unknown species and bad counts, and reads a save made before the Aqua Store', () => {
+    const saved = JSON.parse(JSON.stringify(newState())) as Record<string, unknown>;
+    saved['juveniles'] = { tilapia: 2, nope: 4, shrimp: -1, cobia: 1.5 };
+    expect(repairAquaState(saved, AQUA_CONFIG, T0, SEED).juveniles).toEqual({ tilapia: 2 });
+    delete saved['juveniles'];
+    expect(repairAquaState(saved, AQUA_CONFIG, T0, SEED).juveniles).toEqual({});
   });
 });

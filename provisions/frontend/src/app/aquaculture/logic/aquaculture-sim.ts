@@ -28,7 +28,7 @@ export function nextStormAt(storm: StormConfig, seed: number, regionIndex: numbe
 /** A new game: every plot that costs nothing is built and empty, the water is clean, the first storms are planned. */
 export function createAquaState(config: AquaConfig, now: number, seed: number): AquaState {
   const updatedAt = alignToTick(now);
-  const state: AquaState = { version: 1, seed: seed | 0, updatedAt, unlocked: [], plots: {}, water: {}, catch: {}, storms: {} };
+  const state: AquaState = { version: 1, seed: seed | 0, updatedAt, unlocked: [], plots: {}, water: {}, catch: {}, juveniles: {}, storms: {} };
   config.regions.forEach((region, index) => {
     for (const plot of region.plots) state.plots[plot.id] = emptyPlot(plot.buildCost === 0);
     if (region.kind === 'freshwater') state.water[region.id] = { oxygen: 100, cleanliness: 100 };

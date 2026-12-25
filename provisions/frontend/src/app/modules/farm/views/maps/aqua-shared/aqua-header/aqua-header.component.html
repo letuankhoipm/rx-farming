@@ -4,6 +4,9 @@
     <button type="button" class="btn btn-light" (click)="back.emit()">
       <span aria-hidden="true">←</span> {{ i18n.t('world.back') }}
     </button>
+    @if (store) {
+      <button type="button" class="btn btn-primary rxf--aqua-store-open" (click)="openStore.emit()">{{ i18n.t('astore.open') }}</button>
+    }
     @if (catchCount !== null) {
       <button type="button" class="btn btn-warning" (click)="openCatch.emit()">{{ i18n.t('aqua.catch', { n: catchCount }) }}</button>
     }

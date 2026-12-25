@@ -36,11 +36,6 @@
                       <span class="rxf--sea-card-picture"><img [src]="icon(offer.species)" alt="" aria-hidden="true" /></span>
                       <span class="rxf--sea-card-label">{{ name(offer.species.name) }}</span>
                       <span class="rxf--sea-card-count">x{{ offer.owned }}</span>
-                      <span class="rxf--sea-card-actions">
-                        <button type="button" class="btn btn-sm btn-warning" [disabled]="!offer.unlocked" (click)="buyJuveniles.emit(offer.species.id)">
-                          {{ buyLabel(offer.species.packSize, offer.packCost) }}
-                        </button>
-                      </span>
                     </div>
                   </li>
                 }
@@ -79,17 +74,17 @@
                       <span class="rxf--sea-card-label">{{ name(entry.supply.name) }}</span>
                       <span class="rxf--sea-card-count">x{{ entry.owned }}</span>
                       <small class="rxf--sea-item-use">{{ use(entry.supply) }}</small>
-                      <span class="rxf--sea-card-actions">
-                        <button type="button" class="btn btn-sm btn-warning" (click)="buySupply.emit(entry.supply.id)">
-                          {{ buyLabel(entry.supply.pack, entry.supply.price) }}
-                        </button>
-                      </span>
                     </div>
                   </li>
                 }
               </ul>
             }
           }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-warning rxf--sea-inv-store" (click)="openStore.emit(storeView)">
+            {{ i18n.t(active === 'products' ? 'sea.inv.sellInStore' : 'sea.inv.toStore') }}
+          </button>
         </div>
       </div>
     </div>

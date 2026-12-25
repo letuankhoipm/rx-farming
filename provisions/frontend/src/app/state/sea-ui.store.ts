@@ -6,7 +6,7 @@ export type SeaToolId = 'stock' | 'feed' | 'harvest' | 'care';
 /** What the Care tool does to a tile. */
 export type SeaCareTool = 'clean' | 'treat' | 'shelter' | 'aerator';
 
-export type SeaDialog = 'stock' | 'tank' | 'inventory';
+export type SeaDialog = 'stock' | 'tank' | 'inventory' | 'store';
 
 /**
  * What the Sea bay screen shows and holds (RXF-016): the tool in hand, the species to stock and how many per tile, the

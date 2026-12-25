@@ -22,7 +22,11 @@
       @case ('empty') {
         @for (species of view.allowed; track species.id) {
           <button type="button" class="btn btn-primary" (click)="stock.emit(species.id)">
-            {{ i18n.t('aqua.stock', { name: speciesName(species), cost: coins(species.seedCost) }) }}
+            @if (region.seedStock[species.id]; as owned) {
+              {{ i18n.t('aqua.stockOwned', { name: speciesName(species), n: owned }) }}
+            } @else {
+              {{ i18n.t('aqua.stock', { name: speciesName(species), cost: coins(species.seedCost) }) }}
+            }
           </button>
         }
       }

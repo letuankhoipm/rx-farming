@@ -43,4 +43,17 @@ describe('OffshoreComponent', () => {
     const panel: HTMLElement = fixture.nativeElement.querySelector('app-aqua-plot-panel');
     expect(panel.textContent).toContain('Reinforce (150)');
   });
+
+  it('opens the Aqua Store on the Offshore goods from the header', () => {
+    TestBed.inject(PlayerStore).update({ level: 10, silver: 9000 });
+    TestBed.inject(AquacultureStore).unlock('offshore');
+    fixture = TestBed.createComponent(OffshoreComponent);
+    fixture.detectChanges();
+    Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find((b) => b.textContent?.includes('Aqua Store'))!.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.rxf--astore [data-region="offshore"]')?.classList).toContain('active');
+    const goods = Array.from(fixture.nativeElement.querySelectorAll('.rxf--astore [data-good]') as NodeListOf<HTMLElement>).map((node) => node.getAttribute('data-good'));
+    expect(goods).toEqual(['seed:cobia', 'seed:pearl_oyster']);
+    fixture.destroy();
+  });
 });

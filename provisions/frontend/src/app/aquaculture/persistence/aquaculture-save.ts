@@ -51,6 +51,13 @@ export function repairAquaState(data: unknown, config: AquaConfig, now: number, 
     if (typeof n === 'number' && Number.isInteger(n) && n > 0) state.catch[species.id] = n;
   }
 
+  const owned = record(save['juveniles']) ?? {};
+  state.juveniles = {};
+  for (const species of config.species) {
+    const n = owned[species.id];
+    if (typeof n === 'number' && Number.isInteger(n) && n > 0) state.juveniles[species.id] = n;
+  }
+
   const storms = record(save['storms']) ?? {};
   for (const id of Object.keys(state.storms)) state.storms[id] = repairStorm(storms[id], state.storms[id]);
   return state;

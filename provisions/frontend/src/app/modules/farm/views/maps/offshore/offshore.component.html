@@ -12,7 +12,7 @@
       }
     </div>
   </app-aqua-sea-scene>
-  <app-aqua-header [title]="name(region.config.name)" [catchCount]="catchCount()" (back)="back()" (openCatch)="openCatch()"></app-aqua-header>
+  <app-aqua-header [title]="name(region.config.name)" [catchCount]="catchCount()" [store]="true" (back)="back()" (openCatch)="openCatch()" (openStore)="openStore()"></app-aqua-header>
   @if (region.storm !== 'calm') {
     <div class="rxf--storm-warning" role="alert">{{ stormText() }}</div>
   }
@@ -38,4 +38,5 @@
     (closed)="closeCatch()"
   ></app-aqua-catch-dialog>
 }
+<app-aqua-store [open]="storeOpen()" [region]="storeRegion" (closed)="closeStore()"></app-aqua-store>
 <app-aqua-notice [text]="notice()"></app-aqua-notice>

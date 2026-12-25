@@ -32,6 +32,7 @@ import {
   seaWaterAt,
   SeaWater,
   sellAllLots,
+  sellItem,
   sellLot,
   Seafood,
   Shrimp,
@@ -270,6 +271,11 @@ export class SeaFarmStore implements OnDestroy {
 
   public sellAll(): SeaResult {
     return this._apply((state, ctx) => sellAllLots(state, ctx));
+  }
+
+  /** Sells juveniles or supplies of the inventory back to the Aqua Store at `rate` of their price. */
+  public sellItem(key: string, quantity: number, rate: number): SeaResult {
+    return this._apply((state, ctx) => sellItem(state, key, quantity, rate, ctx));
   }
 
   public upgradeTank(): SeaResult {

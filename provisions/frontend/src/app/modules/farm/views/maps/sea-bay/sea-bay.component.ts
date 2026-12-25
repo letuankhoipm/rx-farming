@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { LocalText, SeaResult } from '@aquaculture/index';
+import { AquaStoreView, LocalText, SeaResult } from '@aquaculture/index';
 import { I18nService, TranslationKey } from '@settings/index';
 import { AquacultureStore, FarmUiStore, GAME_MODE, GameSessionService, SeaCareTool, SeaFarmStore, SeaUiStore } from '@state/index';
 import { formatCoins, localText } from '../aqua-shared/aqua-format';
@@ -56,6 +56,9 @@ export class SeaBayComponent implements OnInit, OnDestroy {
     return index === null ? null : (this.sea.tiles()[index] ?? null);
   });
   public readonly shortcutsEnabled = computed(() => this._farmUi.shortcutsEnabled() && !this.ui.covered() && this._pendingBuild() === null);
+  private readonly _storeView = signal<AquaStoreView>('juveniles');
+  /** The tab the Aqua Store opens on. */
+  public readonly storeView = this._storeView.asReadonly();
   public readonly hint = computed(() => this._hint());
 
   constructor() {
@@ -107,6 +110,11 @@ export class SeaBayComponent implements OnInit, OnDestroy {
       case 'harvest':
       case 'care':
         this.ui.toggleTool(id);
+        return;
+      case 'store':
+        this._storeView.set('juveniles');
+        if (this.ui.dialog() === id) this.ui.closeDialog();
+        else this.ui.openDialog(id);
         return;
       case 'tank':
       case 'inventory':
@@ -185,9 +193,10 @@ export class SeaBayComponent implements OnInit, OnDestroy {
     this._report(this.sea.buyJuveniles(speciesId), 'seaOk.bought', { n: pack, name: speciesName(this.sea.factory, speciesId, this.i18n) });
   }
 
-  public buySupply(supplyId: string): void {
-    const supply = this.sea.config.supplies.find((entry) => entry.id === supplyId);
-    this._report(this.sea.buySupply(supplyId), 'seaOk.bought', { n: supply?.pack ?? 0, name: supply ? this.name(supply.name) : supplyId });
+  /** Opens the Aqua Store on one of its tabs (the inventory opens it on the tab it shows). */
+  public openStore(view: AquaStoreView): void {
+    this._storeView.set(view);
+    this.ui.openDialog('store');
   }
 
   /** Species and count chosen: stock the tile the dialog was opened from, or put the Seed Stock tool in hand. */

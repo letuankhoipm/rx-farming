@@ -21,7 +21,7 @@ export interface SpeciesConfig {
   look: SpeciesLook;
   /** Main colour of the drawing. */
   color: string;
-  /** Coins to stock one plot. */
+  /** Coins to stock one plot: the price of one seed stock in the Aqua Store. */
   seedCost: number;
   /** Time to grow from stocking to ready, at full speed. */
   growthMs: number;
@@ -155,6 +155,8 @@ export interface AquaState {
   water: Record<string, WaterState>;
   /** Produce waiting to be sold, by species id. */
   catch: Record<string, number>;
+  /** Seed stock bought in the Aqua Store, by species id: one stocks one plot. */
+  juveniles: Record<string, number>;
   storms: Record<string, StormState>;
 }
 
@@ -187,6 +189,7 @@ export type AquaErrorCode =
   | 'reinforced'
   | 'notNeeded'
   | 'alreadyUnlocked'
+  | 'quantity'
   | 'nothing';
 
 export interface AquaError {

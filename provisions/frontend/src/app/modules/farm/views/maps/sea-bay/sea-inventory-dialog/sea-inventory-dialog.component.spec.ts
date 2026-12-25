@@ -34,7 +34,7 @@ describe('SeaInventoryDialogComponent', () => {
     expect(tabs).toEqual(['Juveniles 0', 'Feed 30', 'Medicine 0', 'Equipment 0', 'Products 0']);
   });
 
-  it('lists the juveniles of the species unlocked, and buys a pack of one', () => {
+  it('lists the juveniles of the species unlocked, with how many are owned', () => {
     // Level 3 unlocks the mud crab; the reef squid waits for level 7.
     richPlayer().update({ level: 3, xp: 0, xpToNext: 500, silver: 5000 });
     sea.buyJuveniles('mud_crab');
@@ -42,22 +42,33 @@ describe('SeaInventoryDialogComponent', () => {
     expect(items()).toContain('juvenile:mud_crab');
     expect(items()).not.toContain('juvenile:reef_squid');
     expect(el().querySelector('[data-item="juvenile:mud_crab"] .rxf--sea-card-count')?.textContent).toBe('x6');
-    spyOn(dialog.buyJuveniles, 'emit');
-    el().querySelector<HTMLButtonElement>('[data-item="juvenile:mud_crab"] button')!.click();
-    expect(dialog.buyJuveniles.emit).toHaveBeenCalledWith('mud_crab');
   });
 
-  it('lists the feeds with what they feed and what they cost, and buys one', () => {
+  it('sends the player to the Aqua Store on the tab it shows, to buy, or to sell the products', () => {
+    const store = (): HTMLButtonElement => el().querySelector<HTMLButtonElement>('.rxf--sea-inv-store')!;
+    spyOn(dialog.openStore, 'emit');
+    expect(el().querySelectorAll('.rxf--sea-item button').length).toBe(0);
+    expect(store().textContent?.trim()).toBe('Buy in the Aqua Store');
+    store().click();
+    expect(dialog.openStore.emit).toHaveBeenCalledWith('juveniles');
+    tab('Medicine').click();
+    fixture.detectChanges();
+    store().click();
+    expect(dialog.openStore.emit).toHaveBeenCalledWith('medicine');
+    tab('Products').click();
+    fixture.detectChanges();
+    expect(store().textContent?.trim()).toBe('Sell in the Aqua Store');
+    store().click();
+    expect(dialog.openStore.emit).toHaveBeenCalledWith('sell');
+  });
+
+  it('lists the feeds with what they feed', () => {
     tab('Feed').click();
     fixture.detectChanges();
     expect(items()).toEqual(['feed:shrimp_pellet', 'feed:fish_pellet', 'feed:trash_fish']);
     const pellets = el().querySelector('[data-item="feed:shrimp_pellet"]')!;
     expect(pellets.textContent).toContain('x20');
     expect(pellets.textContent).toContain('Feed for Whiteleg shrimp, Tiger shrimp');
-    expect(pellets.querySelector('button')?.textContent?.trim()).toBe('Buy 20 for 10');
-    spyOn(dialog.buySupply, 'emit');
-    pellets.querySelector('button')!.click();
-    expect(dialog.buySupply.emit).toHaveBeenCalledWith('feed:shrimp_pellet');
   });
 
   it('lists medicine and equipment with what they do', () => {

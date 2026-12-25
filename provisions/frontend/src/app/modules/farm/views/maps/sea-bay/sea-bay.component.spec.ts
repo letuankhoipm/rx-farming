@@ -71,7 +71,7 @@ describe('SeaBayComponent', () => {
     expect(el().querySelectorAll('.rxf--sea-tile').length).toBe(24);
     expect(el().querySelector('.rxf--aqua-title')?.textContent).toContain('Sea bay');
     expect(el().querySelector('.rxf--aqua-header .btn-warning')).toBeNull();
-    expect(el().querySelectorAll('app-sea-toolbar .rxf--tool').length).toBe(7);
+    expect(el().querySelectorAll('app-sea-toolbar .rxf--tool').length).toBe(8);
     expect(el().querySelector('.rxf--sea-hint')?.textContent).toContain('Pick a tile to look underwater.');
   });
 
@@ -216,5 +216,33 @@ describe('SeaBayComponent', () => {
       later(MINUTE);
     }
     expect(notice()).toContain('Whiteleg shrimp molted: their shells are soft.');
+  });
+
+  it('opens the Aqua Store on the Sea bay juveniles from the toolbar, and lays the toolbar over it', () => {
+    click(tool('store'));
+    expect(page.ui.dialog()).toBe('store');
+    expect(el().querySelector('.rxf--astore [data-region="sea-bay"]')?.classList).toContain('active');
+    expect(el().querySelector('.rxf--astore [data-view="juveniles"]')?.getAttribute('aria-selected')).toBe('true');
+    expect(el().querySelector('.rxf--toolbar-over-shop')).not.toBeNull();
+    expect(tool('feed').disabled).toBeTrue();
+    click(tool('store'));
+    expect(page.ui.dialog()).toBeNull();
+    expect(el().querySelector('.rxf--astore')?.classList).toContain('rxf--shop-out');
+  });
+
+  it('sends the player from the inventory to the Aqua Store tab that sells what they look at', () => {
+    click(tool('inventory'));
+    click(el().querySelector<HTMLButtonElement>('.rxf--sea-inv-store')!);
+    expect(page.ui.dialog()).toBe('store');
+    expect(page.storeView()).toBe('juveniles');
+    expect(el().querySelector('.rxf--sea-inventory')).toBeNull();
+  });
+
+  it('buys juveniles in the Aqua Store and stocks a tile with them', () => {
+    click(tool('store'));
+    click(el().querySelector<HTMLButtonElement>('[data-good="sea:whiteleg_shrimp"] .rxf--shop-add')!);
+    click(el().querySelector<HTMLButtonElement>('.rxf--astore-checkout')!);
+    expect(player.state().silver).toBe(5000 - 50);
+    expect(sea.stock(EMPTY, 'whiteleg_shrimp', 50).ok).toBeTrue();
   });
 });

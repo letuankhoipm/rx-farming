@@ -7,3 +7,4 @@ export * from './logic/water';
 export * from './model/aquaculture.types';
 export * from './persistence/aquaculture-save';
 export * from './sea-farm/index';
+export * from './store/index';

@@ -124,6 +124,34 @@ export function buySupply(state: SeaFarmState, supplyId: string, packs: number, 
   return done(withItem(state, supply.id, supply.pack * packs), { cost });
 }
 
+/** The species of a juvenile item, or undefined for any other item. */
+export function itemSpeciesId(key: string): string | undefined {
+  return key.startsWith('juvenile:') ? key.slice('juvenile:'.length) : undefined;
+}
+
+/** Coins one unit of an inventory item (a juvenile, a pellet, a dose) is bought for; undefined for an unknown item. */
+export function itemUnitPrice(ctx: Pick<SeaContext, 'config' | 'factory'>, key: string): number | undefined {
+  const speciesId = itemSpeciesId(key);
+  if (speciesId !== undefined) return ctx.factory.catalog.get(speciesId)?.seedCost;
+  const supply = supplyOf(ctx.config, key);
+  return supply ? supply.price / supply.pack : undefined;
+}
+
+/** Coins `quantity` units of an item sell back for, at `rate` of their price; whole coins, rounded down. */
+export function itemSellValue(ctx: Pick<SeaContext, 'config' | 'factory'>, key: string, quantity: number, rate: number): number {
+  return Math.floor((itemUnitPrice(ctx, key) ?? 0) * quantity * rate + 1e-9);
+}
+
+/** Sells juveniles or supplies that are not needed back to the Aqua Store, at `rate` of their price. */
+export function sellItem(state: SeaFarmState, key: string, quantity: number, rate: number, ctx: SeaContext): SeaResult {
+  if (itemUnitPrice(ctx, key) === undefined) return fail(itemSpeciesId(key) !== undefined ? 'unknownSpecies' : 'unknownSupply');
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > have(state, key)) return fail('quantity');
+  const earned = itemSellValue(ctx, key, quantity, rate);
+  // Selling a few pellets worth less than a coin would give them away.
+  if (earned < 1) return fail('quantity');
+  return done(withItem(state, key, -quantity), { earned });
+}
+
 // ---------------------------------------------------------------- tiles
 
 interface Target {

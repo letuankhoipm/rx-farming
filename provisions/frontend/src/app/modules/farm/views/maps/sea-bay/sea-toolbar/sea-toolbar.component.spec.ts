@@ -31,12 +31,13 @@ describe('SeaToolbarComponent', () => {
       'Seed stock',
       'Feed',
       'Harvest',
+      'Aqua Store',
       'Holding tank',
-      'Inventory',
       'Care',
+      'Inventory',
       'Cursor',
     ]);
-    expect(buttons().map((button) => button.querySelector('.rxf--tool-key')?.textContent?.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    expect(buttons().map((button) => button.querySelector('.rxf--tool-key')?.textContent?.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     expect(buttons().every((button) => button.classList.contains('rxf--tool'))).toBeTrue();
   });
 
@@ -114,5 +115,21 @@ describe('SeaToolbarComponent', () => {
     fixture.componentRef.setInput('shortcutsEnabled', false);
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2' }));
     expect(toolbar.pressed.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the Aqua Store with the key of the farm Store', () => {
+    spyOn(toolbar.pressed, 'emit');
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4' }));
+    expect(toolbar.pressed.emit).toHaveBeenCalledWith('store');
+    expect(tool('store').querySelector('img')?.getAttribute('src')).toBe('/assets/icons/toolbar/tool-store.svg');
+  });
+
+  it('rises above the open Aqua Store with only its Store button on, as over the farm Store', () => {
+    fixture.componentRef.setInput('dialog', 'store');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.rxf--toolbar').classList).toContain('rxf--toolbar-over-shop');
+    expect(tool('store').classList).toContain('rxf--tool-active');
+    expect(tool('store').disabled).toBeFalse();
+    expect(buttons().filter((button) => button.disabled).length).toBe(7);
   });
 });

@@ -8,10 +8,13 @@ import {
   feedTile,
   harvestTile,
   installGear,
+  itemSellValue,
+  itemUnitPrice,
   juvenileKey,
   lotUnitPrice,
   seaTileStatus,
   sellAllLots,
+  sellItem,
   sellLot,
   stockTile,
   tankCapacity,
@@ -208,6 +211,34 @@ describe('sea farm actions', () => {
       expect(tileAllows(newSea(), TILE, 'clean', seaCtx())).toBeFalse();
       expect(tileAllows(withLots(withBatch(newSea(), TILE, 'whiteleg_shrimp', { growth: 1 }), 40), TILE, 'harvest', seaCtx())).toBeTrue();
       expect(tileAllows(newSea(), LOCKED_TILE, 'stock', seaCtx())).toBeFalse();
+    });
+  });
+
+  describe('selling goods back (Aqua Store)', () => {
+    it('prices a unit of an item from what it was bought for: a juvenile, a pellet of a pack', () => {
+      expect(itemUnitPrice(seaCtx(), SHRIMP)).toBe(1);
+      expect(itemUnitPrice(seaCtx(), 'feed:shrimp_pellet')).toBe(0.5);
+      expect(itemUnitPrice(seaCtx(), 'nope')).toBeUndefined();
+      expect(itemSellValue(seaCtx(), 'feed:shrimp_pellet', 7, 0.5)).toBe(1);
+    });
+
+    it('sells juveniles and supplies back at the rate given, in whole coins', () => {
+      const state = withItems(newSea(), { [SHRIMP]: 30, 'gear:aerator': 1 });
+      const juveniles = ok(sellItem(state, SHRIMP, 10, 0.5, seaCtx()));
+      expect(juveniles.earned).toBe(5);
+      expect(juveniles.state.inventory[SHRIMP]).toBe(20);
+      const gear = ok(sellItem(state, 'gear:aerator', 1, 0.5, seaCtx()));
+      expect(gear.earned).toBe(60);
+      expect(gear.state.inventory['gear:aerator']).toBeUndefined();
+    });
+
+    it('refuses to sell more than is owned, an unknown item, or so little it would earn nothing, and changes nothing', () => {
+      const state = withItems(newSea(), { [SHRIMP]: 3 });
+      expect(code(sellItem(state, SHRIMP, 4, 0.5, seaCtx()))).toBe('quantity');
+      expect(code(sellItem(state, SHRIMP, 0, 0.5, seaCtx()))).toBe('quantity');
+      expect(code(sellItem(state, SHRIMP, 1, 0.5, seaCtx()))).toBe('quantity');
+      expect(code(sellItem(state, 'juvenile:nope', 1, 0.5, seaCtx()))).toBe('unknownSpecies');
+      expect(code(sellItem(state, 'feed:nope', 1, 0.5, seaCtx()))).toBe('unknownSupply');
     });
   });
 });
