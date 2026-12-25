@@ -1,0 +1,16 @@
+<div class="rxf--sea" [class.rxf--sea-deep]="deep" [class.rxf--sea-stormy]="stormy">
+  <div class="rxf--sea-sky" aria-hidden="true">
+    <span class="rxf--sea-sun"></span>
+    <span class="rxf--sea-cloud rxf--sea-cloud-1"></span>
+    <span class="rxf--sea-cloud rxf--sea-cloud-2"></span>
+  </div>
+  <div class="rxf--sea-water">
+    <span class="rxf--sea-waves rxf--sea-waves-1" aria-hidden="true"></span>
+    <span class="rxf--sea-waves rxf--sea-waves-2" aria-hidden="true"></span>
+    <span class="rxf--sea-waves rxf--sea-waves-3" aria-hidden="true"></span>
+    <div class="rxf--sea-content"><ng-content></ng-content></div>
+  </div>
+  @if (stormy) {
+    <span class="rxf--sea-rain" aria-hidden="true"></span>
+  }
+</div>

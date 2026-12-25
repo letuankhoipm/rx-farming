@@ -1,0 +1,41 @@
+.rxf--aqua-catch {
+  z-index: 1060;
+}
+
+.rxf--aqua-catch-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: var(--bk-border-width) solid hsl(var(--bk-border));
+    background: hsl(var(--bk-card));
+  }
+}
+
+.rxf--aqua-catch-dot {
+  width: 16px;
+  height: 16px;
+  border: 2px solid hsl(var(--bk-border));
+}
+
+.rxf--aqua-catch-price {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 575.98px) {
+  .rxf--aqua-catch-list li {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .rxf--aqua-catch-price {
+    grid-column: 2 / 3;
+  }
+}

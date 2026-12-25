@@ -1,0 +1,52 @@
+<section class="rxf--plot-panel" [attr.aria-label]="i18n.t('aqua.actions', { name: title })">
+  <header class="rxf--plot-panel-head">
+    <h2 class="rxf--plot-panel-title">{{ title }}</h2>
+    <button type="button" class="btn-close" [attr.aria-label]="i18n.t('aqua.close')" [title]="i18n.t('aqua.close')" (click)="closed.emit()"></button>
+  </header>
+
+  @if (view.species) {
+    <ul class="rxf--plot-panel-facts">
+      <li>{{ i18n.t('aqua.water', { score: view.score }) }}</li>
+      <li>{{ fedText }}</li>
+      @if (view.reinforced) {
+        <li>{{ i18n.t('plot.reinforced') }}</li>
+      }
+    </ul>
+  }
+
+  <div class="rxf--plot-panel-actions">
+    @switch (view.status) {
+      @case ('locked') {
+        <button type="button" class="btn btn-primary" (click)="build.emit()">{{ i18n.t('aqua.build', { cost: coins(view.buildCost) }) }}</button>
+      }
+      @case ('empty') {
+        @for (species of view.allowed; track species.id) {
+          <button type="button" class="btn btn-primary" (click)="stock.emit(species.id)">
+            {{ i18n.t('aqua.stock', { name: speciesName(species), cost: coins(species.seedCost) }) }}
+          </button>
+        }
+      }
+      @case ('ready') {
+        <button type="button" class="btn btn-success" (click)="harvest.emit()">{{ i18n.t('aqua.harvest') }}</button>
+      }
+      @default {
+        @if (view.fedForMs !== null && view.species) {
+          <button type="button" class="btn btn-warning" [disabled]="!view.canFeed" (click)="feed.emit()">
+            {{ i18n.t('aqua.feed', { cost: coins(view.species.feedCost) }) }}
+          </button>
+        }
+        @if (region.maintenance === 'aerate') {
+          <button type="button" class="btn btn-secondary" (click)="maintain.emit()">{{ i18n.t('aqua.aerate', { cost: coins(region.config.maintenanceCost) }) }}</button>
+        } @else if (region.maintenance === 'clean') {
+          <button type="button" class="btn btn-secondary" (click)="maintain.emit()">{{ i18n.t('aqua.clean', { cost: coins(region.config.maintenanceCost) }) }}</button>
+        }
+        @if (canHarvestEarly) {
+          <button type="button" class="btn btn-success" (click)="harvest.emit()">{{ i18n.t('aqua.harvestEarly') }}</button>
+        }
+      }
+    }
+    @if (canReinforce && region.config.storm; as storm) {
+      <button type="button" class="btn btn-danger" (click)="reinforce.emit()">{{ i18n.t('aqua.reinforce', { cost: coins(storm.reinforceCost) }) }}</button>
+    }
+  </div>
+</section>

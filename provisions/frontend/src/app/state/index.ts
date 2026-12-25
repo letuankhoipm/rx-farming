@@ -1,6 +1,7 @@
 import { Provider } from '@angular/core';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { AdjustPanelStore } from '@settings/adjust-panel.store';
+import { AquacultureStore } from './aquaculture.store';
 import { EnvironmentStore } from './environment.store';
 import { FarmSaveService } from './farm-save.service';
 import { FarmUiStore } from './farm-ui.store';
@@ -13,6 +14,7 @@ import { ShopSaveService } from './shop-save.service';
 import { ShopStore } from './shop.store';
 import { WarehouseStore } from './warehouse.store';
 
+export * from './aquaculture.store';
 export * from './cloud-save.service';
 export * from './dev-tools.store';
 export * from './environment.store';
@@ -47,6 +49,7 @@ export const GAME_STATE_PROVIDERS: Provider[] = [
   AdjustPanelStore,
   PlayerStore,
   ShopStore,
+  AquacultureStore,
   ShopSaveService,
   { provide: PlayerHudService, useExisting: PlayerStore },
 ];

@@ -18,6 +18,7 @@
   ></app-farm-canvas>
   <div class="rxf--actions">
     <button type="button" class="btn btn-primary" (click)="session.endDay()">Next day</button>
+    <button type="button" class="btn btn-secondary" (click)="openWorldMap()">{{ i18n.t('world.button') }}</button>
     <app-sound-toggle [muted]="ambience.muted()" (toggled)="ambience.toggleMuted()"></app-sound-toggle>
     @if (isDev) {
       <app-season-debug

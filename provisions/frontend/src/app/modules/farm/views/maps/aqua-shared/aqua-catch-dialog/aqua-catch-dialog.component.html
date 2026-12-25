@@ -1,0 +1,37 @@
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block rxf--aqua-catch" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-aqua-catch-title" (click)="closed.emit()">
+    <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-aqua-catch-title">{{ i18n.t('catch.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('aqua.close')" (click)="closed.emit()"></button>
+        </div>
+        <div class="modal-body">
+          @if (lines.length === 0) {
+            <p class="mb-0">{{ i18n.t('catch.empty') }}</p>
+          } @else {
+            <ul class="rxf--aqua-catch-list">
+              @for (line of lines; track line.species.id) {
+                <li>
+                  <span class="rxf--aqua-catch-dot" aria-hidden="true" [style.background]="line.species.color"></span>
+                  <span class="rxf--aqua-catch-name">{{ name(line.species) }} × {{ line.count }}</span>
+                  <span class="rxf--aqua-catch-price">{{ i18n.t('catch.price', { price: coins(line.species.price) }) }}</span>
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="sell.emit({ speciesId: line.species.id, quantity: line.count })">
+                    {{ i18n.t('catch.sell') }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" (click)="closed.emit()">{{ i18n.t('aqua.close') }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="lines.length === 0" (click)="sellAll.emit()">
+            {{ i18n.t('catch.sellAll', { n: coins(total) }) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

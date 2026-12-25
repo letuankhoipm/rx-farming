@@ -1,0 +1,64 @@
+<div class="rxf--world">
+  <div class="rxf--world-art" aria-hidden="true">
+    <span class="rxf--world-wave rxf--world-wave-1"></span>
+    <span class="rxf--world-wave rxf--world-wave-2"></span>
+    <span class="rxf--world-wave rxf--world-wave-3"></span>
+    <span class="rxf--world-wave rxf--world-wave-4"></span>
+    <span class="rxf--world-wave rxf--world-wave-5"></span>
+    <span class="rxf--world-deep" [class.rxf--world-deep-locked]="!deepOpen()"></span>
+    <span class="rxf--world-land">
+      <span class="rxf--world-field"><i></i><i></i><i></i></span>
+      <span class="rxf--world-pond"></span>
+    </span>
+  </div>
+
+  <h1 class="rxf--world-title">{{ i18n.t('world.title') }}</h1>
+
+  <nav class="rxf--world-nav" [attr.aria-label]="i18n.t('world.regions')">
+    <ul class="rxf--world-regions">
+      @for (region of store.regions(); track region.config.id; let i = $index) {
+        <li class="rxf--world-spot" [style.left.%]="spot(region, i).x" [style.top.%]="spot(region, i).y">
+          <button type="button" class="rxf--world-card" [class.rxf--world-card-locked]="!region.access.open" (click)="open(region)">
+            @if (region.access.open) {
+              <span class="rxf--world-card-name">{{ name(region.config.name) }}</span>
+              <span class="rxf--world-card-line">{{ i18n.t('world.open') }} · {{ name(region.config.content) }}</span>
+              @if (region.storm !== 'calm') {
+                <span class="rxf--world-card-storm">{{ i18n.t('world.storm') }}</span>
+              }
+            } @else {
+              <span class="rxf--world-card-name">{{ name(region.config.name) }} · {{ i18n.t('world.locked') }}</span>
+              @if (region.access.unlock; as unlock) {
+                <span class="rxf--world-card-line">{{ i18n.t('world.needs', { level: unlock.level, cost: coins(unlock.cost) }) }}</span>
+              }
+              <span class="rxf--world-card-line">{{ name(region.config.content) }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <app-aqua-notice [text]="notice()"></app-aqua-notice>
+</div>
+
+@if (locked(); as region) {
+  <app-region-lock-dialog
+    [open]="!confirming()"
+    [region]="region"
+    [level]="player.state().level"
+    [coins]="player.state().silver"
+    (unlock)="askUnlock()"
+    (closed)="closeLock()"
+  ></app-region-lock-dialog>
+  <app-confirm-modal
+    [open]="confirming()"
+    [title]="i18n.t('lock.confirmTitle', { name: name(region.config.name) })"
+    [confirmLabel]="i18n.t('lock.confirm')"
+    [cancelLabel]="i18n.t('lock.cancel')"
+    [closeLabel]="i18n.t('lock.close')"
+    (confirmed)="confirmUnlock()"
+    (cancelled)="closeLock()"
+  >
+    <p class="mb-0">{{ i18n.t('lock.confirmBody', { cost: coins(region.access.unlock?.cost ?? 0) }) }}</p>
+  </app-confirm-modal>
+}

@@ -1,0 +1,164 @@
+:host {
+  position: relative;
+  display: block;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #9bd06a;
+}
+
+// Room for the header above and the action bar below; scrolls when the pond does not fit.
+.rxf--pond-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: calc(84px + var(--rxf-hud-space, 0px)) 12px 140px;
+}
+
+// Earthen banks round teal water.
+.rxf--pond {
+  position: relative;
+  padding: 64px clamp(40px, 8vw, 110px);
+  border: 18px solid #a5764a;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #56b8b4, #3f9c9a 70%);
+  box-shadow:
+    0 0 0 6px #8a5f38,
+    inset 0 0 0 6px rgb(255 255 255 / 12%);
+
+  @media (max-width: 575.98px) {
+    padding: 40px 20px;
+    border-width: 12px;
+    border-radius: 36px;
+  }
+}
+
+.rxf--region-plots {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: center;
+  gap: 28px 44px;
+
+  @media (max-width: 575.98px) {
+    gap: 20px 14px;
+  }
+}
+
+// A lily pad with its lotus flower.
+.rxf--pond-lily {
+  position: absolute;
+  width: 54px;
+  height: 36px;
+  border-radius: 50%;
+  background: #4f9a41;
+  box-shadow: inset -4px -3px 0 #3f7f34;
+  animation: rxf-pond-float 6s ease-in-out infinite;
+
+  // The notch of the pad.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 12px;
+    height: 18px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform: translateX(-50%);
+    filter: brightness(1.25);
+  }
+
+  i {
+    position: absolute;
+    top: 9px;
+    left: 19px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #f490b8;
+    box-shadow: 0 0 0 3px #fbd0e1;
+  }
+}
+
+.rxf--pond-lily-1 {
+  top: 6%;
+  left: 14%;
+}
+
+.rxf--pond-lily-2 {
+  top: -4%;
+  left: 48%;
+  animation-delay: -2s;
+}
+
+.rxf--pond-lily-3 {
+  top: 8%;
+  right: 12%;
+  animation-delay: -4s;
+}
+
+.rxf--pond-lily-4 {
+  bottom: 6%;
+  left: 8%;
+  animation-delay: -1s;
+}
+
+.rxf--pond-lily-5 {
+  right: 9%;
+  bottom: 4%;
+  animation-delay: -3s;
+}
+
+.rxf--pond-ripple {
+  position: absolute;
+  width: 40px;
+  height: 16px;
+  border: 2px solid rgb(255 255 255 / 55%);
+  border-radius: 50%;
+  animation: rxf-pond-ripple 3.5s ease-out infinite;
+}
+
+.rxf--pond-ripple-1 {
+  top: 46%;
+  left: 6%;
+}
+
+.rxf--pond-ripple-2 {
+  top: 22%;
+  right: 30%;
+  animation-delay: -1.2s;
+}
+
+.rxf--pond-ripple-3 {
+  bottom: 18%;
+  left: 44%;
+  animation-delay: -2.4s;
+}
+
+@keyframes rxf-pond-float {
+  50% {
+    transform: translate(3px, -3px) rotate(4deg);
+  }
+}
+
+@keyframes rxf-pond-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--pond-lily,
+  .rxf--pond-ripple {
+    animation: none;
+  }
+}

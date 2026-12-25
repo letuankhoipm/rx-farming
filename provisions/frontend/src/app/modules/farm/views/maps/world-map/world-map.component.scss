@@ -1,0 +1,258 @@
+:host {
+  position: relative;
+  display: block;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.rxf--world {
+  position: absolute;
+  inset: 0;
+  background: #4a9bd4;
+}
+
+// ------------------------------------------------------------------ the map
+
+.rxf--world-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.rxf--world-wave {
+  position: absolute;
+  width: 64px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 75%);
+  animation: rxf-world-wave 7s ease-in-out infinite;
+}
+
+.rxf--world-wave-1 {
+  top: 18%;
+  left: 48%;
+}
+
+.rxf--world-wave-2 {
+  top: 36%;
+  left: 82%;
+  animation-delay: -2s;
+}
+
+.rxf--world-wave-3 {
+  top: 52%;
+  left: 56%;
+  animation-delay: -4s;
+}
+
+.rxf--world-wave-4 {
+  top: 86%;
+  left: 62%;
+  animation-delay: -1s;
+}
+
+.rxf--world-wave-5 {
+  top: 12%;
+  left: 74%;
+  animation-delay: -5s;
+}
+
+// The open sea of Offshore: darker water, greyed out while it is locked.
+.rxf--world-deep {
+  position: absolute;
+  top: 46%;
+  right: -10%;
+  width: 46%;
+  height: 70%;
+  border-radius: 50%;
+  background: #2f6fae;
+  transition: filter 600ms;
+
+  &.rxf--world-deep-locked {
+    background:
+      repeating-linear-gradient(135deg, rgb(255 255 255 / 10%) 0 6px, transparent 6px 18px),
+      #6e8595;
+    filter: saturate(0.4);
+  }
+}
+
+// Green mainland with a sandy coast.
+.rxf--world-land {
+  position: absolute;
+  top: 18%;
+  left: -14%;
+  width: 56%;
+  height: 112%;
+  border: clamp(10px, 1.6vw, 20px) solid #f1dc9c;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  background: #96cc62;
+}
+
+.rxf--world-field {
+  position: absolute;
+  top: 26%;
+  left: 34%;
+  display: flex;
+  gap: 18px;
+
+  i {
+    width: clamp(36px, 5vw, 56px);
+    height: clamp(52px, 8vw, 80px);
+    border-radius: 4px;
+    background: repeating-linear-gradient(to bottom, #a8733c 0 9px, #c48d50 9px 14px);
+  }
+}
+
+.rxf--world-pond {
+  position: absolute;
+  top: 48%;
+  left: 52%;
+  width: clamp(90px, 14vw, 150px);
+  height: clamp(54px, 8vw, 84px);
+  border: 6px solid #6a9e45;
+  border-radius: 50%;
+  background: #5cc1c9;
+}
+
+// ------------------------------------------------------------------ title and cards
+
+.rxf--world-title {
+  position: absolute;
+  top: calc(12px + var(--rxf-hud-space, 0px));
+  left: 12px;
+  z-index: 2;
+  margin: 0;
+  padding: 10px 20px;
+  border: var(--bk-border-width) solid hsl(var(--bk-border));
+  background: hsl(var(--bk-card));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.rxf--world-regions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rxf--world-spot {
+  position: absolute;
+  z-index: 1;
+}
+
+.rxf--world-card {
+  display: grid;
+  gap: 4px;
+  min-width: 200px;
+  max-width: 280px;
+  padding: 10px 16px 12px;
+  border: var(--bk-border-width) solid hsl(var(--bk-border));
+  background: hsl(var(--bk-card));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 hsl(var(--bk-shadow-color));
+  color: hsl(var(--bk-foreground));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 hsl(var(--bk-shadow-color));
+  }
+
+  &:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+}
+
+.rxf--world-card-locked {
+  background: #d5dce3;
+  color: #2d3a46;
+}
+
+.rxf--world-card-name {
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+
+.rxf--world-card-line {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.rxf--world-card-storm {
+  justify-self: start;
+  padding: 2px 8px;
+  border: 2px solid var(--hud-outline);
+  background: var(--hud-highlight);
+  color: #fff;
+  font-size: 0.8rem;
+  animation: rxf-world-blink 1s steps(1) infinite;
+}
+
+// A phone: the cards in a column below the title, over the map.
+@media (max-width: 575.98px) {
+  .rxf--world-nav {
+    position: absolute;
+    inset: calc(72px + var(--rxf-hud-space, 0px)) 8px 8px;
+    overflow: auto;
+  }
+
+  .rxf--world-regions {
+    display: grid;
+    gap: 12px;
+  }
+
+  .rxf--world-spot {
+    position: static;
+  }
+
+  .rxf--world-card {
+    width: 100%;
+    max-width: none;
+  }
+
+  .rxf--world-title {
+    left: 8px;
+    font-size: 1.2rem;
+  }
+}
+
+@keyframes rxf-world-wave {
+  50% {
+    transform: translateX(18px);
+    opacity: 0.6;
+  }
+}
+
+@keyframes rxf-world-blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--world-wave {
+    animation: none;
+  }
+
+  .rxf--world-card,
+  .rxf--world-deep {
+    transition: none;
+  }
+
+  .rxf--world-card:hover,
+  .rxf--world-card:active {
+    transform: none;
+  }
+}

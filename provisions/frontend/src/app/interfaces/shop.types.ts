@@ -70,4 +70,9 @@ export interface ShopSaveData {
   silver: number;
   gold: number;
   items: Record<string, number>;
+  /** Player progress (RXF-015); older saves have none. */
+  level?: number;
+  xp?: number;
+  /** The world map and aquaculture (`AquaState`, RXF-015); older saves have none. */
+  world?: unknown;
 }

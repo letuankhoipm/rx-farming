@@ -36,28 +36,42 @@
 .rxf--catalogue-ribbons {
   display: flex;
   gap: 8px;
-  padding-left: 12px;
+  // Room above for the hover lift and below for the pressed drop: a scrolling row would scroll up and down too.
+  padding: 4px 4px 2px 12px;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
+// The dark notched ribbon is the outline; a smaller notched fill inside it keeps the border along the notch too.
 .rxf--catalogue-ribbon {
+  --ribbon-fill: hsl(var(--bk-secondary));
+  --ribbon-notch: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+  position: relative;
+  isolation: isolate;
   flex: none;
-  margin-bottom: -4px;
-  padding: 6px 14px 14px;
-  border: var(--hud-border) solid var(--hud-outline);
-  border-bottom: 0;
-  background: hsl(var(--bk-secondary));
+  padding: 8px 16px 16px;
+  border: 0;
+  background: var(--hud-outline);
   color: hsl(var(--bk-foreground));
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+  clip-path: var(--ribbon-notch);
   white-space: nowrap;
   transition: transform var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: var(--hud-border);
+    z-index: -1;
+    background: var(--ribbon-fill);
+    clip-path: var(--ribbon-notch);
+  }
 
   &:hover {
     transform: translateY(-2px);
   }
 
   &.active {
-    background: hsl(var(--bk-primary));
+    --ribbon-fill: hsl(var(--bk-primary));
     transform: translateY(2px);
   }
 

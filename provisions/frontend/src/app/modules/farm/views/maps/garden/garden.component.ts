@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, ChangeDetectionStrategy, effect, ElementRef, Inject, Injector, HostListener, NgZone, OnDestroy, ViewChild, isDevMode, signal, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { AmbienceService } from '@audio/index';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-target.func';
@@ -11,6 +12,7 @@ import { buildSupplyGroups, fertilizerEffect } from '@modules/inventory/inventor
 import { FarmViewEvents, TileRect } from '@render/index';
 import { AdjustPanelStore, HotkeyStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
 import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, WarehouseStore } from '@state/index';
+import { gameUrl, WORLD_MAP_PATH } from '../world-routes';
 import { DemoFarm } from './demo-farm';
 
 /** Colour of the hovered plot while the remove tool is on. */
@@ -43,6 +45,8 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   public readonly lockTip = signal(false);
   /** Every crop of the game for the catalogue, read once: `registry.all()` makes a new array on each call. */
   public readonly catalogueCrops: readonly CropDefinition[];
+  private readonly _router = inject(Router);
+  private readonly _modeId: GameModeConfig['id'];
 
   @ViewChild(FarmCanvasComponent) private readonly _canvas?: FarmCanvasComponent;
 
@@ -80,6 +84,12 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   ) {
     this.isDev = isDevMode() && mode.devTools;
     this.catalogueCrops = this.farm.registry.all();
+    this._modeId = mode.id;
+  }
+
+  /** The farming land is one region of the world map (RXF-015). */
+  public openWorldMap(): void {
+    void this._router.navigateByUrl(gameUrl(this._modeId, WORLD_MAP_PATH));
   }
 
   /** H flips the "Dev: plant mature" switch (development builds only). Reads the physical key, like the toolbar shortcuts. */

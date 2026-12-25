@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, forwardRef, NgZone } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
 import { GAME_STATE_PROVIDERS } from '@state/index';
@@ -41,6 +42,12 @@ describe('GardenComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('opens the world map, of which the garden is the farming land', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    component.openWorldMap();
+    expect(navigate).toHaveBeenCalledWith('/game/demo-farm/map');
   });
 
   it('opens the seed picker with the seeds in the warehouse, and closes it when one is chosen', () => {

@@ -1,0 +1,48 @@
+@if (open && region.access.unlock; as need) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block rxf--region-lock" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-region-lock-title" (click)="closed.emit()">
+    <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="rxf-region-lock-title">{{ i18n.t('lock.title', { name: name }) }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('lock.close')" (click)="closed.emit()"></button>
+        </div>
+        <div class="modal-body">
+          <p>{{ i18n.t('lock.body') }}</p>
+          <div class="rxf--region-lock-need">
+            <span>{{ i18n.t('lock.level', { have: level, need: need.level }) }}</span>
+            <span
+              class="rxf--region-lock-bar"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="share(level, need.level)"
+              [attr.aria-label]="i18n.t('lock.level', { have: level, need: need.level })"
+              [class.rxf--region-lock-met]="need.levelOk"
+              ><span [style.width.%]="share(level, need.level)"></span
+            ></span>
+          </div>
+          <div class="rxf--region-lock-need">
+            <span>{{ i18n.t('lock.coins', { have: format(coins), need: format(need.cost) }) }}</span>
+            <span
+              class="rxf--region-lock-bar"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="share(coins, need.cost)"
+              [attr.aria-label]="i18n.t('lock.coins', { have: format(coins), need: format(need.cost) })"
+              [class.rxf--region-lock-met]="need.coinsOk"
+              ><span [style.width.%]="share(coins, need.cost)"></span
+            ></span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" (click)="closed.emit()">{{ i18n.t('lock.close') }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="!ready" (click)="unlock.emit()">
+            {{ i18n.t('lock.unlock', { cost: format(need.cost) }) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

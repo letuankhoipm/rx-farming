@@ -1,0 +1,34 @@
+.rxf--region-lock {
+  z-index: 1060;
+}
+
+.rxf--region-lock-need {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.rxf--region-lock-bar {
+  display: block;
+  height: 14px;
+  border: 2px solid var(--hud-outline);
+  background: var(--hud-track);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--farm-gold);
+    transition: width 300ms ease-out;
+  }
+
+  &.rxf--region-lock-met span {
+    background: var(--hud-fill);
+    box-shadow: inset 0 -3px 0 var(--hud-fill-edge);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    span {
+      transition: none;
+    }
+  }
+}

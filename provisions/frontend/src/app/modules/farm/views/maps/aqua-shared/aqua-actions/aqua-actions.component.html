@@ -1,0 +1,16 @@
+<div class="rxf--aqua-actions">
+  <ul class="rxf--aqua-chips">
+    @for (chip of chips; track chip.text) {
+      <li [class.rxf--aqua-chip-bad]="!chip.good">{{ chip.text }}</li>
+    }
+  </ul>
+  <div class="rxf--aqua-buttons">
+    <button type="button" class="btn btn-warning" (click)="feedAll.emit()">{{ i18n.t('aqua.feedAll') }}</button>
+    @if (region.maintenance) {
+      <button type="button" class="btn btn-warning" (click)="maintainAll.emit()">
+        {{ i18n.t(region.maintenance === 'aerate' ? 'aqua.aerateAll' : 'aqua.cleanAll') }}
+      </button>
+    }
+    <button type="button" class="btn btn-warning" (click)="harvestAll.emit()">{{ i18n.t('aqua.harvestAll') }}</button>
+  </div>
+</div>

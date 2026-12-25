@@ -1,0 +1,57 @@
+:host {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+}
+
+.rxf--aqua-actions {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.rxf--aqua-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 4px 10px;
+    border: var(--hud-border) solid var(--hud-outline);
+    background: var(--hud-bg);
+    color: var(--hud-text);
+    font-size: 0.9rem;
+    line-height: 1.1;
+  }
+
+  .rxf--aqua-chip-bad {
+    color: var(--hud-highlight);
+  }
+}
+
+.rxf--aqua-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+
+  .btn {
+    min-width: 120px;
+  }
+
+  @media (max-width: 575.98px) {
+    gap: 6px;
+
+    .btn {
+      min-width: 0;
+    }
+  }
+}

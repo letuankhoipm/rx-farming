@@ -1,5 +1,7 @@
 import { effect, Inject, Injectable, Injector, NgZone, OnDestroy, Optional } from '@angular/core';
 import { readJson, removeKey, writeJson } from '@settings/safe-storage';
+import { ShopSaveData } from '@interfaces/shop.types';
+import { AquacultureStore } from './aquaculture.store';
 import { GAME_MODE, GameModeConfig } from './game-mode';
 import { InventoryStore } from './inventory.store';
 import { LOCAL_SAVE_LISTENER, LocalSaveListener } from './local-save-listener';
@@ -9,8 +11,9 @@ import { ShopStore } from './shop.store';
 
 /**
  * Keeps money, items and bought land in `localStorage` next to the farm save (key `<saveKey>:shop`), so a reload loses
- * nothing. Writes follow every change a moment later, and once more when the page hides. Without a save key it does
- * nothing. Bought land is part of the farm save, not of this one.
+ * nothing. The player's level and XP and the world map with its aquaculture (RXF-015) ride along, so the cloud save
+ * carries them too. Writes follow every change a moment later, and once more when the page hides. Without a save key it
+ * does nothing. Bought land is part of the farm save, not of this one.
  */
 @Injectable()
 export class ShopSaveService implements OnDestroy {
@@ -21,6 +24,7 @@ export class ShopSaveService implements OnDestroy {
     private readonly _shop: ShopStore,
     private readonly _player: PlayerStore,
     private readonly _inventory: InventoryStore,
+    private readonly _world: AquacultureStore,
     @Inject(GAME_MODE) private readonly _mode: GameModeConfig,
     private readonly _injector: Injector,
     private readonly _zone: NgZone,
@@ -30,13 +34,15 @@ export class ShopSaveService implements OnDestroy {
   public start(): void {
     const key = this._key;
     if (!key || this._stop) return;
-    this._shop.restore(readJson(key));
+    this._restore(readJson(key));
     let first = true;
     const ref = effect(
       () => {
         // Reading the signals is what subscribes the effect.
         this._player.state();
         this._inventory.entries();
+        // Only actions: time going by is replayed from the save.
+        this._world.revision();
         if (first) first = false;
         else this._schedule();
       },
@@ -55,7 +61,7 @@ export class ShopSaveService implements OnDestroy {
     this._cancel();
     const key = this._key;
     if (!key) return;
-    writeJson(key, this._shop.toSave());
+    writeJson(key, this._data());
     if (changed && this._mode.saveKey) this._listener?.localSaved(this._mode.saveKey);
   }
 
@@ -74,6 +80,18 @@ export class ShopSaveService implements OnDestroy {
 
   public ngOnDestroy(): void {
     this.stop();
+  }
+
+  private _data(): ShopSaveData {
+    return { ...this._shop.toSave(), ...this._player.progress(), world: this._world.toSave() };
+  }
+
+  /** Money and items first, then level and XP, then the world, which runs the time gone by since the save. */
+  private _restore(data: unknown): void {
+    if (!this._shop.restore(data)) return;
+    const save = data as Partial<ShopSaveData>;
+    this._player.restoreProgress(save.level, save.xp);
+    if (save.world !== undefined) this._world.restore(save.world);
   }
 
   private get _key(): string | null {

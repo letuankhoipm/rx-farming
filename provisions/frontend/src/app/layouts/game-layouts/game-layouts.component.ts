@@ -7,6 +7,7 @@ import { SaveBadgeAction, SaveBadgeState } from '@components/save-sync-badge/sav
 import { LOGIN_URL } from '@modules/game/game-core/player.guard';
 import { AdjustPanelStore, HotkeyStore, SettingsApplier } from '@settings/index';
 import {
+  AquacultureStore,
   CloudSaveService,
   FarmSaveService,
   FarmUiStore,
@@ -54,6 +55,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     private readonly _applier: SettingsApplier,
     private readonly _save: FarmSaveService,
     private readonly _shopSave: ShopSaveService,
+    private readonly _aqua: AquacultureStore,
   ) { }
 
   ngOnInit(): void {
@@ -62,6 +64,8 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     this._save.start();
     // Money, items and bought land come back after the farm, whose own starter seeds they replace.
     this._shopSave.start();
+    // Aquaculture runs on real time on every screen of the game; the save above brought it up to now.
+    this._aqua.start();
     // After the local saves, so that on `pagehide` they write first and the cloud sends what they wrote.
     this._cloud.start(this._mode.saveKey);
     this._applier.start();
@@ -80,6 +84,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     this._panelEvents?.unsubscribe();
     this._save.stop();
     this._shopSave.stop();
+    this._aqua.stop();
     this._cloud.stop();
     this._applier.stop();
   }

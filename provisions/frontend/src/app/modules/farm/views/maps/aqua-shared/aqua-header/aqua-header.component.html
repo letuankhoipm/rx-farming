@@ -1,0 +1,11 @@
+<header class="rxf--aqua-header">
+  <h1 class="rxf--aqua-title">{{ title }}</h1>
+  <div class="rxf--aqua-header-actions">
+    <button type="button" class="btn btn-light" (click)="back.emit()">
+      <span aria-hidden="true">←</span> {{ i18n.t('world.back') }}
+    </button>
+    @if (catchCount !== null) {
+      <button type="button" class="btn btn-warning" (click)="openCatch.emit()">{{ i18n.t('aqua.catch', { n: catchCount }) }}</button>
+    }
+  </div>
+</header>

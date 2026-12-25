@@ -1,1 +1,48 @@
-<p>pond works!</p>
+@if (region(); as region) {
+  <div class="rxf--pond-screen">
+    <div class="rxf--pond" role="group" [attr.aria-label]="name(region.config.name)">
+      <span class="rxf--pond-lily rxf--pond-lily-1" aria-hidden="true"><i></i></span>
+      <span class="rxf--pond-lily rxf--pond-lily-2" aria-hidden="true"><i></i></span>
+      <span class="rxf--pond-lily rxf--pond-lily-3" aria-hidden="true"><i></i></span>
+      <span class="rxf--pond-lily rxf--pond-lily-4" aria-hidden="true"><i></i></span>
+      <span class="rxf--pond-lily rxf--pond-lily-5" aria-hidden="true"><i></i></span>
+      <span class="rxf--pond-ripple rxf--pond-ripple-1" aria-hidden="true"></span>
+      <span class="rxf--pond-ripple rxf--pond-ripple-2" aria-hidden="true"></span>
+      <span class="rxf--pond-ripple rxf--pond-ripple-3" aria-hidden="true"></span>
+      <div class="rxf--region-plots">
+        @for (plot of plots(); track plot.id) {
+          <app-aqua-plot
+            [view]="plot"
+            [selected]="selected()?.id === plot.id"
+            [gain]="gainFor(plot.id)"
+            [feed]="feedFor(plot.id)"
+            (picked)="select(plot.id)"
+          ></app-aqua-plot>
+        }
+      </div>
+    </div>
+  </div>
+  <app-aqua-header [title]="name(region.config.name)" [catchCount]="catchCount()" (back)="back()" (openCatch)="openCatch()"></app-aqua-header>
+  @if (selected(); as plot) {
+    <app-aqua-plot-panel
+      [view]="plot"
+      [region]="region"
+      (build)="build(plot)"
+      (stock)="stock(plot, $event)"
+      (feed)="feed(plot)"
+      (maintain)="maintain(plot)"
+      (harvest)="harvest(plot)"
+      (reinforce)="reinforce(plot)"
+      (closed)="select(null)"
+    ></app-aqua-plot-panel>
+  }
+  <app-aqua-actions [region]="region" (feedAll)="feedAll()" (maintainAll)="maintainAll()" (harvestAll)="harvestAll()"></app-aqua-actions>
+  <app-aqua-catch-dialog
+    [open]="catchOpen()"
+    [lines]="region.catch"
+    (sell)="sell($event.speciesId, $event.quantity)"
+    (sellAll)="sellAll()"
+    (closed)="closeCatch()"
+  ></app-aqua-catch-dialog>
+}
+<app-aqua-notice [text]="notice()"></app-aqua-notice>

@@ -1,0 +1,49 @@
+<button
+  type="button"
+  class="rxf--plot rxf--plot-{{ view.kind }} rxf--plot-{{ view.status }}"
+  [class.rxf--plot-selected]="selected"
+  [attr.aria-pressed]="selected"
+  [attr.aria-label]="label"
+  [title]="label"
+  (click)="picked.emit()"
+>
+  <span class="rxf--plot-art" aria-hidden="true" [style.--c]="view.species?.color ?? null" [style.--s]="scale" [style.--g]="view.growth">
+    @if (view.kind === 'line') {
+      <span class="rxf--plot-buoys"><i></i><i></i><i></i><i></i></span>
+    }
+    @for (creature of creatures; track $index) {
+      <span
+        class="rxf--creature rxf--creature-{{ view.species?.look }}"
+        [style.left.%]="creature.x"
+        [style.top.%]="creature.y"
+        [style.animation-delay.s]="creature.delay"
+      ></span>
+    }
+    @if (view.status === 'locked') {
+      <span class="rxf--plot-lock">+</span>
+    }
+    @if (view.status === 'hungry' || view.status === 'sick') {
+      <span class="rxf--plot-alert">!</span>
+    }
+    @if (view.reinforced) {
+      <span class="rxf--plot-ropes"></span>
+    }
+    @if (feed) {
+      @for (key of [feed.id]; track key) {
+        <span class="rxf--plot-food"><i></i><i></i><i></i><i></i><i></i></span>
+      }
+    }
+  </span>
+  <span class="rxf--plot-card">
+    <span class="rxf--plot-name">{{ title }}</span>
+    <span class="rxf--plot-status">{{ statusText }}</span>
+    @if (view.species) {
+      <span class="rxf--plot-bar" aria-hidden="true"><span [style.width.%]="pct"></span></span>
+    }
+  </span>
+  @if (gain) {
+    @for (key of [gain.id]; track key) {
+      <span class="rxf--plot-gain" aria-hidden="true">{{ gain.text }}</span>
+    }
+  }
+</button>

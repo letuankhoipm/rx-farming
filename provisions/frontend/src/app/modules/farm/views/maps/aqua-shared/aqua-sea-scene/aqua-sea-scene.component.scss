@@ -1,0 +1,149 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.rxf--sea {
+  position: relative;
+  display: grid;
+  grid-template-rows: clamp(150px, 26vh, 240px) 1fr;
+  height: 100%;
+  overflow: hidden;
+  background: #3b82c4;
+}
+
+.rxf--sea-sky {
+  position: relative;
+  background: linear-gradient(to bottom, var(--farm-sky), var(--farm-sky-3));
+  transition: filter 1s;
+
+  .rxf--sea-stormy & {
+    filter: grayscale(0.8) brightness(0.65);
+  }
+}
+
+.rxf--sea-sun {
+  position: absolute;
+  right: 12%;
+  bottom: 22%;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--farm-sun);
+  box-shadow: 0 0 0 10px rgb(255 227 110 / 25%);
+
+  .rxf--sea-stormy & {
+    opacity: 0;
+  }
+}
+
+.rxf--sea-cloud {
+  position: absolute;
+  width: 120px;
+  height: 28px;
+  border-radius: 20px;
+  background: var(--farm-cloud);
+  box-shadow: 24px -14px 0 4px var(--farm-cloud);
+  animation: rxf-sea-cloud 60s linear infinite;
+}
+
+.rxf--sea-cloud-1 {
+  top: 34%;
+  left: -20%;
+}
+
+.rxf--sea-cloud-2 {
+  top: 60%;
+  left: -40%;
+  transform: scale(0.7);
+  animation-duration: 90s;
+  animation-delay: -30s;
+}
+
+.rxf--sea-water {
+  position: relative;
+  border-top: 6px solid rgb(255 255 255 / 70%);
+  background: linear-gradient(to bottom, #3b82c4, #2f6fae);
+
+  .rxf--sea-deep & {
+    background: linear-gradient(to bottom, #1f5d96, #163f6e);
+  }
+
+  .rxf--sea-stormy & {
+    background: linear-gradient(to bottom, #31597c, #1f3a55);
+  }
+}
+
+// Rows of white dashes that drift, as in the mockup.
+.rxf--sea-waves {
+  position: absolute;
+  left: -80px;
+  right: -80px;
+  height: 6px;
+  background: repeating-linear-gradient(to right, rgb(255 255 255 / 55%) 0 46px, transparent 46px 80px);
+  animation: rxf-sea-waves 6s linear infinite;
+
+  .rxf--sea-stormy & {
+    animation-duration: 2s;
+  }
+}
+
+.rxf--sea-waves-1 {
+  top: 6%;
+}
+
+.rxf--sea-waves-2 {
+  top: 48%;
+  animation-direction: reverse;
+  animation-duration: 8s;
+}
+
+.rxf--sea-waves-3 {
+  top: 88%;
+  animation-duration: 7s;
+}
+
+.rxf--sea-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+
+.rxf--sea-rain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(105deg, transparent 0 18px, rgb(220 235 255 / 35%) 18px 20px);
+  pointer-events: none;
+  animation: rxf-sea-rain 0.5s linear infinite;
+}
+
+@keyframes rxf-sea-waves {
+  to {
+    transform: translateX(80px);
+  }
+}
+
+@keyframes rxf-sea-cloud {
+  to {
+    transform: translateX(160vw);
+  }
+}
+
+@keyframes rxf-sea-rain {
+  to {
+    background-position: -40px 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--sea-waves,
+  .rxf--sea-cloud,
+  .rxf--sea-rain {
+    animation: none;
+  }
+
+  .rxf--sea-sky {
+    transition: none;
+  }
+}

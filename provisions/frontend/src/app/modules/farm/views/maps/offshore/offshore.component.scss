@@ -1,0 +1,58 @@
+:host {
+  position: relative;
+  display: block;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.rxf--region-scene {
+  position: absolute;
+  inset: 0;
+}
+
+// The plots float on the water; room is left for the action bar below.
+.rxf--region-plots {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 28px 44px;
+  height: 100%;
+  overflow: auto;
+  padding: 36px 12px 150px;
+
+  @media (max-width: 575.98px) {
+    gap: 20px 14px;
+    padding-bottom: 180px;
+  }
+}
+
+// A storm is coming, or raging: below the header, where the notices do not go.
+.rxf--storm-warning {
+  position: absolute;
+  top: calc(12px + var(--rxf-hud-space, 0px));
+  right: 12px;
+  z-index: 2;
+  max-width: min(360px, calc(100% - 24px));
+  padding: 8px 16px;
+  border: var(--hud-border) solid var(--hud-outline);
+  background: var(--hud-bg);
+  color: #b3211f;
+  font-size: 18px;
+  line-height: 1.2;
+  animation: rxf-storm-blink 1s steps(1) infinite;
+
+  @media (max-width: 767.98px) {
+    top: calc(76px + var(--rxf-hud-space, 0px));
+    left: 12px;
+    right: auto;
+    font-size: 15px;
+  }
+}
+
+@keyframes rxf-storm-blink {
+  50% {
+    border-color: var(--hud-highlight);
+  }
+}
