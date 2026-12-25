@@ -6,7 +6,7 @@ import { DepthLayer } from '../layers/depth-layer';
 import { RenderContext } from '../layers/render-context';
 import { advanceWander, shelterSpot, startWander, WanderState, Yard, yardOf } from './animal-motion.func';
 import { ANIMAL_FRAME_COUNTS, ANIMAL_FRAME_MS, animalFrameKey, paintAnimal, paintPenIcon } from './animal-painter';
-import { drawFenceRun, drawPenGround, paintShelter, shelterKey } from './pen-painter';
+import { drawFenceRun, drawPenGround, paintShelter, SHELTER_TILE_TEXELS, shelterKey } from './pen-painter';
 import { PenAnimalView, PenPreview, PenSource, PenView } from './pen-view';
 
 export interface PenRendererDeps {
@@ -31,10 +31,8 @@ export interface PenRendererDeps {
 export const PEN_PREVIEW_VALID = 0x4cd964;
 export const PEN_PREVIEW_INVALID = 0xd4262c;
 
-/** Size of one texel of an animal or shelter, as a part of a tile. */
+/** Size of one texel of an animal, as a part of a tile. */
 const TEXELS_PER_TILE = 24;
-/** Shelters are drawn this much wider in the isometric view, where a row of tiles is wider on screen. */
-const ISO_SHELTER_SCALE = 1.4;
 const ALERT_ORDER: readonly PenAlert[] = ['sick', 'hungry', 'dirty', 'ready'];
 const MAX_ICONS = 4;
 
@@ -336,20 +334,21 @@ export class PenRenderer {
       fence(X, y + j, X, y + j + 1, ctx.projection.depth(X - 0.6, y + j + 0.4));
     }
 
-    const painted = this._texture(shelterKey(view), () => paintShelter(view));
+    // Painted in 2.5D like the house and anchored as it is, on the top corner of the back row: its door faces the yard
+    // (+y), the side the house's door faces.
+    const painted = this._texture(shelterKey(view), () => paintShelter(view, { tileTexels: SHELTER_TILE_TEXELS }));
     const shelter = entry.shelter;
     shelter.texture = painted.texture;
     shelter.anchor.set(painted.anchor.x, painted.anchor.y);
-    const iso = ctx.projection.mode === 'isometric';
-    shelter.scale.set(this._texel * (iso ? ISO_SHELTER_SCALE : 1));
-    const back = rows >= 2 ? 1 : 0.5;
-    const foot = this._at(x + cols / 2, y + (back === 1 ? 0.85 : 0.5));
+    shelter.scale.set(size / SHELTER_TILE_TEXELS);
+    const foot = this._at(x, y);
     shelter.position.set(foot.x, foot.y);
     shelter.zIndex = shelterZ;
 
-    // The sign hangs above the shelter's roof.
+    // The sign hangs above the middle of the shelter's roof, in the room the painting leaves over it.
     const top = foot.y - painted.height * shelter.scale.y;
-    entry.sign.position.set(foot.x, top - 14);
+    const middle = this._at(x + cols / 2, y + 0.5);
+    entry.sign.position.set(middle.x, top + 16);
   }
 
   private _updateSign(entry: PenEntry): void {

@@ -1,9 +1,8 @@
 import { PaintedSprite } from '@game-core/structures/house-painter';
+import { darken, Faces, flat, hash, lighten, Scene, Shader, solid, V3 } from '@game-core/structures/pixel-scene';
 import { PenGround } from '@livestock/model/livestock.types';
 import { Graphics } from 'pixi.js';
-import { PixelCanvas } from '../assets/pixel-canvas';
 import { PIXEL_OUTLINE } from '../assets/pixel-palette';
-import { lerpColor } from '../util/color.func';
 import { Point } from '../util/coords.func';
 import { hashUnit } from '../util/seeded-random.func';
 import { parseColor } from './animal-painter';
@@ -11,9 +10,6 @@ import { PenView } from './pen-view';
 
 /** The building at the back of a pen, chosen from its ground and width. */
 export type ShelterStyle = 'coop' | 'barn' | 'sty' | 'hut';
-
-/** Texels of a shelter per tile of the pen's width. */
-const SHELTER_TEXELS_PER_COL = 21;
 
 const GROUND: Readonly<Record<PenGround, { base: number; spot: number; light: number }>> = {
   straw: { base: 0xd8b45a, spot: 0xb8913c, light: 0xf0d27c },
@@ -100,130 +96,260 @@ export function drawFenceRun(g: Graphics, from: Point, to: Point, rail = RAIL): 
   }
 }
 
-function fillRect(canvas: PixelCanvas, x: number, y: number, w: number, h: number, color: number): void {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) canvas.set(Math.round(x) + i, Math.round(y) + j, color);
+/** Texels of a shelter per tile side, as the house paints its own (`tileSize / texelPx`). */
+export const SHELTER_TILE_TEXELS = 64;
+
+export interface ShelterPaintOptions {
+  /** Texels per tile side. */
+  tileTexels?: number;
 }
 
-/** Wall of upright planks, lit from the left. */
-function planks(canvas: PixelCanvas, x: number, y: number, w: number, h: number, wall: number): void {
-  const light = lerpColor(wall, 0xffffff, 0.18);
-  const dark = lerpColor(wall, 0x000000, 0.2);
-  for (let i = 0; i < w; i++) {
-    const color = i % 5 === 4 ? dark : i < w * 0.3 ? light : wall;
-    for (let j = 0; j < h; j++) canvas.set(x + i, y + j, color);
-  }
+/** Shape of each kind of shelter, in texels. */
+interface ShelterShape {
+  wallH: number;
+  /** Raised plank floor in front of the walls. */
+  podium: number;
+  /** Wooden posts under the floor: the hut by the pond. */
+  stilts: number;
+  roof: 'gable' | 'lean';
+  /** Share of the back row's width the building takes, centred. */
+  span: number;
+  /** Door: width, height, and where it stands along the front (0..1). */
+  door: { w: number; h: number; at: number; double: boolean };
+  /** A plank ramp from the door down to the yard. */
+  ramp: boolean;
 }
 
-/** A gable from `x0..x1` at its eaves (`y`) up to `peak` rows high, in shingle rows. */
-function gable(canvas: PixelCanvas, x0: number, x1: number, y: number, peak: number, roof: number): void {
-  const mid = (x0 + x1) / 2;
-  const light = lerpColor(roof, 0xffffff, 0.2);
-  const dark = lerpColor(roof, 0x000000, 0.25);
-  for (let r = 0; r < peak; r++) {
-    const half = ((x1 - x0) / 2) * (1 - r / peak);
-    for (let x = Math.round(mid - half); x <= Math.round(mid + half); x++) {
-      const row = r % 3 === 0 ? dark : x < mid ? light : roof;
-      canvas.set(x, y - r, row);
-    }
-  }
-}
+const SHAPES: Readonly<Record<ShelterStyle, ShelterShape>> = {
+  coop: { wallH: 30, podium: 8, stilts: 0, roof: 'gable', span: 0.58, door: { w: 14, h: 18, at: 0.68, double: false }, ramp: true },
+  barn: { wallH: 46, podium: 5, stilts: 0, roof: 'gable', span: 1, door: { w: 30, h: 34, at: 0.5, double: true }, ramp: false },
+  sty: { wallH: 24, podium: 3, stilts: 0, roof: 'lean', span: 1, door: { w: 0, h: 0, at: 0.5, double: false }, ramp: false },
+  hut: { wallH: 26, podium: 0, stilts: 10, roof: 'gable', span: 0.5, door: { w: 14, h: 18, at: 0.5, double: false }, ramp: true },
+};
 
-/** A door: trim frame, dark opening, open at the bottom. */
-function door(canvas: PixelCanvas, cx: number, bottom: number, w: number, h: number, trim: number, inside = 0x2a1c14): void {
-  const x = Math.round(cx - w / 2);
-  fillRect(canvas, x - 1, bottom - h - 1, w + 2, h + 1, trim);
-  fillRect(canvas, x, bottom - h, w, h, inside);
-}
-
-function windowAt(canvas: PixelCanvas, cx: number, cy: number, trim: number): void {
-  fillRect(canvas, cx - 2, cy - 2, 5, 5, trim);
-  fillRect(canvas, cx - 1, cy - 1, 3, 3, 0x2e4a5c);
-  canvas.set(cx - 1, cy - 1, 0x8fc4dc);
-}
+const OVERHANG = 5;
+const SHADE_EAST = 0.2;
+const DOORWAY = 0x2a1c14;
+const BARN_DOOR = 0x4a2c1c;
+const OPEN_FRONT = 0x3a2618;
+const GLASS = 0x2e4a5c;
+const GLASS_GLINT = 0x8fc4dc;
+const FLAG = 0xd4262c;
+const FLAG_LIGHT = 0xf06a5c;
 
 /**
- * The shelter at the back row of a pen, in pixel art lit from the upper left: a chicken coop, a barn, a low pig sty or a
- * hut on stilts by the pond, coloured from the pen type's `look` and as wide as the pen. A pen of level 2 gets a vent on
- * the roof, of level 3 a flag. The anchor is the middle of its front, at the ground.
+ * The shelter on the back row of a pen. It has the 2.5D form of the farm's house (`house-painter.ts`, same painter and
+ * projection) with its door on the front (`+y`) wall, as the house's is, so it opens onto the yard; but it keeps a look
+ * of its own, so a pen never passes for the house: upright planks in the pen type's `wall` colour, a shingle roof in its
+ * `roof` colour, and doors, windows and eaves framed in its `trim` colour. A chicken coop is a small gabled shed on a
+ * plank floor with a ramp; a barn a tall one with braced double doors; a pig sty a low lean-to open at the front behind a
+ * gate; the duck hut stands on posts by the pond. Level 2 adds a vent on the roof, level 3 a flag. The anchor is the top
+ * corner of the back row (tile `(pen.x, pen.y)`), as the house's is the top corner of its footprint.
  */
-export function paintShelter(pen: Pick<PenView, 'ground' | 'cols' | 'look' | 'level'>): PaintedSprite {
+export function paintShelter(pen: Pick<PenView, 'ground' | 'cols' | 'look' | 'level'>, options: ShelterPaintOptions = {}): PaintedSprite {
+  const T = options.tileTexels ?? SHELTER_TILE_TEXELS;
   const style = shelterStyle(pen);
-  const wall = parseColor(pen.look.wall, 0xc98d4f);
-  const roof = parseColor(pen.look.roof, 0xb5452f);
+  const shape = SHAPES[style];
+  const wallColor = parseColor(pen.look.wall, 0xc98d4f);
+  const roofColor = parseColor(pen.look.roof, 0xb5452f);
   const trim = parseColor(pen.look.trim, 0xf2e3c2);
-  const cols = Math.max(1, pen.cols);
-  const fullW = Math.round(cols * SHELTER_TEXELS_PER_COL);
-  const W = style === 'hut' ? Math.round(fullW * 0.62) : style === 'coop' ? Math.round(fullW * 0.78) : fullW;
-  const wallH = { coop: 15, barn: 20, sty: 10, hut: 11 }[style];
-  const roofH = { coop: Math.round(W * 0.28), barn: Math.round(W * 0.3), sty: 7, hut: Math.round(W * 0.36) }[style];
-  const stilts = style === 'hut' ? 6 : 0;
-  const extra = pen.level >= 3 ? 9 : pen.level >= 2 ? 4 : 0;
-  const H = wallH + roofH + stilts + extra + 4;
-  const canvas = new PixelCanvas(W + 4, H);
-  const left = 2;
-  const ground = H - 1;
-  const wallBottom = ground - stilts;
-  const wallTop = wallBottom - wallH + 1;
-  const eaves = wallTop - 1;
-  const cx = left + W / 2;
+  const timber = darken(wallColor, 0.35);
+  const L = Math.max(1, pen.cols) * T;
+  // The body stands inside the fence of the back row and leaves the front of the row to the door and the ramp.
+  const inner = (L - 12) * shape.span;
+  const bx0 = Math.round((L - inner) / 2);
+  const bx1 = bx0 + Math.round(inner);
+  const by0 = 6;
+  const by1 = Math.round(T * 0.72);
+  const W = bx1 - bx0;
+  const D = by1 - by0;
+  const floor = shape.stilts + shape.podium;
+  const top = floor + shape.wallH;
+  const ry0 = by0 - OVERHANG;
+  const ry1 = by1 + OVERHANG;
+  const nLen = (ry1 - ry0) / 2;
+  // Steeper and the back slope turns edge-on to the view, where the painter cannot draw it cleanly.
+  const ridgeH = shape.roof === 'gable' ? Math.round(nLen * 0.7) : 0;
 
-  if (stilts > 0) {
-    for (const sx of [left + 3, left + W - 5, Math.round(cx) - 1]) fillRect(canvas, sx, wallBottom, 2, stilts, lerpColor(wall, 0x000000, 0.35));
-    fillRect(canvas, left - 1, wallBottom, W + 2, 2, lerpColor(wall, 0x000000, 0.15));
+  const pad = 10;
+  const corners: [number, number][] = [];
+  for (const x of [-pad, L + pad]) for (const y of [-pad, T + pad]) for (const z of [0, top + ridgeH + 30]) corners.push([x - y, (x + y) / 2 - z]);
+  const minX = Math.min(...corners.map((c) => c[0]));
+  const minY = Math.min(...corners.map((c) => c[1]));
+  const width = Math.ceil(Math.max(...corners.map((c) => c[0])) - minX);
+  const height = Math.ceil(Math.max(...corners.map((c) => c[1])) - minY);
+  const ox = Math.round(-minX);
+  const oy = Math.round(-minY);
+  const scene = new Scene(width, height, ox, oy);
+  const deck = plankFloor(darken(wallColor, 0.15));
+  const wall = (dark: number): Shader => plankWall(wallColor, trim, floor, top, dark);
+
+  // Wooden posts and a plank deck under the duck hut.
+  if (shape.stilts > 0) {
+    for (const px of [bx0 + 4, (bx0 + bx1) / 2 - 2, bx1 - 8]) for (const py of [by0 + 4, by1 - 6]) scene.box(px, px + 4, py, py + 4, 0, shape.stilts - 2, solid(timber, lighten(timber, 0.15), darken(timber, 0.25)), PIXEL_OUTLINE);
+    scene.box(bx0 - 3, bx1 + 3, by0 - 3, by1 + 4, shape.stilts - 2, shape.stilts, deck, PIXEL_OUTLINE);
   }
-  planks(canvas, left + 2, wallTop, W - 4, wallH, wall);
+  // A raised plank floor along the front.
+  if (shape.podium > 0) scene.box(bx0 - 2, bx1 + 2, by0, by1 + 5, shape.stilts, floor, deck, PIXEL_OUTLINE);
 
+  // Walls: the front (+y) lit, the east side shaded, as the house's.
+  scene.quad([bx0, by1, floor], [W, 0, 0], [0, 0, shape.wallH], wall(0));
+  const lean = shape.roof === 'lean';
+  const backRise = 8;
+  scene.quad([bx1, by0, floor], [0, D, 0], [0, 0, shape.wallH + (lean ? backRise : 0)], (s, t, w) => {
+    // Under a lean-to the side wall follows the slope of the roof.
+    if (lean && w[2] > top + backRise * (1 - (w[1] - by0) / D)) return undefined;
+    return wall(SHADE_EAST)(s, t, w);
+  });
+
+  const doorCx = bx0 + W * shape.door.at;
   if (style === 'sty') {
-    // Lean-to: a roof sloping down to the front over an open front.
-    for (let r = 0; r < roofH; r++) {
-      const color = r % 3 === 0 ? lerpColor(roof, 0x000000, 0.25) : r > roofH / 2 ? lerpColor(roof, 0xffffff, 0.15) : roof;
-      for (let x = left; x < left + W; x++) canvas.set(x, eaves - r, color);
-    }
-    fillRect(canvas, left + 5, wallTop + 2, W - 10, wallH - 2, 0x3a2618);
-  } else if (style === 'barn') {
-    // Gambrel roof: a steep lower slope and a flatter top.
-    const lower = Math.round(roofH * 0.55);
-    for (let r = 0; r < lower; r++) {
-      const inset = Math.round(r * 0.45);
-      for (let x = left + inset; x < left + W - inset; x++) {
-        canvas.set(x, eaves - r, r % 3 === 0 ? lerpColor(roof, 0x000000, 0.25) : x < cx ? lerpColor(roof, 0xffffff, 0.18) : roof);
-      }
-    }
-    const inset = Math.round(lower * 0.45);
-    gable(canvas, left + inset, left + W - 1 - inset, eaves - lower, roofH - lower, roof);
-    door(canvas, cx, wallBottom + 1, Math.round(W * 0.3), Math.round(wallH * 0.75), trim, 0x4a2c1c);
-    const dw = Math.round(W * 0.3);
-    const dh = Math.round(wallH * 0.75);
-    const dx = Math.round(cx - dw / 2);
-    for (let i = 0; i < dw; i++) {
-      canvas.set(dx + i, wallBottom - Math.round((i / dw) * dh), trim);
-      canvas.set(dx + i, wallBottom - dh + 1 + Math.round((i / dw) * dh), trim);
-    }
-    windowAt(canvas, Math.round(cx), eaves - lower + 2, trim);
+    // Open front behind a low gate.
+    scene.quad([bx0 + 10, by1, floor], [W - 20, 0, 0], [0, 0, shape.wallH - 7], flat(OPEN_FRONT), darken(trim, 0.4));
+    scene.quad([bx0 + 10, by1 + 0.5, floor], [W - 20, 0, 0], [0, 0, 11], gateShader(trim, W - 20));
   } else {
-    gable(canvas, left, left + W - 1, eaves, roofH, roof);
-    if (style === 'coop') {
-      door(canvas, cx + W * 0.15, wallBottom + 1, 6, 8, trim);
-      windowAt(canvas, Math.round(left + W * 0.25), wallTop + 5, trim);
-      // A ramp down from the door.
-      canvas.line(cx + W * 0.15 - 3, wallBottom, cx + W * 0.15 + 4, ground, 1, 1, lerpColor(wall, 0x000000, 0.3));
-    } else {
-      door(canvas, cx, wallBottom + 1, 6, 7, trim);
+    const { w: dw, h: dh } = shape.door;
+    scene.quad([doorCx - dw / 2, by1, floor], [dw, 0, 0], [0, 0, dh], doorShader(trim, dw, dh, shape.door.double), darken(trim, 0.5));
+    if (shape.ramp) {
+      const rampLength = Math.max(10, floor * 1.6);
+      const ramp = darken(wallColor, 0.3);
+      scene.quad([doorCx - dw / 2 + 1, by1 + 2, floor], [dw - 2, 0, 0], [0, rampLength, -floor], (_s, t) => (Math.floor(t * rampLength) % 4 === 0 ? darken(ramp, 0.25) : ramp), PIXEL_OUTLINE);
     }
+    // Windows in the front, away from the door, and one in the east wall.
+    const wy = floor + Math.round(shape.wallH * 0.45);
+    const size = Math.min(10, Math.round(shape.wallH * 0.32));
+    for (let x = bx0 + 12; x + size < bx1 - 8; x += 40) {
+      if (Math.abs(x + size / 2 - doorCx) < dw / 2 + size + 6) continue;
+      windowPane(scene, [x, by1, wy], [1, 0, 0], size, trim, 0);
+    }
+    windowPane(scene, [bx1, by0 + D / 2 - size / 2, wy], [0, 1, 0], size, trim, SHADE_EAST);
   }
-  fillRect(canvas, left + 2, eaves + 1, W - 4, 1, trim);
-  canvas.outline(PIXEL_OUTLINE);
 
-  const ridge = eaves - roofH + 1;
+  const edge = darken(roofColor, 0.55);
+  const rx0 = bx0 - OVERHANG;
+  const rx1 = bx1 + 3;
+  let ridgeTop: number;
+  if (lean) {
+    // A slab roof sloping down to the front.
+    const back = top + backRise;
+    scene.quad([rx0, ry0, back], [rx1 - rx0, 0, 0], [0, ry1 - ry0, -backRise - 3], shingles(roofColor, ry0, 0), edge);
+    fascia(scene, rx0, rx1, ry1, top - 7, 3, trim);
+    ridgeTop = back;
+  } else {
+    // A gable roof with its ridge along the columns and a plank gable at the east end, as the house's upper roof.
+    const eaveZ = top - 1;
+    const cy = (ry0 + ry1) / 2;
+    const gableWall = wall(SHADE_EAST);
+    const roofZ = (y: number): number => eaveZ + ridgeH * (1 - Math.abs(y - cy) / nLen);
+    // The gable fills the east end up to the underside of the slopes.
+    const gable: Shader = (s, t, w) => (w[2] > roofZ(w[1]) ? undefined : gableWall(s, t, [w[0], w[1], floor + 12]));
+    scene.quad([bx1, by0, eaveZ], [0, D, 0], [0, 0, ridgeH], gable);
+    fascia(scene, rx0, rx1, ry1, eaveZ - 2, 3, trim);
+    // Barge boards along the east edge of both slopes, so the overhang has a thickness.
+    const barge = flat(darken(roofColor, 0.35));
+    scene.quad([rx1, ry0, eaveZ - 3], [0, nLen, ridgeH], [0, 0, 3], barge, PIXEL_OUTLINE);
+    scene.quad([rx1, cy, eaveZ + ridgeH - 3], [0, nLen, -ridgeH], [0, 0, 3], barge, PIXEL_OUTLINE);
+    scene.plane(eaveZ + (ridgeH * ry1) / nLen, 0, -ridgeH / nLen, [[rx0, cy], [rx1, cy], [rx1, ry1], [rx0, ry1]], shingles(lighten(roofColor, 0.08), ry1, 0), edge);
+    scene.plane(eaveZ - (ridgeH * ry0) / nLen, 0, ridgeH / nLen, [[rx0, ry0], [rx1, ry0], [rx1, cy], [rx0, cy]], shingles(roofColor, ry0, 0.1), edge);
+    scene.box(rx0 - 1, rx1 + 1, cy - 2, cy + 2, eaveZ + ridgeH - 1, eaveZ + ridgeH + 2, solid(darken(roofColor, 0.2), roofColor, darken(roofColor, 0.4)), PIXEL_OUTLINE);
+    ridgeTop = eaveZ + ridgeH + 2;
+  }
+
+  const cyMid = (by0 + by1) / 2;
   if (pen.level >= 2) {
-    fillRect(canvas, Math.round(cx) + 3, ridge - 3, 3, 4, lerpColor(roof, 0x000000, 0.4));
-    fillRect(canvas, Math.round(cx) + 2, ridge - 4, 5, 1, PIXEL_OUTLINE);
+    // A vent on the roof.
+    const vx = bx0 + 16;
+    const vz = lean ? top + backRise * 0.6 : ridgeTop - 4;
+    const vent = darken(roofColor, 0.4);
+    scene.box(vx - 3, vx + 3, cyMid - 3, cyMid + 3, vz, vz + 9, solid(vent, lighten(vent, 0.2), darken(vent, 0.3)), PIXEL_OUTLINE);
+    scene.box(vx - 5, vx + 5, cyMid - 5, cyMid + 5, vz + 9, vz + 11, solid(trim, lighten(trim, 0.2), darken(trim, 0.3)), PIXEL_OUTLINE);
   }
   if (pen.level >= 3) {
-    const fx = Math.round(cx) - 1;
-    for (let y = ridge - 8; y < ridge; y++) canvas.set(fx, y, PIXEL_OUTLINE);
-    fillRect(canvas, fx + 1, ridge - 8, 4, 3, 0xd4262c);
-    canvas.set(fx + 1, ridge - 8, 0xf06a5c);
+    // A flag on the ridge.
+    const fx = bx1 - 14;
+    scene.line([fx, cyMid, ridgeTop], [fx, cyMid, ridgeTop + 16], 1, PIXEL_OUTLINE);
+    scene.quad([fx, cyMid, ridgeTop + 10], [9, 0, 0], [0, 0, 6], (s, t) => (s < 0.25 && t > 0.6 ? FLAG_LIGHT : FLAG), darken(FLAG, 0.5));
   }
-  return { canvas, anchor: { x: cx, y: ground } };
+  scene.canvas.outline(PIXEL_OUTLINE);
+  return { canvas: scene.canvas, anchor: { x: ox, y: oy } };
+}
+
+/** Upright planks in the pen's colour, with a trim board at the foot and under the eaves. */
+function plankWall(color: number, trim: number, floor: number, top: number, dark: number): Shader {
+  const light = lighten(color, 0.12);
+  const seam = darken(color, 0.22);
+  return (_s, _t, w) => {
+    const along = Math.floor(Math.abs(w[0] - w[1]));
+    const z = w[2] - floor;
+    const height = top - floor;
+    if (z < 3 || (z >= height - 5 && z < height - 2)) return darken(z < 3 ? darken(trim, 0.15) : trim, dark);
+    if (along % 6 === 5) return darken(seam, dark);
+    const knot = hash(Math.floor(along / 6), Math.floor(z / 7)) > 0.93 && z % 7 === 3 && along % 6 === 2;
+    return darken(knot ? seam : along % 6 === 0 ? light : color, dark);
+  };
+}
+
+/** Boards of a deck or raised floor: lit front, shaded side, boards across the top. */
+function plankFloor(color: number): Faces {
+  const boards = (dark: number): Shader => (_s, _t, w) => darken(Math.floor(Math.abs(w[0] - w[1])) % 7 === 6 ? darken(color, 0.25) : color, dark);
+  return { south: boards(0.05), east: boards(SHADE_EAST + 0.05), top: (_s, _t, w) => (Math.floor(w[1]) % 5 === 4 ? darken(color, 0.2) : lighten(color, 0.08)) };
+}
+
+/** A door framed in trim: a dark doorway, or the barn's two braced leaves. */
+function doorShader(trim: number, w: number, h: number, double: boolean): Shader {
+  return (s, t) => {
+    const x = Math.floor(s * w);
+    const y = Math.floor(t * h);
+    if (x < 2 || x >= w - 2 || y >= h - 2) return trim;
+    if (!double) return DOORWAY;
+    const leaf = w / 2;
+    const lx = x < leaf ? x - 2 : x - leaf;
+    const lw = leaf - 2;
+    if (Math.abs(x - leaf) < 1) return darken(trim, 0.3);
+    // A cross brace on each leaf, as the first barn had.
+    const u = lx / lw;
+    const v = (y - 0) / (h - 2);
+    if (Math.abs(u - v) < 0.07 || Math.abs(u - (1 - v)) < 0.07) return trim;
+    return Math.floor(lx / 4) % 2 === 0 ? BARN_DOOR : darken(BARN_DOOR, 0.2);
+  };
+}
+
+/** The low gate of the open front: posts and two rails in the pen's trim colour. */
+function gateShader(color: number, width: number): Shader {
+  return (s, t) => {
+    const x = Math.floor(s * width);
+    const post = x % 12 < 2;
+    const rail = (t > 0.25 && t < 0.4) || t > 0.75;
+    if (!post && !rail) return undefined;
+    return post ? darken(color, 0.25) : color;
+  };
+}
+
+/** A square window: glass with a glint, in a trim frame. */
+function windowPane(scene: Scene, p0: V3, u: V3, size: number, trim: number, dark: number): void {
+  scene.quad(p0, [u[0] * size, u[1] * size, 0], [0, 0, size], (s, t) => {
+    const x = Math.floor(s * size);
+    const y = Math.floor(t * size);
+    if (x < 2 || x >= size - 2 || y < 2 || y >= size - 2) return darken(trim, dark);
+    return darken(x === 2 && y === size - 3 ? GLASS_GLINT : GLASS, dark);
+  }, darken(trim, dark + 0.45));
+}
+
+/** Rows of shingles running along the roof, every third row in shadow. */
+function shingles(color: number, rimAlong: number, dark: number): Shader {
+  const light = lighten(color, 0.15);
+  const shadow = darken(color, 0.25);
+  return (_s, _t, w) => {
+    const slope = Math.abs(w[1] - rimAlong);
+    const row = Math.floor(slope / 3);
+    const x = Math.floor(w[0]) + (row % 2) * 4;
+    if (slope - row * 3 < 1 && row % 3 === 0) return darken(shadow, dark);
+    if (((x % 8) + 8) % 8 === 7) return darken(shadow, dark);
+    return darken(hash(Math.floor(x / 8), row) > 0.85 ? light : color, dark);
+  };
+}
+
+/** The trim board along the front eave. */
+function fascia(scene: Scene, x0: number, x1: number, y: number, z: number, h: number, trim: number): void {
+  scene.quad([x0, y, z], [x1 - x0, 0, 0], [0, 0, h], (_s, t) => (t > 0.7 ? lighten(trim, 0.15) : trim), PIXEL_OUTLINE);
 }
