@@ -162,6 +162,7 @@
   [silver]="warehouse.silver()"
   [sale]="warehouse.sale()"
   (sell)="warehouse.sell($event.itemId, $event.quantity)"
+  (sellAll)="warehouse.sellAll($event)"
   (closed)="ui.closeDialog()"
 ></app-warehouse>
 

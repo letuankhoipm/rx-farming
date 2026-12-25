@@ -38,14 +38,24 @@
           @if (items.length === 0) {
             <p class="rxf--warehouse-empty text-muted text-center my-3">{{ i18n.t('wh.empty') }}</p>
           } @else {
+            <div class="form-check rxf--warehouse-select-all">
+              <input
+                type="checkbox"
+                class="form-check-input"
+                id="rxf-warehouse-select-all"
+                [checked]="allSelected"
+                (change)="toggleAll($any($event.target).checked)"
+              />
+              <label class="form-check-label" for="rxf-warehouse-select-all">{{ i18n.t('wh.selectAll') }}</label>
+            </div>
             <ul class="rxf--warehouse-grid">
               @for (item of items; track item.itemId) {
                 <li>
                   <button
                     type="button"
                     class="rxf--warehouse-item"
-                    [class.active]="item.itemId === selectedId"
-                    [attr.aria-pressed]="item.itemId === selectedId"
+                    [class.active]="allSelected || item.itemId === selectedId"
+                    [attr.aria-pressed]="allSelected || item.itemId === selectedId"
                     [attr.aria-label]="i18n.t('wh.select', { name: item.label }) + ', x' + item.count + ', ' + i18n.t('wh.price', { price: money(item.price) })"
                     (click)="select(item)"
                   >
@@ -66,7 +76,16 @@
         </div>
         @if (items.length > 0 || lastSale) {
           <div class="modal-footer rxf--warehouse-sell">
-            @if (selected; as item) {
+            @if (allSelected) {
+              <span class="rxf--warehouse-sell-name">{{ i18n.t('wh.allPicked', { kinds: items.length, quantity: quote.quantity }) }}</span>
+              <span class="rxf--warehouse-total">
+                <img src="/assets/icons/currency/silver.png" alt="" aria-hidden="true" />
+                {{ i18n.t('wh.total', { amount: money(quote.earned) }) }}
+              </span>
+              <button type="button" class="btn btn-primary rxf--warehouse-sell-btn rxf--warehouse-sell-all" (click)="openReview()">
+                {{ i18n.t('wh.sellAll') }}
+              </button>
+            } @else if (selected; as item) {
               <span class="rxf--warehouse-sell-name">{{ item.label }}</span>
               <div class="rxf--warehouse-stepper" role="group" [attr.aria-label]="i18n.t('wh.qty') + ': ' + item.label">
                 <button type="button" class="btn btn-secondary" [disabled]="quantity <= 1" [attr.aria-label]="i18n.t('shop.qty.less')" (click)="step(-1)">&minus;</button>
@@ -77,7 +96,7 @@
                   class="btn btn-light rxf--warehouse-all"
                   [disabled]="quantity >= item.count"
                   [attr.aria-label]="i18n.t('wh.all.label', { count: item.count })"
-                  (click)="sellAll()"
+                  (click)="takeAll()"
                 >
                   {{ i18n.t('wh.all') }}
                 </button>
@@ -92,7 +111,11 @@
             }
             <p class="rxf--warehouse-sold" role="status" aria-live="polite">
               @if (lastSale; as s) {
-                {{ i18n.t('wh.sold', { quantity: s.quantity, name: s.label, amount: money(s.earned) }) }}
+                @if (isBulk(s)) {
+                  {{ i18n.t('wh.soldAll', { quantity: s.quantity, kinds: s.lines.length, amount: money(s.earned) }) }}
+                } @else {
+                  {{ i18n.t('wh.sold', { quantity: s.quantity, name: s.label, amount: money(s.earned) }) }}
+                }
               }
             </p>
           </div>
@@ -100,4 +123,47 @@
       </div>
     </div>
   </div>
+
+  <app-confirm-modal
+    class="rxf--warehouse-review"
+    [open]="!!review"
+    [title]="i18n.t('wh.review.title')"
+    [confirmLabel]="i18n.t('wh.sellAll')"
+    [cancelLabel]="i18n.t('wh.cancel')"
+    [closeLabel]="i18n.t('wh.close')"
+    (confirmed)="confirmSellAll()"
+    (cancelled)="cancelReview()"
+  >
+    @if (review; as r) {
+      <div class="rxf--warehouse-review-list">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('wh.review.item') }}</th>
+              <th scope="col" class="text-end">{{ i18n.t('wh.review.qty') }}</th>
+              <th scope="col" class="text-end">{{ i18n.t('wh.review.earned') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of r.lines; track line.itemId) {
+              <tr class="rxf--warehouse-review-line">
+                <td>
+                  <span class="rxf--warehouse-review-name">
+                    <app-seed-icon class="rxf--warehouse-review-icon" [icon]="line.icon"></app-seed-icon>
+                    {{ line.label }}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">{{ line.count | number }} &times; {{ money(line.price) }}</td>
+                <td class="text-end text-nowrap">{{ money(line.earned) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="rxf--warehouse-review-total mb-0">
+        <img src="/assets/icons/currency/silver.png" alt="" aria-hidden="true" />
+        {{ i18n.t('wh.review.total', { quantity: r.quantity, amount: money(r.earned) }) }}
+      </p>
+    }
+  </app-confirm-modal>
 }

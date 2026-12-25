@@ -12,6 +12,7 @@ import { paintColumnCrown } from './column-painter';
 import { paintTwistedTrunk, TWISTED_BEND } from './twisted-trunk-painter';
 import { paintUmbrellaCrown } from './umbrella-painter';
 import { fruitGroups, paintLeafSpray } from './broadleaf-painter';
+import { paintTwigSpray, TwigSpray } from './twig-leaf-painter';
 import { barkTone } from './bark-grain';
 import { isTiltedVineFruit, isVineFruit, paintVineFlower, paintVineFruit, vineFruitSize } from './vine-fruit-painter';
 import { paintSupport, paintVine, paintVineLeaves, vineThickness, witheredLeaves } from './vine-painter';
@@ -126,6 +127,38 @@ const PINNATE_REACH = 0.72;
 const PINNATE_BODY = 0.63;
 /** A feathery crown is a little open: this share of the tufts a dense crown has, so gaps show between the leaves. */
 const PINNATE_DENSITY = 0.9;
+/**
+ * Twig crown (`canopy.twigLeaves`, apple): each tuft is a long twig of small leaves. Twig length in tuft radii; leaf
+ * length per state in logical px; how far twigs turn toward the ground by their tip (radians); how many twigs per tuft
+ * of a round crown; how far from its clump centre a twig may start; the dark body behind them, in clump radii; and how
+ * much a twig turns from pointing away from the crown centre toward straight up (0..1).
+ */
+const TWIG_LENGTH = 2.3;
+const TWIG_LEAF: Record<'young' | 'mature', number> = { young: 3.5, mature: 4.2 };
+const TWIG_BEND = 0.55;
+const TWIG_DENSITY = 0.85;
+const TWIG_REACH = 0.8;
+const TWIG_BODY = 0.82;
+const TWIG_RISE = 0.2;
+/**
+ * Leaders of a twig crown: their tips (fraction of the canopy size). Each carries limbs to the clumps near it; the part
+ * of a leader nearer the fork than `TWIG_LEADER_SHOWN` of its length is painted over the twigs, so long branches show
+ * through the foliage, and `TWIG_LEADER_COVER` of the twigs that start on it are painted again on top of it.
+ */
+const TWIG_LEADERS: [number, number][] = [
+  [0.2, 0.46],
+  [0.36, 0.22],
+  [0.52, 0.1],
+  [0.66, 0.24],
+  [0.81, 0.44],
+];
+const TWIG_LEADER_SHOWN = 0.75;
+const TWIG_LEADER_COVER = 0.25;
+/** Twigs that start nearer the crown centre than this (in clump radii) point any way, so the middle of the crown is not left bare. */
+const TWIG_CENTRE = 1.1;
+/** Twigs on the hanging boughs: length in tuft radii, and how far they spread from straight down (radians). */
+const BOUGH_TWIG_LENGTH = 1.9;
+const BOUGH_TWIG_SPREAD = 0.9;
 /** Height (fraction of the canopy, from the top) where the trunk enters the crown. */
 const FORK_HEIGHT = 0.8;
 /** How far below the crown centre the flat underside sits, as a fraction of the half-height left for clumps. */
@@ -1024,7 +1057,9 @@ export class TreeTextureFactory {
         ? this._longLeafTuft.bind(this)
         : leafForm === 'pinnate'
           ? (canvas, cx, cy, r, tones, tuftSeed, lower) => this._pinnateTuft(canvas, cx, cy, r, tones, tuftSeed, lower, k)
-          : this._leafTuft.bind(this);
+          : leafForm === 'twig'
+            ? (canvas, cx, cy, r, tones, tuftSeed, lower, wide) => this._boughTwig(canvas, cx, cy, r, tones, bark.mid, tuftSeed, lower, wide, k)
+            : this._leafTuft.bind(this);
     const wood = new PixelCanvas(w, h);
     const foliage = new PixelCanvas(w, h);
     boughs.forEach((bough) => {
@@ -1115,6 +1150,65 @@ export class TreeTextureFactory {
         }
       }
     });
+  }
+
+  /**
+   * A twig of small leaves on a hanging bough (`canopy.twigLeaves`): it leaves the bough at (cx, cy) and hangs toward the
+   * ground, spread to one side or the other; `wide` stretches it sideways as it does the round tufts.
+   */
+  private _boughTwig(px: PixelCanvas, cx: number, cy: number, r: number, leaves: LeafTones, twig: number, seed: number, lower: number, wide: number, k: number): void {
+    const swing = (hashUnit(seed, 3, 5) - 0.5) * 2 * BOUGH_TWIG_SPREAD;
+    const angle = Math.atan2(Math.sin(Math.PI / 2 + swing), Math.cos(Math.PI / 2 + swing) * wide);
+    const spray: TwigSpray = { x: cx, y: cy - r * 0.6, angle, length: r * BOUGH_TWIG_LENGTH, leaf: TWIG_LEAF.mature * k, bend: TWIG_BEND * 0.5 };
+    paintTwigSpray(px, spray, leaves, twig, k, seed, lower);
+  }
+
+  /**
+   * Wood of a twig crown. Painted over the clump bodies, under the twigs: leaders up from the fork and a limb from the
+   * nearest leader to every clump that is not on the underside. Returned: the lower part of every leader, outlined, for
+   * the caller to paint over the twigs, so long branches show through the foliage.
+   */
+  private _twigLimbs(
+    px: PixelCanvas,
+    bark: BarkTones,
+    k: number,
+    seed: number,
+    frame: { w: number; h: number; forkY: number; trunkBody: number },
+    clumps: readonly { x: number; y: number; r: number }[],
+    smooth: boolean,
+  ): PixelCanvas {
+    const { w, h, forkY, trunkBody } = frame;
+    const wood = new PixelCanvas(w, h);
+    const shown = new PixelCanvas(w, h);
+    const limb = Math.max(3 * k, Math.round(trunkBody * 0.3));
+    const lines: { x0: number; y0: number; x1: number; y1: number; thick: number }[] = [];
+    const points: { x: number; y: number; thick: number }[] = [];
+    const branch = (x0: number, y0: number, x1: number, y1: number, from: number, to: number): void => {
+      wood.line(x0, y0, x1, y1, from, to, bark.mid);
+      lines.push({ x0, y0, x1, y1, thick: (from + to) / 2 });
+      for (let i = 0; i <= 12; i++) points.push({ x: x0 + ((x1 - x0) * i) / 12, y: y0 + ((y1 - y0) * i) / 12, thick: from + ((to - from) * i) / 12 });
+    };
+    const tipThick = Math.max(2, Math.round(limb * 0.45));
+    TWIG_LEADERS.forEach(([tx, ty]) => {
+      branch(w / 2, forkY, w * tx, h * ty, limb, tipThick);
+      const x = w / 2 + (w * tx - w / 2) * TWIG_LEADER_SHOWN;
+      const y = forkY + (h * ty - forkY) * TWIG_LEADER_SHOWN;
+      shown.line(w / 2, forkY, x, y, limb, Math.max(2, Math.round(k * 1.5)), bark.mid);
+    });
+    clumps
+      .filter((c) => c.y < forkY - c.r * 0.5)
+      .forEach((c) => {
+        const from = points.filter((p) => p.y >= c.y).reduce((best, p) => (Math.hypot(p.x - c.x, p.y - c.y) < Math.hypot(best.x - c.x, best.y - c.y) ? p : best), points[0]);
+        if (Math.hypot(from.x - c.x, from.y - c.y) < c.r * 0.3) return;
+        branch(from.x, from.y, c.x, c.y, Math.max(2, Math.round(Math.min(from.thick, limb) * 0.6)), Math.max(1, k));
+      });
+    wood.shadeEdges(bark.mid, bark.light, bark.shadow);
+    lines.forEach((b, index) => this._woodGrain(wood, bark, b, seed + 131 * (index + 1), smooth));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (wood.filled(x, y)) px.set(x, y, wood.get(x, y));
+    // The shown part keeps the bark of the full limbs under it, inside a dark outline.
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (shown.filled(x, y)) shown.set(x, y, wood.get(x, y));
+    shown.outline(PIXEL_OUTLINE, true);
+    return shown;
   }
 
   /** Fills a tapered, root-flared trunk between rows `top` and `bottom` (grid px): light left, shadow right, bark ridges and grain. */
@@ -1248,6 +1342,7 @@ export class TreeTextureFactory {
     const sparse = !cone && visual.canopy.sparse === true;
     const longLeaves = !cone && visual.canopy.longLeaves === true;
     const pinnate = !cone && !longLeaves && visual.canopy.pinnateLeaves === true;
+    const twiggy = !cone && !longLeaves && !pinnate && visual.canopy.twigLeaves === true;
 
     return this._pixelTexture(geometry.canopy.width, geometry.canopy.height, (px, k) => {
       const { width: w, height: h } = px;
@@ -1303,19 +1398,38 @@ export class TreeTextureFactory {
       clumps.sort((a, b) => b.y - a.y);
 
       const tones = [leaves.deep, leaves.dark, leaves.mid, leaves.light];
+      const sprays: { spray: TwigSpray; seed: number; lower: number }[] = [];
       clumps.forEach((c) => {
         const lower = ((c.y - centre.y) / (h / 2)) * 0.8 + ((c.x - centre.x) / (w / 2)) * 0.3;
         const tuftR = Math.max(2.5, c.r * TUFT_RADIUS);
-        const count = Math.max(2, Math.round((c.r / tuftR) ** 2 * TUFT_DENSITY * (cone ? CONE_DENSITY : sparse ? SPARSE_DENSITY : pinnate ? PINNATE_DENSITY : 1)));
+        const count = Math.max(2, Math.round((c.r / tuftR) ** 2 * TUFT_DENSITY * (cone ? CONE_DENSITY : sparse ? SPARSE_DENSITY : pinnate ? PINNATE_DENSITY : twiggy ? TWIG_DENSITY : 1)));
         const tufts = Array.from({ length: count }, () => {
           const angle = rand() * FULL_TURN;
-          const reach = Math.sqrt(rand()) * (c.r - tuftR * 0.6) * (longLeaves ? LONG_LEAF_REACH : pinnate ? PINNATE_REACH : 1);
+          const reach = Math.sqrt(rand()) * (c.r - tuftR * 0.6) * (longLeaves ? LONG_LEAF_REACH : pinnate ? PINNATE_REACH : twiggy ? TWIG_REACH : 1);
           return { x: c.x + Math.cos(angle) * reach, y: c.y + Math.sin(angle) * reach };
         }).sort((a, b) => b.y - a.y);
 
         // Dark clump body first, so the gaps between tufts read as depth instead of holes.
-        const body = c.r * (cone ? CONE_BODY : longLeaves ? LONG_LEAF_BODY : pinnate ? PINNATE_BODY : sparse ? SPARSE_BODY : 0.92);
+        const body = c.r * (cone ? CONE_BODY : longLeaves ? LONG_LEAF_BODY : pinnate ? PINNATE_BODY : twiggy ? TWIG_BODY : sparse ? SPARSE_BODY : 0.92);
         px.fillEllipse(c.x, c.y, body, body, (_nx, ny) => (ny < -0.3 - lower * 0.3 ? leaves.dark : leaves.deep));
+        if (twiggy) {
+          // Twigs point away from the crown centre, rising a little; they are painted once every clump body is down,
+          // after the limbs, so the wood shows between them.
+          tufts.forEach((t, i) => {
+            const cnx = (t.x - c.x) / c.r;
+            const cny = (t.y - c.y) / c.r;
+            const rim = Math.hypot(cnx, cny) > 0.6 && cny > 0.15 ? 0.8 : 0;
+            const spin = rand();
+            const away = Math.hypot(t.x - centre.x, t.y - centre.y) < r * TWIG_CENTRE ? spin * FULL_TURN : Math.atan2(t.y - centre.y, t.x - centre.x) + (spin - 0.5) * 1.2;
+            const angle = away + Math.atan2(Math.sin(-Math.PI / 2 - away), Math.cos(-Math.PI / 2 - away)) * TWIG_RISE;
+            sprays.push({
+              spray: { x: t.x, y: t.y, angle, length: tuftR * TWIG_LENGTH * (0.8 + rand() * 0.4), leaf: TWIG_LEAF[state] * k, bend: TWIG_BEND },
+              seed: seed + 97 * (i + 1) + Math.round(c.x * 13 + c.y * 7),
+              lower: lower + (cnx * 0.55 + cny * 0.85) * 1.5 + rim,
+            });
+          });
+          return;
+        }
         if (pinnate) {
           tufts.forEach((t, i) => {
             const cnx = (t.x - c.x) / c.r;
@@ -1358,6 +1472,14 @@ export class TreeTextureFactory {
       // Branches fan out from the trunk top under the flat underside (behind the leaves); the trunk stub joins them.
       const forkY = Math.round(h * FORK_HEIGHT);
       const trunkBody = Math.max(MIN_TRUNK_PX, geometry.trunk.width) * k;
+      if (twiggy) {
+        const shown = this._twigLimbs(px, bark, k, seed, { w, h, forkY, trunkBody }, clumps, visual.trunk.smooth === true);
+        const paint = ({ spray, seed: own, lower }: (typeof sprays)[number]) => paintTwigSpray(px, spray, leaves, bark.mid, k, own, lower);
+        sprays.forEach(paint);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (shown.filled(x, y)) px.set(x, y, shown.get(x, y));
+        const onLeader = (s: TwigSpray) => shown.filled(Math.round(s.x), Math.round(s.y)) || shown.filled(Math.round(s.x + s.leaf * 0.6), Math.round(s.y)) || shown.filled(Math.round(s.x - s.leaf * 0.6), Math.round(s.y));
+        sprays.filter((s) => onLeader(s.spray) && hashUnit(s.seed, 11, 13) < TWIG_LEADER_COVER).forEach(paint);
+      }
       const wood = new PixelCanvas(w, h);
       const limb = Math.max(3 * k, Math.round(trunkBody * 0.3));
       const branches: { x0: number; y0: number; x1: number; y1: number; thick: number }[] = [];
@@ -2001,9 +2123,10 @@ function turnedLeaves(visual: TreeVisualDefinition): [Season, TreeVisualDefiniti
 }
 
 /** Leaf tufts on the hanging boughs: the same leaves as the crown, long ones winning over compound ones as they do there. */
-type BoughLeafForm = 'round' | 'long' | 'pinnate';
+type BoughLeafForm = 'round' | 'long' | 'pinnate' | 'twig';
 
 function boughLeafForm(visual: TreeVisualDefinition): BoughLeafForm {
   if (visual.canopy.longLeaves === true) return 'long';
-  return visual.canopy.pinnateLeaves === true ? 'pinnate' : 'round';
+  if (visual.canopy.pinnateLeaves === true) return 'pinnate';
+  return visual.canopy.twigLeaves === true ? 'twig' : 'round';
 }

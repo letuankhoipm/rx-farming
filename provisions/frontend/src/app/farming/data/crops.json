@@ -9,7 +9,7 @@
       "keyPrefix": "tree_apple",
       "seasonal": { "autumn": { "leafColor": "#dda02c", "tint": "#ffffff" } },
       "trunk": {
-        "width": 0.4
+        "width": 0.32
       },
       "canopy": {
         "sizeByState": {
@@ -18,7 +18,8 @@
             "height": 3.12
           }
         },
-        "hangingBoughs": true
+        "hangingBoughs": true,
+        "twigLeaves": true
       },
       "fruit": {
         "fruitId": "apple",

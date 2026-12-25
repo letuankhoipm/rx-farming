@@ -68,7 +68,8 @@
 
 .rxf--warehouse-price img,
 .rxf--warehouse-coin img,
-.rxf--warehouse-total img {
+.rxf--warehouse-total img,
+.rxf--warehouse-review-total img {
   width: 16px;
   height: 16px;
   image-rendering: pixelated;
@@ -145,6 +146,41 @@
   &:empty {
     display: none;
   }
+}
+
+.rxf--warehouse-select-all {
+  margin-bottom: 0.75rem;
+
+  .form-check-input:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+}
+
+// "Sell all" review: one row per produce, scrolling when the stock is long, the total under it.
+.rxf--warehouse-review-list {
+  max-height: min(55vh, 440px);
+  overflow-y: auto;
+}
+
+.rxf--warehouse-review-name {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.rxf--warehouse-review-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.rxf--warehouse-review-total {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
 }
 
 @media (max-width: 575.98px) {

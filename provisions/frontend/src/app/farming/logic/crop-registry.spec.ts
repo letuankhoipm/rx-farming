@@ -134,6 +134,20 @@ describe('CropRegistry', () => {
     expect(() => new CropRegistry([withCanopy({ pinnateLeaves: true, longLeaves: true })])).toThrowError(/pinnateLeaves and canopy\.longLeaves cannot both be true/);
   });
 
+  it('keeps the twig crown flag of the apple, leaves it out when absent, and rejects anything else or a mix with other leaf forms', () => {
+    const registry = new CropRegistry(DEFAULT_CROP_DATA);
+    expect(registry.get('apple_tree')!.visual!.canopy.twigLeaves).toBeTrue();
+    expect('twigLeaves' in registry.get('pear_tree')!.visual!.canopy).toBeFalse();
+    const withCanopy = (canopy: Record<string, unknown>) => {
+      const crop = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'apple_tree'))) as RawCropDefinition;
+      crop.visual = { ...crop.visual!, canopy: { ...crop.visual!.canopy, ...canopy } };
+      return crop;
+    };
+    expect(() => new CropRegistry([withCanopy({ twigLeaves: 'yes' })])).toThrowError(/canopy\.twigLeaves must be true or false/);
+    expect(() => new CropRegistry([withCanopy({ longLeaves: true })])).toThrowError(/twigLeaves cannot be combined/);
+    expect(() => new CropRegistry([withCanopy({ pinnateLeaves: true })])).toThrowError(/twigLeaves cannot be combined/);
+  });
+
   it('keeps the broad-leaf crown and low-branching trunk flags of the guava, leaves them out when absent, and rejects anything else', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
     expect(registry.get('guava_tree')!.visual!.canopy.broadLeaves).toBeTrue();

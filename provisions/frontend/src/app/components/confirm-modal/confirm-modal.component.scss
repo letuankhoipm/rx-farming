@@ -1,3 +1,8 @@
 .rxf--confirm {
   z-index: 1060;
 }
+
+// Level with the dialog (and before it in the page), so a confirm opened over another game dialog dims that dialog too.
+.modal-backdrop {
+  z-index: 1060;
+}

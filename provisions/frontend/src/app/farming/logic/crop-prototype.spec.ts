@@ -45,7 +45,7 @@ describe('crop prototypes', () => {
     expect(apple.regrow).toEqual({ daysToRegrow: 4 });
     expect(apple.maxWitherDays).toBe(5);
     expect(apple.visual!.keyPrefix).toBe('tree_apple');
-    expect(apple.visual!.trunk).toEqual({ width: 0.4, height: 0.8, color: '#7a4a21' });
+    expect(apple.visual!.trunk).toEqual({ width: 0.32, height: 0.8, color: '#7a4a21' });
     expect(apple.visual!.canopy.sizeByState['mature']).toEqual({ width: 3.45, height: 3.12 });
     expect(apple.visual!.canopy.hangingBoughs).toBeTrue();
     expect(apple.visual!.fruit!.fruitId).toBe('apple');

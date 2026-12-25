@@ -1,5 +1,5 @@
 import { CropRegistry, DEFAULT_CROPS, InMemoryInventory } from '@farming/index';
-import { buildWarehouseGain, buildWarehouseItems } from './warehouse-item.func';
+import { buildSellAllQuote, buildWarehouseGain, buildWarehouseItems, isBulkSale } from './warehouse-item.func';
 
 describe('warehouse-item.func', () => {
   const registry = new CropRegistry([...DEFAULT_CROPS]);
@@ -44,5 +44,30 @@ describe('warehouse-item.func', () => {
 
   it('is empty when nothing was harvested', () => {
     expect(buildWarehouseGain(2, [], registry)).toEqual({ id: 2, entries: [] });
+  });
+
+  describe('buildSellAllQuote', () => {
+    it('lists the whole stock of each item at its price, and adds up units and income', () => {
+      const inventory = new InMemoryInventory();
+      inventory.add('apple', 5);
+      inventory.add('pear', 2);
+      const items = buildWarehouseItems(registry, inventory).map((item) => (item.itemId === 'pear' ? { ...item, price: 7 } : item));
+      const quote = buildSellAllQuote(items);
+      expect(quote.lines.map(({ itemId, count, price, earned }) => ({ itemId, count, price, earned }))).toEqual([
+        { itemId: 'apple', count: 5, price: 1, earned: 5 },
+        { itemId: 'pear', count: 2, price: 7, earned: 14 },
+      ]);
+      expect(quote.quantity).toBe(7);
+      expect(quote.earned).toBe(19);
+    });
+
+    it('is empty with nothing in stock', () => {
+      expect(buildSellAllQuote([])).toEqual({ lines: [], quantity: 0, earned: 0 });
+    });
+  });
+
+  it('tells a sale of everything from a sale of one item', () => {
+    expect(isBulkSale({ id: 1, lines: [], quantity: 0, earned: 0 })).toBeTrue();
+    expect(isBulkSale({ id: 1, itemId: 'apple', label: 'Apple', quantity: 1, earned: 1 })).toBeFalse();
   });
 });

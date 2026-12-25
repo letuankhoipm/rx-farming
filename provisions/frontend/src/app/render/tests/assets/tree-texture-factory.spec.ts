@@ -110,6 +110,49 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(drawn.get(treeCanopyKey(guava.keyPrefix, 'sapling'))).toEqual(tufted.get(treeCanopyKey(guava.keyPrefix, 'sapling')));
   });
 
+  it('paints a twig crown (apple) and its hanging boughs differently from round tufts, at the same size, with long limbs showing', () => {
+    const apple = visualOf('apple_tree');
+    const twiggy = generate(apple);
+    const round = generate({ ...apple, canopy: { ...apple.canopy, twigLeaves: undefined } });
+    const keys = [treeCanopyKey(apple.keyPrefix, 'mature'), treeCanopyKey(apple.keyPrefix, 'young'), treeBoughsKey(apple.keyPrefix, 'mature')];
+
+    expect(apple.canopy.twigLeaves).toBeTrue();
+    keys.forEach((key) => {
+      expect(twiggy.get(key)!.width).withContext(key).toBe(round.get(key)!.width);
+      expect(twiggy.get(key)!.height).withContext(key).toBe(round.get(key)!.height);
+      // Every small leaf has its own rim, so a twig crown takes more runs of pixels than round tufts.
+      expect(twiggy.get(key)!.instructions).withContext(key).toBeGreaterThan(round.get(key)!.instructions);
+    });
+    // The sapling keeps its own little twig.
+    expect(twiggy.get(treeCanopyKey(apple.keyPrefix, 'sapling'))).toEqual(round.get(treeCanopyKey(apple.keyPrefix, 'sapling')));
+
+    // Bark shows inside the crown, above the fork: the long limbs between the twigs.
+    let last: PixelCanvas | null = null;
+    const paint = PixelCanvas.prototype.paint;
+    spyOn(PixelCanvas.prototype, 'paint').and.callFake(function (this: PixelCanvas, g: Graphics, scale?: number) {
+      last = this;
+      return paint.call(this, g, scale);
+    });
+    let crown: PixelCanvas | null = null;
+    const draw = (_w: number, _h: number, fill: (g: Graphics) => void): Texture => {
+      const g = new Graphics();
+      last = null;
+      fill(g);
+      g.destroy();
+      return Texture.EMPTY;
+    };
+    new TreeTextureFactory(draw, RenderConfig).createTree(apple, (key) => {
+      if (key === keys[0]) crown = last;
+    });
+    const px = crown! as PixelCanvas;
+    const bark = barkTones(apple.trunk.color);
+    let limbs = 0;
+    for (let y = Math.round(px.height * 0.3); y < Math.round(px.height * 0.7); y++) {
+      for (let x = 0; x < px.width; x++) if ([bark.mid, bark.light, bark.shadow].includes(px.get(x, y))) limbs++;
+    }
+    expect(limbs).toBeGreaterThan(100);
+  });
+
   it('paints a long-leaf crown (mango) and its hanging boughs differently from round tufts, at the same size', () => {
     const mango = visualOf('mango_tree');
     const tufted = { ...mango, canopy: { ...mango.canopy, longLeaves: undefined } };

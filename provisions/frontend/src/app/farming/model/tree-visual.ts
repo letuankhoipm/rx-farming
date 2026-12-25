@@ -258,6 +258,12 @@ export interface TreeVisualDefinition {
      * of tiny leaflets (tamarind); absent = round leaf tufts. Not with `longLeaves`.
      */
     pinnateLeaves?: boolean;
+    /**
+     * `round` and `oval` crowns only. true: every tuft of the crown and of its hanging boughs is a long thin twig lined
+     * with small oval leaves, and long limbs show between them (apple); absent = round leaf tufts. Not with `longLeaves`
+     * or `pinnateLeaves`.
+     */
+    twigLeaves?: boolean;
   };
   fruit?: {
     fruitId: string;
@@ -314,6 +320,7 @@ export interface RawTreeVisualDefinition {
     longLeaves?: boolean;
     broadLeaves?: boolean;
     pinnateLeaves?: boolean;
+    twigLeaves?: boolean;
   };
   fruit?: {
     fruitId: string;

@@ -26,7 +26,7 @@ Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chu�
 | Thuộc tính | Giá trị táo | Ghi chú cho cây mới |
 |---|---|---|
 | `trunk.style` | `woody` (mặc định) | Cây thân gỗ giữ `woody` |
-| `trunk.width` / `height` | 0.4 / 0.8 (đơn vị: tile) | Cây to: width 0.35–0.45 |
+| `trunk.width` / `height` | 0.32 / 0.8 (đơn vị: tile) | Cây to: width 0.35–0.45; thân mảnh như táo: 0.3–0.34 |
 | `trunk.smooth` | không khai báo (thân có hốc và mắt gỗ) | `true` cho thân trơn, không có hốc và mắt gỗ (cam). Chỉ áp dụng cho `woody`, gồm cả cây héo |
 | `trunk.straight` | không khai báo (thân hơi nghiêng) | `true` cho thân thẳng đứng, không nghiêng (me). Chỉ áp dụng cho `woody` không `twisted` |
 | `canopy.shape` | `round` (mặc định) | `oval` cho tán cao và hẹp (lê, bơ) |
@@ -35,6 +35,7 @@ Cây táo (`apple_tree` trong `src/app/farming/data/crops.json`) là mẫu chu�
 | `canopy.broadLeaves` | không khai báo | `true` cho tán thưa gồm các cành con, mỗi cành mang các cặp lá bầu dục mọc đối, có gân giữa và gân bên (ổi). Mỗi chùm quả (các slot cách nhau ≤ 0.45) có sẵn một cành lá phía sau, nên quả không lơ lửng. Chỉ áp dụng cho `round`/`oval`. Hằng số `BROAD_*` trong factory và `broadleaf-painter.ts` |
 | `trunk.lowBranches` | không khai báo | `true` cho thân phân cành thấp: cành tách ra dọc thân từ sát gốc lên tới chạc. Chỉ có tác dụng khi có `canopy.broadLeaves`; khi đó texture tán của giai đoạn young và mature kéo xuống tận mặt đất (`crownReachesGround`), nên tâm tán (gốc toạ độ slot) thấp hơn: đặt lại slot |
 | `canopy.sparse` / `canopy.longLeaves` | không khai báo (tán dày, chùm lá tròn) | `sparse: true`: tán thưa, các chùm lá rời nhau và lộ cành. `longLeaves: true`: mỗi chùm là một nhúm lá dài nhọn toả ra rồi rủ xuống, áp dụng cho cả tán và cành rũ. Xoài dùng cả hai, kèm lá đậm `#2f6b2c` và thân ốm, cao (0.3 × 1.04) để khác hẳn táo |
+| `canopy.twigLeaves` | `true` | `true`: mỗi chùm lá của tán và của cành rũ là một cành con dài, mảnh, mang các lá bầu dục nhỏ mọc so le (có viền và gân giữa), đầu cành có 3 lá xoè; vài cành chính (`TWIG_LEADERS`) lộ ra giữa tán từ chạc lên. Chỉ áp dụng cho `round`/`oval`, không dùng chung với `longLeaves` hay `pinnateLeaves`. Hằng số `TWIG_*` trong factory và `twig-leaf-painter.ts` |
 | `canopy.pinnateLeaves` | không khai báo | `true`: tán gồm các lá kép lông chim, mỗi lá là một cuống mảnh với từng cặp lá chét nhỏ có viền riêng, tán thưa hơn tán thường khoảng 10% (me). Không dùng chung với `longLeaves`. Cành rũ (nếu có) mang cùng kiểu lá kép như tán (nhãn: `sparse` + `pinnateLeaves` + `hangingBoughs`, lá `#3f6f2e`); kiểu lá cành rũ chọn trong `boughLeafForm` của factory |
 | `fruit.shape` | `round` (mặc định) | `pear` cho quả thắt eo (lê, ổi dáng lê); `crescent` cho một quả cong đơn lẻ; `beaded` cho quả đậu thắt thành chuỗi 4 múi tròn, treo dọc (me); `mango` cho quả hình thận nằm nghiêng, vai tròn dưới cuống, đầu thon, lá dài rủ bên cuống khi chín (xoài); `hairy` cho quả tròn phủ lông mềm cong cùng chiều, chóp lông nhạt vàng xanh, có các nét cong trên vỏ (chôm chôm); `bunch` (buồng) dành cho cây thân thảo, xem herbaceous-plant.md |
 | `fruit.scale` | 1.13 | Quả nhỏ (anh đào) 0.7–0.9, quả to (bưởi, xoài) 1.2–1.4 |
