@@ -5,6 +5,7 @@ import { createProjection } from '@render/util/projection.func';
 import { I18nService, TranslationKey } from '@settings/index';
 import { SeaCareTool, SeaTileView, SeaToolId } from '@state/index';
 import { localText } from '../../aqua-shared/aqua-format';
+import { NetPenKind, netPenImage } from '../art/net-pen-painter';
 import { seafoodIcon } from '../art/seafood-painter';
 
 /** Where a tile sits in the grid box, in % of its width and height. */
@@ -32,7 +33,8 @@ const ALERT_ICONS: Record<SeaAlert, string> = {
 
 /**
  * The tiles of the Sea bay, laid out with the farm's isometric projection (`createProjection`, the squash of
- * `RenderConfig`): diamonds of water, each with its species icon, growth bar and alerts. Display only: a pick goes up
+ * `RenderConfig`): a painted net pen on each built diamond (a marked slot of sea on the others, both see-through so
+ * the waves show under them), each with its species icon, growth bar and alerts. Display only: a pick goes up
  * to the page, which opens the Underwater View or applies the tool in hand.
  */
 @Component({
@@ -78,6 +80,18 @@ export class SeaGridComponent implements OnChanges {
         this.places[y * this.cols + x] = { left: ((top.x - size) / width) * 100, top: (top.y / height) * 100, depth: projection.depth(x, y) };
       }
     }
+  }
+
+  /** Which pen picture a tile shows. */
+  public penKind(tile: SeaTileView): NetPenKind {
+    if (!tile.built) return 'slot';
+    if (tile.water.cleanliness < 60) return 'dirty';
+    return tile.species ? 'stocked' : 'empty';
+  }
+
+  /** The pen picture as a css `url()`, for the tile's `--pen`. */
+  public pen(tile: SeaTileView): string {
+    return `url("${netPenImage(this.penKind(tile))}")`;
   }
 
   public icon(tile: SeaTileView): string | null {

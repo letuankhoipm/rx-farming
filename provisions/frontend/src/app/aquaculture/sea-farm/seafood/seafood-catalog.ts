@@ -81,6 +81,7 @@ export function seafoodProblems(raw: Json): string[] {
   );
   const visual = raw['visual'];
   need(isPlainObject(visual) && typeof visual['painter'] === 'string' && typeof visual['motion'] === 'string' && typeof visual['color'] === 'string' && typeof visual['accent'] === 'string', 'visual');
+  need(!isPlainObject(visual) || visual['drawnSize'] === undefined || positive(visual['drawnSize']), 'visual.drawnSize');
   const molt = raw['molt'];
   if (raw['category'] === 'crustacean') need(isPlainObject(molt) && Number.isInteger(molt['count']) && positive(molt['softShellMinutes']) && positive(molt['softRisk']), 'molt');
   return problems;

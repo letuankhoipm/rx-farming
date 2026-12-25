@@ -1,6 +1,6 @@
 import { SEAFOOD_ANIMATIONS, SeafoodCatalog, SeafoodFactory } from '@aquaculture/index';
 import { PIXEL_OUTLINE } from '@render/assets/pixel-palette';
-import { hexColor, paintSeafood, paintsAtScale, seafoodIcon, seafoodSprite, SPRITE_H, SPRITE_W, spriteSize } from './seafood-painter';
+import { hexColor, paintSeafood, seafoodIcon, seafoodSprite, spriteSize } from './seafood-painter';
 
 const FACTORY = SeafoodFactory.default;
 const species = (id: string) => FACTORY.catalog.get(id)!;
@@ -63,46 +63,65 @@ describe('seafood painter', () => {
     expect(colours).toBeGreaterThan(0);
   });
 
-  it('paints shrimp, crabs and fish with 70% more art pixels across than before, and the other species at the old size', () => {
-    // Before: shrimp 33×22, crabs 42×28, fish 24×16 drawn at 1.2 in the Underwater View.
-    expect(spriteSize(species('whiteleg_shrimp'))).toEqual({ w: 56, h: 37 });
-    expect(spriteSize(species('tiger_shrimp'))).toEqual({ w: 56, h: 37 });
-    expect(spriteSize(species('mud_crab'))).toEqual({ w: 71, h: 48 });
-    expect(spriteSize(species('blue_crab'))).toEqual({ w: 71, h: 48 });
-    expect(spriteSize(species('sea_bass'))).toEqual({ w: 49, h: 33 });
-    expect(spriteSize(species('pompano'))).toEqual({ w: 49, h: 33 });
-    expect(56 / 33).toBeCloseTo(1.7, 1);
-    expect(71 / 42).toBeCloseTo(1.7, 1);
-    expect(49 / (SPRITE_W * 1.2)).toBeCloseTo(1.7, 1);
-    expect(spriteSize(species('reef_squid'))).toEqual({ w: SPRITE_W, h: SPRITE_H });
-    expect(spriteSize(species('hard_clam'))).toEqual({ w: SPRITE_W, h: SPRITE_H });
-    expect(seafoodSprite(species('mud_crab'), { animation: 'idle', phase: 0 }).width).toBe(71);
+  it('paints every species with 30% more art pixels across than before (shrimp, crabs and fish 1.7 × 1.3 their first sprites)', () => {
+    // First sprites: shrimp 33×22, crabs 42×28, fish 24×16 shown at 1.2, squid and shells 24×16.
+    const sizes: Record<string, { w: number; h: number }> = {
+      whiteleg_shrimp: { w: 73, h: 49 },
+      tiger_shrimp: { w: 73, h: 49 },
+      mud_crab: { w: 93, h: 62 },
+      blue_crab: { w: 93, h: 62 },
+      sea_bass: { w: 64, h: 43 },
+      pompano: { w: 64, h: 43 },
+      reef_squid: { w: 31, h: 21 },
+      hard_clam: { w: 31, h: 21 },
+      oyster: { w: 31, h: 21 },
+      babylon_snail: { w: 31, h: 21 },
+    };
+    for (const [id, size] of Object.entries(sizes)) expect(spriteSize(species(id))).withContext(id).toEqual(size);
+    expect(73 / 56).toBeCloseTo(1.3, 1);
+    expect(93 / 71).toBeCloseTo(1.3, 1);
+    expect(64 / 49).toBeCloseTo(1.3, 1);
+    expect(31 / 24).toBeCloseTo(1.3, 1);
+    expect(seafoodSprite(species('mud_crab'), { animation: 'idle', phase: 0 }).width).toBe(93);
   });
 
-  it('paints shrimp, crabs and fish at the size they are drawn (grown shrimp and crabs at 0.65), crisp: eyes, glints and outline kept', () => {
-    expect(spriteSize(species('whiteleg_shrimp'), 0.65)).toEqual({ w: 36, h: 24 });
-    expect(spriteSize(species('mud_crab'), 0.65)).toEqual({ w: 46, h: 31 });
-    for (const id of ['whiteleg_shrimp', 'tiger_shrimp', 'mud_crab', 'blue_crab', 'pompano']) {
-      expect(paintsAtScale(species(id))).withContext(id).toBeTrue();
-      for (const animation of SEAFOOD_ANIMATIONS) {
-        const pc = paintSeafood(species(id), { animation, phase: 1 }, 0.65);
-        expect({ w: pc.width, h: pc.height }).withContext(`${id} ${animation}`).toEqual(spriteSize(species(id), 0.65));
-        const px: number[] = [];
-        for (let y = 0; y < pc.height; y++) for (let x = 0; x < pc.width; x++) px.push(pc.get(x, y));
-        expect(px).withContext(`${id} ${animation}`).toContain(PIXEL_OUTLINE);
-        if (animation === 'idle') expect(count(px, '#ffffff')).withContext(id).toBeGreaterThanOrEqual(id.endsWith('crab') ? 2 : 1);
+  it('paints every species at any size it is asked for, crisp: eyes, glints and outline kept', () => {
+    expect(spriteSize(species('whiteleg_shrimp'), 0.5)).toEqual({ w: 37, h: 25 });
+    expect(spriteSize(species('mud_crab'), 0.5)).toEqual({ w: 47, h: 31 });
+    expect(spriteSize(species('reef_squid'), 2)).toEqual({ w: 62, h: 42 });
+    for (const model of FACTORY.all()) {
+      const id = model.id;
+      for (const scale of [0.5, 1.6]) {
+        for (const animation of SEAFOOD_ANIMATIONS) {
+          const pc = paintSeafood(species(id), { animation, phase: 1 }, scale);
+          expect({ w: pc.width, h: pc.height }).withContext(`${id} ${scale} ${animation}`).toEqual(spriteSize(species(id), scale));
+          const px: number[] = [];
+          for (let y = 0; y < pc.height; y++) for (let x = 0; x < pc.width; x++) px.push(pc.get(x, y));
+          expect(px).withContext(`${id} ${scale} ${animation}`).toContain(PIXEL_OUTLINE);
+          if (animation === 'idle' && species(id).visual.painter !== 'shell') {
+            expect(count(px, '#ffffff')).withContext(`${id} ${scale}`).toBeGreaterThanOrEqual(id.endsWith('crab') ? 2 : 1);
+          }
+        }
       }
     }
   });
 
-  it('keeps one sprite per size, and paints squid and shells at their one size whatever is asked', () => {
+  it('keeps one sprite per size, sizes rounded to twentieths', () => {
     const frame = { animation: 'idle' as const, phase: 0 as const };
-    expect(seafoodSprite(species('mud_crab'), frame, 0.65)).toBe(seafoodSprite(species('mud_crab'), frame, 0.651));
-    expect(seafoodSprite(species('mud_crab'), frame, 0.65).width).toBe(46);
-    expect(seafoodSprite(species('mud_crab'), frame).width).toBe(71);
-    expect(paintsAtScale(species('reef_squid'))).toBeFalse();
-    expect(spriteSize(species('reef_squid'), 0.5)).toEqual({ w: SPRITE_W, h: SPRITE_H });
-    expect(seafoodSprite(species('hard_clam'), frame, 0.5).width).toBe(SPRITE_W);
+    expect(seafoodSprite(species('mud_crab'), frame, 0.5)).toBe(seafoodSprite(species('mud_crab'), frame, 0.51));
+    expect(seafoodSprite(species('mud_crab'), frame, 0.5).width).toBe(47);
+    expect(seafoodSprite(species('hard_clam'), frame, 2).width).toBe(62);
+  });
+
+  it('paints squid and shells in detail too: shaded, with fin ribs and spots, growth rings, a wound suture', () => {
+    for (const id of ['reef_squid', 'hard_clam', 'oyster', 'babylon_snail']) {
+      const px = pixels(id, 'idle');
+      expect(new Set(px).size).withContext(id).toBeGreaterThanOrEqual(7);
+      expect(filled(px)).withContext(id).toBeGreaterThan(200);
+      expect(count(px, species(id).visual.accent)).withContext(id).toBeGreaterThan(8);
+    }
+    expect(pixels('hard_clam', 'eating')).not.toEqual(pixels('hard_clam', 'idle'));
+    expect(pixels('reef_squid', 'moving', 0)).not.toEqual(pixels('reef_squid', 'moving', 1));
   });
 
   it('paints shrimp, crabs and fish in many tones (lit rims, plates, grooves, fin rays, scales)', () => {
@@ -121,8 +140,8 @@ describe('seafood painter', () => {
     for (const id of ['sea_bass', 'pompano']) {
       const px = pixels(id, 'idle');
       expect(count(px, '#ffffff')).withContext(id).toBeGreaterThanOrEqual(1);
-      expect(count(px, species(id).visual.accent)).withContext(id).toBeGreaterThan(60);
-      expect(filled(px)).withContext(id).toBeGreaterThan(550);
+      expect(count(px, species(id).visual.accent)).withContext(id).toBeGreaterThan(100);
+      expect(filled(px)).withContext(id).toBeGreaterThan(900);
     }
   });
 
@@ -130,8 +149,8 @@ describe('seafood painter', () => {
     for (const id of ['whiteleg_shrimp', 'tiger_shrimp', 'mud_crab', 'blue_crab']) {
       expect(count(pixels(id, 'idle'), '#ffffff')).withContext(id).toBeGreaterThanOrEqual(id.endsWith('crab') ? 2 : 1);
     }
-    expect(filled(pixels('whiteleg_shrimp', 'idle'))).toBeGreaterThan(600);
-    expect(filled(pixels('mud_crab', 'idle'))).toBeGreaterThan(1300);
+    expect(filled(pixels('whiteleg_shrimp', 'idle'))).toBeGreaterThan(1000);
+    expect(filled(pixels('mud_crab', 'idle'))).toBeGreaterThan(2200);
   });
 
   it('stripes a banded shrimp (tiger shrimp) in its accent colour, far more than a plain one', () => {
@@ -148,7 +167,7 @@ describe('seafood painter', () => {
     // The widest span of the rows the side spines of a swimmer run through.
     const width = (pc: ReturnType<typeof paintSeafood>) => {
       let widest = 0;
-      for (let y = 17; y <= 19; y++) {
+      for (let y = 22; y <= 25; y++) {
         const xs = [...Array(pc.width).keys()].filter((x) => pc.get(x, y) !== -1);
         if (xs.length) widest = Math.max(widest, xs[xs.length - 1] - xs[0] + 1);
       }
@@ -168,8 +187,8 @@ describe('seafood painter', () => {
   it('paints each frame once and keeps it', () => {
     const frame = { animation: 'eating' as const, phase: 1 as const };
     expect(seafoodSprite(species('pompano'), frame)).toBe(seafoodSprite(species('pompano'), frame));
-    expect(seafoodSprite(species('pompano'), frame).width).toBe(49);
-    expect(seafoodSprite(species('reef_squid'), frame).width).toBe(SPRITE_W);
+    expect(seafoodSprite(species('pompano'), frame).width).toBe(64);
+    expect(seafoodSprite(species('reef_squid'), frame).width).toBe(31);
   });
 
   it('gives an icon address per species', () => {

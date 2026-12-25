@@ -21,6 +21,7 @@
         [style.width.%]="tileW"
         [style.height.%]="tileH"
         [style.z-index]="place.depth"
+        [style.--pen]="pen(tile)"
         (click)="picked.emit(tile.index)"
       ></button>
       <div
@@ -33,10 +34,6 @@
         [style.height.%]="tileH"
         [style.z-index]="100 + place.depth"
       >
-        @if (tile.built) {
-          <span class="rxf--sea-buoy rxf--sea-buoy-left"></span>
-          <span class="rxf--sea-buoy rxf--sea-buoy-right"></span>
-        }
         @if (!tile.built) {
           <span class="rxf--sea-tile-build">+</span>
         } @else if (tile.species) {

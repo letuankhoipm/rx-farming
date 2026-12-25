@@ -1,4 +1,4 @@
-import { Crab, SeafoodMotion } from '@aquaculture/index';
+import { Crab, SeafoodMotion, SeafoodSpecies } from '@aquaculture/index';
 import { SeaTileView } from '@state/index';
 import { seafoodSprite, spriteSize } from '../art/seafood-painter';
 import { SeaFxBudget, SeaFxQuality } from '../weather/sea-fx-quality';
@@ -29,8 +29,17 @@ export const MAX_DRAWN = 16;
 /** How long a batch counts as just fed, for the eating animation. */
 const FED_MS = 4000;
 const FRAME_MS = 240;
-/** Drawn size of a grown animal, times its sprite. Shrimp (`school`), crabs (`walk`) and fish (`swim`) are painted at their drawn size. */
-const DRAWN_SCALE: Record<SeafoodMotion, number> = { school: 1, walk: 1, swim: 1, jet: 1.1, sessile: 0.9, crawl: 0.85 };
+/**
+ * Drawn size of a grown animal, times its full-size sprite (and its species' `visual.drawnSize`). The sprites have 30%
+ * more pixels across than the ones these sizes were set for, so each is divided by 1.3: grown shrimp (`school`) and
+ * crabs (`walk`) at 0.65 of their old sprite, fish (`swim`) at its old size.
+ */
+const DRAWN_SCALE: Record<SeafoodMotion, number> = { school: 0.5, walk: 0.5, swim: 0.77, jet: 0.85, sessile: 0.69, crawl: 0.65 };
+
+/** Drawn size of an animal of the tile, times its full-size sprite. */
+export function drawnScale(view: Pick<SeaTileView, 'stage'>, species: SeafoodSpecies): number {
+  return DRAWN_SCALE[species.visual.motion] * (species.visual.drawnSize ?? 1) * (view.stage?.size ?? 1);
+}
 /** Art pixels the cached layers reach past each side, room for the camera to drift. */
 const MARGIN = 16;
 /** How far each layer moves with the camera: the far reef least, the foreground most. */
@@ -354,9 +363,9 @@ export class UnderwaterScene {
   }
 
   private _halfWidth(): number {
-    const species = this._view?.species;
-    if (!species) return 14;
-    return Math.max(14, Math.round((spriteSize(species).w * DRAWN_SCALE[species.visual.motion] * (this._view?.stage?.size ?? 1)) / 2));
+    const view = this._view;
+    if (!view?.species) return 14;
+    return Math.max(14, Math.round((spriteSize(view.species).w * drawnScale(view, view.species)) / 2));
   }
 
   private _bubble(index: number, anywhere: boolean): Bubble {
@@ -390,18 +399,17 @@ export class UnderwaterScene {
   private _animals(ctx: CanvasRenderingContext2D, now: number): void {
     const view = this._view;
     if (!view?.species || !view.model || !view.batch) return;
-    const motion = view.species.visual.motion;
-    const scale = DRAWN_SCALE[motion] * (view.stage?.size ?? 1);
-    const size = spriteSize(view.species);
-    const w = Math.max(6, Math.round(size.w * scale));
-    const h = Math.max(4, Math.round(size.h * scale));
+    const scale = drawnScale(view, view.species);
+    // Painted at the size it is drawn, one sprite pixel per canvas pixel (the canvas has DENSITY pixels per art pixel).
     const clawless = view.model instanceof Crab ? view.model.clawless(view.batch) : 0;
     // Draw back to front: the ones lower in the water are nearer.
     const order = this._critters.map((critter, index) => ({ critter, index })).sort((a, b) => a.critter.y - b.critter.y);
     for (const { critter, index } of order) {
       const animation = this._animation(index, now);
       const phase = (Math.floor(now / FRAME_MS) + index) % 2 === 0 ? 0 : 1;
-      const sprite = seafoodSprite(view.species, { animation, phase, clawless: index < clawless });
+      const sprite = seafoodSprite(view.species, { animation, phase, clawless: index < clawless }, scale * DENSITY);
+      const w = sprite.width / DENSITY;
+      const h = sprite.height / DENSITY;
       ctx.save();
       ctx.translate(Math.round(critter.x), Math.round(critter.y));
       if (critter.flip) ctx.scale(-1, 1);

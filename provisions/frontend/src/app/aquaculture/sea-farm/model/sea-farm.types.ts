@@ -53,6 +53,8 @@ export interface SeafoodVisual {
   markings?: SeafoodMarkings;
   /** For the `crab` painter; `mud` if left out. */
   crab?: CrabForm;
+  /** Size it is drawn at in the Underwater View, against the other species of its painter; 1 if left out. */
+  drawnSize?: number;
 }
 
 /** One entry of `seafood.json` before its prototype is merged in: everything may come from the prototype. */

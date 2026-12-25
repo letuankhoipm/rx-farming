@@ -140,7 +140,7 @@ export class SeaSurfaceComponent implements AfterViewInit, OnChanges, OnDestroy 
     scene.step(dtMs / 1000);
     scene.draw();
     for (const target of this._targets) {
-      const bob = scene.field.bob(target.x, target.y);
+      const bob = scene.field.bob(target.x, scene.waveY(target.y));
       const lift = Math.round(bob.y * 2) / 2;
       target.el.style.transform = target.tilt ? `translate3d(0, ${lift}px, 0) rotate(${bob.tilt.toFixed(2)}deg)` : `translate3d(0, ${lift}px, 0)`;
     }

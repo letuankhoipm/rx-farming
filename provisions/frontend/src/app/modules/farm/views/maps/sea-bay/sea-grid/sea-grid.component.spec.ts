@@ -51,6 +51,17 @@ describe('SeaGridComponent', () => {
     expect(tileEl(7).getAttribute('aria-label')).toBe('Tile 2, 2: empty');
   });
 
+  it('paints a net pen on built tiles and a marked slot of sea on the others', () => {
+    const index = stockShrimp(sea, 40);
+    render();
+    expect(grid.penKind(sea.tiles()[0])).toBe('slot');
+    const empty = sea.tiles().find((tile) => tile.built && !tile.species)!;
+    expect(grid.penKind(empty)).toBe('empty');
+    expect(grid.penKind(sea.tiles()[index])).toBe('stocked');
+    expect(tileEl(index).style.getPropertyValue('--pen')).toMatch(/^url\("data:image\/png/);
+    expect(tileEl(0).style.getPropertyValue('--pen')).not.toBe(tileEl(index).style.getPropertyValue('--pen'));
+  });
+
   it('shows the species icon, the count and the growth of a stocked tile', () => {
     const index = stockShrimp(sea, 40);
     clock.now += 4 * MINUTE;

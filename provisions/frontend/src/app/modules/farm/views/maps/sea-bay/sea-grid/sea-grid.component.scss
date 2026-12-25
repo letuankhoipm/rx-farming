@@ -10,15 +10,15 @@
   width: 100%;
 }
 
-// A diamond of water: the outline is the button, the water an inner diamond 3px smaller.
+// A diamond of sea: the painted pen (`--pen`, see-through where it is water, so the waves show under it, fainter) and a
+// thin outline ring over it, which shows the state of the tile (selected, valid or not for the tool in hand).
 .rxf--sea-tile {
-  --tile-water: #3f9cc4;
-  --tile-edge: #2a0f24;
+  --tile-edge: rgb(42 15 36 / 55%);
 
   position: absolute;
   padding: 0;
   border: 0;
-  background: var(--tile-edge);
+  background: transparent;
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   cursor: pointer;
   // The sea surface lifts and tilts each tile with the waves (`data-bob`), by a few px only.
@@ -27,21 +27,18 @@
   &::before {
     content: '';
     position: absolute;
-    inset: 3px 6px;
-    background:
-      repeating-linear-gradient(135deg, rgb(255 255 255 / 12%) 0 4px, transparent 4px 12px),
-      var(--tile-water);
-    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    inset: 0;
+    background: var(--pen) center / 100% 100% no-repeat;
+    image-rendering: pixelated;
   }
 
-  // Net pens: a rope ring inside the diamond.
   &::after {
     content: '';
     position: absolute;
-    inset: 14% 18%;
-    border: 2px dashed rgb(246 231 193 / 80%);
-    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-    transform: scale(0.82);
+    inset: 0;
+    background: var(--tile-edge);
+    clip-path: polygon(evenodd, 50% 0, 100% 50%, 50% 100%, 0 50%, 50% 0, 50% 4%, 3% 50%, 50% 96%, 97% 50%, 50% 4%);
+    pointer-events: none;
   }
 
   &:hover::before {
@@ -52,28 +49,11 @@
     --tile-edge: #fff;
 
     outline: none;
-
-    &::before {
-      inset: 6px 12px;
-    }
   }
-}
-
-.rxf--sea-tile-stocked {
-  --tile-water: #2f88b3;
-}
-
-.rxf--sea-tile-dirty {
-  --tile-water: #6f8f5a;
 }
 
 .rxf--sea-tile-locked {
-  --tile-water: #1d5f86;
-  --tile-edge: #12324a;
-
-  &::after {
-    display: none;
-  }
+  --tile-edge: rgb(18 50 74 / 45%);
 }
 
 .rxf--sea-tile-selected {
@@ -99,24 +79,6 @@
   place-items: center;
   pointer-events: none;
   will-change: transform;
-}
-
-// The floats a cage rides on, at its left and right corners.
-.rxf--sea-buoy {
-  position: absolute;
-  top: calc(50% - 8px);
-  width: 10px;
-  height: 12px;
-  border: 2px solid hud.$hud-outline;
-  background: linear-gradient(var(--hud-highlight) 0 40%, hud.$hud-bg 40% 70%, var(--hud-highlight) 70%);
-}
-
-.rxf--sea-buoy-left {
-  left: 1%;
-}
-
-.rxf--sea-buoy-right {
-  right: 1%;
 }
 
 .rxf--sea-tile-icon {
@@ -183,12 +145,6 @@
 }
 
 @media (max-width: 575.98px) {
-  .rxf--sea-buoy {
-    top: calc(50% - 5px);
-    width: 6px;
-    height: 8px;
-  }
-
   .rxf--sea-tile-icon {
     width: 24px;
     height: 16px;

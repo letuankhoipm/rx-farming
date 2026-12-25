@@ -312,7 +312,11 @@ describe('SeaBayComponent', () => {
   it('rides the tiles on the waves: built tiles as cages, the others as open water', () => {
     expect(tile(EMPTY).getAttribute('data-bob')).toBe('cage');
     expect(tile(LOCKED).getAttribute('data-bob')).toBe('water');
-    expect(el().querySelectorAll('.rxf--sea-buoy').length).toBe(sea.tiles().filter((view: { built: boolean }) => view.built).length * 2);
+    // A cage is a painted net pen (its floats included), a slot of open water another picture.
+    const pen = (index: number) => tile(index).style.getPropertyValue('--pen');
+    expect(pen(EMPTY)).toMatch(/^url\("data:image\/png/);
+    expect(pen(LOCKED)).toMatch(/^url\("data:image\/png/);
+    expect(pen(EMPTY)).not.toBe(pen(LOCKED));
   });
 });
 

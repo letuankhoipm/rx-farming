@@ -7,14 +7,16 @@ export interface WaveLayer {
 }
 
 /**
- * Wave trains of the bay, longest first, at different speeds and in different directions, with wavelengths that share no
- * common measure, so their sum never visibly repeats. Low quality keeps the first `LOW_LAYERS`.
+ * Wave trains of the bay, longest first, at different speeds, with wavelengths that share no common measure, so their
+ * sum never visibly repeats. They run mostly down the screen (angles near pi/2), so the crests lie across it in rows that
+ * roll towards the viewer; the slight differences of direction break each row into longer and shorter crests. Low
+ * quality keeps the first `LOW_LAYERS`.
  */
 export const WAVE_LAYERS: readonly WaveLayer[] = [
-  { angle: 0.32, length: 233, speed: 21, amp: 1 },
-  { angle: -0.51, length: 149, speed: 27, amp: 0.62 },
-  { angle: 1.07, length: 97, speed: 33, amp: 0.38 },
-  { angle: -1.31, length: 61, speed: 41, amp: 0.22 },
+  { angle: 1.5, length: 211, speed: 24, amp: 1 },
+  { angle: 1.78, length: 127, speed: 30, amp: 0.5 },
+  { angle: 1.2, length: 79, speed: 37, amp: 0.24 },
+  { angle: 2.05, length: 47, speed: 46, amp: 0.12 },
 ];
 
 export const LOW_LAYERS = 2;

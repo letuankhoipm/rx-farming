@@ -15,8 +15,17 @@ const LIMITS: Readonly<Record<SeaFxQuality, { drops: number; ripples: number; sp
 const FOAM: Rgb = [236, 246, 250];
 const CREST_LIGHT: Rgb = [214, 240, 252];
 const SHALLOW: Rgb = [92, 196, 204];
+const NAVY: Rgb = [10, 50, 94];
+const CYAN: Rgb = [40, 174, 218];
+const AQUA: Rgb = [112, 218, 238];
 const SAND: Rgb = [222, 196, 138];
 const WET_SAND: Rgb = [176, 148, 100];
+/** Share of its near size a wave keeps at the horizon: the waves shrink and crowd together towards it. */
+const FAR_SCALE = 0.3;
+/** Css px a wave rises above the sea right in front on a clear day, times the wave scale of the weather. */
+const WAVE_HEIGHT_CSS = 40;
+/** Css px of the sea over which a slope of one wave height counts as steep: about a main wavelength over 2 pi. */
+const SLOPE_CSS = 34;
 const FLASH_MS = 650;
 const MIN_STRIKE_GAP_MS = 1200;
 
@@ -90,6 +99,17 @@ function grain(x: number, y: number, k: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
+/** Narrow crests over wide troughs, like real swells: -1..1 stays -1..1. */
+function sharpen(h: number): number {
+  const u = (h + 1) * 0.5;
+  return 2 * u * Math.sqrt(Math.max(0, u)) - 1;
+}
+
+/** One colour of the water, darkened by `dim`, packed for an `ImageData` buffer. */
+function pack(r: number, g: number, b: number, dim: number): number {
+  return (255 << 24) | (Math.round(b * dim) << 16) | (Math.round(g * dim) << 8) | Math.round(r * dim);
+}
+
 function pixelDisc(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number): void {
   for (let y = -ry; y <= ry; y++) {
     const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
@@ -99,8 +119,9 @@ function pixelDisc(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: nu
 
 /**
  * The open sea of the Sea bay on two canvases: behind the tiles the sky, clouds, sun, the far islands and shores, and
- * the water, drawn pixel by pixel from the sum of several wave trains (`WaveField`) with depth colours, crest light,
- * whitecaps and sun glints, then the soft shadow and the foam of each cage, raindrop rings and spray; in front of the
+ * the water, drawn pixel by pixel from the sum of several wave trains (`WaveField`): each column is raised by the waves
+ * and drawn from the front back, so a near crest stands up and hides the water behind it, its face banded in light and
+ * dark water and its top white with foam; the waves shrink towards the horizon. Then the sun glints, then the soft shadow and the foam of each cage, raindrop rings and spray; in front of the
  * tiles the rain and the lightning. Everything follows the weather mix (`SeaWeatherMix`), so a change of weather
  * cross-fades. Pure canvas: the page runs it outside the Angular zone.
  */
@@ -118,6 +139,12 @@ export class SeaSurfaceScene {
   private _image: ImageData | null = null;
   private _pixels: Uint32Array | null = null;
   private _row = new Float32Array(1);
+  private _nearRow = new Float32Array(1);
+  /** Per column: the highest pixel drawn so far this frame, and the row of the sea that drew it. */
+  private _top = new Int32Array(1);
+  private _topRow = new Int32Array(1);
+  /** Per pixel of the water: 1 the rim of a crest standing in front of farther water, 2 the shade just behind it, 3 foam. */
+  private _marks = new Uint8Array(1);
   private _cages: CageShape[] = [];
   private _clouds: Cloud[] = [];
   private _drops: Drop[] = [];
@@ -191,12 +218,28 @@ export class SeaSurfaceScene {
     this._image = this._back ? this._back.createImageData(this._w, rows) : null;
     this._pixels = this._image ? new Uint32Array(this._image.data.buffer) : null;
     this._row = new Float32Array(this._w);
+    this._nearRow = new Float32Array(this._w);
+    this._top = new Int32Array(this._w);
+    this._topRow = new Int32Array(this._w);
+    this._marks = new Uint8Array(this._w * rows);
     this._grid.resize(this._w, px, this.field.layers.length);
     this._clouds = this._makeClouds();
     this._drops = [];
     this._ripples = [];
     this._spray = [];
     this._frontDirty = true;
+  }
+
+  /**
+   * Where css row `yCss` of the scene lies on the sea the waves run over: rows near the horizon cover more of it, so
+   * the waves look smaller and closer together there. The bottom edge maps onto itself. Pass it to `field.bob` so the
+   * cages ride the waves that are drawn under them.
+   */
+  public waveY(yCss: number): number {
+    const top = this._layout.horizon;
+    const span = Math.max(1, this._layout.height - top);
+    const scale = FAR_SCALE + (1 - FAR_SCALE) * Math.min(1.5, Math.max(0, (yCss - top) / span));
+    return top + span - (span / (1 - FAR_SCALE)) * Math.log(1 / scale);
   }
 
   /** The cages and open tiles on the water, in css px at rest. */
@@ -389,65 +432,145 @@ export class SeaSurfaceScene {
     const px = SURFACE_PX[this._quality];
     const rows = image.height;
     const width = this._w;
-    const row = this._row;
+    const top = this._top;
+    const topRow = this._topRow;
+    const marks = this._marks;
+    top.fill(rows);
+    topRow.fill(0);
+    marks.fill(0);
+    let cur = this._row;
+    let near = this._nearRow;
     const shine = Math.floor(this._time * 5);
-    const foamStep = Math.floor(this._time * 8);
+    const foamStep = Math.floor(this._time * 4);
     const sunX = this._w * 0.82;
     const shore = this._shoreDepth();
     const dim = 1 - look.dark;
-    for (let r = 0; r < rows; r++) {
-      const depth = rows > 1 ? r / (rows - 1) : 1;
-      const yCss = (this._horizon + r + 0.5) * px;
-      this._grid.row(this.field, yCss, 0.45 + 0.55 * depth, row);
-      const base = mixRgb(look.waterFar, look.waterNear, Math.pow(depth, 0.8));
-      const light = mixRgb(base, CREST_LIGHT, 1);
-      const edge = this._shoreEdge(r, shore);
-      const reflect = (3 + 30 * depth) / px;
-      const offset = r * width;
+    // Bright turquoise faces on a clear day, greyer ones under a storm sky.
+    const tint = Math.max(0.2, 0.72 - look.dark * 1.6);
+    // Height (-1..1 after sharpening) from which a crest is white; rougher weather breaks lower down.
+    const cap = 0.32 + 0.15 * Math.min(1.2, look.whitecap);
+    const height = (WAVE_HEIGHT_CSS * look.waves * (1 + 0.25 * look.chop)) / px;
+    const last = Math.max(1, rows - 1);
+    const foamDepth = Math.max(2, Math.round(9 / px));
+    // Rows of sea below the bottom edge, whose crests rise into view.
+    const below = Math.ceil(height * 1.6) + 2;
+    let nearWorld = Number.NaN;
+    for (let r = rows - 1 + below; r >= 0; r--) {
+      const depth = r / last;
+      const shown = Math.min(1, depth);
+      const lift = height * (FAR_SCALE + (1 - FAR_SCALE) * Math.min(1.5, depth));
+      const world = this.waveY((this._horizon + r + 0.5) * px);
+      this._grid.row(this.field, world, 1, cur);
+      for (let x = 0; x < width; x++) cur[x] = sharpen(cur[x]);
+      const slopeK = Number.isNaN(nearWorld) ? 0 : SLOPE_CSS / Math.max(0.5, nearWorld - world);
+      const body = mixRgb(look.waterFar, look.waterNear, Math.pow(shown, 0.8));
+      const deep = mixRgb(body, NAVY, 0.55);
+      const face = mixRgb(body, CYAN, tint);
+      const mid = mixRgb(body, CYAN, tint * 0.45);
+      const bright = mixRgb(body, AQUA, tint);
+      const lip = mixRgb(bright, CREST_LIGHT, 0.6);
+      const edge = r < rows ? this._shoreEdge(r, shore) : -1;
+      const reflect = (3 + 30 * shown) / px;
+      const troughShade = 0.5 + look.trough;
       for (let x = 0; x < width; x++) {
-        const h = row[x];
-        // Stepped shading: pixel-art bands rather than a smooth ramp.
-        const level = Math.round(h * 4) / 4;
-        let cr = base[0];
-        let cg = base[1];
-        let cb = base[2];
+        const h = cur[x];
+        const y0 = Math.round(r - (h + 0.25) * lift);
+        const y1 = Math.min(top[x], rows);
+        if (y0 >= y1) continue;
+        // This row shows above water drawn by a much nearer one: that near crest hides the sea between them.
+        if (y1 < rows && topRow[x] - r >= 3) {
+          marks[y1 * width + x] = 1;
+          marks[(y1 - 1) * width + x] = 2;
+          if (y1 - 2 >= Math.max(0, y0)) marks[(y1 - 2) * width + x] = 2;
+        }
+        top[x] = y0;
+        topRow[x] = r;
+        // Rising away from the viewer: the face of a wave, turned towards us.
+        const slope = (h - near[x]) * slopeK;
+        let cr: number;
+        let cg: number;
+        let cb: number;
+        let foam = h > cap || (h > cap - 0.08 && grain(x, r, foamStep) < (h - cap + 0.08) * 8);
+        if (foam) {
+          [cr, cg, cb] = FOAM;
+        } else if (h > cap - 0.14 && slope > 0) {
+          [cr, cg, cb] = lip;
+        } else if (slope > 0.15) {
+          // Bands of light and dark water down the face, following its height like the streaks of a rolling wave.
+          const band = Math.floor((cap - h) / 0.2);
+          [cr, cg, cb] = band === 0 ? bright : band % 2 === 1 ? face : mid;
+          if (h < -0.3) [cr, cg, cb] = mixRgb([cr, cg, cb], deep, 0.5);
+        } else if (h < 0) {
+          [cr, cg, cb] = mixRgb(body, deep, Math.min(1, -h * 2.6 * troughShade));
+        } else if (slope < -0.1) {
+          // The back of a wave, turned away: dark, so the white crest in front of it stands out.
+          [cr, cg, cb] = mixRgb(body, deep, Math.min(1, 0.5 - slope * 0.5));
+        } else {
+          [cr, cg, cb] = mixRgb(body, mid, h);
+        }
         const toShore = edge < 0 ? 99 : Math.min(x - edge, width - 1 - edge - x);
-        if (toShore < 14) {
-          const s = (1 - Math.max(0, toShore) / 14) * 0.55 * (1 - depth * 0.6);
+        if (!foam && toShore < 14) {
+          const s = (1 - Math.max(0, toShore) / 14) * 0.55 * (1 - shown * 0.6);
           cr += (SHALLOW[0] - cr) * s;
           cg += (SHALLOW[1] - cg) * s;
           cb += (SHALLOW[2] - cb) * s;
         }
-        if (level > 0) {
-          const t = level * look.crest * 0.7;
-          cr += (light[0] - cr) * t;
-          cg += (light[1] - cg) * t;
-          cb += (light[2] - cb) * t;
-        } else {
-          const t = 1 + level * look.trough * 0.5;
-          cr *= t;
-          cg *= t;
-          cb *= t;
-        }
-        let white = h > look.whitecap && grain(x, r, foamStep) < (h - look.whitecap) * 3.2;
-        if (!white && look.sun > 0.02) {
+        if (!foam && look.sun > 0.02) {
           // The sun's reflection runs down the water below it; glints sparkle on the crests, most of them in it.
-          const near = Math.max(0, 1 - Math.abs(x - sunX) / reflect);
-          const lift = near * look.sun * 0.22 * (h > 0 ? 1 : 0.4);
-          cr += (255 - cr) * lift;
-          cg += (244 - cg) * lift;
-          cb += (200 - cb) * lift;
-          white = h > 0.7 && grain(x, r, shine) < look.sun * (0.004 + near * 0.16);
+          const glow = Math.max(0, 1 - Math.abs(x - sunX) / reflect);
+          const warm = glow * look.sun * 0.3 * (h > 0 ? 1 : 0.35);
+          cr += (255 - cr) * warm;
+          cg += (232 - cg) * warm;
+          cb += (176 - cb) * warm;
+          foam = h > cap - 0.2 && grain(x, r, shine) < look.sun * (0.004 + glow * 0.16);
+          if (foam) [cr, cg, cb] = FOAM;
         }
-        if (white) {
-          cr = FOAM[0];
-          cg = FOAM[1];
-          cb = FOAM[2];
+        const color = pack(cr, cg, cb, dim);
+        // Foam lies on the very top of a crest; down the steep face under it the water shows through, light.
+        const foamEnd = foam ? y0 + foamDepth : y1;
+        const under = foam && foamEnd < y1 ? pack(lip[0], lip[1], lip[2], dim) : color;
+        for (let y = Math.max(0, y0); y < y1; y++) {
+          const white = y < foamEnd;
+          pixels[y * width + x] = white ? color : under;
+          if (foam && white) marks[y * width + x] = 3;
         }
-        pixels[offset + x] = (255 << 24) | (Math.round(cb * dim) << 16) | (Math.round(cg * dim) << 8) | Math.round(cr * dim);
       }
+      [cur, near] = [near, cur];
+      nearWorld = world;
     }
+    // Far troughs can dip below the horizon: fill above them with the far sea.
+    const far = pack(look.waterFar[0], look.waterFar[1], look.waterFar[2], dim);
+    for (let x = 0; x < width; x++) for (let y = 0; y < Math.min(top[x], rows); y++) pixels[y * width + x] = far;
+    this._crestEdges(pixels, marks, dim);
     ctx.putImageData(image, 0, this._horizon);
+  }
+
+  /**
+   * Lights the rim of each crest that stands in front of farther water and shades the water just behind it, and draws a
+   * dark line over the top of the foam, so each white crest stands clear of the sea behind it.
+   */
+  private _crestEdges(pixels: Uint32Array, marks: Uint8Array, dim: number): void {
+    const [lr, lg, lb] = CREST_LIGHT.map((c) => c * dim);
+    const width = this._w;
+    for (let i = width; i < marks.length; i++) if (marks[i] === 3 && marks[i - width] !== 3) marks[i - width] = 2;
+    for (let i = 0; i < marks.length; i++) {
+      const mark = marks[i];
+      if (mark === 0 || mark === 3) continue;
+      const p = pixels[i];
+      let r = p & 255;
+      let g = (p >>> 8) & 255;
+      let b = (p >>> 16) & 255;
+      if (mark === 1) {
+        r += (lr - r) * 0.5;
+        g += (lg - g) * 0.5;
+        b += (lb - b) * 0.5;
+      } else {
+        r *= 0.62;
+        g *= 0.62;
+        b *= 0.62;
+      }
+      pixels[i] = pack(r, g, b, 1);
+    }
   }
 
   /** Rows of water the shores reach down. */
@@ -527,7 +650,7 @@ export class SeaSurfaceScene {
     ctx.beginPath();
     for (const cage of this._cages) {
       if (!cage.cage) continue;
-      const lift = -this.field.bob(cage.x, cage.y).y;
+      const lift = -this.field.bob(cage.x, this.waveY(cage.y)).y;
       const drop = 5 + Math.max(0, lift) * 0.8;
       diamond(cage.x / px, (cage.y + drop) / px, (cage.w * 0.5) / px, (cage.h * 0.5) / px);
     }
@@ -541,7 +664,7 @@ export class SeaSurfaceScene {
       const hw = (cage.w * 0.5) / px + 1;
       const hh = (cage.h * 0.5) / px + 1;
       const cx = cage.x / px;
-      const cy = (cage.y - this.field.bob(cage.x, cage.y).y * 0.3) / px;
+      const cy = (cage.y - this.field.bob(cage.x, this.waveY(cage.y)).y * 0.3) / px;
       const dots = Math.round((hw + hh) * 2);
       for (let i = 0; i < dots; i++) {
         if (grain(i, index, step) >= 0.18 + look.foam * 0.55) continue;

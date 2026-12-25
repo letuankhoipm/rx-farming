@@ -3,29 +3,29 @@ import { PixelCanvas } from '@render/assets/pixel-canvas';
 import { PIXEL_OUTLINE } from '@render/assets/pixel-palette';
 import { lerpColor } from '@render/util/color.func';
 
-/** Size of one sprite in art pixels; every painter draws a grown animal facing right inside it. */
-export const SPRITE_W = 24;
-export const SPRITE_H = 16;
+/**
+ * Line widths and offsets of the shrimp, crab and fish painters are given in art pixels at this scale (art pixels per
+ * unit of their drawing); the painters scale them with `px` and `k / TUNED`.
+ */
+const TUNED = 1.7;
+/** Every species is painted with 30% more art pixels across than its previous sprite, for finer detail. */
+const MORE = 1.3;
 
 /**
- * Shrimp, crabs and fish are painted with 70% more art pixels across (1.7 times wider and taller) than their previous
- * sprites (shrimp 33×22, crabs 42×28, fish 24×16 drawn at 1.2), for finer detail: five lit tones, plates, grooves,
- * joints, fin rays and scales. The Underwater View shows fish at one art pixel per pixel, grown shrimp and crabs at 0.65.
+ * Full size of the sprites of each painter, an animal facing right, and `k`, its art pixels per unit of drawing.
+ * Shrimp 33×22, crabs 42×28 and fish 24×16 (shown at 1.2) were first painted 1.7 times larger, then all, squid and
+ * shells (24×16) included, 1.3 times larger again.
  */
-const DETAIL = 1.7;
-const SPRITE_SIZES: Partial<Record<SeafoodPainter, { w: number; h: number }>> = {
-  shrimp: { w: 56, h: 37 },
-  crab: { w: 71, h: 48 },
-  fish: { w: 49, h: 33 },
+const FULL: Record<SeafoodPainter, { w: number; h: number; k: number }> = {
+  shrimp: { w: 73, h: 49, k: TUNED * MORE },
+  crab: { w: 93, h: 62, k: TUNED * MORE },
+  fish: { w: 64, h: 43, k: TUNED * MORE },
+  squid: { w: 31, h: 21, k: MORE },
+  shell: { w: 31, h: 21, k: MORE },
 };
 
-/**
- * Whether the species is painted at any size (shrimp, crabs, fish), so the Underwater View asks for its sprite at the
- * size it draws it and shows it one art pixel per pixel, instead of scaling a full-size sprite down (which loses its
- * eyes, antennae and outlines).
- */
-export function paintsAtScale(species: SeafoodSpecies): boolean {
-  return SPRITE_SIZES[species.visual.painter] !== undefined;
+function fullOf(species: SeafoodSpecies): { w: number; h: number; k: number } {
+  return FULL[species.visual.painter] ?? FULL.fish;
 }
 
 /** A sprite scale rounded to twentieths, so only a handful of sizes are painted and kept. */
@@ -33,17 +33,20 @@ function snapScale(scale: number): number {
   return Math.max(0.05, Math.round(scale * 20) / 20);
 }
 
-/** Size in art pixels of the sprites of a species, painted at `scale` of its full size (where `paintsAtScale`). */
+/**
+ * Size in art pixels of the sprites of a species, painted at `scale` of its full size. The Underwater View asks for
+ * them at the size it draws them and shows them one sprite pixel per canvas pixel, instead of scaling a full-size
+ * sprite down (which loses eyes, antennae and outlines).
+ */
 export function spriteSize(species: SeafoodSpecies, scale = 1): { w: number; h: number } {
-  const full = SPRITE_SIZES[species.visual.painter];
-  if (!full) return { w: SPRITE_W, h: SPRITE_H };
+  const full = fullOf(species);
   const at = snapScale(scale);
   return { w: Math.max(6, Math.round(full.w * at)), h: Math.max(4, Math.round(full.h * at)) };
 }
 
-/** A thickness or size given in art pixels at full size, at the size `k` paints. */
+/** A thickness or size given in art pixels at `TUNED`, at the scale `k` paints. */
 function px(size: number, k: number): number {
-  return Math.max(1, Math.round((size * k) / DETAIL));
+  return Math.max(1, Math.round((size * k) / TUNED));
 }
 
 const WHITE = 0xffffff;
@@ -76,7 +79,7 @@ interface Tones {
 /** Where a painter draws: the canvas, the x offset (the molt ghost is the same animal, shifted) and the frame. */
 interface Brush {
   pc: PixelCanvas;
-  /** Art pixels per unit of the drawing: `DETAIL` at full size, less for a sprite painted smaller. */
+  /** Art pixels per unit of the drawing (see `FULL`), less for a sprite painted smaller. */
   k: number;
   dx: number;
   frame: SpriteFrame;
@@ -221,7 +224,7 @@ function eye(pc: PixelCanvas, x: number, y: number, k: number, glintRight = fals
 // ------------------------------------------------------------ painters
 
 /**
- * A shrimp in profile (56×37): a hunched abdomen of six plated segments ending in a tail fan (telson and two uropods a
+ * A shrimp in profile (73×49 at full size): a hunched abdomen of six plated segments ending in a tail fan (telson and two uropods a
  * side, ribbed), a carapace with its grooves and a toothed rostrum, an eye in its socket, two long antennae swept back
  * over the body, antennules and an antennal scale in front, jointed walking legs (pincers on the front three) and
  * forked swimmerets. `banded` stripes the segments in the accent colour (tiger shrimp); `plain` marks their joints,
@@ -233,7 +236,7 @@ const paintShrimp: Painter = ({ pc, k, dx, frame, tones }, { markings = 'plain' 
   const sick = animation === 'sick';
   const eating = animation === 'eating';
   const banded = markings === 'banded';
-  const f = k / DETAIL;
+  const f = k / TUNED;
   const curl = moving ? (phase ? 2.5 : 1) : eating ? 1 : sick ? 2 : 0;
   const droop = sick ? 1 : 0;
   const spine = (t: number) => ({
@@ -375,7 +378,7 @@ function leg(under: PixelCanvas, tones: Tones, k: number, points: readonly Point
 }
 
 /**
- * A crab seen from above (71×48): a wide shell lit along its front rim, with teeth along its front edge, the H-shaped
+ * A crab seen from above (93×62 at full size): a wide shell lit along its front rim, with teeth along its front edge, the H-shaped
  * groove and the ridges over the gills, eyes on stalks with the antennae between them, two jointed claws with toothed
  * fingers that open and shut (the right one lost when `clawless`) and four legs a side with knobbed joints and dark
  * claws. A `swimmer` (blue swimming crab) has long side spines, slim spiny claws and ribbed paddles for its last legs;
@@ -387,7 +390,7 @@ const paintCrab: Painter = ({ pc, k, dx, frame, tones }, { crab = 'mud', marking
   const sick = animation === 'sick';
   const eating = animation === 'eating';
   const moving = animation === 'moving';
-  const f = k / DETAIL;
+  const f = k / TUNED;
   const cx = 20.5 * k + dx;
   const cy = (15.5 + (sick ? 1 : 0)) * k;
   const rx = (swimmer ? 11 : 10) * k;
@@ -521,12 +524,12 @@ const paintCrab: Painter = ({ pc, k, dx, frame, tones }, { crab = 'mud', marking
 };
 
 /**
- * A fish in profile (49×33): a body with a dark back, a pale belly and a lattice of scales, a lateral line and the edge
+ * A fish in profile (64×43 at full size): a body with a dark back, a pale belly and a lattice of scales, a lateral line and the edge
  * of the gill cover, a spiny and a soft dorsal fin, anal and pelvic fins and a forked tail (all ribbed), a pectoral fin
  * that flaps as it swims, an eye ringed in the accent colour, a nostril and a mouth that opens to eat.
  */
 const paintFish: Painter = ({ pc, k, dx, frame, tones }) => {
-  const f = k / DETAIL;
+  const f = k / TUNED;
   const { animation, phase } = frame;
   const moving = animation === 'moving';
   const sick = animation === 'sick';
@@ -601,57 +604,135 @@ const paintFish: Painter = ({ pc, k, dx, frame, tones }) => {
   }
 };
 
-/** A long mantle with fins, a head with a big eye and arms that trail and wave. */
-const paintSquid: Painter = ({ pc, dx, frame, tones }) => {
-  const squeeze = frame.animation === 'moving' && frame.phase ? 0.8 : 1;
-  pc.fillEllipse(3 + dx, 8, 1.6, 4 * squeeze, tones.accent);
-  pc.fillEllipse(9 + dx, 8, 6.5, 3 * squeeze, tones.mid);
-  pc.fillEllipse(15.5 + dx, 8, 2.2, 2.6, tones.mid);
-  pc.shadeEdges(tones.mid, tones.light, tones.shadow);
+/**
+ * A squid in profile (31×21): a mantle edged along its whole length by a rippling fin (a bigfin reef squid), dotted
+ * with chromatophores and lit along its back, a head with a big eye in its socket and arms with pale suckers that
+ * trail, wave and spread to eat.
+ */
+const paintSquid: Painter = ({ pc, k, dx, frame, tones }) => {
+  const { animation, phase } = frame;
+  const X = (x: number) => x * k + dx;
+  const Y = (y: number) => y * k;
+  const squeeze = animation === 'moving' && phase ? 0.8 : 1;
+  const sag = animation === 'sick' ? 0.8 : 0;
+  const cy = 8 + sag;
+
+  fillLit(pc, X(8.5), Y(cy), 7.8 * k, 5 * squeeze * k, (_nx, ny) => (ny < -0.25 ? tones.accentLight : ny > 0.45 ? tones.dark : tones.accent));
+  pc.fillEllipse(X(3), Y(cy), 1.6 * k, 4 * squeeze * k, tones.accent);
+  fillShaded(pc, X(9), Y(cy), 6.5 * k, 3 * squeeze * k, tones);
+  fillShaded(pc, X(15.5), Y(cy), 2.2 * k, 2.6 * k, tones);
   pc.outline(PIXEL_OUTLINE);
-  const wave = frame.phase ? 1 : -1;
-  const spread = frame.animation === 'eating' ? 2 : frame.animation === 'moving' ? 0 : 1;
-  for (let arm = 0; arm < 4; arm++) {
-    const y = 6.5 + arm;
-    pc.line(17 + dx, y, 23 + dx, y + (arm - 1.5) * spread + (arm % 2 ? wave : -wave), 1, 1, tones.dark);
+
+  // Ribs of the fin, rippling in turn; chromatophores; the sheen along the back.
+  for (let x = 2.5; x <= 14; x += 1.5) {
+    const ripple = (Math.round(x * 2) + phase) % 2 ? 0.3 : 0;
+    lineOver(pc, X(x), Y(cy - 3 * squeeze), X(x - 0.6), Y(cy - (4.6 - ripple) * squeeze), tones.accentLight);
+    lineOver(pc, X(x), Y(cy + 3 * squeeze), X(x - 0.6), Y(cy + (4.6 - ripple) * squeeze), tones.dark);
   }
-  pc.set(15 + dx, 7, PIXEL_OUTLINE);
-  pc.set(16 + dx, 7, WHITE);
+  for (let y = Math.floor(Y(cy - 3)); y <= Y(cy + 3); y++) {
+    for (let x = Math.floor(X(3)); x <= X(15); x++) {
+      const nx = (x + 0.5 - X(9)) / (6.5 * k);
+      const ny = (y + 0.5 - Y(cy)) / (3 * squeeze * k);
+      if (nx * nx + ny * ny > 0.7) continue;
+      const g = grain(x - Math.round(dx), y);
+      if (g < 0.09) over(pc, x, y, tones.accent);
+      else if (g < 0.12) over(pc, x, y, tones.dark);
+    }
+  }
+  lineOver(pc, X(4), Y(cy - 2 * squeeze), X(13), Y(cy - 2.3 * squeeze), tones.highlight);
+  eye(pc, X(14.6), Y(cy - 1.4), k, true, tones.shadow);
+
+  // Arms, thick at the head and thin at the tips, with suckers along their undersides.
+  const wave = phase ? 1 : -1;
+  const spread = animation === 'eating' ? 2 : animation === 'moving' ? 0 : 1;
+  for (let arm = 0; arm < 4; arm++) {
+    const y = cy - 1.5 + arm;
+    const end: Point = [X(23.4), Y(y + (arm - 1.5) * spread + (arm % 2 ? wave : -wave))];
+    pc.line(X(17), Y(y), end[0], end[1], Math.max(1, Math.round(0.9 * k)), 1, tones.dark);
+    for (let t = 0.2; t < 0.9; t += 0.25) over(pc, X(17) + (end[0] - X(17)) * t, Y(y) + (end[1] - Y(y)) * t + 0.4, tones.accentLight);
+  }
 };
 
-/** Clams and oysters open a little to feed; a snail's shell rides on its foot. */
-const paintShell: Painter = ({ pc, dx, frame, tones }, { shell = 'clam' }) => {
-  const open = frame.animation === 'eating' || (frame.animation === 'moving' && frame.phase === 1);
+/**
+ * Bivalves (31×21) open a little to feed, showing the pale mantle: a clam has radial ridges and growth rings round its
+ * umbo, an oyster a rough, frilled shell of layers. A snail's shell (`spiral`) rides on its foot: shaded, mottled in
+ * its accent colour, its suture wound round to the apex, the aperture dark, two tentacles feeling ahead.
+ */
+const paintShell: Painter = ({ pc, k, dx, frame, tones }, { shell = 'clam' }) => {
+  const { animation, phase } = frame;
+  const X = (x: number) => x * k + dx;
+  const Y = (y: number) => y * k;
+  const open = animation === 'eating' || (animation === 'moving' && phase === 1);
   if (shell === 'spiral') {
-    const stretch = frame.animation === 'moving' ? frame.phase : 0;
-    pc.fillEllipse(13 + dx + stretch, 13, 8 + stretch, 1.6, tones.light);
-    pc.fillEllipse(11 + dx, 8, 6, 5, tones.mid);
-    pc.shadeEdges(tones.mid, tones.light, tones.shadow);
+    const stretch = animation === 'moving' ? phase : 0;
+    fillLit(pc, X(13 + stretch), Y(13), (8 + stretch) * k, 1.6 * k, (_nx, ny, _r2, x, y) => (ny + dither(x, y, 0.15) < 0 ? tones.highlight : tones.light));
+    fillShaded(pc, X(11), Y(8), 6 * k, 5 * k, tones);
     pc.outline(PIXEL_OUTLINE);
-    for (const [rx, ry] of [[4, 3.2], [2, 1.6]]) {
-      for (let a = 0; a < 24; a++) {
-        const angle = (a / 24) * Math.PI * 2;
-        pc.set(Math.round(11 + dx + Math.cos(angle) * rx), Math.round(8 + Math.sin(angle) * ry), tones.accent);
+    // Mottling in 2×2 blotches, the suture wound from the lip to the apex, the aperture and a glint.
+    for (let y = Math.floor(Y(3)); y <= Y(13); y++) {
+      for (let x = Math.floor(X(5)); x <= X(17); x++) {
+        const nx = (x + 0.5 - X(11)) / (6 * k);
+        const ny = (y + 0.5 - Y(8)) / (5 * k);
+        if (nx * nx + ny * ny < 0.8 && grain(Math.floor((x - Math.round(dx)) / 2), Math.floor(y / 2)) < 0.24) over(pc, x, y, tones.accent);
       }
     }
-    if (frame.animation !== 'sick') {
-      pc.line(20 + dx + stretch, 12, 22 + dx + stretch, 9, 1, 1, PIXEL_OUTLINE);
+    for (let i = 0; i <= 200; i++) {
+      const t = i / 200;
+      const angle = t * Math.PI * 2 * 2.3;
+      const r = 0.5 + t * 4.4;
+      over(pc, X(11 + Math.cos(angle) * r * 0.95), Y(8 + Math.sin(angle) * r * 0.8), tones.deep);
+    }
+    lineOver(pc, X(14.5), Y(10.6), X(16.4), Y(11.6), tones.deep);
+    lineOver(pc, X(7.6), Y(5.2), X(9.6), Y(4.2), tones.highlight);
+    if (animation !== 'sick') {
+      pc.line(X(20 + stretch), Y(12), X(22 + stretch), Y(9), 1, 1, PIXEL_OUTLINE);
+      pc.line(X(19 + stretch), Y(12), X(20.2 + stretch), Y(9.6), 1, 1, PIXEL_OUTLINE);
     }
     return;
   }
-  if (shell === 'oyster') {
-    pc.fillEllipse(10 + dx, 10, 7, 4, tones.mid);
-    pc.fillEllipse(15 + dx, 9, 5, 4, tones.mid);
-    pc.fillEllipse(8 + dx, 12, 4, 3, tones.mid);
-  } else {
-    pc.fillEllipse(12 + dx, 10, 8, 5, tones.mid);
-  }
-  pc.shadeEdges(tones.mid, tones.light, tones.shadow);
+  const oyster = shell === 'oyster';
+  const lobes: [number, number, number, number][] = oyster ? [[10, 10, 7, 4], [15, 9, 5, 4], [8, 12, 4, 3]] : [[12, 10, 8, 5]];
+  for (const [cx, cy, rx, ry] of lobes) fillShaded(pc, X(cx), Y(cy), rx * k, ry * k, tones);
   pc.outline(PIXEL_OUTLINE);
-  for (let ridge = -2; ridge <= 2; ridge++) {
-    pc.line(12 + dx, 14, 12 + dx + ridge * 3, 7, 1, 1, tones.accent);
+  if (oyster) {
+    // Rough layers: a frilled ring inside each lobe, flecks of light and shadow, and its ridges.
+    for (const [cx, cy, rx, ry] of lobes) {
+      for (let a = 0; a < 48; a++) {
+        const angle = (a / 48) * Math.PI * 2;
+        const frill = a % 3 === 0 ? 0.6 : 0.72;
+        over(pc, X(cx + Math.cos(angle) * rx * frill), Y(cy + Math.sin(angle) * ry * frill), tones.shadow);
+      }
+    }
+    for (let y = Math.floor(Y(5)); y <= Y(15); y++) {
+      for (let x = Math.floor(X(3)); x <= X(20); x++) {
+        const g = grain(x - Math.round(dx), y);
+        if (g < 0.08) over(pc, x, y, tones.deep);
+        else if (g > 0.93) over(pc, x, y, tones.highlight);
+      }
+    }
+    for (let ridge = -2; ridge <= 2; ridge++) lineOver(pc, X(12), Y(14), X(12 + ridge * 3), Y(7), tones.accent);
+  } else {
+    // Radial ridges from the umbo and growth rings round it, each lit on its upper side.
+    for (let ridge = -3; ridge <= 3; ridge++) {
+      const ex = ridge * 2.3;
+      lineOver(pc, X(12 + ex * 0.22), Y(7), X(12 + ex), Y(10 + 4.4 * Math.sqrt(Math.max(0, 1 - (ex / 8) ** 2))), tones.accent);
+    }
+    for (const ring of [0.8, 0.6, 0.4]) {
+      for (let a = -12; a <= 60; a++) {
+        const angle = (a / 48) * Math.PI;
+        const x = X(12 + Math.cos(angle) * 8 * ring);
+        const y = Y(10 - 5 * (1 - ring) + Math.sin(angle) * 5 * ring);
+        if (y < Y(6.5)) continue;
+        over(pc, x, y, tones.shadow);
+        over(pc, x, y - 1, tones.light);
+      }
+    }
+    lineOver(pc, X(10.4), Y(6), X(11.6), Y(5.6), tones.highlight);
   }
-  if (open) pc.line(6 + dx, 11, 18 + dx, 11, 1, 1, PIXEL_OUTLINE);
+  if (open) {
+    pc.line(X(6), Y(11), X(18), Y(11), 1, 1, PIXEL_OUTLINE);
+    lineOver(pc, X(7), Y(11) + 1, X(17), Y(11) + 1, tones.accentLight);
+  }
 };
 
 const PAINTERS: Record<SeafoodSpecies['visual']['painter'], Painter> = {
@@ -664,13 +745,13 @@ const PAINTERS: Record<SeafoodSpecies['visual']['painter'], Painter> = {
 
 /**
  * Paints one frame of a species from its data (painter, colours, shell). A molting crustacean is drawn pale, with the
- * old shell it is crawling out of left behind it. Shrimp, crabs and fish are painted at `scale` of their full size.
+ * old shell it is crawling out of left behind it, at `scale` of its full size.
  */
 export function paintSeafood(species: SeafoodSpecies, frame: SpriteFrame, scale = 1): PixelCanvas {
   const painter = PAINTERS[species.visual.painter] ?? paintFish;
-  const at = paintsAtScale(species) ? snapScale(scale) : 1;
+  const at = snapScale(scale);
   const { w, h } = spriteSize(species, at);
-  const k = DETAIL * at;
+  const k = fullOf(species).k * at;
   const pc = new PixelCanvas(w, h);
   painter({ pc, k, dx: 0, frame, tones: tonesOf(species, frame) }, species.visual);
   if (frame.animation === 'molting') {
@@ -708,9 +789,9 @@ function toCanvas(pc: PixelCanvas): HTMLCanvasElement {
 const CANVASES = new Map<string, HTMLCanvasElement>();
 const ICONS = new Map<string, string>();
 
-/** A frame as a small canvas, painted once per species, frame and size (`scale` of the full size, see `paintsAtScale`). */
+/** A frame as a small canvas, painted once per species, frame and size (`scale` of the full size). */
 export function seafoodSprite(species: SeafoodSpecies, frame: SpriteFrame, scale = 1): HTMLCanvasElement {
-  const at = paintsAtScale(species) ? snapScale(scale) : 1;
+  const at = snapScale(scale);
   const key = `${species.id}|${frame.animation}|${frame.phase}|${frame.clawless ? 1 : 0}|${at}`;
   let canvas = CANVASES.get(key);
   if (!canvas) {
