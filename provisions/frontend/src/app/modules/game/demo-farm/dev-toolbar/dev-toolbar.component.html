@@ -62,7 +62,8 @@
   <div class="rxf--devbar-row">
     <button type="button" class="rxf--devbar-btn" (click)="giveSeeds()">{{ i18n.t('dev.giveSeeds', { n: gifts.seeds }) }}</button>
     <button type="button" class="rxf--devbar-btn" (click)="giveProduce()">{{ i18n.t('dev.giveItems', { n: gifts.produce }) }}</button>
-    <button type="button" class="rxf--devbar-btn" (click)="giveMoney()">{{ i18n.t('dev.giveMoney', { n: gifts.silver }) }}</button>
+    <button type="button" class="rxf--devbar-btn" (click)="giveMoney()">{{ i18n.t('dev.giveMoney', { n: amount(gifts.silver) }) }}</button>
+    <button type="button" class="rxf--devbar-btn" (click)="giveGold()">{{ i18n.t('dev.giveGold', { n: amount(gifts.gold) }) }}</button>
   </div>
 
   <h3 class="rxf--devbar-heading">{{ i18n.t('dev.map') }}</h3>

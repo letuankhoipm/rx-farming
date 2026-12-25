@@ -57,6 +57,8 @@ const EVENT_NAMES: PlantingEventName[] = [
   'StormEnded',
   'PestsAppeared',
   'PestsRemoved',
+  'CropFertilized',
+  'FertilizerWornOff',
   'CropCovered',
   'CropUncovered',
 ];

@@ -20,6 +20,8 @@ export type PlantingEvent =
   | { type: 'SeasonChanged'; season: Season; previous: Season }
   | { type: 'PestsAppeared'; x: number; y: number; cropId: string }
   | { type: 'PestsRemoved'; x: number; y: number; cropId: string }
+  | { type: 'CropFertilized'; x: number; y: number; cropId: string; itemId: string }
+  | { type: 'FertilizerWornOff'; x: number; y: number; cropId: string; itemId: string }
   | { type: 'CropCovered'; x: number; y: number; cropId: string }
   | { type: 'CropUncovered'; x: number; y: number; cropId: string }
   /** A block of land opened (`PlotBlockService.unlockPlotBlock`): its tiles can be used. */

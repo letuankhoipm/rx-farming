@@ -10,36 +10,36 @@ interface SeedEntry {
   vi?: string;
   price?: number;
   category?: SeedCategory;
-  soils?: string[];
   unlockLevel?: number;
 }
 
 interface SupplyEntry {
   id: string;
   name: Localized;
+  /** What it acts on (`speed`, `soil`, `yield`, `pest`); the catalogue names it. A fertilizer is `speed` or `yield`. */
+  kind?: string;
+  /** Fertilizer: how much it adds, 0.2 = +20% growth (`speed`) or harvest (`yield`). */
+  rate?: number;
   effect: Localized;
-  durationDays: number;
-  uses: number;
+  /** Fertilizer: days it works on a crop. A pesticide acts at once and has none. One unit treats one crop. */
+  durationDays?: number;
   price: number;
   color: string;
   /** Picture of the bag, shown instead of the swatch. */
   image?: string;
 }
 
-interface SoilEntry {
-  id: string;
+/** One block of land: every block is the same, so there is one entry and one price. */
+interface LandEntry {
   name: Localized;
-  region: Localized;
-  water: number;
-  fertility: number;
-  groups: SeedCategory[];
+  /** Denarii (silver) per block. */
   price: number;
   color: string;
 }
 
 export interface ShopCatalog {
   seeds: Record<string, SeedEntry>;
-  soils: SoilEntry[];
+  land: LandEntry;
   fertilizers: SupplyEntry[];
   pesticides: SupplyEntry[];
 }
@@ -51,10 +51,13 @@ export const DEFAULT_SEED_PRICE = 50;
 /** Most of one item in the cart: a sanity cap, since stock is unlimited. */
 export const MAX_LINE_QTY = 999;
 
-export const TAB_ORDER: readonly ShopTab[] = ['seeds', 'soil', 'fertilizer', 'pesticide'];
+export const TAB_ORDER: readonly ShopTab[] = ['seeds', 'land', 'fertilizer', 'pesticide'];
 export const SEED_CATEGORIES: readonly SeedCategory[] = ['woody', 'fruit', 'herb', 'flower'];
 
 const CATEGORY_OF_GROUP = { tree: 'woody', vine: 'fruit', plant: 'herb', decor: 'woody' } as const;
+
+/** Cart key of a block of land. */
+export const LAND_KEY = 'land:block';
 
 export const fertilizerItemId = (id: string): string => `fertilizer_${id}`;
 export const pesticideItemId = (id: string): string => `pesticide_${id}`;
@@ -83,28 +86,21 @@ export function buildShopItems(registry: CropRegistry, level: number, catalog: S
       icon: seedIcon(crop),
       category: entry.category ?? CATEGORY_OF_GROUP[seedGroupOf(crop)],
       growDays: growDaysOf(crop.stages),
-      soils: entry.soils ?? [],
       unlockLevel,
       locked: unlockLevel !== undefined && level < unlockLevel,
     };
   });
-  const soils = catalog.soils.map(
-    (soil): ShopItem => ({
-      key: `soil:${soil.id}`,
-      tab: 'soil',
-      id: soil.id,
-      name: soil.name,
-      latin: soil.region.en,
-      price: soil.price,
-      currency: 'gold',
-      itemId: null,
-      color: soil.color,
-      locked: false,
-      water: soil.water,
-      fertility: soil.fertility,
-      groups: soil.groups,
-    }),
-  );
+  const land: ShopItem = {
+    key: LAND_KEY,
+    tab: 'land',
+    id: 'block',
+    name: catalog.land.name,
+    price: catalog.land.price,
+    currency: 'silver',
+    itemId: null,
+    color: catalog.land.color,
+    locked: false,
+  };
   const supply = (tab: ShopTab, entries: SupplyEntry[], itemId: (id: string) => string): ShopItem[] =>
     entries.map((entry) => ({
       key: `${tab}:${entry.id}`,
@@ -118,10 +114,9 @@ export function buildShopItems(registry: CropRegistry, level: number, catalog: S
       locked: false,
       effect: entry.effect,
       durationDays: entry.durationDays,
-      uses: entry.uses,
       image: entry.image,
     }));
-  return [...seeds, ...soils, ...supply('fertilizer', catalog.fertilizers, fertilizerItemId), ...supply('pesticide', catalog.pesticides, pesticideItemId)];
+  return [...seeds, land, ...supply('fertilizer', catalog.fertilizers, fertilizerItemId), ...supply('pesticide', catalog.pesticides, pesticideItemId)];
 }
 
 export const textOf = (text: Localized, language: ShopLanguage): string => text[language] || text.en;

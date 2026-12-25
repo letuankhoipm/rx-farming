@@ -1,5 +1,6 @@
 import { PlantingConfig, PlantingConfigValues } from '../config/planting.config';
 import { EventBus } from '../events/planting-events';
+import { fertilizedYield } from '../fertilizer/fertilizer';
 import { PlotGrid } from '../model/plot-grid';
 import { ActionResult, CropInstance, fail, ok, Plot, YieldModifier } from '../model/types';
 import { Calendar, GameClock, Inventory, PlayerStats, Rng, WeatherSource } from '../ports/ports';
@@ -120,7 +121,10 @@ export class PlantingService {
     const rolled = fruitSet
       ? (crop.fruitCount ?? rollFruitSet(fruitSet, this._calendar.currentSeason, this._weather?.weather, this._rng)) * fruitSet.perFruit
       : this._rng.int(definition.yield.min, definition.yield.max);
-    const quantity = this._yieldModifiers.reduce((q, modify) => modify(q, crop, definition), rolled);
+    const quantity = fertilizedYield(
+      this._yieldModifiers.reduce((q, modify) => modify(q, crop, definition), rolled),
+      crop,
+    );
     if (!this._inventory.canAdd(definition.harvestItemId, quantity)) return fail('INVENTORY_FULL');
 
     this._inventory.add(definition.harvestItemId, quantity);

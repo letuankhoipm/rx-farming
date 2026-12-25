@@ -14,7 +14,7 @@ describe('HotkeyStore', () => {
   it('starts with W/A/S/D for the view, 1-6 for the tools, the left mouse button for the tool and Esc for the panel', () => {
     const store = make();
     expect(['panUp', 'panLeft', 'panDown', 'panRight'].map((id) => store.labelOf(id as 'panUp'))).toEqual(['W', 'A', 'S', 'D']);
-    expect(['tool.seeding', 'tool.harvesting', 'tool.remove', 'tool.store', 'tool.warehouse', 'tool.cursor'].map((id) => store.labelOf(id as 'tool.store'))).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(['tool.seeding', 'tool.harvesting', 'tool.remove', 'tool.store', 'tool.warehouse', 'tool.cursor', 'tool.inventory', 'tool.catalogue'].map((id) => store.labelOf(id as 'tool.store'))).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     expect(store.codeOf('openPanel')).toBe('Escape');
     expect(store.isFixed('useTool')).toBeTrue();
     expect(store.isFixed('openPanel')).toBeTrue();

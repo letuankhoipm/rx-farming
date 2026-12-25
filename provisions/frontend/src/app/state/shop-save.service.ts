@@ -10,7 +10,7 @@ import { ShopStore } from './shop.store';
 /**
  * Keeps money, items and bought land in `localStorage` next to the farm save (key `<saveKey>:shop`), so a reload loses
  * nothing. Writes follow every change a moment later, and once more when the page hides. Without a save key it does
- * nothing. Land is part of the farm save; this only remembers which soil each block was bought as.
+ * nothing. Bought land is part of the farm save, not of this one.
  */
 @Injectable()
 export class ShopSaveService implements OnDestroy {
@@ -37,7 +37,6 @@ export class ShopSaveService implements OnDestroy {
         // Reading the signals is what subscribes the effect.
         this._player.state();
         this._inventory.entries();
-        this._shop.blockSoils();
         if (first) first = false;
         else this._schedule();
       },

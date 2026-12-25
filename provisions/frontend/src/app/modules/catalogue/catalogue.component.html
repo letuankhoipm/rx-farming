@@ -1,0 +1,158 @@
+<ng-template #picture let-picture>
+  @switch (picture.kind) {
+    @case ('crop') {
+      <app-seed-icon class="rxf--catalogue-art" [icon]="picture.icon"></app-seed-icon>
+    }
+    @case ('image') {
+      <img class="rxf--catalogue-art" [src]="picture.src" alt="" aria-hidden="true" />
+    }
+    @default {
+      <span class="rxf--catalogue-art rxf--catalogue-swatch" [style.background]="picture.color" aria-hidden="true"></span>
+    }
+  }
+</ng-template>
+
+@if (open) {
+  <div class="modal-backdrop fade show"></div>
+  <div class="modal d-block rxf--catalogue" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rxf-catalogue-title" (click)="close()">
+    <div class="modal-dialog modal-xl modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content rxf--pixel-wood rxf--catalogue-book" [class.rxf--catalogue-reading]="!!selected">
+        <div class="rxf--catalogue-header">
+          <h5 class="modal-title rxf--pixel-frame rxf--catalogue-title" id="rxf-catalogue-title">{{ i18n.t('cat.title') }}</h5>
+          <button type="button" class="btn-close" [attr.aria-label]="i18n.t('cat.close')" (click)="close()"></button>
+        </div>
+
+        <div class="rxf--catalogue-ribbons" role="tablist" [attr.aria-label]="i18n.t('cat.tabs')">
+          @for (tab of tabs; track tab; let i = $index) {
+            <button
+              type="button"
+              role="tab"
+              class="rxf--catalogue-ribbon"
+              [id]="'rxf-catalogue-tab-' + tab"
+              [class.active]="tab === activeTab"
+              [attr.aria-selected]="tab === activeTab"
+              [attr.aria-controls]="'rxf-catalogue-panel-' + tab"
+              [attr.tabindex]="tab === activeTab ? 0 : -1"
+              (click)="selectTab(tab)"
+              (keydown)="onTabKeydown($event, i)"
+            >
+              {{ tabLabel(tab) }}
+            </button>
+          }
+        </div>
+
+        <div class="rxf--catalogue-spread" role="tabpanel" [id]="'rxf-catalogue-panel-' + activeTab" [attr.aria-labelledby]="'rxf-catalogue-tab-' + activeTab">
+          <section class="rxf--catalogue-page rxf--catalogue-page-list">
+            @if (groups.length > 1) {
+              <div class="rxf--catalogue-groups" role="tablist" [attr.aria-label]="i18n.t('cat.groups', { tab: tabLabel(activeTab) })">
+                @for (group of groups; track group.id; let i = $index) {
+                  <button
+                    type="button"
+                    role="tab"
+                    class="rxf--catalogue-group"
+                    [id]="'rxf-catalogue-group-' + activeTab + '-' + group.id"
+                    [class.active]="group.id === activeGroup?.id"
+                    [attr.aria-selected]="group.id === activeGroup?.id"
+                    [attr.aria-controls]="'rxf-catalogue-list-' + activeTab"
+                    [attr.tabindex]="group.id === activeGroup?.id ? 0 : -1"
+                    (click)="selectGroup(group.id)"
+                    (keydown)="onGroupKeydown($event, i)"
+                  >
+                    {{ text(group.label) }}
+                    @if (!group.comingSoon) {
+                      <span class="rxf--catalogue-badge">{{ group.entries.length }}</span>
+                    }
+                  </button>
+                }
+              </div>
+            }
+
+            @if (activeGroup; as group) {
+              <div
+                class="rxf--catalogue-list"
+                tabindex="0"
+                [id]="'rxf-catalogue-list-' + activeTab"
+                [attr.role]="groups.length > 1 ? 'tabpanel' : null"
+                [attr.aria-labelledby]="groups.length > 1 ? 'rxf-catalogue-group-' + activeTab + '-' + group.id : null"
+              >
+                @if (group.entries.length === 0) {
+                  <div class="rxf--catalogue-soon">
+                    <p class="rxf--catalogue-soon-title">{{ i18n.t('cat.comingSoon') }}</p>
+                    <p class="mb-0">{{ i18n.t('cat.comingSoon.livestock') }}</p>
+                  </div>
+                } @else {
+                  <ul class="rxf--catalogue-grid">
+                    @for (entry of group.entries; track entry.key) {
+                      <li>
+                        <button
+                          type="button"
+                          class="rxf--catalogue-card"
+                          [attr.data-key]="entry.key"
+                          [class.active]="entry.key === selected?.key"
+                          [attr.aria-current]="entry.key === selected?.key ? 'true' : null"
+                          [attr.aria-label]="i18n.t('cat.open', { name: text(entry.name) })"
+                          (click)="openEntry(entry)"
+                        >
+                          <span class="rxf--catalogue-picture">
+                            <ng-container *ngTemplateOutlet="picture; context: { $implicit: entry.picture }"></ng-container>
+                          </span>
+                          <span class="rxf--catalogue-label">{{ text(entry.name) }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="rxf--catalogue-page rxf--catalogue-page-detail">
+            @if (selected; as entry) {
+              <button type="button" class="btn btn-light btn-sm rxf--catalogue-back" [attr.aria-label]="i18n.t('cat.backTo', { group: text(activeGroup!.label) })" (click)="back()">
+                <span aria-hidden="true">←</span> {{ i18n.t('cat.back') }}
+              </button>
+              <article class="rxf--catalogue-detail">
+                <header class="rxf--catalogue-detail-head">
+                  <div class="rxf--pixel-frame rxf--catalogue-illustration" role="img" [attr.aria-label]="text(entry.name)">
+                    <ng-container *ngTemplateOutlet="picture; context: { $implicit: entry.picture }"></ng-container>
+                  </div>
+                  <div>
+                    <h3 class="rxf--catalogue-name" id="rxf-catalogue-detail-title" tabindex="-1">{{ text(entry.name) }}</h3>
+                    @if (entry.latin) {
+                      <p class="rxf--catalogue-latin" lang="la">{{ entry.latin }}</p>
+                    }
+                    <p class="rxf--catalogue-summary">{{ text(entry.summary) }}</p>
+                  </div>
+                </header>
+                @for (section of entry.sections; track $index) {
+                  <section class="rxf--catalogue-section">
+                    <h4 class="rxf--catalogue-section-title">{{ text(section.title) }}</h4>
+                    <dl class="rxf--catalogue-facts">
+                      @for (fact of section.facts; track $index) {
+                        <div class="rxf--catalogue-fact">
+                          <dt>{{ text(fact.label) }}</dt>
+                          <dd>
+                            @for (icon of fact.icons ?? []; track icon.src) {
+                              <img class="rxf--catalogue-fact-icon" [src]="icon.src" alt="" aria-hidden="true" />
+                            }
+                            <span>{{ text(fact.value) }}</span>
+                          </dd>
+                        </div>
+                      }
+                    </dl>
+                  </section>
+                }
+              </article>
+            } @else {
+              <div class="rxf--catalogue-intro">
+                <h3 class="rxf--catalogue-name">{{ tabLabel(activeTab) }}</h3>
+                <p>{{ intro(activeTab) }}</p>
+                <p class="rxf--catalogue-hint">{{ i18n.t('cat.pick') }}</p>
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -152,6 +152,8 @@ export interface CropInstance {
   colorIndex?: number;
   /** Days since pests settled on the crop; absent = none. */
   pestDays?: number;
+  /** A fertilizer working on the crop; absent = none. One at a time. */
+  fertilizer?: CropFertilizer;
   /** Under a net until the next storm is over: the storm cannot kill it. */
   covered?: boolean;
   /** An ornamental planted on grass: its plot goes back to `untilled` (not `tilled`) when it leaves. */
@@ -188,12 +190,15 @@ export type FailureReason =
   | 'WRONG_SEASON'
   | 'LEVEL_TOO_LOW'
   | 'NO_SEED_IN_INVENTORY'
+  | 'NO_ITEM_IN_INVENTORY'
   | 'INVENTORY_FULL'
   | 'INSUFFICIENT_ENERGY'
   | 'UNKNOWN_CROP'
   | 'STORM_ACTIVE'
   | 'NO_STORM_COMING'
   | 'NO_PESTS'
+  | 'ALREADY_FERTILIZED'
+  | 'NOT_FERTILIZABLE'
   | 'UNKNOWN_BLOCK'
   | 'BLOCK_ALREADY_UNLOCKED'
   | 'BLOCK_ALREADY_LOCKED'
@@ -201,6 +206,25 @@ export type FailureReason =
   | 'TILE_NOT_PLACEABLE'
   | 'NOT_MOVABLE'
   | 'NOT_HARVESTABLE';
+
+/**
+ * What a fertilizer does, from the data of the item (the shop catalogue): `growth` multiplies a day's growth by
+ * `1 + rate`, `yield` multiplies the harvest by `1 + rate` (rounded). It works for `days` day ends after it is applied.
+ */
+export interface FertilizerEffect {
+  kind: 'growth' | 'yield';
+  /** 0.2 = +20%. */
+  rate: number;
+  days: number;
+}
+
+/** A fertilizer on a crop: its effect and the day ends it still works for. */
+export interface CropFertilizer {
+  itemId: string;
+  kind: FertilizerEffect['kind'];
+  rate: number;
+  daysLeft: number;
+}
 
 export type ActionResult<T = void> = { ok: true; value: T } | { ok: false; reason: FailureReason };
 

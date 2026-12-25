@@ -264,6 +264,11 @@ export interface TreeVisualDefinition {
      * or `pinnateLeaves`.
      */
     twigLeaves?: boolean;
+    /**
+     * `round` and `oval` crowns with dense or twig leaves, 0..1. Above 0 the crown is a teardrop: pointed at the top and
+     * widest low down, more so the higher it is (pear); absent = a dome that only narrows a little toward its top.
+     */
+    taper?: number;
   };
   fruit?: {
     fruitId: string;
@@ -321,6 +326,7 @@ export interface RawTreeVisualDefinition {
     broadLeaves?: boolean;
     pinnateLeaves?: boolean;
     twigLeaves?: boolean;
+    taper?: number;
   };
   fruit?: {
     fruitId: string;

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, ElementRef, EventEmitter,
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { HotkeyStore, I18nService, TranslationKey } from '@settings/index';
 import { InventoryStore, PlayerStore, ShopStore } from '@state/index';
-import { MAX_LINE_QTY, SEED_CATEGORIES, SHOP_CATALOG, TAB_ORDER, fertilizerItemId, matchesSearch, pesticideItemId, textOf } from './shop-catalog.func';
+import { LAND_KEY, MAX_LINE_QTY, SEED_CATEGORIES, TAB_ORDER, fertilizerItemId, matchesSearch, pesticideItemId, textOf } from './shop-catalog.func';
 import { CheckoutError, SeedCategory, ShopCurrency, ShopItem, ShopLanguage, ShopTab } from '@interfaces/shop.types';
 
 const CLOSE_MS = 160;
@@ -13,7 +13,7 @@ type Toast = { id: number; text: string; error: boolean };
 type OwnedRow = { key: string; label: string; count: number };
 
 /**
- * The shop dialog: four tabs (seeds, soil, fertilizer, pest control), one cart for all of them, and an inventory view.
+ * The shop dialog: four tabs (seeds, land, fertilizer, pest control), one cart for all of them, and an inventory view.
  * Opens from the Store button or its key and closes with the same, with Esc, or with a click outside. It owns only what is
  * on screen (tab, search, quantities); money, cart and goods live in `ShopStore`.
  */
@@ -60,12 +60,10 @@ export class ShopComponent implements OnChanges, OnDestroy {
     const stock = new Map(this._inventory.entries());
     const rowsOf = (tab: ShopTab): OwnedRow[] =>
       items.filter((item) => item.itemId && (stock.get(item.itemId) ?? 0) > 0 && item.tab === tab).map((item) => ({ key: item.key, label: textOf(item.name, lang), count: stock.get(item.itemId as string) ?? 0 }));
-    const soils = SHOP_CATALOG.soils.flatMap((soil) => {
-      const count = this.shop.soilsOwned().get(soil.id) ?? 0;
-      return count > 0 ? [{ key: `soil:${soil.id}`, label: textOf(soil.name, lang), count }] : [];
-    });
+    const blocks = this.shop.landOwned();
+    const land = blocks > 0 ? [{ key: LAND_KEY, label: this.i18n.t('shop.owned.blocks'), count: blocks }] : [];
     return [
-      { title: 'shop.owned.land' as const, rows: soils },
+      { title: 'shop.owned.land' as const, rows: land },
       { title: 'shop.owned.seeds' as const, rows: rowsOf('seeds') },
       { title: 'shop.owned.fertilizer' as const, rows: rowsOf('fertilizer') },
       { title: 'shop.owned.pesticide' as const, rows: rowsOf('pesticide') },
@@ -151,20 +149,6 @@ export class ShopComponent implements OnChanges, OnDestroy {
 
   public money(amount: number, currency: ShopCurrency): string {
     return `${amount.toLocaleString('en-US')} ${this.currencyName(currency)}`;
-  }
-
-  public soilNames(item: ShopItem): string {
-    const names = (item.soils ?? []).flatMap((id) => SHOP_CATALOG.soils.filter((soil) => soil.id === id).map((soil) => textOf(soil.name, this.language)));
-    return names.join(', ');
-  }
-
-  public groupNames(item: ShopItem): string {
-    return (item.groups ?? []).map((group) => this.categoryLabel(group)).join(', ');
-  }
-
-  public rating(n: number | undefined): string {
-    const stars = Math.max(0, Math.min(5, n ?? 0));
-    return '●'.repeat(stars) + '○'.repeat(5 - stars);
   }
 
   public draftQty(item: ShopItem): number {

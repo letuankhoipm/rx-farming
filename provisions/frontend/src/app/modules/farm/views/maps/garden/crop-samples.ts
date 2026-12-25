@@ -13,7 +13,7 @@ const BLOCK_GAP = 6;
 /** Crops are split over up to this many blocks, side by side; the window gets the number that shows them largest. */
 const MAX_BLOCKS = 5;
 /** Plants get too small to judge below this, even if some rows then need scrolling. */
-const MIN_SAMPLE_ZOOM = 0.35;
+const MIN_SAMPLE_ZOOM = 0.33;
 const MIN_ROW_STEP = 4;
 /** Free ground (px) between a plot and the top of the plant below it. */
 const ROW_GAP_PX = 24;

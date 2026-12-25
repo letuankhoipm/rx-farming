@@ -57,6 +57,12 @@
   cursor: url('/assets/icons/cursor/seed-swing.svg') 4 28, copy;
 }
 
+// Fertilizer or pesticide in hand: the pointer is the 32px bag picture, set per item through the custom property.
+.rxf--supply,
+.rxf--supply canvas {
+  cursor: var(--rxf-supply-cursor, pointer);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rxf--seed-swing,
   .rxf--seed-swing * {

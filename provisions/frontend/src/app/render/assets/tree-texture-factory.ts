@@ -169,6 +169,8 @@ const CROWN_DROOP = 0.08;
 const CROWN_SIDE_MARGIN = 1.35;
 /** How much the crown narrows toward its top (0 = round dome): clumps in the upper half move toward the centre by this fraction, most at the very top. */
 const CROWN_POINT = 0.4;
+/** With `canopy.taper`, the top narrows by up to this much more, on top of `CROWN_POINT`. */
+const TAPER_POINT = 0.35;
 /** Open crown (`canopy.sparse`, olive): clumps per state, their size over a dense crown's, how far apart they stay (in summed radii), the lowest a clump may sit (fraction of the height), and how full each clump is. */
 const SPARSE_CLUMPS: Record<'young' | 'mature', number> = { young: 7, mature: 16 };
 const SPARSE_CLUMP_SCALE = 1.2;
@@ -1337,12 +1339,16 @@ export class TreeTextureFactory {
 
     const bark = barkTones(visual.trunk.color);
     const seed = Math.floor(rand() * SEED_RANGE);
-    const { outer, inner, radius } = CANOPY_CLUMPS[state];
+    const { radius } = CANOPY_CLUMPS[state];
     const cone = visual.canopy.shape === 'cone';
     const sparse = !cone && visual.canopy.sparse === true;
     const longLeaves = !cone && visual.canopy.longLeaves === true;
     const pinnate = !cone && !longLeaves && visual.canopy.pinnateLeaves === true;
     const twiggy = !cone && !longLeaves && !pinnate && visual.canopy.twigLeaves === true;
+    // Clumps are sized by the crown's height, so a twig crown wider than tall gets more of them to keep its edge full.
+    const stretch = twiggy ? Math.max(1, geometry.canopy.width / geometry.canopy.height) : 1;
+    const outer = Math.round(CANOPY_CLUMPS[state].outer * stretch);
+    const inner = Math.round(CANOPY_CLUMPS[state].inner * stretch);
 
     return this._pixelTexture(geometry.canopy.width, geometry.canopy.height, (px, k) => {
       const { width: w, height: h } = px;
@@ -1375,6 +1381,13 @@ export class TreeTextureFactory {
         if (state === 'mature') clumps.push(...UNDER_LIMBS.map(([tx, ty]) => ({ x: w * tx, y: h * ty, r: clumpR * SPARSE_CLUMP_SCALE * SPARSE_LIMB_TIP })));
       } else {
         const underside = (x: number) => centre.y + (h / 2 - r) * CROWN_UNDERSIDE + ((x - centre.x) / (w / 2)) ** 2 * h * CROWN_DROOP;
+        // `canopy.taper`: a teardrop instead of an ellipse, narrow at the top and widest low down (cos θ · (1 + taper · sin θ),
+        // scaled so its widest point still fills the texture), with a sharper tip.
+        const taper = visual.canopy.taper ?? 0;
+        const peakSin = taper > 0 ? (Math.sqrt(1 + 8 * taper * taper) - 1) / (4 * taper) : 0;
+        const peak = Math.sqrt(1 - peakSin * peakSin) * (1 + taper * peakSin);
+        const across = (angle: number) => (Math.cos(angle) * (1 + taper * Math.sin(angle))) / peak;
+        const point = CROWN_POINT + TAPER_POINT * taper;
         clumps.push({ x: centre.x, y: centre.y, r });
         const outerJitter = Array.from({ length: outer }, () => ({ angle: (rand() - 0.5) * 0.25, size: 0.88 + rand() * 0.2 }));
         for (let i = 0; i < outer; i++) {
@@ -1383,14 +1396,14 @@ export class TreeTextureFactory {
           const angle = -Math.PI / 2 + (i * FULL_TURN) / outer + (pair === 0 ? 0 : outerJitter[pair].angle * mirror);
           const cr = r * outerJitter[pair].size;
           const crest = Math.max(0, -Math.sin(angle)) ** 1.5;
-          const x = centre.x + Math.cos(angle) * (w / 2 - cr * CROWN_SIDE_MARGIN) * (1 - CROWN_POINT * crest);
+          const x = centre.x + across(angle) * (w / 2 - cr * CROWN_SIDE_MARGIN) * (1 - point * crest);
           const y = centre.y + Math.sin(angle) * (h / 2 - cr * 1.15);
           clumps.push({ x, y: Math.min(y, underside(x)), r: cr });
         }
         for (let i = 0; i < inner - 1; i++) {
           const angle = -Math.PI / 2 + ((i + 0.5) * FULL_TURN) / (inner - 1);
           const crest = Math.max(0, -Math.sin(angle)) ** 2;
-          const x = centre.x + Math.cos(angle) * (w / 2 - r) * INNER_RING * (1 - CROWN_POINT * crest);
+          const x = centre.x + across(angle) * (w / 2 - r) * INNER_RING * (1 - point * crest);
           const y = centre.y + Math.sin(angle) * (h / 2 - r) * INNER_RING;
           clumps.push({ x, y: Math.min(y, underside(x)), r });
         }

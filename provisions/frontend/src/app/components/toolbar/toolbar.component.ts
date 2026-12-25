@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Outpu
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { HotkeyActionId, HotkeyStore } from '@settings/index';
 
-export type ToolId = 'seeding' | 'harvesting' | 'remove' | 'store' | 'warehouse' | 'cursor';
+export type ToolId = 'seeding' | 'harvesting' | 'remove' | 'store' | 'warehouse' | 'cursor' | 'inventory' | 'catalogue';
 
 export interface ToolButton {
   id: ToolId;
@@ -61,6 +61,8 @@ export const TOOLS: readonly ToolButton[] = [
   { id: 'store', label: 'Store', iconSrc: `${ICON_FOLDER}/tool-store.svg` },
   { id: 'warehouse', label: 'Warehouse', iconSrc: `${ICON_FOLDER}/tool-warehouse.svg` },
   { id: 'cursor', label: 'Cursor', iconSrc: `${ICON_FOLDER}/tool-cursor.svg`, toggle: true },
+  { id: 'inventory', label: 'Inventory', iconSrc: `${ICON_FOLDER}/tool-inventory.svg` },
+  { id: 'catalogue', label: 'Catalogue', iconSrc: `${ICON_FOLDER}/tool-catalogue.svg` },
 ];
 
 @Component({
@@ -73,6 +75,12 @@ export const TOOLS: readonly ToolButton[] = [
 export class ToolbarComponent implements OnInit {
   /** Items in stock, shown on the WAREHOUSE button. */
   @Input() warehouseCount = 0;
+  /** Fertilizer and pesticide in stock, shown on the INVENTORY button. */
+  @Input() inventoryCount = 0;
+  /** The inventory is open, or one of its supplies is in hand. */
+  @Input() inventoryActive = false;
+  /** The catalogue is open. */
+  @Input() catalogueOpen = false;
   /** Whether the remove tool is on. */
   @Input() removing = false;
   /** Whether the cursor (no tool) is on. */
@@ -91,6 +99,10 @@ export class ToolbarComponent implements OnInit {
   @Output() $seeding = new EventEmitter<boolean>();
   @Output() $harvesting = new EventEmitter<boolean>();
   @Output() $warehouse = new EventEmitter<boolean>();
+  /** The Inventory button (or its key) was pressed: opens the inventory, or closes it when it is open. */
+  @Output() $inventory = new EventEmitter<void>();
+  /** The Catalogue button (or its key) was pressed: opens the catalogue, or closes it when it is open. */
+  @Output() $catalogue = new EventEmitter<void>();
   /** The Store button (or its key) was pressed: opens the shop, or closes it when it is open. */
   @Output() $shop = new EventEmitter<void>();
   /** Asks for a harvest sub-tool to be put in hand. */
@@ -142,7 +154,7 @@ export class ToolbarComponent implements OnInit {
   }
 
   public isActive(tool: ToolButton): boolean {
-    return (tool.id === 'store' && this.shopOpen) || (tool.id === 'harvesting' && this.harvesting) || (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
+    return (tool.id === 'store' && this.shopOpen) || (tool.id === 'inventory' && this.inventoryActive) || (tool.id === 'catalogue' && this.catalogueOpen) || (tool.id === 'harvesting' && this.harvesting) || (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
   }
 
   public run(id: ToolId): void {
@@ -153,7 +165,15 @@ export class ToolbarComponent implements OnInit {
       case 'warehouse': return this.onWarehouse();
       case 'cursor': return this.onCursor();
       case 'store': return this.$shop.emit();
+      case 'inventory': return this.$inventory.emit();
+      case 'catalogue': return this.$catalogue.emit();
     }
+  }
+
+  /** The stock badge of a tool, if it has one: produce on WAREHOUSE, supplies on INVENTORY. */
+  public countOf(id: ToolId): number {
+    if (id === 'warehouse') return this.warehouseCount;
+    return id === 'inventory' ? this.inventoryCount : 0;
   }
 
   public runSubTool(set: SubToolSet, sub: SubToolButton): void {

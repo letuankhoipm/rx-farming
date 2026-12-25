@@ -153,6 +153,50 @@ describe('TreeTextureFactory (species traits)', () => {
     expect(limbs).toBeGreaterThan(100);
   });
 
+  it('narrows a tapered crown (pear) at the top and widens it low down, against the same crown without taper', () => {
+    const pear = visualOf('pear_tree');
+    const paint = PixelCanvas.prototype.paint;
+    let last: PixelCanvas | null = null;
+    spyOn(PixelCanvas.prototype, 'paint').and.callFake(function (this: PixelCanvas, g: Graphics, scale?: number) {
+      last = this;
+      return paint.call(this, g, scale);
+    });
+    const crownOf = (visual: TreeVisualDefinition): PixelCanvas => {
+      let crown: PixelCanvas | null = null;
+      const draw = (_w: number, _h: number, fill: (g: Graphics) => void): Texture => {
+        const g = new Graphics();
+        last = null;
+        fill(g);
+        g.destroy();
+        return Texture.EMPTY;
+      };
+      new TreeTextureFactory(draw, RenderConfig).createTree(visual, (key) => {
+        if (key === treeCanopyKey(visual.keyPrefix, 'mature')) crown = last;
+      });
+      return crown!;
+    };
+    // Mean width over a band of rows (fractions of the height), so a single twig poking out does not decide it.
+    const widthAt = (px: PixelCanvas, from: number, to: number): number => {
+      let sum = 0;
+      let rows = 0;
+      for (let y = Math.round(px.height * from); y <= Math.round(px.height * to); y++, rows++) {
+        const filled = Array.from({ length: px.width }, (_, x) => x).filter((x) => px.filled(x, y));
+        sum += filled.length ? filled[filled.length - 1] - filled[0] : 0;
+      }
+      return sum / rows;
+    };
+    const tapered = crownOf(pear);
+    const dome = crownOf({ ...pear, canopy: { ...pear.canopy, taper: undefined } });
+
+    expect(tapered.width).toBe(dome.width);
+    expect(tapered.height).toBe(dome.height);
+    const top = (px: PixelCanvas) => widthAt(px, 0.1, 0.3);
+    const low = (px: PixelCanvas) => widthAt(px, 0.55, 0.75);
+    expect(top(tapered)).toBeLessThan(top(dome) * 0.95);
+    expect(low(tapered)).toBeGreaterThanOrEqual(low(dome));
+    expect(top(tapered) / low(tapered)).toBeLessThan(top(dome) / low(dome) * 0.9);
+  });
+
   it('paints a long-leaf crown (mango) and its hanging boughs differently from round tufts, at the same size', () => {
     const mango = visualOf('mango_tree');
     const tufted = { ...mango, canopy: { ...mango.canopy, longLeaves: undefined } };

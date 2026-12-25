@@ -134,10 +134,11 @@ describe('CropRegistry', () => {
     expect(() => new CropRegistry([withCanopy({ pinnateLeaves: true, longLeaves: true })])).toThrowError(/pinnateLeaves and canopy\.longLeaves cannot both be true/);
   });
 
-  it('keeps the twig crown flag of the apple, leaves it out when absent, and rejects anything else or a mix with other leaf forms', () => {
+  it('keeps the twig crown flag of the apple and pear, leaves it out when absent, and rejects anything else or a mix with other leaf forms', () => {
     const registry = new CropRegistry(DEFAULT_CROP_DATA);
     expect(registry.get('apple_tree')!.visual!.canopy.twigLeaves).toBeTrue();
-    expect('twigLeaves' in registry.get('pear_tree')!.visual!.canopy).toBeFalse();
+    expect(registry.get('pear_tree')!.visual!.canopy.twigLeaves).toBeTrue();
+    expect('twigLeaves' in registry.get('durian_tree')!.visual!.canopy).toBeFalse();
     const withCanopy = (canopy: Record<string, unknown>) => {
       const crop = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'apple_tree'))) as RawCropDefinition;
       crop.visual = { ...crop.visual!, canopy: { ...crop.visual!.canopy, ...canopy } };
@@ -146,6 +147,20 @@ describe('CropRegistry', () => {
     expect(() => new CropRegistry([withCanopy({ twigLeaves: 'yes' })])).toThrowError(/canopy\.twigLeaves must be true or false/);
     expect(() => new CropRegistry([withCanopy({ longLeaves: true })])).toThrowError(/twigLeaves cannot be combined/);
     expect(() => new CropRegistry([withCanopy({ pinnateLeaves: true })])).toThrowError(/twigLeaves cannot be combined/);
+  });
+
+  it('keeps the teardrop crown taper of the pear, leaves it out when absent, and rejects anything but a number from 0 to 1', () => {
+    const registry = new CropRegistry(DEFAULT_CROP_DATA);
+    expect(registry.get('pear_tree')!.visual!.canopy.taper).toBe(0.6);
+    expect('taper' in registry.get('apple_tree')!.visual!.canopy).toBeFalse();
+    const withTaper = (taper: unknown) => {
+      const crop = JSON.parse(JSON.stringify(DEFAULT_CROP_DATA.find((c) => c.id === 'pear_tree'))) as RawCropDefinition;
+      crop.visual = { ...crop.visual!, canopy: { ...crop.visual!.canopy, taper: taper as number } };
+      return crop;
+    };
+    expect(() => new CropRegistry([withTaper(0)])).not.toThrow();
+    expect(() => new CropRegistry([withTaper(1)])).not.toThrow();
+    [-0.1, 1.5, 'steep', Number.NaN].forEach((bad) => expect(() => new CropRegistry([withTaper(bad)])).withContext(String(bad)).toThrowError(/canopy\.taper must be a number from 0 to 1/));
   });
 
   it('keeps the broad-leaf crown and low-branching trunk flags of the guava, leaves them out when absent, and rejects anything else', () => {

@@ -10,6 +10,8 @@ paths:
   - "src/app/components/season-debug/**"
   - "src/app/components/game-loading/**"
   - "src/app/modules/warehouse/**"
+  - "src/app/modules/inventory/**"
+  - "src/app/modules/catalogue/**"
   - "src/app/modules/farm/views/maps/garden/garden.component.scss"
 ---
 
@@ -50,8 +52,8 @@ Tokens nằm trong `src/styles/_farm-theme.scss` (`:root`), mixin trong `_hud.sc
 - Cảnh báo: màu `#d4262c` (ban đêm `#ff8d7a`), nhấp nháy bằng `steps(1)` ở 1s. `env-control` có giao diện đêm riêng (`--env-bg #2b3263`, `--env-edge #171b3d`, `--env-text #f4ecc4`).
 - Giá trị đổi thì nảy 300 ms (`translateY(-4px)` + đổi màu `--hud-highlight`), luân phiên hai keyframe `odd` / `even` để chạy lại animation.
 - Chữ dài: `overflow: hidden; text-overflow: ellipsis; white-space: nowrap`, có `padding-block: 2px` để không cắt phần chân chữ; tooltip chứa nội dung đầy đủ.
-- Responsive: breakpoint **767.98px** (avatar nhỏ, ẩn chữ XP, tiền tệ xuống dưới profile) và **575.98px** (thu nhỏ khoảng cách, `--hud-env-width: 116px`); toolbar thêm **359.98px**.
-- Toolbar: nút `--tool-size` 64px / icon 48px / gap 12px (48/32/8 ở ≤ 575px, 40px ở ≤ 359px). Số phím tắt ở góc trái-trên (`.rxf--tool-key`, nền trắng), badge số lượng ở góc phải-trên (`.rxf--tool-count`, nền `--bk-accent`). Subtools là panel nhỏ hơn ngay trên toolbar, nút `0.8×`. Nút hover `6px 6px` bóng, active mất bóng, `:focus-visible` outline 3px `--hud-outline`.
+- Responsive: breakpoint **767.98px** (avatar nhỏ, ẩn chữ XP, tiền tệ xuống dưới profile) và **575.98px** (thu nhỏ khoảng cách, `--hud-env-width: 116px`); toolbar thêm **429.98px** (8 nút, 38px, gap 4px) và **359.98px** (hai hàng 4 nút).
+- Toolbar: nút `--tool-size` 64px / icon 48px / gap 12px (48/32/8 ở ≤ 575px, 38px gap 4px ở ≤ 429px, hai hàng 4 nút ở ≤ 359px). Số phím tắt ở góc trái-trên (`.rxf--tool-key`, nền trắng), badge số lượng ở góc phải-trên (`.rxf--tool-count`, nền `--bk-accent`). Subtools là panel nhỏ hơn ngay trên toolbar, nút `0.8×`. Nút hover `6px 6px` bóng, active mất bóng, `:focus-visible` outline 3px `--hud-outline`.
 
 ## 4. Modal / dialog / popup
 
@@ -86,7 +88,7 @@ Giữ đúng thang này, không chọn số khác:
 | Toolbar, ghi chú thu hoạch (`.rxf--warehouse-gains`) | 1030 |
 | HUD: `env-control`, `hud-resources`, `.rxf--storm-warning`, `.rxf--notice` | 1040 |
 | Modal Bootstrap (mặc định) | 1050+ |
-| Modal của game: `.rxf--confirm`, `.rxf--seed-picker`, `.rxf--warehouse` | 1060 |
+| Modal của game: `.rxf--confirm`, `.rxf--seed-picker`, `.rxf--warehouse`, `.rxf--inventory`, `.rxf--catalogue` | 1060 |
 | Màn hình loading | 1070 |
 
 HUD phải nằm dưới dialog để không che nút đóng.

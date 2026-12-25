@@ -125,6 +125,8 @@ export function normalizeTreeVisual(
   const twigLeaves = raw.canopy?.twigLeaves;
   if (twigLeaves !== undefined && typeof twigLeaves !== 'boolean') fail('canopy.twigLeaves must be true or false');
   if (twigLeaves === true && (longLeaves === true || pinnateLeaves === true)) fail('canopy.twigLeaves cannot be combined with canopy.longLeaves or canopy.pinnateLeaves');
+  const taper = raw.canopy?.taper;
+  if (taper !== undefined && (typeof taper !== 'number' || !Number.isFinite(taper) || taper < 0 || taper > 1)) fail('canopy.taper must be a number from 0 to 1');
   const lowBranches = raw.trunk?.lowBranches;
   if (lowBranches !== undefined && typeof lowBranches !== 'boolean') fail('trunk.lowBranches must be true or false');
   const hangingBoughs = raw.canopy?.hangingBoughs ?? false;
@@ -158,6 +160,7 @@ export function normalizeTreeVisual(
       ...(typeof broadLeaves === 'boolean' ? { broadLeaves } : {}),
       ...(typeof pinnateLeaves === 'boolean' ? { pinnateLeaves } : {}),
       ...(typeof twigLeaves === 'boolean' ? { twigLeaves } : {}),
+      ...(typeof taper === 'number' ? { taper } : {}),
     },
   };
 

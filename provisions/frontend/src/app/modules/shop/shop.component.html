@@ -71,7 +71,7 @@
                 </div>
               </div>
             }
-            @if (tab() === 'soil') {
+            @if (tab() === 'land') {
               <p class="rxf--shop-note">
                 {{ shop.landLeft() > 0 ? i18n.t('shop.land.limit', { left: shop.landLeft() }) : i18n.t('shop.land.none') }}. {{ i18n.t('shop.land.note') }}
               </p>
@@ -101,22 +101,25 @@
                     @switch (item.tab) {
                       @case ('seeds') {
                         <p>{{ i18n.t('shop.grow', { days: item.growDays ?? 0 }) }}</p>
-                        <p>{{ item.soils?.length ? i18n.t('shop.soilPref', { soils: soilNames(item) }) : i18n.t('shop.anySoil') }}</p>
                         @if (item.locked) {
                           <p class="rxf--shop-lock">{{ unlockText(item) }}</p>
                         }
                       }
-                      @case ('soil') {
-                        <p>{{ i18n.t('shop.water') }}: <span class="rxf--shop-dots" aria-hidden="true">{{ rating(item.water) }}</span><span class="visually-hidden">{{ item.water }}/5</span></p>
-                        <p>{{ i18n.t('shop.fertility') }}: <span class="rxf--shop-dots" aria-hidden="true">{{ rating(item.fertility) }}</span><span class="visually-hidden">{{ item.fertility }}/5</span></p>
-                        <p>{{ i18n.t('shop.suits', { groups: groupNames(item) }) }}</p>
+                      @case ('land') {
+                        <p>{{ i18n.t('shop.land.field', { size: shop.blockSize }) }}</p>
+                        <p>{{ i18n.t('shop.land.next') }}</p>
                       }
                       @default {
                         <p>{{ item.effect ? (language === 'vi' ? item.effect.vi : item.effect.en) : '' }}</p>
-                        <p>{{ i18n.t('shop.effect.duration', { days: item.durationDays ?? 0 }) }} &middot; {{ i18n.t('shop.effect.uses', { uses: item.uses ?? 0 }) }}</p>
+                        <p>
+                          @if (item.durationDays) {
+                            {{ i18n.t('shop.effect.duration', { days: item.durationDays }) }} &middot;
+                          }
+                          {{ i18n.t('shop.effect.perCrop') }}
+                        </p>
                       }
                     }
-                    @if (item.tab !== 'soil') {
+                    @if (item.tab !== 'land') {
                       <p class="rxf--shop-stock">{{ i18n.t('shop.stock') }}</p>
                     }
                   </div>

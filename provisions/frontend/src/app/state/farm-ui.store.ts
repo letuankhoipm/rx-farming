@@ -3,7 +3,15 @@ import { SeedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption } from '@core/functions/seed-option.func';
 import { CropInstance } from '@farming/index';
 
-export type FarmDialog = 'seeds' | 'warehouse' | 'house' | 'shop';
+export type FarmDialog = 'seeds' | 'warehouse' | 'house' | 'shop' | 'inventory' | 'catalogue';
+
+/** A fertilizer or pesticide taken from the inventory: its picture replaces the pointer over the field. */
+export interface HeldSupply {
+  itemId: string;
+  tab: 'fertilizer' | 'pesticide';
+  /** Picture of the bag, used as the pointer; `null` keeps the default pointer. */
+  image: string | null;
+}
 
 /** The sub-tools of Harvest and Remove that stay in hand; "all" is an action and never in hand. */
 export type SubTool = 'single' | 'area';
@@ -60,6 +68,7 @@ export class FarmUiStore {
   private readonly _panelOpen = signal(false);
   private readonly _ornamentMenu = signal<OrnamentMenu | null>(null);
   private readonly _movingOrnament = signal<{ x: number; y: number } | null>(null);
+  private readonly _supply = signal<HeldSupply | null>(null);
 
   public readonly dialog = this._dialog.asReadonly();
   public readonly selectedSeed = this._selectedSeed.asReadonly();
@@ -71,6 +80,8 @@ export class FarmUiStore {
   public readonly isRemoving = this._isRemoving.asReadonly();
   /** Dev only: a click, or a drag over several plots, plants the chosen seed already fully grown. */
   public readonly devPlantMature = this._devPlantMature.asReadonly();
+  /** The fertilizer or pesticide in hand, picked in the inventory; any other tool puts it away. */
+  public readonly supplyInHand = this._supply.asReadonly();
   /** The harvest tool is in hand: a click harvests instead of tilling, planting or clearing. */
   public readonly isHarvesting = this._isHarvesting.asReadonly();
   /** Last harvest tool chosen; it comes back when the player returns to harvesting. */
@@ -133,6 +144,18 @@ export class FarmUiStore {
   }
 
   /** The Shop icon and its shortcut: opens the shop, or closes it when it is already open. */
+  /** The Inventory button and its shortcut: opens the inventory, or closes it when it is already open. */
+  public toggleInventory(): void {
+    if (this._dialog() === 'inventory') this.closeDialog();
+    else this.openDialog('inventory');
+  }
+
+  /** The Catalogue button and its shortcut: opens the catalogue, or closes it when it is already open. */
+  public toggleCatalogue(): void {
+    if (this._dialog() === 'catalogue') this.closeDialog();
+    else this.openDialog('catalogue');
+  }
+
   public toggleShop(): void {
     if (this._dialog() === 'shop') this.closeDialog();
     else this.openDialog('shop');
@@ -145,6 +168,19 @@ export class FarmUiStore {
   public selectSeed(seed: SeedOption): void {
     this._selectedSeed.set(seed);
     this._seedColor.set(seed.colors && seed.colors > 1 ? Math.floor(Math.random() * seed.colors) : undefined);
+    this._supply.set(null);
+    this._isCursor.set(false);
+    this._isRemoving.set(false);
+    this._isHarvesting.set(false);
+    this.closeDialog();
+  }
+
+  /** Takes a fertilizer or pesticide in hand from the inventory: every other tool, the seed included, is put away. */
+  public selectSupply(supply: HeldSupply): void {
+    this._supply.set(supply);
+    this._selectedSeed.set(null);
+    this._seedColor.set(undefined);
+    this._devPlantMature.set(false);
     this._isCursor.set(false);
     this._isRemoving.set(false);
     this._isHarvesting.set(false);
@@ -153,6 +189,7 @@ export class FarmUiStore {
 
   /** Puts every tool away, the chosen seed included. */
   public selectCursor(): void {
+    this._supply.set(null);
     this._selectedSeed.set(null);
     this._seedColor.set(undefined);
     this._devPlantMature.set(false);
@@ -163,7 +200,9 @@ export class FarmUiStore {
 
   public setRemoving(enabled: boolean): void {
     this._isRemoving.set(enabled);
-    if (enabled) this._isHarvesting.set(false);
+    if (!enabled) return;
+    this._isHarvesting.set(false);
+    this._supply.set(null);
   }
 
   public setRemoveTool(tool: RemoveTool): void {
@@ -175,6 +214,7 @@ export class FarmUiStore {
     this._isHarvesting.set(true);
     this._isRemoving.set(false);
     this._isCursor.set(false);
+    this._supply.set(null);
   }
 
   public setHarvestTool(tool: HarvestTool): void {
@@ -183,6 +223,7 @@ export class FarmUiStore {
 
   public setDevPlantMature(enabled: boolean): void {
     this._devPlantMature.set(enabled);
+    if (enabled) this._supply.set(null);
     // Without a seed to plant, switching off leaves no tool in hand.
     this._isCursor.set(!enabled && !this._selectedSeed());
   }

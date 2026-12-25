@@ -25,13 +25,13 @@ describe('ToolbarComponent', () => {
 
   const buttons = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('button'));
   const byLabel = (label: string) => buttons().find((b) => b.getAttribute('aria-label') === label)!;
-  const LABELS = ['Seeding', 'Harvesting', 'Remove', 'Store', 'Warehouse', 'Cursor'];
+  const LABELS = ['Seeding', 'Harvesting', 'Remove', 'Store', 'Warehouse', 'Cursor', 'Inventory', 'Catalogue'];
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('renders six buttons, one per tool, in order', () => {
+  it('renders eight buttons, one per tool, in order', () => {
     expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual(LABELS);
   });
 
@@ -52,7 +52,7 @@ describe('ToolbarComponent', () => {
   it('gives each button its own icon with the expected asset path, decorative for screen readers', () => {
     const sources = buttons().map((b) => b.querySelector('img')!.getAttribute('src'));
     expect(sources).toEqual(
-      ['seeding', 'harvesting', 'remove', 'store', 'warehouse', 'cursor'].map((name) => `/assets/icons/toolbar/tool-${name}.svg`),
+      ['seeding', 'harvesting', 'remove', 'store', 'warehouse', 'cursor', 'inventory', 'catalogue'].map((name) => `/assets/icons/toolbar/tool-${name}.svg`),
     );
     for (const img of Array.from<HTMLImageElement>(fixture.nativeElement.querySelectorAll('img'))) {
       expect(img.getAttribute('alt')).toBe('');
@@ -65,9 +65,9 @@ describe('ToolbarComponent', () => {
     expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual(LABELS);
   });
 
-  it('shows the number badges 1-6', () => {
+  it('shows the number badges 1-8', () => {
     const badges = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.rxf--tool-key')).map((e) => e.textContent?.trim());
-    expect(badges).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(badges).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
   });
 
   it('marks the selected tool with the active class and aria-pressed="true"', () => {
@@ -136,13 +136,13 @@ describe('ToolbarComponent', () => {
     });
 
     it('press the tool at that position, on the number row and the numpad', () => {
-      for (let n = 1; n <= 6; n++) press(`Digit${n}`);
+      for (let n = 1; n <= 8; n++) press(`Digit${n}`);
       press('Numpad3');
-      expect(clicked).toEqual(['1', '2', '3', '4', '5', '6', '3']);
+      expect(clicked).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '3']);
     });
 
     it('do nothing for a position without a tool, or for 0', () => {
-      for (const code of ['Digit7', 'Digit9', 'Digit0', 'KeyA']) press(code);
+      for (const code of ['Digit9', 'Digit0', 'KeyA']) press(code);
       expect(clicked).toEqual([]);
     });
 
@@ -181,6 +181,72 @@ describe('ToolbarComponent', () => {
     component.$warehouse.subscribe((v) => (emitted = v));
     button.click();
     expect(emitted).toBeTrue();
+  });
+
+  describe('inventory', () => {
+    it('asks to open or close the inventory when the Inventory button is pressed', () => {
+      const asked = jasmine.createSpy('inventory');
+      component.$inventory.subscribe(asked);
+      byLabel('Inventory').click();
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows how many fertilizer and pesticide units are in stock, and no badge when there are none', () => {
+      const button = byLabel('Inventory');
+      expect(button.querySelector('.rxf--tool-count')).toBeNull();
+      fixture.componentRef.setInput('inventoryCount', 4);
+      fixture.detectChanges();
+      expect(button.querySelector('.rxf--tool-count')!.textContent).toBe('4');
+      fixture.componentRef.setInput('inventoryCount', 1200);
+      fixture.detectChanges();
+      expect(button.querySelector('.rxf--tool-count')!.textContent).toBe('999+');
+    });
+
+    it('keeps the two badges apart: produce on Warehouse, supplies on Inventory', () => {
+      fixture.componentRef.setInput('warehouseCount', 12);
+      fixture.componentRef.setInput('inventoryCount', 3);
+      fixture.detectChanges();
+      expect(byLabel('Warehouse').querySelector('.rxf--tool-count')!.textContent).toBe('12');
+      expect(byLabel('Inventory').querySelector('.rxf--tool-count')!.textContent).toBe('3');
+    });
+
+    it('shows Inventory as the tool in hand while it is open or holds a supply', () => {
+      expect(byLabel('Inventory').classList).not.toContain('rxf--tool-active');
+      fixture.componentRef.setInput('inventoryActive', true);
+      fixture.detectChanges();
+      expect(byLabel('Inventory').classList).toContain('rxf--tool-active');
+    });
+  });
+
+  describe('catalogue', () => {
+    it('asks to open or close the catalogue when the Catalogue button is pressed', () => {
+      const asked = jasmine.createSpy('catalogue');
+      component.$catalogue.subscribe(asked);
+      byLabel('Catalogue').click();
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it('presses the Catalogue button with key 8', () => {
+      const asked = jasmine.createSpy('catalogue');
+      component.$catalogue.subscribe(asked);
+      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit8' }));
+      expect(asked).toHaveBeenCalledTimes(1);
+      expect(byLabel('Catalogue').getAttribute('aria-keyshortcuts')).toBe('8');
+    });
+
+    it('shows whether the catalogue is open with the active look and aria-pressed', () => {
+      expect(byLabel('Catalogue').getAttribute('aria-pressed')).toBe('false');
+      fixture.componentRef.setInput('catalogueOpen', true);
+      fixture.detectChanges();
+      expect(byLabel('Catalogue').classList).toContain('rxf--tool-active');
+      expect(byLabel('Catalogue').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('waits while the shop is open', () => {
+      fixture.componentRef.setInput('shopOpen', true);
+      fixture.detectChanges();
+      expect(byLabel('Catalogue').disabled).toBeTrue();
+    });
   });
 
   describe('harvest sub-tools', () => {

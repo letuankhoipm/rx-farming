@@ -1,6 +1,6 @@
 import { SeedIcon } from '@core/functions/seed-icon.func';
 
-export type ShopTab = 'seeds' | 'soil' | 'fertilizer' | 'pesticide';
+export type ShopTab = 'seeds' | 'land' | 'fertilizer' | 'pesticide';
 export type SeedCategory = 'woody' | 'fruit' | 'herb' | 'flower';
 export type ShopCurrency = 'silver' | 'gold';
 export type ShopLanguage = 'en' | 'vi';
@@ -30,20 +30,13 @@ export interface ShopItem {
   /** Seeds only. */
   category?: SeedCategory;
   growDays?: number;
-  /** Soil ids the plant likes, best first. */
-  soils?: string[];
   /** Seeds only: level the player needs. */
   unlockLevel?: number;
   locked: boolean;
-  /** Soil only: 1..5. */
-  water?: number;
-  fertility?: number;
-  /** Soil only: plant categories it suits. */
-  groups?: SeedCategory[];
   /** Fertilizer and pesticide. */
   effect?: Localized;
+  /** Fertilizer: days it works on a crop. One unit treats one crop. */
   durationDays?: number;
-  uses?: number;
 }
 
 export interface CartLine {
@@ -71,12 +64,10 @@ export type CheckoutError =
 
 export type CheckoutResult = { ok: true; totals: CartTotals; count: number } | { ok: false; error: CheckoutError };
 
-/** What is kept between visits: purchases that are not in the farm save. */
+/** What is kept between visits: purchases that are not in the farm save. Bought land is in the farm save. */
 export interface ShopSaveData {
   version: 1;
   silver: number;
   gold: number;
   items: Record<string, number>;
-  /** Block id -> soil id it was bought as. */
-  blockSoils: Record<string, string>;
 }

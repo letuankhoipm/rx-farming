@@ -79,6 +79,23 @@ export class PlotBlockService {
     return block && x < block.x + block.width && y < block.y + block.height ? block : null;
   }
 
+  /**
+   * The block the next purchase opens: the land grows outward from what the player owns. It is a locked block next to
+   * an unlocked one (sharing a side, never only a corner), the closest to a starter block (in blocks, across plus down),
+   * the first in row-major order on a tie. With no unlocked land at all, it is the locked block closest to a starter
+   * block. `null` once every block is open.
+   */
+  public nextPurchasableBlock(): Readonly<PlotBlock> | null {
+    const locked = this._blocks.filter((b) => b.status !== 'unlocked');
+    const open = this._blocks.filter((b) => b.status === 'unlocked');
+    const touching = locked.filter((b) => open.some((o) => Math.abs(o.col - b.col) + Math.abs(o.row - b.row) === 1));
+    const candidates = touching.length > 0 ? touching : locked;
+    const starters = this.layout.starterBlocks.length > 0 ? this.layout.starterBlocks : [{ col: 0, row: 0 }];
+    const distance = (b: PlotBlock): number => Math.min(...starters.map((s) => Math.abs(s.col - b.col) + Math.abs(s.row - b.row)));
+    // Blocks are row-major, so the first of the nearest is the row-major tie-break.
+    return candidates.reduce<PlotBlock | null>((best, b) => (best === null || distance(b) < distance(best) ? b : best), null);
+  }
+
   /** A tile of the paved path between blocks. */
   public isPath(x: number, y: number): boolean {
     return this._inPlayable(x, y) && !this.blockAt(x, y);
