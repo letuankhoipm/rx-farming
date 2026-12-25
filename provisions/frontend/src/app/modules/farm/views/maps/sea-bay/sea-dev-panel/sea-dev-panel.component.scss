@@ -1,0 +1,125 @@
+@use '../../../../../../../styles/hud';
+
+// Dev panel of the Sea bay, in the bottom-right corner like the demo farm's tools: HUD look, above the sea and its
+// toolbar, below the dialogs.
+:host {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1040;
+  width: min(320px, calc(100vw - 24px));
+  user-select: none;
+}
+
+.rxf--seadev {
+  @include hud.hud-panel;
+
+  display: grid;
+  gap: 8px;
+  max-height: calc(100vh - 200px);
+  max-height: calc(100dvh - 200px);
+  padding: 10px;
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.rxf--seadev-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rxf--seadev-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.rxf--seadev-heading {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.rxf--seadev-key {
+  padding: 2px 5px;
+  border: 2px solid var(--hud-outline);
+  background: #fff;
+  font-size: 12px;
+}
+
+.rxf--seadev-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rxf--seadev-hint,
+.rxf--seadev-tile {
+  margin: 0;
+  padding-block: 2px;
+}
+
+.rxf--seadev-tile {
+  display: grid;
+  gap: 4px;
+}
+
+.rxf--seadev-label {
+  color: var(--hud-highlight);
+}
+
+.rxf--seadev-btn,
+.rxf--seadev-close {
+  border: 2px solid var(--hud-outline);
+  background: var(--hud-track);
+  color: var(--hud-text);
+  font-family: var(--app-font);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--hud-edge);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hud-outline);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.rxf--seadev-btn {
+  padding: 5px 8px;
+
+  // The weather held (or the forecast running).
+  &[aria-pressed='true'] {
+    background: var(--hud-fill);
+    box-shadow: inset 0 -3px 0 var(--hud-fill-edge);
+  }
+}
+
+.rxf--seadev-close {
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+}
+
+.rxf--seadev-danger {
+  background: var(--hud-highlight);
+  color: #fff;
+}
+
+@media (max-width: 767.98px) {
+  // Above the toolbar, which takes the bottom middle.
+  :host {
+    bottom: 112px;
+  }
+
+  .rxf--seadev {
+    max-height: calc(100dvh - 300px);
+  }
+}

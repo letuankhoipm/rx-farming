@@ -1,6 +1,6 @@
 import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { juvenileKey, SeaEvent, tileIndex } from '@aquaculture/index';
+import { buildAllSeaTiles, changeSeaBatch, juvenileKey, SeaEvent, tileIndex } from '@aquaculture/index';
 import { AQUA_CLOCK, AQUA_SEED } from './aquaculture.store';
 import { PlayerStore } from './player.store';
 import { SeaFarmStore } from './sea-farm.store';
@@ -193,5 +193,70 @@ describe('SeaFarmStore', () => {
     expect(store.revision()).toBe(revision);
     store.buySupply('feed:trash_fish');
     expect(store.revision()).toBe(revision + 1);
+  });
+
+  describe('dev tools', () => {
+    it('applies a cheat free, and saves only when something changed', () => {
+      const silver = player.state().silver;
+      const revision = store.revision();
+      expect(store.devApply((state) => buildAllSeaTiles(state))).toBeTrue();
+      expect(store.tiles().every((view) => view.built)).toBeTrue();
+      expect(player.state().silver).toBe(silver);
+      expect(store.revision()).toBe(revision + 1);
+      expect(store.devApply((state) => state)).toBeFalse();
+      expect(store.revision()).toBe(revision + 1);
+    });
+
+    it('brings the farm up to the clock before a cheat, and hands it the time', () => {
+      store.buyJuveniles('whiteleg_shrimp');
+      store.stock(tile, 'whiteleg_shrimp', 50);
+      now += MINUTE;
+      let seen = 0;
+      store.devApply((state, at) => {
+        seen = at;
+        return changeSeaBatch(state, tile, 'ready', at, store.config, store.factory);
+      });
+      expect(seen).toBe(T0 + MINUTE);
+      expect(store.state().updatedAt).toBe(T0 + MINUTE);
+      expect(store.tile(tile)!.ready).toBeTrue();
+    });
+
+    it('skips time: the farm runs it, the clock stays, what happened is told, and it is saved', () => {
+      store.buyJuveniles('whiteleg_shrimp');
+      store.stock(tile, 'whiteleg_shrimp', 50);
+      const revision = store.revision();
+      const events = store.events().id;
+      store.devSkip(30 * MINUTE);
+      expect(store.state().updatedAt).toBe(T0);
+      expect(store.tile(tile)!.growth).toBeGreaterThan(0.1);
+      expect(store.events().id).toBeGreaterThan(events);
+      expect(store.revision()).toBe(revision + 1);
+    });
+
+    it('starts a new sea farm on reset', () => {
+      store.devApply((state) => buildAllSeaTiles(state));
+      store.devReset();
+      expect(store.tiles().filter((view) => view.status === 'empty').length).toBe(6);
+      expect(store.inventoryCount()).toBe(30);
+    });
+  });
+
+  it('shows the weather of the bay, holds one for the dev tools and keeps it in the save', () => {
+    expect(store.weather().now).toBe('clear');
+    expect(store.weather().changesAt).toBeGreaterThan(now);
+    const revision = store.revision();
+    const seen = store.weather();
+    now += 5_000;
+    store.tick();
+    expect(store.weather()).toBe(seen);
+    expect(store.devForceWeather('rain')).toBeTrue();
+    expect(store.revision()).toBe(revision + 1);
+    expect(store.devForceWeather('rain')).toBeFalse();
+    expect(store.weather()).toEqual(jasmine.objectContaining({ now: 'rain', forced: true }));
+    const saved = JSON.parse(JSON.stringify(store.toSave()));
+    store.devReset();
+    expect(store.weather().now).toBe('clear');
+    expect(store.restore(saved)).toBeTrue();
+    expect(store.weather().now).toBe('rain');
   });
 });

@@ -1,5 +1,11 @@
 @if (region(); as region) {
-  <app-aqua-sea-scene class="rxf--region-scene">
+  <app-sea-surface
+    class="rxf--region-scene"
+    [mix]="weatherMix"
+    [weather]="sea.weather().now"
+    [quality]="effectsQuality()"
+    [paused]="ui.underwater() !== null"
+  >
     <div class="rxf--sea-farm">
       <app-sea-grid
         [tiles]="sea.tiles()"
@@ -12,8 +18,9 @@
         (picked)="onPick($event)"
       ></app-sea-grid>
     </div>
-  </app-aqua-sea-scene>
+  </app-sea-surface>
   <app-aqua-header [title]="name(region.config.name)" (back)="back()"></app-aqua-header>
+  <app-sea-weather-hud [weather]="sea.weather()" [now]="sea.now()"></app-sea-weather-hud>
   @if (hint()) {
     <p class="rxf--sea-hint" aria-live="polite">{{ hint() }}</p>
   }
@@ -63,6 +70,8 @@
     <app-sea-underwater
       [view]="tile"
       [config]="sea.config"
+      [mix]="weatherMix"
+      [quality]="effectsQuality()"
       (feed)="feed(tile.index)"
       (clean)="clean(tile.index)"
       (treat)="treat(tile.index)"
@@ -81,5 +90,14 @@
     (cancelled)="cancelBuild()"
     >{{ buildText() }}</app-confirm-modal
   >
+  @if (devTools) {
+    @if (ui.devOpen()) {
+      <app-sea-dev-panel (closed)="ui.toggleDev()" (notice)="showNotice($event)"></app-sea-dev-panel>
+    } @else {
+      <button type="button" class="rxf--sea-dev-open" [title]="i18n.t('seaDev.open', { key: devKey })" (click)="ui.toggleDev()">
+        {{ i18n.t('seaDev.open', { key: devKey }) }}
+      </button>
+    }
+  }
 }
 <app-aqua-notice [text]="notice()"></app-aqua-notice>

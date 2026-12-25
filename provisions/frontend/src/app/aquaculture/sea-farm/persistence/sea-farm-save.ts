@@ -3,6 +3,7 @@ import { alignToTick } from '../../logic/aquaculture-sim';
 import { HoldingTank, SeaBatch, SeaFarmConfig, SeaFarmState, SeaTile, TankLot } from '../model/sea-farm.types';
 import { createSeaFarmState, emptyTile, isStarterTile, SEA_FARM_VERSION } from '../logic/sea-farm-sim';
 import { SeafoodFactory } from '../seafood/seafood-factory';
+import { repairSeaWeather } from '../logic/sea-weather';
 
 type Loose = Record<string, unknown>;
 
@@ -25,7 +26,8 @@ function count(value: unknown): number | null {
 /**
  * A saved sea farm put back in shape, never thrown on: a missing or bad part takes its value of a new game. Tiles past the
  * grid are dropped and missing ones added, unknown species and items are taken out, numbers are bounded and a time in
- * the future is brought back to `now`. Anything that is not a save of this version gives a new game.
+ * the future is brought back to `now`, and a save from before the weather gets the weather of a new game. Anything that is not
+ * a save of this version gives a new game.
  */
 export function repairSeaFarmState(data: unknown, config: SeaFarmConfig, factory: SeafoodFactory, now: number, seed: number): SeaFarmState {
   const fresh = createSeaFarmState(config, now, seed);
@@ -40,6 +42,7 @@ export function repairSeaFarmState(data: unknown, config: SeaFarmConfig, factory
     tiles: fresh.tiles.map((_, index) => repairTile(tiles[index], isStarterTile(config, index), config, factory, updatedAt)),
     inventory: repairInventory(save['inventory'], config, factory),
     tank: repairTank(save['tank'], config, factory, updatedAt),
+    weather: repairSeaWeather(save['weather'], fresh.weather, config.weather, fresh.updatedAt),
   };
 }
 

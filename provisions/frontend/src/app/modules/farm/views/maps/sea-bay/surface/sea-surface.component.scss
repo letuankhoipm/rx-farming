@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+// The same frame as the other seas (`app-aqua-sea-scene`): a band of sky, then the water the tiles float on.
+.rxf--surface {
+  position: relative;
+  display: grid;
+  grid-template-rows: clamp(150px, 26vh, 240px) 1fr;
+  height: 100%;
+  overflow: hidden;
+  background: #2f6fae;
+}
+
+// The scene is drawn in big art pixels and scaled up, like the Underwater View.
+.rxf--surface-back,
+.rxf--surface-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+// Rain and lightning fall in front of the tiles and never take a tap.
+.rxf--surface-front {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.rxf--surface-sky {
+  position: relative;
+}
+
+.rxf--surface-water {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+}
+
+.rxf--surface-content {
+  position: relative;
+  height: 100%;
+}

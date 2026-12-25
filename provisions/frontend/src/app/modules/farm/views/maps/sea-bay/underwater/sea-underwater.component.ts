@@ -10,12 +10,15 @@ import {
   OnChanges,
   OnDestroy,
   Output,
+  SimpleChanges,
   ViewChild,
 } from '@angular/core';
 import { SeaFarmConfig, SeaTileStatus } from '@aquaculture/index';
-import { I18nService, TranslationKey } from '@settings/index';
+import { EffectsQuality, I18nService, TranslationKey } from '@settings/index';
 import { SeaTileView } from '@state/index';
 import { formatCoins, localText } from '../../aqua-shared/aqua-format';
+import { SeaFxBudget } from '../weather/sea-fx-quality';
+import { SeaWeatherMix } from '../weather/sea-weather-look';
 import { UnderwaterScene } from './underwater-scene';
 
 const STATUS_KEYS: Record<SeaTileStatus, TranslationKey> = {
@@ -39,7 +42,8 @@ interface Meter {
 /**
  * The Underwater View of one tile, over the Sea bay: the scene (`UnderwaterScene`), what lives there and in what water,
  * and the actions the tile allows. It reads the same `SeaTileView` as the grid. An empty tile shows the bare seabed and
- * offers to stock it. The animation runs outside the Angular zone, and not at all for players who reduce motion.
+ * offers to stock it. The scene shows the weather of the bay (`mix`) and draws at the effects quality of the settings.
+ * The animation runs outside the Angular zone, and not at all for players who reduce motion.
  */
 @Component({
   selector: 'app-sea-underwater',
@@ -51,6 +55,9 @@ interface Meter {
 export class SeaUnderwaterComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) view!: SeaTileView;
   @Input({ required: true }) config!: SeaFarmConfig;
+  /** The weather of the bay, the same mix as the sea surface: the view opens on the weather it shows. */
+  @Input() mix: SeaWeatherMix | null = null;
+  @Input() quality: EffectsQuality = 'auto';
 
   @Output() readonly feed = new EventEmitter<void>();
   @Output() readonly clean = new EventEmitter<void>();
@@ -62,6 +69,7 @@ export class SeaUnderwaterComponent implements AfterViewInit, OnChanges, OnDestr
   @ViewChild('scene', { static: true }) private readonly _canvas!: ElementRef<HTMLCanvasElement>;
   @ViewChild('backButton', { static: true }) private readonly _back!: ElementRef<HTMLButtonElement>;
   private _scene: UnderwaterScene | null = null;
+  private readonly _budget = new SeaFxBudget();
 
   constructor(
     public readonly i18n: I18nService,
@@ -73,8 +81,11 @@ export class SeaUnderwaterComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   public ngAfterViewInit(): void {
-    this._scene = new UnderwaterScene(this._canvas.nativeElement);
+    this._scene = new UnderwaterScene(this._canvas.nativeElement, () => Date.now(), this.mix ?? new SeaWeatherMix());
+    this._budget.setSetting(this.quality);
+    this._scene.setBudget(this._budget);
     this._scene.setView(this.view);
+    this._scene.step(0);
     this._back.nativeElement.focus();
     if (this._reducedMotion()) {
       this._scene.draw();
@@ -83,9 +94,18 @@ export class SeaUnderwaterComponent implements AfterViewInit, OnChanges, OnDestr
     this._zone.runOutsideAngular(() => this._scene?.start());
   }
 
-  public ngOnChanges(): void {
-    this._scene?.setView(this.view);
-    if (this._scene && !this._scene.running) this._scene.draw();
+  public ngOnChanges(changes: SimpleChanges): void {
+    if (!this._scene) return;
+    if (changes['mix'] && this.mix) this._scene.setMix(this.mix);
+    if (changes['quality']) {
+      this._budget.setSetting(this.quality);
+      this._scene.setBudget(this._budget);
+    }
+    this._scene.setView(this.view);
+    if (!this._scene.running) {
+      this._scene.step(0);
+      this._scene.draw();
+    }
   }
 
   public ngOnDestroy(): void {

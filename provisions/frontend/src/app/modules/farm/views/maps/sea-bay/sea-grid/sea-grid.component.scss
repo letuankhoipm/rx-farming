@@ -21,6 +21,8 @@
   background: var(--tile-edge);
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   cursor: pointer;
+  // The sea surface lifts and tilts each tile with the waves (`data-bob`), by a few px only.
+  will-change: transform;
 
   &::before {
     content: '';
@@ -90,12 +92,31 @@
   filter: saturate(0.4) brightness(0.75);
 }
 
-// Icons and bars float over the diamond and never take the pick.
+// Icons and bars float over the diamond and never take the pick; they rise with the tile but never tilt, to stay easy to read.
 .rxf--sea-tile-info {
   position: absolute;
   display: grid;
   place-items: center;
   pointer-events: none;
+  will-change: transform;
+}
+
+// The floats a cage rides on, at its left and right corners.
+.rxf--sea-buoy {
+  position: absolute;
+  top: calc(50% - 8px);
+  width: 10px;
+  height: 12px;
+  border: 2px solid hud.$hud-outline;
+  background: linear-gradient(var(--hud-highlight) 0 40%, hud.$hud-bg 40% 70%, var(--hud-highlight) 70%);
+}
+
+.rxf--sea-buoy-left {
+  left: 1%;
+}
+
+.rxf--sea-buoy-right {
+  right: 1%;
 }
 
 .rxf--sea-tile-icon {
@@ -162,6 +183,12 @@
 }
 
 @media (max-width: 575.98px) {
+  .rxf--sea-buoy {
+    top: calc(50% - 5px);
+    width: 6px;
+    height: 8px;
+  }
+
   .rxf--sea-tile-icon {
     width: 24px;
     height: 16px;

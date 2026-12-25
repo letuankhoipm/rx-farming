@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { SeaFarmStore, SeaTileView } from '@state/index';
 import { richPlayer, seaProviders, stockShrimp, T0, TestClock } from '../testing/sea-bay-test-kit';
-import { MAX_DRAWN, SCENE_H, SCENE_W, seeded, UnderwaterScene } from './underwater-scene';
+import { SeaWeatherMix } from '../weather/sea-weather-look';
+import { DENSITY, MAX_DRAWN, SCENE_H, SCENE_W, seeded, UnderwaterScene } from './underwater-scene';
 
 describe('UnderwaterScene', () => {
   let clock: TestClock;
@@ -29,10 +30,10 @@ describe('UnderwaterScene', () => {
     canvas = document.createElement('canvas');
   });
 
-  it('draws at its art size, scaled up by CSS', () => {
+  it('draws at twice its art size, for finer decorations, and is scaled up by CSS', () => {
     sceneOf(null);
-    expect(canvas.width).toBe(SCENE_W);
-    expect(canvas.height).toBe(SCENE_H);
+    expect(canvas.width).toBe(SCENE_W * DENSITY);
+    expect(canvas.height).toBe(SCENE_H * DENSITY);
   });
 
   it('shows an empty seabed for an empty tile, with no animals', () => {
@@ -41,8 +42,8 @@ describe('UnderwaterScene', () => {
     expect(scene.critters.length).toBe(0);
     const ctx = canvas.getContext('2d')!;
     // Sand at the bottom, water at the top.
-    const sand = ctx.getImageData(SCENE_W / 2 + 3, SCENE_H - 4, 1, 1).data;
-    const water = ctx.getImageData(5, 5, 1, 1).data;
+    const sand = ctx.getImageData((SCENE_W / 2 + 3) * DENSITY, (SCENE_H - 4) * DENSITY, 1, 1).data;
+    const water = ctx.getImageData(5 * DENSITY, 5 * DENSITY, 1, 1).data;
     expect(sand[0]).toBeGreaterThan(sand[2]);
     expect(water[2]).toBeGreaterThan(water[0]);
   });
@@ -102,5 +103,39 @@ describe('UnderwaterScene', () => {
     expect(seeded(3, 1)).not.toBe(seeded(4, 1));
     expect(seeded(3, 1)).toBeGreaterThanOrEqual(0);
     expect(seeded(3, 1)).toBeLessThan(1);
+  });
+
+  it('darkens and muddies the water in a storm, and dims it a little in light rain', () => {
+    const lightAt = (weather: 'clear' | 'rain' | 'storm') => {
+      const scene = new UnderwaterScene(canvas, () => clock.now, new SeaWeatherMix(weather));
+      scene.setView(sea.tiles()[7]);
+      scene.step(0);
+      scene.draw();
+      const [r, g, b] = Array.from(canvas.getContext('2d')!.getImageData(4 * DENSITY, 60 * DENSITY, 1, 1).data);
+      return { light: r + g + b, look: scene.look };
+    };
+    const clear = lightAt('clear');
+    const rain = lightAt('rain');
+    const storm = lightAt('storm');
+    expect(clear.light).toBeGreaterThan(rain.light);
+    expect(rain.light).toBeGreaterThan(storm.light);
+    expect(storm.look.uwCurrent).toBeGreaterThan(rain.look.uwCurrent);
+  });
+
+  it('follows the mix it is given, the same as the sea surface', () => {
+    const mix = new SeaWeatherMix('clear');
+    const scene = sceneOf(null);
+    scene.setMix(mix);
+    mix.snap('storm');
+    scene.step(0);
+    expect(scene.look.uwMurk).toBeGreaterThan(0.3);
+  });
+
+  it('draws fewer specks in the water in low quality', () => {
+    const scene = sceneOf(sea.tile(stockShrimp(sea))!);
+    const high = scene.moteCount;
+    scene.setQuality('low');
+    expect(scene.moteCount).toBeLessThan(high);
+    expect(() => scene.draw()).not.toThrow();
   });
 });

@@ -67,10 +67,9 @@ export function stepOf(changes: Partial<SeafoodStep> & { tuning?: SeaTuning } = 
   };
 }
 
-/** The config with a still sea: salinity 25 and 28 °C all the time, inside every band of the game's species. */
+/** The config with a still sea: the bay's fixed salinity and 28 °C all the time, inside every band of the game's species. */
 export function calmConfig(): SeaFarmConfig {
   const config = structuredClone(SEA_FARM_CONFIG);
-  config.salinity = { ...config.salinity, base: 25, amplitude: 0 };
   config.temperature = { ...config.temperature, base: 28, amplitude: 0 };
   return config;
 }

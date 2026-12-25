@@ -4,7 +4,7 @@ import { TranslationKey } from './i18n/translations.en';
  * The options of the settings tab. Adding one is a change here only: the tab draws every entry, the store keeps and saves
  * it. Give it a translation key in `i18n/`, and listen to `SettingsStore.changes$` (or read its signal) where it matters.
  */
-export type SettingId = 'masterVolume' | 'musicVolume' | 'effectsVolume' | 'displayMode' | 'resolution' | 'language';
+export type SettingId = 'masterVolume' | 'musicVolume' | 'effectsVolume' | 'displayMode' | 'resolution' | 'effectsQuality' | 'language';
 
 /** `live`: takes effect (and is saved) as soon as it changes. `manual`: waits in the draft until "Apply". */
 export type SettingApply = 'live' | 'manual';
@@ -42,6 +42,9 @@ export type SettingValues = Record<SettingId, SettingValue>;
 
 export type DisplayMode = 'windowed' | 'fullscreen';
 
+/** How much the animated scenes draw (Sea bay waves, rain, particles): `auto` starts high and steps down when frames run slow. */
+export type EffectsQuality = 'auto' | 'high' | 'low';
+
 /** Widths the resolution list offers; the value is the width in pixels, or `auto`. */
 export const RESOLUTION_WIDTHS = [1280, 1920, 2560] as const;
 
@@ -68,6 +71,18 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     options: [
       { value: 'auto', labelKey: 'settings.resolution.auto' },
       ...RESOLUTION_WIDTHS.map((width) => ({ value: String(width), label: `${width} × ${Math.round((width * 9) / 16)}` })),
+    ],
+    default: 'auto',
+  },
+  {
+    kind: 'select',
+    id: 'effectsQuality',
+    labelKey: 'settings.effectsQuality',
+    apply: 'live',
+    options: [
+      { value: 'auto', labelKey: 'settings.effectsQuality.auto' },
+      { value: 'high', labelKey: 'settings.effectsQuality.high' },
+      { value: 'low', labelKey: 'settings.effectsQuality.low' },
     ],
     default: 'auto',
   },

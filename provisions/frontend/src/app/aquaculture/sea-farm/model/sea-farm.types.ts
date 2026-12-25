@@ -197,10 +197,26 @@ export interface SeaGridConfig {
   buildStep: number;
 }
 
+/** Weather of the Sea bay: a calm clear sea, light rain with some thunder, or a storm. It changes the look only. */
+export type SeaWeather = 'clear' | 'rain' | 'storm';
+
+export const SEA_WEATHERS: readonly SeaWeather[] = ['clear', 'rain', 'storm'];
+
+export interface SeaWeatherConfig {
+  /** The weather of a new game. */
+  start: SeaWeather;
+  /** How long a spell of each weather lasts, in minutes: picked in `[min, max]`. */
+  spellMinutes: Record<SeaWeather, { min: number; max: number }>;
+  /** Weights of the weather that follows each weather (a spell may be followed by the same weather). */
+  follows: Record<SeaWeather, Record<SeaWeather, number>>;
+}
+
 export interface SeaFarmConfig {
   grid: SeaGridConfig;
-  salinity: SalinityConfig;
-  /** Same shape as the salinity tide; `good` is not used: each species has its own band. */
+  weather: SeaWeatherConfig;
+  /** Salinity of the bay in ‰, fixed (no tide): the best for every species, inside each one's `idealSalinity`. */
+  salinity: number;
+  /** A slow swing around `base`; `good` is not used: each species has its own band. */
   temperature: SalinityConfig;
   supplies: SupplyConfig[];
   tank: TankLevel[];
@@ -262,6 +278,19 @@ export interface HoldingTank {
   nextLotId: number;
 }
 
+/** The weather of the bay, as saved: the spell now, the forecast and when it comes. */
+export interface SeaWeatherState {
+  current: SeaWeather;
+  /** The forecast: the weather that comes at `changesAt`. */
+  next: SeaWeather;
+  /** Time the current spell ends. */
+  changesAt: number;
+  /** Spells so far, so each is rolled apart. */
+  count: number;
+  /** Dev tools: a weather held whatever the forecast says; null lets the weather run. */
+  forced: SeaWeather | null;
+}
+
 /** Everything of the sea farm that is saved; plain JSON. */
 export interface SeaFarmState {
   version: 1;
@@ -272,6 +301,7 @@ export interface SeaFarmState {
   tiles: SeaTile[];
   inventory: Record<string, number>;
   tank: HoldingTank;
+  weather: SeaWeatherState;
 }
 
 /** Water of one tile at one time. */

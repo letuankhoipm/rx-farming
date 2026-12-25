@@ -1,13 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AquaStoreView, LocalText, SeaResult } from '@aquaculture/index';
-import { I18nService, TranslationKey } from '@settings/index';
+import { isEditableTarget } from '@core/input/pan-controller.func';
+import { I18nService, SettingsStore, TranslationKey } from '@settings/index';
 import { AquacultureStore, FarmUiStore, GAME_MODE, GameSessionService, SeaCareTool, SeaFarmStore, SeaUiStore } from '@state/index';
 import { formatCoins, localText } from '../aqua-shared/aqua-format';
 import { gameUrl, WORLD_MAP_PATH } from '../world-routes';
+import { SEA_DEV_KEY } from './sea-dev-panel/sea-dev-panel.component';
 import { seaErrorText, seaEventText, speciesName } from './sea-format';
 import { StockChoice } from './sea-stock-dialog/sea-stock-dialog.component';
 import { SeaToolButtonId } from './sea-toolbar/sea-toolbar.component';
+import { effectsQuality } from './weather/sea-fx-quality';
+import { SeaWeatherMix } from './weather/sea-weather-look';
 
 const NOTICE_MS = 2600;
 
@@ -15,7 +19,8 @@ const NOTICE_MS = 2600;
  * `/game/<mode>/sea-bay` (RXF-016): a grid of sea tiles farmed like the land. With no tool in hand a tile opens its
  * Underwater View; with a tool it takes the tool (stock, feed, harvest, care). The farm is `SeaFarmStore`, what the
  * screen holds `SeaUiStore`. Like the other water regions, it ends the loading screen, sends the player back to the map
- * while the region is locked, and tells how each action went in a short notice.
+ * while the region is locked, and tells how each action went in a short notice. The bay has weather of its own (clear,
+ * light rain, storm), shown on the HUD and in the sea surface and the Underwater View, which cross-fade between them.
  */
 @Component({
   selector: 'app-sea-bay',
@@ -36,7 +41,17 @@ export class SeaBayComponent implements OnInit, OnDestroy {
   private readonly _session = inject(GameSessionService);
   private readonly _router = inject(Router);
   private readonly _mode = inject(GAME_MODE);
+  private readonly _settings = inject(SettingsStore);
   private _seenSea = this.sea.events().id;
+  private _seenWeather = this.sea.weather().now;
+
+  /**
+   * The weather as the scenes draw it, shared by the sea surface and the Underwater View so both always show the same
+   * sky and the same fade. It opens on the weather of the save, with no fade.
+   */
+  public readonly weatherMix = new SeaWeatherMix(this.sea.weather().now);
+  /** The effects quality of the settings (`auto`, `high` or `low`). */
+  public readonly effectsQuality = computed(() => effectsQuality(this._settings.values().effectsQuality));
 
   private readonly _notice = signal<string | null>(null);
   private _noticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -60,6 +75,9 @@ export class SeaBayComponent implements OnInit, OnDestroy {
   /** The tab the Aqua Store opens on. */
   public readonly storeView = this._storeView.asReadonly();
   public readonly hint = computed(() => this._hint());
+  /** The dev panel can be opened: the demo farm only (a development build). */
+  public readonly devTools = this._mode.devTools;
+  public readonly devKey = SEA_DEV_KEY.label;
 
   constructor() {
     effect(() => {
@@ -68,6 +86,16 @@ export class SeaBayComponent implements OnInit, OnDestroy {
       this._seenSea = batch.id;
       const texts = batch.events.map((event) => seaEventText(event, this.sea.factory, this.i18n)).filter((text): text is string => !!text);
       if (texts.length > 0) untracked(() => this._flash(texts[texts.length - 1]));
+    });
+    // A change of weather fades in on the scenes and is told in a notice, as the farm tells of its storms.
+    effect(() => {
+      const weather = this.sea.weather().now;
+      untracked(() => {
+        this.weatherMix.set(weather, performance.now());
+        if (weather === this._seenWeather) return;
+        this._seenWeather = weather;
+        this._flash(this.i18n.t(`seaWx.now.${weather}`));
+      });
     });
     // A dialog over the sea takes Esc and the game keys, as the farm's dialogs do.
     effect(() => {
@@ -88,6 +116,20 @@ export class SeaBayComponent implements OnInit, OnDestroy {
   public ngOnDestroy(): void {
     if (this._noticeTimer !== null) clearTimeout(this._noticeTimer);
     if (this._farmUi.dialog() === 'region') this._farmUi.closeDialog();
+  }
+
+  /** The backquote key shows or hides the dev panel, as on the demo farm; not while a dialog is open or a field is typed in. */
+  @HostListener('document:keydown', ['$event'])
+  public onKeydown(event: KeyboardEvent): void {
+    if (!this.devTools || event.code !== SEA_DEV_KEY.code || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!this.shortcutsEnabled() || isEditableTarget(event.target)) return;
+    event.preventDefault();
+    this.ui.toggleDev();
+  }
+
+  /** A short notice, for what the dev panel did. */
+  public showNotice(text: string): void {
+    this._flash(text);
   }
 
   public name(text: LocalText): string {

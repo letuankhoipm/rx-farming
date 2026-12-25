@@ -24,6 +24,7 @@ export class SeaUiStore {
   /** The tile the Seed Stock dialog stocks straight away (opened from an empty tile), or null to put the tool in hand. */
   private readonly _stockTarget = signal<number | null>(null);
   private readonly _underwater = signal<number | null>(null);
+  private readonly _devOpen = signal(false);
 
   public readonly tool = this._tool.asReadonly();
   public readonly careTool = this._care.asReadonly();
@@ -33,6 +34,8 @@ export class SeaUiStore {
   public readonly dialog = this._dialog.asReadonly();
   public readonly stockTarget = this._stockTarget.asReadonly();
   public readonly underwater = this._underwater.asReadonly();
+  /** The dev panel is shown (demo farm only). */
+  public readonly devOpen = this._devOpen.asReadonly();
   /** A dialog or the Underwater View covers the sea: the toolbar keys wait. */
   public readonly covered = computed(() => this._dialog() !== null || this._underwater() !== null);
 
@@ -78,5 +81,9 @@ export class SeaUiStore {
 
   public closeUnderwater(): void {
     this._underwater.set(null);
+  }
+
+  public toggleDev(): void {
+    this._devOpen.update((open) => !open);
   }
 }

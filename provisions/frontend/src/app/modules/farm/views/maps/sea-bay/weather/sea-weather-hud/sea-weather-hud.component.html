@@ -1,0 +1,12 @@
+<div class="rxf--seawx-title" aria-hidden="true">{{ i18n.t('seaWx.title') }}</div>
+<div class="rxf--seawx-row rxf--seawx-now" aria-hidden="true">
+  <img class="rxf--seawx-icon" [src]="icon(weather.now)" alt="" />
+  <span>{{ name(weather.now) }}</span>
+</div>
+<div class="rxf--seawx-row rxf--seawx-next" [class.rxf--seawx-next-storm]="weather.next === 'storm'" aria-hidden="true">
+  <img class="rxf--seawx-icon" [src]="icon(weather.next)" alt="" />
+  <span
+    ><small>{{ i18n.t('seaWx.next') }}</small>{{ name(weather.next) }}
+    <small class="rxf--seawx-time">{{ weather.forced ? i18n.t('seaWx.held') : i18n.t('seaWx.in', { time: countdown }) }}</small></span
+  >
+</div>

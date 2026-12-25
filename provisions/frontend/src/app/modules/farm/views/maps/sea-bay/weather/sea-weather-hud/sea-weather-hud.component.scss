@@ -1,0 +1,65 @@
+@use '../../../../../../../../styles/hud';
+
+// Where the farm keeps `env-control`: top right, the width the currency HUD leaves for it (`--hud-env-width`).
+:host {
+  @include hud.hud-panel;
+
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 1040;
+  display: grid;
+  gap: 6px;
+  width: 168px;
+  padding: 8px;
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rxf--seawx-title {
+  padding-bottom: 6px;
+  border-bottom: 2px solid hud.$hud-edge;
+  text-align: center;
+}
+
+.rxf--seawx-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+small {
+  display: block;
+  padding-block: 2px;
+  font-size: 0.75em;
+}
+
+.rxf--seawx-next-storm {
+  color: var(--hud-highlight);
+}
+
+// 16×16 art at a whole-number scale so every pixel stays square.
+.rxf--seawx-icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+@media (max-width: 575.98px) {
+  :host {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+    width: 116px;
+    padding: 6px;
+    font-size: 14px;
+  }
+
+  .rxf--seawx-icon {
+    width: 16px;
+    height: 16px;
+  }
+}

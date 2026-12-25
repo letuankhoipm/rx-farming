@@ -7,6 +7,7 @@ import {
   cleanTile,
   Crab,
   createSeaFarmState,
+  forceSeaWeather,
   Crustacean,
   feedTile,
   gearEffects,
@@ -16,6 +17,7 @@ import {
   juvenileKey,
   lotUnitPrice,
   repairSeaFarmState,
+  rewindSeaFarm,
   SEA_FARM_CONFIG,
   SeaBatch,
   SeaContext,
@@ -29,6 +31,8 @@ import {
   SeaTileAction,
   SeaTileStatus,
   seaTileStatus,
+  SeaWeather,
+  seaWeatherOf,
   seaWaterAt,
   SeaWater,
   sellAllLots,
@@ -142,6 +146,17 @@ export interface TankView {
   value: number;
 }
 
+/** The weather of the bay as the screens show it. */
+export interface SeaWeatherView {
+  /** The weather shown: the forced one, else the spell of now. */
+  now: SeaWeather;
+  /** The forecast, and the time it comes. */
+  next: SeaWeather;
+  changesAt: number;
+  /** Held by the dev tools. */
+  forced: boolean;
+}
+
 export interface SeaEventBatch {
   id: number;
   events: SeaEvent[];
@@ -178,6 +193,14 @@ export class SeaFarmStore implements OnDestroy {
   public readonly supplies = computed(() => this.config.supplies.map((supply) => ({ supply, owned: this._state().inventory[supply.id] ?? 0 })));
   /** Coins the next tile costs. */
   public readonly buildCost = computed(() => tileBuildCost(this.config, this._state()));
+  /** The weather; notifies only when what it shows changes, not with every tick. */
+  public readonly weather = computed<SeaWeatherView>(
+    () => {
+      const weather = this._state().weather;
+      return { now: seaWeatherOf(weather), next: weather.next, changesAt: weather.changesAt, forced: weather.forced !== null };
+    },
+    { equal: (a, b) => a.now === b.now && a.next === b.next && a.changesAt === b.changesAt && a.forced === b.forced },
+  );
   /** Items in the inventory, for the toolbar badge. */
   public readonly inventoryCount = computed(() => Object.values(this._state().inventory).reduce((sum, n) => sum + n, 0));
 
@@ -295,6 +318,47 @@ export class SeaFarmStore implements OnDestroy {
     this._now.set(now);
     this._state.set(state);
     return typeof data === 'object' && data !== null && (data as { version?: unknown }).version === repaired.version;
+  }
+
+  // ------------------------------------------------------------ dev tools (demo farm only)
+
+  /**
+   * Dev tools: replaces the state with what `change` makes of it (no cost, no XP) and saves it. Returns whether anything
+   * changed.
+   */
+  public devApply(change: (state: SeaFarmState, now: number) => SeaFarmState): boolean {
+    this.tick();
+    const next = change(this._state(), this._now());
+    if (next === this._state()) return false;
+    this._state.set(next);
+    this._revision.update((n) => n + 1);
+    return true;
+  }
+
+  /** Dev tools: runs `ms` of the farm at once, as if that time had gone by; the clock itself does not move. */
+  public devSkip(ms: number): void {
+    this.tick();
+    const { state, events } = advanceSeaFarm(rewindSeaFarm(this._state(), ms), this._now(), this.config, this.factory);
+    if (state === this._state()) return;
+    this._state.set(state);
+    if (events.length > 0) this._events.update((last) => ({ id: last.id + 1, events }));
+    this._revision.update((n) => n + 1);
+  }
+
+  /** Dev tools: holds a weather in the bay until it is let go (null), and saves it. Returns whether anything changed. */
+  public devForceWeather(weather: SeaWeather | null): boolean {
+    return this.devApply((state) => {
+      const next = forceSeaWeather(state.weather, weather);
+      return next === state.weather ? state : { ...state, weather: next };
+    });
+  }
+
+  /** Dev tools: a new sea farm, as in a new game. */
+  public devReset(): void {
+    const now = this._clock();
+    this._now.set(now);
+    this._state.set(createSeaFarmState(this.config, now, this._seed()));
+    this._revision.update((n) => n + 1);
   }
 
   private _context(): SeaContext {

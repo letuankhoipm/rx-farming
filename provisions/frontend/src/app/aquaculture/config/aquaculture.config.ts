@@ -109,8 +109,9 @@ export const AQUA_CONFIG: AquaConfig = {
       unlock: null,
       capacity: 0,
       maintenanceCost: 0,
-      // The tide of the bay; its tile farm (RXF-016) lives in `sea-farm/`, so the region has no plots here.
-      salinity: { base: 30, amplitude: 6, periodMs: 40 * MINUTE, good: [25, 35] },
+      // The bay is held at one salinity, no tide: 28‰ is inside the band of every species of its tile farm (RXF-016),
+      // which lives in `sea-farm/`, so the region has no plots here.
+      salinity: { base: 28, amplitude: 0, periodMs: 40 * MINUTE, good: [25, 35] },
       plots: [],
     },
     {

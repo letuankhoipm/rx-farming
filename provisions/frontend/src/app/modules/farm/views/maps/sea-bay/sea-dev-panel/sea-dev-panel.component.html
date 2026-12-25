@@ -1,0 +1,69 @@
+<section class="rxf--seadev" [attr.aria-label]="i18n.t('seaDev.title')">
+  <header class="rxf--seadev-head">
+    <h2 class="rxf--seadev-title">{{ i18n.t('seaDev.title') }} <span class="rxf--seadev-key">{{ toggleKey }}</span></h2>
+    <button type="button" class="rxf--seadev-close" data-dev="close" [attr.aria-label]="i18n.t('seaDev.close')" [title]="i18n.t('seaDev.close')" (click)="closed.emit()">×</button>
+  </header>
+
+  <h3 class="rxf--seadev-heading">{{ i18n.t('seaDev.time') }}</h3>
+  <p class="rxf--seadev-hint">{{ i18n.t('seaDev.clock', { time: clock() }) }}</p>
+  <div class="rxf--seadev-row">
+    @for (item of skips; track item.ms) {
+      <button type="button" class="rxf--seadev-btn" [attr.data-dev]="'skip-' + item.ms" (click)="skip(item.ms, item.labelKey)">{{ i18n.t(item.labelKey) }}</button>
+    }
+  </div>
+
+  <h3 class="rxf--seadev-heading">{{ i18n.t('seaDev.weather') }}</h3>
+  <p class="rxf--seadev-hint" aria-live="polite">{{ weatherText() }}</p>
+  <div class="rxf--seadev-row" role="group" [attr.aria-label]="i18n.t('seaDev.weather')">
+    <button type="button" class="rxf--seadev-btn" data-dev="weather-auto" [attr.aria-pressed]="held() === null" (click)="forceWeather(null)">
+      {{ i18n.t('seaDev.weather.auto') }}
+    </button>
+    @for (weather of weathers; track weather) {
+      <button type="button" class="rxf--seadev-btn" [attr.data-dev]="'weather-' + weather" [attr.aria-pressed]="held() === weather" (click)="forceWeather(weather)">
+        {{ weatherName(weather) }}
+      </button>
+    }
+  </div>
+
+  <h3 class="rxf--seadev-heading">{{ i18n.t('seaDev.player') }}</h3>
+  <p class="rxf--seadev-hint">{{ xpText() }}</p>
+  <div class="rxf--seadev-row">
+    <button type="button" class="rxf--seadev-btn" data-dev="coins" (click)="giveCoins()">{{ i18n.t('seaDev.giveCoins', { n: amount(gifts.silver) }) }}</button>
+    <button type="button" class="rxf--seadev-btn" data-dev="level" (click)="levelUp()">{{ i18n.t('seaDev.levelUp') }}</button>
+    <button type="button" class="rxf--seadev-btn" [disabled]="level() >= allSpeciesLevel" data-dev="unlock-all" (click)="unlockAll()">
+      {{ i18n.t('seaDev.unlockAll', { level: allSpeciesLevel }) }}
+    </button>
+    <button type="button" class="rxf--seadev-btn" data-dev="items" (click)="giveItems()">{{ i18n.t('seaDev.giveItems', { n: gifts.packs }) }}</button>
+  </div>
+
+  <h3 class="rxf--seadev-heading">{{ i18n.t('seaDev.picked') }}</h3>
+  @if (tile(); as tile) {
+    <p class="rxf--seadev-tile" aria-live="polite">
+      <span class="rxf--seadev-label">{{ tileTitle() }}</span>
+      <span>{{ tileStats() }}</span>
+    </p>
+    <div class="rxf--seadev-row">
+      @for (change of batchChanges; track change) {
+        <button type="button" class="rxf--seadev-btn" [disabled]="!tile.batch" [attr.data-dev]="'batch-' + change" (click)="changeBatch(change)">{{ batchLabel(change) }}</button>
+      }
+      <button type="button" class="rxf--seadev-btn" [disabled]="!tile.built" data-dev="clean" (click)="cleanTile()">{{ i18n.t('seaDev.clean') }}</button>
+      <button type="button" class="rxf--seadev-btn" [disabled]="!tile.batch" data-dev="clear" (click)="clearTile()">{{ i18n.t('seaDev.clear') }}</button>
+    </div>
+  } @else {
+    <p class="rxf--seadev-hint">{{ i18n.t('seaDev.pickHint') }}</p>
+  }
+
+  <h3 class="rxf--seadev-heading">{{ i18n.t('seaDev.all') }}</h3>
+  <div class="rxf--seadev-row">
+    <button type="button" class="rxf--seadev-btn" data-dev="build-all" (click)="buildAll()">{{ i18n.t('seaDev.buildAll') }}</button>
+    <button type="button" class="rxf--seadev-btn" data-dev="ready-all" (click)="readyAll()">{{ i18n.t('seaDev.readyAllBtn') }}</button>
+    <button type="button" class="rxf--seadev-btn" data-dev="clean-all" (click)="cleanAll()">{{ i18n.t('seaDev.cleanAll') }}</button>
+    <button type="button" class="rxf--seadev-btn" data-dev="clear-all" (click)="clearAll()">{{ i18n.t('seaDev.clearAll') }}</button>
+  </div>
+
+  <h3 class="rxf--seadev-heading">{{ i18n.t('seaDev.data') }}</h3>
+  <div class="rxf--seadev-row">
+    <button type="button" class="rxf--seadev-btn" data-dev="copy" (click)="copyState()">{{ i18n.t('seaDev.copy') }}</button>
+    <button type="button" class="rxf--seadev-btn rxf--seadev-danger" data-dev="reset" (click)="reset()">{{ i18n.t('seaDev.reset') }}</button>
+  </div>
+</section>

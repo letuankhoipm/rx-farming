@@ -34,6 +34,7 @@ describe('GameAdjustSettingsComponent', () => {
       'Sound effects',
       'Display mode',
       'Resolution',
+      'Effects quality',
       'Language',
     ]);
   });
@@ -46,6 +47,7 @@ describe('GameAdjustSettingsComponent', () => {
     const texts = (id: string) => Array.from(select(id).options).map((o) => o.textContent!.trim());
     expect(texts('displayMode')).toEqual(['Windowed', 'Full screen']);
     expect(texts('resolution')).toEqual(['Auto (screen)', '1280 × 720', '1920 × 1080', '2560 × 1440']);
+    expect(texts('effectsQuality')).toEqual(['Auto', 'High', 'Low (fewer particles)']);
   });
 
   it('applies a volume at once and shows its value', () => {

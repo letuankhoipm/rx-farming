@@ -13,7 +13,7 @@ describe('SettingsStore', () => {
 
   it('starts from the defaults when nothing was saved', () => {
     const store = make();
-    expect(store.values()).toEqual({ masterVolume: 100, musicVolume: 100, effectsVolume: 100, displayMode: 'windowed', resolution: 'auto', language: 'en' });
+    expect(store.values()).toEqual({ masterVolume: 100, musicVolume: 100, effectsVolume: 100, displayMode: 'windowed', resolution: 'auto', effectsQuality: 'auto', language: 'en' });
     expect(store.volumes()).toEqual({ master: 1, music: 1, effects: 1 });
   });
 

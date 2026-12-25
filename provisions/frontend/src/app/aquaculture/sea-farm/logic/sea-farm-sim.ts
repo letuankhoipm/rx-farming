@@ -5,6 +5,7 @@ import { salinityAt } from '../../logic/water';
 import { GearEffect, SeaEvent, SeaFarmConfig, SeaFarmState, SeaTile, SeaWater } from '../model/sea-farm.types';
 import { clamp, SeafoodStep } from '../seafood/seafood';
 import { SeafoodFactory } from '../seafood/seafood-factory';
+import { createSeaWeather, stepSeaWeather } from './sea-weather';
 
 const MINUTE = 60_000;
 /** Keeps the rolls of the sea farm apart from those of the other regions. */
@@ -29,16 +30,18 @@ export function emptyTile(built: boolean): SeaTile {
   return { built, batch: null, cleanliness: 100, oxygen: 100, equipment: [] };
 }
 
-/** A new sea farm: the starter tiles built and empty, clean water, the starter supplies, the smallest tank. */
+/** A new sea farm: the starter tiles built and empty, clean water, the starter supplies, the smallest tank, the first weather. */
 export function createSeaFarmState(config: SeaFarmConfig, now: number, seed: number): SeaFarmState {
   const count = config.grid.cols * config.grid.rows;
+  const updatedAt = alignToTick(now);
   return {
     version: SEA_FARM_VERSION,
     seed: seed | 0,
-    updatedAt: alignToTick(now),
+    updatedAt,
     tiles: Array.from({ length: count }, (_, index) => emptyTile(isStarterTile(config, index))),
     inventory: { ...config.starterInventory },
     tank: { level: 0, lots: [], nextLotId: 1 },
+    weather: createSeaWeather(config.weather, seed | 0, updatedAt),
   };
 }
 
@@ -52,10 +55,10 @@ export function gearEffects(config: SeaFarmConfig, tile: SeaTile): Set<GearEffec
   return effects;
 }
 
-/** The water of a tile at time `t`: the bay's tide and warmth, the tile's own oxygen and cleanliness. */
+/** The water of a tile at time `t`: the bay's fixed salinity and its warmth, the tile's own oxygen and cleanliness. */
 export function seaWaterAt(config: SeaFarmConfig, tile: SeaTile, t: number): SeaWater {
   return {
-    salinity: salinityAt(config.salinity, t),
+    salinity: config.salinity,
     temperature: salinityAt(config.temperature, t),
     oxygen: tile.oxygen,
     cleanliness: tile.cleanliness,
@@ -84,6 +87,8 @@ export function advanceSeaFarm(
   const events: SeaEvent[] = [];
   const start = Math.max(state.updatedAt, end - alignToTick(maxCatchUpMs));
   const gear = next.tiles.map((tile) => gearEffects(config, tile));
+  // Spells that ended before the ticks replayed (a save older than the catch-up) are skipped over at once.
+  stepSeaWeather(next.weather, start, config.weather, next.seed);
   for (let t = start + TICK_MS; t <= end; t += TICK_MS) step(next, t, config, factory, gear, events);
   next.updatedAt = end;
   return { state: next, events };
@@ -93,8 +98,9 @@ function step(state: SeaFarmState, t: number, config: SeaFarmConfig, factory: Se
   const minutes = TICK_MS / MINUTE;
   const tuning = config.tuning;
   const tick = t / TICK_MS;
-  const salinity = salinityAt(config.salinity, t);
+  const salinity = config.salinity;
   const temperature = salinityAt(config.temperature, t);
+  stepSeaWeather(state.weather, t, config.weather, state.seed);
   state.tiles.forEach((tile, index) => {
     if (!tile.built) return;
     const batch = tile.batch;

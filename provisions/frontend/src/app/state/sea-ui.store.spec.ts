@@ -57,4 +57,12 @@ describe('SeaUiStore', () => {
     ui.openDialog('inventory');
     expect(ui.covered()).toBeTrue();
   });
+
+  it('shows and hides the dev panel, hidden at first', () => {
+    expect(ui.devOpen()).toBeFalse();
+    ui.toggleDev();
+    expect(ui.devOpen()).toBeTrue();
+    ui.toggleDev();
+    expect(ui.devOpen()).toBeFalse();
+  });
 });

@@ -1,8 +1,9 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ConfirmModalModule } from '@components/confirm-modal/confirm-modal.module';
-import { AQUA_CLOCK, AQUA_SEED, FarmUiStore, GAME_STATE_PROVIDERS, PlayerStore, SeaFarmStore } from '@state/index';
-import { provideOpenField } from '@state/testing/game-mode.testing';
+import { AQUA_CLOCK, AQUA_SEED, FarmUiStore, GAME_MODE, GAME_STATE_PROVIDERS, PlayerStore, SeaFarmStore } from '@state/index';
+import { OPEN_FIELD_MODE, provideOpenField } from '@state/testing/game-mode.testing';
 import { AquaSharedModule } from '../aqua-shared/aqua-shared.module';
 import { SeaBayComponent } from './sea-bay.component';
 import { SeaBayPartsModule } from './sea-bay.module';
@@ -67,7 +68,7 @@ describe('SeaBayComponent', () => {
   });
 
   it('shows the sea tiles on the water under the Sea bay title, with the sea toolbar and no catch button', () => {
-    expect(el().querySelector('app-aqua-sea-scene app-sea-grid')).not.toBeNull();
+    expect(el().querySelector('app-sea-surface app-sea-grid')).not.toBeNull();
     expect(el().querySelectorAll('.rxf--sea-tile').length).toBe(24);
     expect(el().querySelector('.rxf--aqua-title')?.textContent).toContain('Sea bay');
     expect(el().querySelector('.rxf--aqua-header .btn-warning')).toBeNull();
@@ -244,5 +245,99 @@ describe('SeaBayComponent', () => {
     click(el().querySelector<HTMLButtonElement>('.rxf--astore-checkout')!);
     expect(player.state().silver).toBe(5000 - 50);
     expect(sea.stock(EMPTY, 'whiteleg_shrimp', 50).ok).toBeTrue();
+  });
+
+  describe('dev tools (demo farm)', () => {
+    const backquote = (): void => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Backquote' }));
+      fixture.detectChanges();
+    };
+    const devPanel = (): HTMLElement | null => el().querySelector('app-sea-dev-panel');
+
+    it('shows a Dev button that opens the dev panel, and the backquote key hides and shows it', () => {
+      const open = el().querySelector<HTMLButtonElement>('.rxf--sea-dev-open')!;
+      expect(open.textContent).toContain('Dev (`)');
+      expect(devPanel()).toBeNull();
+      click(open);
+      expect(devPanel()).not.toBeNull();
+      expect(el().querySelector('.rxf--sea-dev-open')).toBeNull();
+      backquote();
+      expect(devPanel()).toBeNull();
+      backquote();
+      expect(devPanel()).not.toBeNull();
+      click(el().querySelector<HTMLButtonElement>('[data-dev="close"]')!);
+      expect(devPanel()).toBeNull();
+    });
+
+    it('leaves the backquote key alone while a dialog covers the sea', () => {
+      page.ui.openDialog('tank');
+      fixture.detectChanges();
+      backquote();
+      expect(page.ui.devOpen()).toBeFalse();
+    });
+
+    it('tells in a notice what the dev panel did, and shows the tile picked on the grid', () => {
+      page.ui.toggleDev();
+      fixture.detectChanges();
+      click(el().querySelector<HTMLButtonElement>('[data-dev="coins"]')!);
+      expect(notice()).toContain('Gave 100,000 coins.');
+      expect(player.state().silver).toBe(105_000);
+      click(tile(EMPTY));
+      page.ui.closeUnderwater();
+      fixture.detectChanges();
+      expect(devPanel()?.textContent).toContain('Empty');
+    });
+  });
+
+  it('shows the weather of the bay on the HUD, and keeps it when the Underwater View opens', () => {
+    expect(el().querySelector('app-sea-weather-hud .rxf--seawx-now')!.textContent).toContain('Clear');
+    click(tile(EMPTY));
+    const view = fixture.debugElement.query((node: DebugElement) => node.name === 'app-sea-underwater').componentInstance;
+    expect(view.mix).toBe(page.weatherMix);
+    const surface = fixture.debugElement.query((node: DebugElement) => node.name === 'app-sea-surface').componentInstance;
+    expect(surface.mix).toBe(page.weatherMix);
+    expect(surface.paused).toBeTrue();
+  });
+
+  it('fades into a new weather and tells the player', () => {
+    sea.devForceWeather('storm');
+    fixture.detectChanges();
+    expect(page.weatherMix.target).toBe('storm');
+    expect(page.weatherMix.settled(performance.now())).toBeFalse();
+    expect(notice()).toContain('A storm hits the bay!');
+    expect(el().querySelector('app-sea-weather-hud .rxf--seawx-now')!.textContent).toContain('Storm');
+    expect(el().querySelector('app-sea-surface .rxf--surface')!.getAttribute('data-weather')).toBe('storm');
+  });
+
+  it('rides the tiles on the waves: built tiles as cages, the others as open water', () => {
+    expect(tile(EMPTY).getAttribute('data-bob')).toBe('cage');
+    expect(tile(LOCKED).getAttribute('data-bob')).toBe('water');
+    expect(el().querySelectorAll('.rxf--sea-buoy').length).toBe(sea.tiles().filter((view: { built: boolean }) => view.built).length * 2);
+  });
+});
+
+describe('SeaBayComponent outside the demo farm', () => {
+  it('has no dev tools: no Dev button, and the backquote key does nothing', async () => {
+    clearHotkeys();
+    const clock: TestClock = { now: T0 };
+    await TestBed.configureTestingModule({
+      declarations: [SeaBayComponent],
+      imports: [AquaSharedModule, ConfirmModalModule, SeaBayPartsModule],
+      providers: [
+        ...GAME_STATE_PROVIDERS,
+        { provide: GAME_MODE, useValue: { ...OPEN_FIELD_MODE, id: 'my-land', devTools: false } },
+        { provide: AQUA_CLOCK, useValue: () => clock.now },
+        { provide: AQUA_SEED, useValue: () => 5 },
+        { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigateByUrl']) },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(SeaBayComponent);
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Backquote' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.ui.devOpen()).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.rxf--sea-dev-open')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-sea-dev-panel')).toBeNull();
+    fixture.destroy();
   });
 });

@@ -97,12 +97,12 @@ describe('aquaculture simulation', () => {
     expect(advance(state, T0 + 15 * MINUTE, AQUA_CONFIG).state.plots['pond-1'].sick).toBeFalse();
   });
 
-  it('puts the salinity of the bay out of its band at the top of the tide', () => {
+  it('holds the salinity of the bay still, inside its band, at every time of the tide', () => {
     const salinity = AQUA_CONFIG.regions.find((region) => region.id === 'sea-bay')!.salinity!;
-    // A quarter period after a peak of the tide the salinity is at its base, inside the band; at the peak it is above it.
-    expect(salinityGood(salinity, 0)).toBeTrue();
-    expect(salinityAt(salinity, salinity.periodMs / 4)).toBeCloseTo(36, 5);
-    expect(salinityGood(salinity, salinity.periodMs / 4)).toBeFalse();
+    for (const t of [0, salinity.periodMs / 4, salinity.periodMs / 2, (salinity.periodMs * 3) / 4]) {
+      expect(salinityAt(salinity, t)).toBeCloseTo(salinity.base, 5);
+      expect(salinityGood(salinity, t)).toBeTrue();
+    }
   });
 
   it('grows a game left open and a save brought up to the same time the same way (growth continues offline)', () => {

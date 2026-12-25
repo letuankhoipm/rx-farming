@@ -1,16 +1,10 @@
 import { AQUA_CONFIG } from '../../config/aquaculture.config';
-import { SalinityConfig } from '../../model/aquaculture.types';
 import { SeaFarmConfig } from '../model/sea-farm.types';
 
 const MINUTE = 60_000;
 
-/** The tide of the Sea bay region of the world map: one sea, one salinity. */
-const BAY_SALINITY: SalinityConfig = AQUA_CONFIG.regions.find((region) => region.id === 'sea-bay')?.salinity ?? {
-  base: 30,
-  amplitude: 6,
-  periodMs: 40 * MINUTE,
-  good: [25, 35],
-};
+/** The salinity of the Sea bay region of the world map, held still: one sea, one salinity, no tide. */
+const BAY_SALINITY = AQUA_CONFIG.regions.find((region) => region.id === 'sea-bay')?.salinity?.base ?? 28;
 
 /**
  * Every rule number of the Sea bay farm (RXF-016) besides the species, which are data (`data/seafood.json`). Adding a
@@ -30,6 +24,20 @@ export const SEA_FARM_CONFIG: SeaFarmConfig = {
     ],
     buildCost: 200,
     buildStep: 100,
+  },
+  // Spells of a few minutes of play, like the days of the farm: mostly clear, rain often, a storm now and then.
+  weather: {
+    start: 'clear',
+    spellMinutes: {
+      clear: { min: 6, max: 12 },
+      rain: { min: 4, max: 8 },
+      storm: { min: 3, max: 6 },
+    },
+    follows: {
+      clear: { clear: 0.55, rain: 0.35, storm: 0.1 },
+      rain: { clear: 0.45, rain: 0.3, storm: 0.25 },
+      storm: { clear: 0.3, rain: 0.6, storm: 0.1 },
+    },
   },
   salinity: BAY_SALINITY,
   temperature: { base: 28, amplitude: 4, periodMs: 50 * MINUTE, good: [26, 31] },

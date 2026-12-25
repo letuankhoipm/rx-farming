@@ -12,6 +12,7 @@
         [class.rxf--sea-tile-invalid]="valid(tile) === false"
         [attr.data-tile]="tile.index"
         [attr.data-status]="tile.status"
+        [attr.data-bob]="tile.built ? 'cage' : 'water'"
         [attr.aria-label]="label(tile)"
         [attr.aria-pressed]="tile.index === selected"
         [title]="label(tile)"
@@ -25,12 +26,17 @@
       <div
         class="rxf--sea-tile-info"
         aria-hidden="true"
+        data-bob="float"
         [style.left.%]="place.left"
         [style.top.%]="place.top"
         [style.width.%]="tileW"
         [style.height.%]="tileH"
         [style.z-index]="100 + place.depth"
       >
+        @if (tile.built) {
+          <span class="rxf--sea-buoy rxf--sea-buoy-left"></span>
+          <span class="rxf--sea-buoy rxf--sea-buoy-right"></span>
+        }
         @if (!tile.built) {
           <span class="rxf--sea-tile-build">+</span>
         } @else if (tile.species) {

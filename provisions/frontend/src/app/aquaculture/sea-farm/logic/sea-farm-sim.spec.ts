@@ -4,6 +4,7 @@ import { repairSeaFarmState } from '../persistence/sea-farm-save';
 import { calmConfig, FACTORY, LOCKED_TILE, MINUTE, newSea, SEED, T0, TILE, withBatch } from '../testing/sea-test-kit';
 import { advanceSeaFarm, createSeaFarmState, gearEffects, seaWaterAt, tileIndex } from './sea-farm-sim';
 import { SeaFarmState } from '../model/sea-farm.types';
+import { SeafoodCatalog } from '../seafood/seafood-catalog';
 
 const calm = calmConfig();
 
@@ -28,13 +29,22 @@ describe('sea farm simulation', () => {
     expect(state.tank).toEqual({ level: 0, lots: [], nextLotId: 1 });
   });
 
-  it('gives each tile the bay tide and warmth, and its own oxygen and cleanliness', () => {
+  it('gives each tile the bay fixed salinity and warmth, and its own oxygen and cleanliness', () => {
     const state = newSea();
     state.tiles[TILE].oxygen = 70;
-    const water = seaWaterAt(SEA_FARM_CONFIG, state.tiles[TILE], SEA_FARM_CONFIG.salinity.periodMs / 4);
-    expect(water.salinity).toBeCloseTo(36, 5);
+    const water = seaWaterAt(SEA_FARM_CONFIG, state.tiles[TILE], 10 * MINUTE);
+    expect(water.salinity).toBe(SEA_FARM_CONFIG.salinity);
+    expect(seaWaterAt(SEA_FARM_CONFIG, state.tiles[TILE], 37 * MINUTE).salinity).toBe(SEA_FARM_CONFIG.salinity);
     expect(water.oxygen).toBe(70);
     expect(water.temperature).toBeGreaterThan(24);
+  });
+
+  it('holds the bay at a salinity inside the ideal band of every species', () => {
+    for (const species of new SeafoodCatalog().all()) {
+      const [low, high] = species.idealSalinity;
+      expect(SEA_FARM_CONFIG.salinity).withContext(species.id).toBeGreaterThanOrEqual(low);
+      expect(SEA_FARM_CONFIG.salinity).withContext(species.id).toBeLessThanOrEqual(high);
+    }
   });
 
   it('fouls a stocked tile and lets an empty one clean itself', () => {
