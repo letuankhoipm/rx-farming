@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Outpu
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { HotkeyActionId, HotkeyStore } from '@settings/index';
 
-export type ToolId = 'seeding' | 'harvesting' | 'remove' | 'store' | 'warehouse' | 'cursor';
+export type ToolId = 'seeding' | 'harvesting' | 'remove' | 'store' | 'warehouse' | 'cursor' | 'catalogue';
 
 export interface ToolButton {
   id: ToolId;
@@ -61,6 +61,7 @@ export const TOOLS: readonly ToolButton[] = [
   { id: 'store', label: 'Store', iconSrc: `${ICON_FOLDER}/tool-store.svg` },
   { id: 'warehouse', label: 'Warehouse', iconSrc: `${ICON_FOLDER}/tool-warehouse.svg` },
   { id: 'cursor', label: 'Cursor', iconSrc: `${ICON_FOLDER}/tool-cursor.svg`, toggle: true },
+  { id: 'catalogue', label: 'Catalogue', iconSrc: `${ICON_FOLDER}/tool-catalogue.svg` },
 ];
 
 @Component({
@@ -85,6 +86,8 @@ export class ToolbarComponent implements OnInit {
   @Input() removeTool: Exclude<SubToolId, 'all'> = 'single';
   /** The shop is open: the Store button turns it off again, and the other tools wait. */
   @Input() shopOpen = false;
+  /** The catalogue is open. */
+  @Input() catalogueOpen = false;
   /** Off while a dialog covers the toolbar. */
   @Input() shortcutsEnabled = true;
 
@@ -93,6 +96,8 @@ export class ToolbarComponent implements OnInit {
   @Output() $warehouse = new EventEmitter<boolean>();
   /** The Store button (or its key) was pressed: opens the shop, or closes it when it is open. */
   @Output() $shop = new EventEmitter<void>();
+  /** The Catalogue button (or its key) was pressed: opens the catalogue, or closes it when it is open. */
+  @Output() $catalogue = new EventEmitter<void>();
   /** Asks for a harvest sub-tool to be put in hand. */
   @Output() $harvestTool = new EventEmitter<Exclude<SubToolId, 'all'>>();
   /** Asks for a remove sub-tool to be put in hand. */
@@ -142,7 +147,7 @@ export class ToolbarComponent implements OnInit {
   }
 
   public isActive(tool: ToolButton): boolean {
-    return (tool.id === 'store' && this.shopOpen) || (tool.id === 'harvesting' && this.harvesting) || (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
+    return (tool.id === 'store' && this.shopOpen) || (tool.id === 'catalogue' && this.catalogueOpen) || (tool.id === 'harvesting' && this.harvesting) || (tool.id === 'remove' && this.removing) || (tool.id === 'cursor' && this.cursor);
   }
 
   public run(id: ToolId): void {
@@ -153,6 +158,7 @@ export class ToolbarComponent implements OnInit {
       case 'warehouse': return this.onWarehouse();
       case 'cursor': return this.onCursor();
       case 'store': return this.$shop.emit();
+      case 'catalogue': return this.$catalogue.emit();
     }
   }
 

@@ -30,7 +30,7 @@
         [class.rxf--tool-active]="isActive(tool)"
         [attr.aria-keyshortcuts]="keyLabel(tool.id)"
         [attr.aria-label]="tool.label"
-        [attr.aria-pressed]="tool.toggle || tool.id === 'store' ? isActive(tool) : null"
+        [attr.aria-pressed]="tool.toggle || tool.id === 'store' || tool.id === 'catalogue' ? isActive(tool) : null"
         [disabled]="shopOpen && tool.id !== 'store'"
         [title]="tool.label"
         (click)="run(tool.id)"

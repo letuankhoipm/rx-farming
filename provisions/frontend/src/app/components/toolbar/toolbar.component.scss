@@ -107,14 +107,24 @@
   }
 }
 
-@media (max-width: 359.98px) {
+// Eight tools at 48px no longer fit a 360-430px phone; 38px still holds the 32px icon inside the 3px border.
+@media (max-width: 429.98px) {
   :host {
-    --tool-size: 40px;
-    --tool-gap: 6px;
+    --tool-size: 38px;
+    --tool-gap: 4px;
   }
 
   .rxf--toolbar-panel {
-    padding-inline: 8px;
+    padding-inline: 6px;
+  }
+}
+
+// Below 360px the eight tools go on two rows of four; the row gap leaves room for the key caps above each button.
+@media (max-width: 359.98px) {
+  .rxf--toolbar-panel {
+    display: grid;
+    grid-template-columns: repeat(4, var(--tool-size));
+    row-gap: 16px;
   }
 }
 

@@ -17,6 +17,21 @@ describe('FarmUiStore', () => {
     expect(ui.shortcutsEnabled()).toBeTrue();
   });
 
+  it('opens the catalogue with its button, closes it with the same, and turns the shortcuts off meanwhile', () => {
+    ui.toggleCatalogue();
+    expect(ui.dialog()).toBe('catalogue');
+    expect(ui.shortcutsEnabled()).toBeFalse();
+    ui.toggleCatalogue();
+    expect(ui.dialog()).toBeNull();
+    expect(ui.shortcutsEnabled()).toBeTrue();
+  });
+
+  it('opens the catalogue in place of another dialog', () => {
+    ui.openDialog('warehouse');
+    ui.toggleCatalogue();
+    expect(ui.dialog()).toBe('catalogue');
+  });
+
   it('turns the shortcuts off while the control panel is open', () => {
     ui.setPanelOpen(true);
     expect(ui.panelOpen()).toBeTrue();

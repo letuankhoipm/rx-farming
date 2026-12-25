@@ -16,6 +16,8 @@ interface SeedEntry {
 interface SupplyEntry {
   id: string;
   name: Localized;
+  /** What it acts on (`speed`, `soil`, `yield`, `pest`); the catalogue names it. */
+  kind?: string;
   effect: Localized;
   durationDays: number;
   uses: number;

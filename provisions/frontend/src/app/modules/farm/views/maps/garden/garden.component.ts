@@ -5,7 +5,7 @@ import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption, seedLabel } from '@core/functions/seed-option.func';
-import { CropInstance, FailureReason, HarvestValue, isOrnamentalCrop, TilePoint } from '@farming/index';
+import { CropDefinition, CropInstance, FailureReason, HarvestValue, isOrnamentalCrop, TilePoint } from '@farming/index';
 import { PlacementFailure } from '@game-core/structures';
 import { FarmViewEvents, TileRect } from '@render/index';
 import { AdjustPanelStore, HotkeyStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
@@ -40,6 +40,8 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   private readonly _dev = inject(DevToolsStore, { optional: true });
   /** The pointer is over a block waiting to be unlocked: its tooltip shows. */
   public readonly lockTip = signal(false);
+  /** Every crop of the game for the catalogue, read once: `registry.all()` makes a new array on each call. */
+  public readonly catalogueCrops: readonly CropDefinition[];
 
   @ViewChild(FarmCanvasComponent) private readonly _canvas?: FarmCanvasComponent;
 
@@ -76,6 +78,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     private readonly _host: ElementRef<HTMLElement>,
   ) {
     this.isDev = isDevMode() && mode.devTools;
+    this.catalogueCrops = this.farm.registry.all();
   }
 
   /** H flips the "Dev: plant mature" switch (development builds only). Reads the physical key, like the toolbar shortcuts. */

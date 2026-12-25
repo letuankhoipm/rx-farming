@@ -1,0 +1,409 @@
+@use '../../../styles/crop-card';
+
+.rxf--catalogue {
+  z-index: 1060;
+}
+
+// The cover is the shared nailed board (`.rxf--pixel-wood`); the pages sit inside it.
+.rxf--catalogue-book {
+  padding: 12px 20px 20px;
+  border: 0;
+  color: var(--hud-text);
+}
+
+.rxf--catalogue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+// The title plate on the cover (`.rxf--pixel-frame`).
+.rxf--catalogue-title {
+  margin: 6px 0 0 6px;
+  padding: 4px 16px;
+  line-height: 1.2;
+}
+
+.rxf--catalogue-header .btn-close {
+  margin-right: 4px;
+  background-color: var(--hud-bg);
+  opacity: 1;
+}
+
+// Bookmarks: ribbons sticking out of the top edge of the pages, notched at the bottom.
+.rxf--catalogue-ribbons {
+  display: flex;
+  gap: 8px;
+  padding-left: 12px;
+  overflow-x: auto;
+}
+
+.rxf--catalogue-ribbon {
+  flex: none;
+  margin-bottom: -4px;
+  padding: 6px 14px 14px;
+  border: var(--hud-border) solid var(--hud-outline);
+  border-bottom: 0;
+  background: hsl(var(--bk-secondary));
+  color: hsl(var(--bk-foreground));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+  white-space: nowrap;
+  transition: transform var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &.active {
+    background: hsl(var(--bk-primary));
+    transform: translateY(2px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: -6px;
+  }
+}
+
+// Two cream pages with the dark spine between them; each page scrolls on its own and the book keeps its size.
+.rxf--catalogue-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(2 * var(--hud-border));
+  border: var(--hud-border) solid var(--hud-outline);
+  background: var(--hud-outline);
+}
+
+.rxf--catalogue-page {
+  display: flex;
+  flex-direction: column;
+  height: min(70vh, 560px);
+  min-width: 0;
+  background: var(--hud-bg);
+  overflow-y: auto;
+}
+
+// The paper darkens toward the spine.
+.rxf--catalogue-page-list {
+  box-shadow: inset -14px 0 12px -10px var(--hud-edge);
+}
+
+.rxf--catalogue-page-detail {
+  padding: 16px 20px;
+  box-shadow: inset 14px 0 12px -10px var(--hud-edge);
+}
+
+.rxf--catalogue-groups {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  padding: 12px 16px;
+  overflow-x: auto;
+  border-bottom: 2px dashed var(--hud-edge);
+}
+
+.rxf--catalogue-group {
+  display: inline-flex;
+  flex: none;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border: var(--bk-border-width) solid crop-card.$ink;
+  background: hsl(var(--bk-secondary));
+  box-shadow: var(--bk-shadow-offset) var(--bk-shadow-offset) 0 crop-card.$shadow;
+  color: hsl(var(--bk-foreground));
+  white-space: nowrap;
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 crop-card.$shadow;
+  }
+
+  &.active {
+    background: hsl(var(--bk-primary));
+    transform: translate(var(--bk-translate-press), var(--bk-translate-press));
+    box-shadow: 2px 2px 0 crop-card.$shadow;
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+}
+
+.rxf--catalogue-badge {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border: 2px solid crop-card.$ink;
+  background: hsl(var(--bk-accent));
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.rxf--catalogue-list {
+  flex: 1;
+  padding: 16px;
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: -3px;
+  }
+}
+
+.rxf--catalogue-grid {
+  @include crop-card.grid;
+
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.75rem;
+}
+
+.rxf--catalogue-card {
+  @include crop-card.card;
+
+  transition:
+    transform var(--bk-dur-snap) var(--bk-ease-snap),
+    box-shadow var(--bk-dur-snap) var(--bk-ease-snap);
+
+  &:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 crop-card.$shadow;
+  }
+
+  &:active {
+    transform: translate(var(--bk-shadow-offset), var(--bk-shadow-offset));
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+
+  &.active .rxf--catalogue-label {
+    background: hsl(var(--bk-accent));
+  }
+
+  &.active .rxf--catalogue-picture {
+    background: hsl(var(--bk-success));
+  }
+}
+
+.rxf--catalogue-picture {
+  @include crop-card.picture;
+
+  padding: 0.5rem;
+}
+
+.rxf--catalogue-label {
+  @include crop-card.label;
+
+  padding: 0.35rem;
+  font-size: 0.85rem;
+}
+
+// Pictures are 16×16 or 32×32 pixel art: shown at whole-number scales only.
+.rxf--catalogue-picture .rxf--catalogue-art {
+  display: block;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.rxf--catalogue-swatch {
+  border: 2px solid crop-card.$ink;
+}
+
+.rxf--catalogue-soon {
+  margin: 2rem 1rem;
+  padding: 1.5rem;
+  border: 2px dashed var(--hud-edge);
+  text-align: center;
+}
+
+.rxf--catalogue-soon-title {
+  margin-bottom: 0.5rem;
+  color: var(--hud-highlight);
+  font-size: 1.25rem;
+}
+
+.rxf--catalogue-back {
+  display: none;
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+
+.rxf--catalogue-detail-head {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.rxf--catalogue-illustration {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  background: hsl(90 48% 88%);
+
+  .rxf--catalogue-art {
+    display: block;
+    width: 96px;
+    height: 96px;
+    image-rendering: pixelated;
+  }
+}
+
+.rxf--catalogue-name {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 3px solid hsl(var(--bk-info));
+    outline-offset: 2px;
+  }
+}
+
+.rxf--catalogue-latin {
+  margin: 0 0 4px;
+  color: var(--farm-wood-dark);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.rxf--catalogue-summary {
+  margin: 0;
+}
+
+.rxf--catalogue-section {
+  margin-top: 12px;
+}
+
+.rxf--catalogue-section-title {
+  margin: 0 0 6px;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--hud-edge);
+  color: var(--farm-wood-dark);
+  font-size: 1rem;
+}
+
+.rxf--catalogue-facts {
+  margin: 0;
+}
+
+.rxf--catalogue-fact {
+  display: grid;
+  grid-template-columns: minmax(7rem, 40%) 1fr;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 0.9rem;
+
+  dt {
+    color: var(--farm-wood-dark);
+    font-weight: 400;
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    margin: 0;
+  }
+}
+
+.rxf--catalogue-fact-icon {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+.rxf--catalogue-intro {
+  margin: auto 0;
+  text-align: center;
+}
+
+.rxf--catalogue-hint {
+  color: var(--farm-wood-dark);
+  font-size: 0.85rem;
+}
+
+// One page on a phone: the list, or the detail page with its Back button.
+@media (max-width: 767.98px) {
+  .rxf--catalogue-book {
+    padding: 8px 10px 12px;
+  }
+
+  .rxf--catalogue-spread {
+    grid-template-columns: 1fr;
+  }
+
+  .rxf--catalogue-page-detail {
+    display: none;
+    padding: 12px;
+    box-shadow: none;
+  }
+
+  .rxf--catalogue-page-list {
+    box-shadow: none;
+  }
+
+  .rxf--catalogue-reading {
+    .rxf--catalogue-page-list {
+      display: none;
+    }
+
+    .rxf--catalogue-page-detail {
+      display: flex;
+    }
+  }
+
+  .rxf--catalogue-back {
+    display: inline-block;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .rxf--catalogue-ribbon {
+    padding-inline: 10px;
+  }
+
+  .rxf--catalogue-illustration {
+    width: 80px;
+    height: 80px;
+
+    .rxf--catalogue-art {
+      width: 64px;
+      height: 64px;
+    }
+  }
+
+  .rxf--catalogue-name {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rxf--catalogue-ribbon,
+  .rxf--catalogue-group,
+  .rxf--catalogue-card {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
