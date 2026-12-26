@@ -69,11 +69,11 @@ describe('PondComponent', () => {
     fixture.detectChanges();
     expect(el().querySelector('.rxf--astore')).not.toBeNull();
     expect(el().querySelector('.rxf--astore [data-region="pond"]')?.classList).toContain('active');
-    expect(TestBed.inject(FarmUiStore).dialog()).toBe('region');
+    expect(TestBed.inject(FarmUiStore).view().dialog).toBe('region');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(component.storeOpen()).toBeFalse();
-    expect(TestBed.inject(FarmUiStore).dialog()).toBeNull();
+    expect(TestBed.inject(FarmUiStore).view().dialog).toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4' }));
     fixture.detectChanges();
     expect(component.storeOpen()).toBeTrue();

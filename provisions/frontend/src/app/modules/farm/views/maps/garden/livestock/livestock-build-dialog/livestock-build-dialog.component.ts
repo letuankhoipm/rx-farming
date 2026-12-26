@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { I18nService } from '@settings/index';
 import { PenTypeOffer } from '@state/index';
-import { AnimalCatalog } from '@livestock/index';
+import { AnimalFactory } from '@livestock/index';
 import { livestockCoins, livestockText, penIcon } from '../livestock-format';
 
 /** The pens that can be built, with their size, room and price. Choosing one puts the Build tool in hand. */
@@ -15,7 +15,7 @@ import { livestockCoins, livestockText, penIcon } from '../livestock-format';
 export class LivestockBuildDialogComponent implements OnChanges {
   @Input() open = false;
   @Input({ required: true }) offers: readonly PenTypeOffer[] = [];
-  @Input({ required: true }) catalog!: AnimalCatalog;
+  @Input({ required: true }) factory!: AnimalFactory;
   /** The pen type chosen last, picked again when the dialog opens. */
   @Input() typeId: string | null = null;
 
@@ -48,8 +48,8 @@ export class LivestockBuildDialogComponent implements OnChanges {
 
   /** The species a pen of this type houses. */
   public houses(offer: PenTypeOffer): string {
-    return this.catalog
-      .forPen(offer.type.id)
+    return this.factory
+      .speciesForPen(offer.type.id)
       .map((species) => livestockText(species.name, this.i18n))
       .join(', ');
   }

@@ -47,7 +47,7 @@ describe('SeafoodFactory', () => {
 
   it('makes one model per species: models hold no state', () => {
     expect(SeafoodFactory.create('mud_crab')).toBe(SeafoodFactory.create('mud_crab'));
-    expect(SeafoodFactory.default.all().length).toBe(SeafoodFactory.default.catalog.all().length);
+    expect(SeafoodFactory.default.all().length).toBe(SeafoodFactory.default.allSpecies().length);
   });
 
   it('adds a new crustacean with data alone: it molts like the others', () => {

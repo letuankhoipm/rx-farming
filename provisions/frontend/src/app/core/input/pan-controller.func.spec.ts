@@ -1,6 +1,6 @@
 import { DEFAULT_PAN_CONFIG, repairPanConfig } from './pan.config';
 import { INITIAL_PAN_STATE, isEditableTarget, panVector, speedFactor, stepPan } from './pan-controller.func';
-import { PanConfig, PanState } from '@interfaces/pan.types';
+import { PanConfig, PanState } from '@core/input/pan.types';
 
 describe('pan-controller.func', () => {
   const free = repairPanConfig({ maxDtMs: 10_000, minSpeedFactor: 1, maxSpeedFactor: 1, invertDirection: false });

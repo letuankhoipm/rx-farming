@@ -72,7 +72,7 @@ export abstract class AquaRegionPage implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     if (this._noticeTimer !== null) clearTimeout(this._noticeTimer);
-    if (this._ui.dialog() === 'region') this._ui.closeDialog();
+    if (this._ui.view().dialog === 'region') this._ui.closeDialog();
   }
 
   public name(text: LocalText): string {
@@ -105,7 +105,7 @@ export abstract class AquaRegionPage implements OnInit, OnDestroy {
   /** The farm's Store key opens the Aqua Store while nothing else is open (the store closes itself with it). */
   @HostListener('document:keydown', ['$event'])
   public onStoreKey(event: KeyboardEvent): void {
-    if (event.defaultPrevented || this._storeOpen() || this._ui.dialog() !== null || !this._ui.shortcutsEnabled()) return;
+    if (event.defaultPrevented || this._storeOpen() || this._ui.view().dialog !== null || !this._ui.view().shortcutsEnabled) return;
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isEditableTarget(event.target)) return;
     if (this._hotkeys.actionFor(event.code) !== 'tool.store') return;
     event.preventDefault();

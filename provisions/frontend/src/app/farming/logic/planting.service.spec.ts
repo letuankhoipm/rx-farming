@@ -148,9 +148,9 @@ describe('PlantingService', () => {
     it('fails on an immature crop and changes nothing (edge 4)', () => {
       const f = createFixture();
       plantAt(f, 0, 0, 'carrot');
-      const before = JSON.stringify(f.grid.plots);
+      const before = JSON.stringify(f.grid.plots());
       expect(reasonOf(f.planting.harvest(0, 0))).toBe('NOT_MATURE');
-      expect(JSON.stringify(f.grid.plots)).toBe(before);
+      expect(JSON.stringify(f.grid.plots())).toBe(before);
     });
 
     it('does not harvest withered crops', () => {

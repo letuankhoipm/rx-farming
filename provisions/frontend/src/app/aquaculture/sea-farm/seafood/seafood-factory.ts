@@ -32,11 +32,21 @@ export class SeafoodFactory {
   private readonly _models = new Map<string, Seafood>();
 
   constructor(
-    public readonly catalog: SeafoodCatalog = new SeafoodCatalog(),
+    private readonly _catalog: SeafoodCatalog = new SeafoodCatalog(),
     classes: Readonly<Record<string, SeafoodClass>> = DEFAULT_SEAFOOD_MODELS,
   ) {
     this._classes = new Map(Object.entries(classes));
   }
+  /** The data of a species; `undefined` for an unknown id. */
+  public species(id: string | null | undefined): SeafoodSpecies | undefined {
+    return this._catalog.get(id);
+  }
+
+  /** The data of every species, in catalogue order. */
+  public allSpecies(): SeafoodSpecies[] {
+    return this._catalog.all();
+  }
+
 
   /** The factory of the game's own data. */
   public static get default(): SeafoodFactory {
@@ -54,7 +64,7 @@ export class SeafoodFactory {
   }
 
   public create(speciesId: string | null | undefined): Seafood | undefined {
-    const species = this.catalog.get(speciesId);
+    const species = this._catalog.get(speciesId);
     if (!species) return undefined;
     let model = this._models.get(species.id);
     if (!model) {
@@ -66,6 +76,6 @@ export class SeafoodFactory {
   }
 
   public all(): Seafood[] {
-    return this.catalog.all().map((species) => this.create(species.id) as Seafood);
+    return this._catalog.all().map((species) => this.create(species.id) as Seafood);
   }
 }

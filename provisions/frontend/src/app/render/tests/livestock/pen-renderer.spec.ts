@@ -1,5 +1,5 @@
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
-import { DepthLayer } from '@render/layers/depth-layer';
+import { DepthLayer } from '@render/core/depth-layer';
 import { PEN_PREVIEW_INVALID, PEN_PREVIEW_VALID, PenRenderer } from '@render/livestock/pen-renderer';
 import { PenAnimalView, PenSource, PenView } from '@render/livestock/pen-view';
 import { RenderConfigValues } from '@render/config/render.config';

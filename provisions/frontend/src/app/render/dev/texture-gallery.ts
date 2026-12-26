@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { TextureProvider } from '../assets/texture-provider';
-import { appFontFamily } from '../util/app-font.func';
+import { TextureProvider } from '../core/texture-provider';
+import { appFontFamily } from '../core/app-font.func';
 
 const PADDING = 8;
 const LABEL_SIZE = 9;

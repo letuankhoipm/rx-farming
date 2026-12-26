@@ -1,19 +1,19 @@
-import { AfterViewInit, Component, ChangeDetectionStrategy, effect, ElementRef, Inject, Injector, HostListener, NgZone, OnDestroy, ViewChild, isDevMode, signal, inject } from '@angular/core';
+import { AfterViewInit, Component, ChangeDetectionStrategy, computed, effect, ElementRef, Inject, Injector, HostListener, NgZone, OnDestroy, ViewChild, isDevMode, signal, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AmbienceService } from '@audio/index';
 import { FarmCanvasComponent } from '@components/farm-canvas/farm-canvas.component';
-import { canRemove, removableTiles, removeTarget } from '@core/functions/remove-target.func';
+import { canRemove, removableTiles, removeTarget } from './remove-target.func';
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { seedIcon } from '@core/functions/seed-icon.func';
 import { SeedOption, seedLabel } from '@core/functions/seed-option.func';
 import { CropDefinition, CropInstance, FailureReason, HarvestValue, isOrnamentalCrop, TilePoint } from '@farming/index';
-import { PlacementFailure } from '@game-core/structures';
-import { buildSupplyGroups, fertilizerEffect } from '@modules/inventory/inventory-item.func';
+import { PlacementFailure } from '@render/structures';
+import { buildSupplyGroups, fertilizerEffect } from '@state/shop/inventory-item.func';
 import { FarmViewEvents, TileRect } from '@render/index';
-import { AdjustPanelStore, HotkeyStore, I18nService, resolutionWidth, SettingsStore, TranslationKey } from '@settings/index';
+import { AdjustPanelStore, HotkeyStore, I18nService, SettingsStore, TranslationKey } from '@settings/index';
 import { DevToolsStore, EnvironmentStore, FARM, FarmUiStore, GAME_MODE, GameModeConfig, GameSessionService, LivestockStore, LivestockUiStore, WarehouseStore } from '@state/index';
 import { gameUrl, WORLD_MAP_PATH } from '../world-routes';
-import { DemoFarm } from './demo-farm';
+import { DemoFarm } from '@state/farm/demo-farm';
 import { LivestockController } from './livestock/livestock-controller.service';
 
 /** Colour of the hovered plot while the remove tool is on. */
@@ -103,7 +103,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (!this.isDev || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     if (event.code !== 'KeyH' || isEditableTarget(event.target)) return;
     event.preventDefault();
-    this.ui.setDevPlantMature(!this.ui.devPlantMature());
+    this.ui.setDevPlantMature(!this.ui.view().devPlantMature);
   }
 
   /**
@@ -113,7 +113,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   @HostListener('document:keydown', ['$event'])
   public onInteractKey(event: KeyboardEvent): void {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isEditableTarget(event.target)) return;
-    if (this._hotkeys.actionFor(event.code) !== 'interact' || !this.ui.shortcutsEnabled() || !this._pointerTile) return;
+    if (this._hotkeys.actionFor(event.code) !== 'interact' || !this.ui.view().shortcutsEnabled || !this._pointerTile) return;
     // The dialog opens from the `houseDoorInteracted` event, so a character can trigger the same thing.
     if (this.farm.house.interactDoor(this._pointerTile)) event.preventDefault();
   }
@@ -121,10 +121,10 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   /** Escape closes the menu of an ornamental tree, puts a carried one back, or puts the remove tool away (the dialogs have their own Escape and switch the shortcuts off). */
   @HostListener('document:keydown.escape')
   public onEscape(): void {
-    if (this.ui.ornamentMenu()) this.ui.closeOrnamentMenu();
-    else if (this.ui.movingOrnament()) this._stopMoving();
-    else if (this.ui.isRemoving() && this.ui.shortcutsEnabled()) this.ui.selectCursor();
-    else if (this.livestockUi.isLivestock() && this.livestockUi.tool() && this.ui.shortcutsEnabled()) this.livestockUi.setTool(null);
+    if (this.ui.view().ornamentMenu) this.ui.closeOrnamentMenu();
+    else if (this.ui.view().movingOrnament) this._stopMoving();
+    else if (this.ui.view().isRemoving && this.ui.view().shortcutsEnabled) this.ui.selectCursor();
+    else if (this.livestockUi.isLivestock() && this.livestockUi.tool() && this.ui.view().shortcutsEnabled) this.livestockUi.setTool(null);
   }
 
   /** W/A/S/D move the map: the renderer camera keeps it within the field. */
@@ -137,7 +137,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (!renderer) return;
     // The control panel pauses the animations; the clock is paused by the game session.
     effect(() => renderer.setPaused(this.panel.isOpen()), { injector: this._injector });
-    effect(() => renderer.setTargetWidth(resolutionWidth(this._settings.values().resolution)), { injector: this._injector });
+    effect(() => renderer.setTargetWidth(this._settings.renderWidth()), { injector: this._injector });
     renderer.setLabels(this.farm.labels);
     effect(() => renderer.setNight(this.environment.isNight()), { injector: this._injector });
     const house = this.farm.house;
@@ -173,7 +173,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       }
       const access = tile ? this.farm.blocks.tileAccess(tile.x, tile.y) : null;
       this.lockTip.set(access === 'locked-purchasable');
-      if (tile && this.ui.movingOrnament()) {
+      if (tile && this.ui.view().movingOrnament) {
         // The carried tree: green where it may go down, red where it may not.
         renderer.setHoverTile(tile.x, tile.y, this._canPlaceOrnament(tile.x, tile.y) ? PLACE_TINT : REMOVE_TINT);
       } else if (tile && this._ornamentalSeed() && this.farm.grid.isPlaceable(tile.x, tile.y)) {
@@ -182,21 +182,24 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       } else if (!tile || access !== 'available') {
         // Only land that can be used lights up.
         renderer.clearHover();
-      } else if (this.ui.isHarvesting()) {
+      } else if (this.ui.view().isHarvesting) {
         // Only a ripe crop lights up, and only for the single tool: the sickle cuts whatever it passes over.
-        if (tile && this.ui.harvestTool() === 'single' && this._isRipe(tile.x, tile.y)) renderer.setHoverTile(tile.x, tile.y, RIPE_TINT);
+        if (tile && this.ui.view().harvestTool === 'single' && this._isRipe(tile.x, tile.y)) renderer.setHoverTile(tile.x, tile.y, RIPE_TINT);
         else renderer.clearHover();
-      } else if (this.ui.isRemoving()) {
+      } else if (this.ui.view().isRemoving) {
         // Only a plant that can be removed turns red, and only for the single tool: the shovel works on whatever it passes over.
-        if (tile && this.ui.removeTool() === 'single' && canRemove(this.farm.grid, tile.x, tile.y).ok) renderer.setHoverTile(tile.x, tile.y, REMOVE_TINT);
+        if (tile && this.ui.view().removeTool === 'single' && canRemove(this.farm.grid, tile.x, tile.y).ok) renderer.setHoverTile(tile.x, tile.y, REMOVE_TINT);
         else renderer.clearHover();
       } else if (tile) renderer.setHoverTile(tile.x, tile.y, undefined);
       else renderer.clearHover();
     });
     effect(() => { if (!this.livestockUi.isLivestock() || this.livestockUi.tool() !== 'build') this._livestockCtl.clearPreview(renderer); }, { injector: this._injector });
     renderer.on('lightning', ({ power, thunderDelayMs }) => this.ambience.thunder(power, thunderDelayMs));
-    effect(() => renderer.setSelectMode(this.ui.isSelecting()), { injector: this._injector });
-    effect(() => renderer.setSweepMode(this.ui.isSweeping()), { injector: this._injector });
+    // `view()` changes with every UI field; these follow only the one flag each.
+    const isSelecting = computed(() => this.ui.view().isSelecting);
+    const isSweeping = computed(() => this.ui.view().isSweeping);
+    effect(() => renderer.setSelectMode(isSelecting()), { injector: this._injector });
+    effect(() => renderer.setSweepMode(isSweeping()), { injector: this._injector });
     effect(() => renderer.setSeason(this.environment.blend()), { injector: this._injector });
     effect(() => renderer.setWeather(this.environment.weather(), this.environment.isRaining()), { injector: this._injector });
   }
@@ -244,7 +247,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** Demo controller: the renderer only reports clicks; the action is decided here. */
   public onTileClick({ x, y, button }: FarmViewEvents['tileClick']): void {
-    if (button === 2 && this.ui.isRemoving()) {
+    if (button === 2 && this.ui.view().isRemoving) {
       // A right click that did not drag puts the remove tool away; dragging with it still pans.
       this.ui.selectCursor();
       return;
@@ -258,29 +261,29 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       this._dropHouse(x, y);
       return;
     }
-    if (this.ui.ornamentMenu()) {
+    if (this.ui.view().ornamentMenu) {
       // A click anywhere else on the field only closes the menu.
       this.ui.closeOrnamentMenu();
       return;
     }
-    if (this.ui.movingOrnament()) {
+    if (this.ui.view().movingOrnament) {
       this._dropOrnament(x, y);
       return;
     }
     // Livestock mode takes every click; in Crops mode a click on a pen opens its detail view.
     if (this._livestockCtl.click(x, y, this._canvas?.renderer ?? undefined)) return;
-    if (!this.ui.isRemoving() && !this.ui.isHarvesting() && this._isOrnamental(x, y)) {
+    if (!this.ui.view().isRemoving && !this.ui.view().isHarvesting && this._isOrnamental(x, y)) {
       this.ui.openOrnamentMenu({ x, y, ...this._pointer });
       return;
     }
     const ornamental = this._ornamentalSeed();
     if (ornamental && this.farm.grid.isPlaceable(x, y) && !this.farm.grid.get(x, y)?.crop) {
       // An ornamental goes on grass or soil alike, outside the blocks too; dev planting puts the same grown tree.
-      if (this.ui.devPlantMature() && this.isDev) this._devPlantMature(x, y);
+      if (this.ui.view().devPlantMature && this.isDev) this._devPlantMature(x, y);
       else this._plantOrnament(x, y, ornamental.seedItemId);
       return;
     }
-    if (this.ui.isRemoving() && this.ui.removeTool() === 'single' && this._isOrnamental(x, y)) {
+    if (this.ui.view().isRemoving && this.ui.view().removeTool === 'single' && this._isOrnamental(x, y)) {
       // An ornamental may stand on grass outside the blocks; the shovel still reaches it.
       this._removeAt(x, y);
       return;
@@ -294,12 +297,12 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
     if (!plot) return;
-    if (this.ui.isRemoving()) {
+    if (this.ui.view().isRemoving) {
       // The shovel works through `tileSweep`; only the single tool answers a click.
-      if (this.ui.removeTool() === 'single') this._removeAt(x, y);
+      if (this.ui.view().removeTool === 'single') this._removeAt(x, y);
       return;
     }
-    const supply = this.ui.supplyInHand();
+    const supply = this.ui.view().supplyInHand;
     // A supply in hand takes the click whatever the plot holds: a pesticide sprays (instead of picking by hand), a
     // fertilizer goes on the crop.
     if (supply) {
@@ -308,23 +311,23 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
       return;
     }
     // Picking pests off needs no tool, so it works with the cursor too.
-    if (!this.ui.isHarvesting() && plot.crop?.pestDays !== undefined) {
+    if (!this.ui.view().isHarvesting && plot.crop?.pestDays !== undefined) {
       this._removePests(x, y);
       return;
     }
-    if (this.ui.isCursor()) return;
-    if (this.ui.isHarvesting()) {
+    if (this.ui.view().isCursor) return;
+    if (this.ui.view().isHarvesting) {
       // A click on an empty plot or an unripe crop does nothing; the sickle works through `tileSweep` instead.
-      if (this.ui.harvestTool() === 'single') this._harvestAt(x, y);
+      if (this.ui.view().harvestTool === 'single') this._harvestAt(x, y);
       return;
     }
-    if (this.isDev && this.ui.devPlantMature() && this._devPlantMature(x, y)) return;
+    if (this.isDev && this.ui.view().devPlantMature && this._devPlantMature(x, y)) return;
     if (plot.state === 'untilled') {
       planting.till(x, y);
     } else if (plot.state === 'tilled') {
-      const seed = this.ui.selectedSeed();
+      const seed = this.ui.view().selectedSeed;
       if (seed && inventory.count(seed.seedItemId) > 0) {
-        planting.plant(x, y, seed.seedItemId, this.ui.seedColor());
+        planting.plant(x, y, seed.seedItemId, this.ui.view().seedColor);
         return;
       }
       const seedItemId = registry.all()[0].seedItemId;
@@ -340,17 +343,17 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   /** The sickle passed over these tiles: every ripe crop among them is cut now. */
   public onTileSweep({ tiles: reached }: FarmViewEvents['tileSweep']): void {
     // An ornamental seed may go on grass outside the blocks too.
-    const ornamentalSeed = this.ui.sweepCursor() === 'seed' && !!this._ornamentalSeed();
+    const ornamentalSeed = this.ui.view().sweepCursor === 'seed' && !!this._ornamentalSeed();
     const tiles = reached.filter(({ x, y }) => (ornamentalSeed ? this.farm.grid.isPlaceable(x, y) : this.farm.blocks.isUsable(x, y)));
-    if (this.ui.isRemoving() && this.ui.removeTool() === 'area') {
+    if (this.ui.view().isRemoving && this.ui.view().removeTool === 'area') {
       this._sweepRemove(tiles);
       return;
     }
-    if (this.ui.sweepCursor() === 'seed') {
+    if (this.ui.view().sweepCursor === 'seed') {
       this._sow(tiles);
       return;
     }
-    if (!this.ui.isHarvesting() || this.ui.harvestTool() !== 'area') return;
+    if (!this.ui.view().isHarvesting || this.ui.view().harvestTool !== 'area') return;
     for (const { x, y } of tiles) {
       const result = this._isRipe(x, y) ? this.farm.planting.harvest(x, y) : null;
       if (result?.ok) this._sweepGain.push(result.value);
@@ -366,7 +369,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     const living = this._sweepLiving;
     this._sweepLiving = [];
     // Only while the shovel is still in hand: leaving the tool mid-drag drops what it had reached.
-    if (living.length > 0 && this.ui.isRemoving() && this.ui.removeTool() === 'area') this.ui.askAreaRemoval({ targets: living });
+    if (living.length > 0 && this.ui.view().isRemoving && this.ui.view().removeTool === 'area') this.ui.askAreaRemoval({ targets: living });
     const cut = this._sweepGain;
     this._sweepGain = [];
     if (cut.length > 0) this.warehouse.showGain(cut);
@@ -378,7 +381,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
    * for every other plot too (out of seeds, energy, season or level).
    */
   private _sow(tiles: readonly { x: number; y: number }[]): void {
-    const seed = this.ui.selectedSeed();
+    const seed = this.ui.view().selectedSeed;
     const { grid, planting, pests } = this.farm;
     if (!seed) return;
     for (const { x, y } of tiles) {
@@ -393,7 +396,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
         this._sowStopped = 'INSUFFICIENT_ENERGY';
         return;
       }
-      const result = planting.plant(x, y, seed.seedItemId, this.ui.seedColor());
+      const result = planting.plant(x, y, seed.seedItemId, this.ui.view().seedColor);
       if (!result.ok && isSowStop(result.reason)) this._sowStopped = result.reason;
     }
   }
@@ -417,13 +420,13 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** The seed in hand, when it is an ornamental. */
   private _ornamentalSeed(): SeedOption | null {
-    const seed = this.ui.selectedSeed();
+    const seed = this.ui.view().selectedSeed;
     return seed && this.farm.registry.get(seed.cropId)?.ornamental ? seed : null;
   }
 
   /** May the carried tree go down here (its own tile included)? */
   private _canPlaceOrnament(x: number, y: number): boolean {
-    const from = this.ui.movingOrnament();
+    const from = this.ui.view().movingOrnament;
     const plot = this.farm.grid.get(x, y);
     if (!plot || !from) return false;
     return (from.x === x && from.y === y) || (!plot.crop && this.farm.grid.isPlaceable(x, y));
@@ -436,7 +439,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** Menu: picks the tree up; the next click puts it down. */
   public onMoveOrnament(): void {
-    const menu = this.ui.ornamentMenu();
+    const menu = this.ui.view().ornamentMenu;
     if (!menu) return;
     this.ui.startMovingOrnament(menu);
     this.ui.showNotice(this.i18n.t('ornament.moveHint'));
@@ -444,14 +447,14 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** Menu: asks first, like the shovel does. */
   public onRemoveOrnament(): void {
-    const menu = this.ui.ornamentMenu();
+    const menu = this.ui.view().ornamentMenu;
     this.ui.closeOrnamentMenu();
     if (menu) this._removeAt(menu.x, menu.y);
   }
 
   /** Puts the carried tree down, or says why it cannot go there (and keeps carrying it). */
   private _dropOrnament(x: number, y: number): void {
-    const from = this.ui.movingOrnament();
+    const from = this.ui.view().movingOrnament;
     if (!from) return;
     const result = this.farm.planting.moveCrop(from.x, from.y, x, y);
     if (!result.ok) {
@@ -540,7 +543,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** Takes every animal into its shelter, against the storm (RXF-018). */
   public onShelterAnimals(): void {
-    const result = this.livestock.shelterAll(true);
+    const result = this.livestock.run({ kind: 'shelterAll', sheltered: true });
     if (result.ok) this.ui.showNotice(this.i18n.t('livestock.done.shelter'));
   }
 
@@ -550,7 +553,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
   }
 
   public onConfirmRemoval(): void {
-    const pending = this.ui.pendingRemoval();
+    const pending = this.ui.view().pendingRemoval;
     this.ui.closeRemoval();
     // The question was about this very plant; never remove another one that took its place.
     if (pending && this.farm.grid.get(pending.x, pending.y)?.crop === pending.crop) this.farm.planting.removeCrop(pending.x, pending.y);
@@ -558,7 +561,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** Dev only: a drag over several plots plants every free one in the rectangle. */
   public onTileSelect(rect: TileRect): void {
-    if (!this.isDev || !this.ui.isSelecting()) return;
+    if (!this.isDev || !this.ui.view().isSelecting) return;
     let planted = false;
     for (let y = rect.y0; y <= rect.y1; y++) {
       for (let x = rect.x0; x <= rect.x1; x++) planted = this._devPlantMature(x, y, false) || planted;
@@ -575,7 +578,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     const { grid, registry, inventory, planting } = this.farm;
     const plot = grid.get(x, y);
     if (!plot || plot.crop) return false;
-    const seed = this.ui.selectedSeed();
+    const seed = this.ui.view().selectedSeed;
     const crop = (seed && registry.get(seed.cropId)) || registry.all().find((c) => c.visual?.kind === 'tree') || registry.all()[0];
     if (!crop) return false;
     // An ornamental is planted grown and may stand on grass; anything else needs a tilled tile of an open block.
@@ -583,7 +586,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
     if (!crop.ornamental && plot.state === 'untilled' && !planting.till(x, y).ok) return false;
 
     inventory.add(crop.seedItemId, 1);
-    if (!planting.plant(x, y, crop.seedItemId, seed ? this.ui.seedColor() : undefined).ok) {
+    if (!planting.plant(x, y, crop.seedItemId, seed ? this.ui.view().seedColor : undefined).ok) {
       inventory.remove(crop.seedItemId, 1);
       return false;
     }
@@ -635,7 +638,7 @@ export class GardenComponent implements AfterViewInit, OnDestroy {
 
   /** The player agreed: takes the living plants the drag reached, unless another plant took the place of one. */
   public onConfirmAreaRemoval(): void {
-    const pending = this.ui.pendingAreaRemoval();
+    const pending = this.ui.view().pendingAreaRemoval;
     this.ui.closeAreaRemoval();
     for (const { x, y, crop } of pending?.targets ?? []) {
       if (this.farm.grid.get(x, y)?.crop === crop && !this._remove(x, y)) break;

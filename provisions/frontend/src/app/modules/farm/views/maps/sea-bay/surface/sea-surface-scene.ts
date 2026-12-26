@@ -1,5 +1,5 @@
-import { CameraState } from '@render/util/coords.func';
-import { boltRuns, BoltRun, flashLevel } from '@render/util/weather.func';
+import { CameraState } from '@render/core/coords.func';
+import { boltRuns, BoltRun, flashLevel } from '@render/assets/weather.func';
 import { SeaShore } from '../camera/sea-world';
 import { SeaFxQuality } from '../weather/sea-fx-quality';
 import { css, mixRgb, Rgb, SeaLook, SeaWeatherMix } from '../weather/sea-weather-look';
@@ -135,7 +135,7 @@ function shoreLine(beach: number, ty: number): number {
  * the Angular zone.
  */
 export class SeaSurfaceScene {
-  public readonly field = new WaveField();
+  private readonly _field = new WaveField();
   private readonly _grid = new WaveGrid();
   private readonly _back: CanvasRenderingContext2D | null;
   private readonly _front: CanvasRenderingContext2D | null;
@@ -206,14 +206,27 @@ export class SeaSurfaceScene {
     return this._strike !== null;
   }
 
+  /** Amplitude and speed of the waves, times those of a clear day. */
+  public get waveScale(): number {
+    return this._field.scale;
+  }
+
+  /** How a thing floating on world tile `(x, y)` rides the waves now: its lift (tiles) and tilt. */
+  public bob(x: number, y: number): { y: number; tilt: number } {
+    return this._field.bob(x, y);
+  }
+
+  /** Follows another weather mix, showing its look at once. */
   public setMix(mix: SeaWeatherMix): void {
     this._mix = mix;
+    this._look = mix.look(this._clock());
+    this._frontDirty = true;
   }
 
   public setQuality(quality: SeaFxQuality): void {
     if (quality === this._quality) return;
     this._quality = quality;
-    this.field.useLayers(quality === 'low' ? LOW_LAYERS : WAVE_LAYERS.length);
+    this._field.useLayers(quality === 'low' ? LOW_LAYERS : WAVE_LAYERS.length);
     this.resize(this._layout);
   }
 
@@ -281,7 +294,7 @@ export class SeaSurfaceScene {
     const dt = Math.max(0, Math.min(0.1, dtSec));
     const look = (this._look = this._mix.look(this._clock()));
     this._time += dt;
-    this.field.advance(dt, look.waves, look.chop);
+    this._field.advance(dt, look.waves, look.chop);
     const px = SURFACE_PX[this._quality];
     this._stepRain(look, dt, px);
     this._stepRipples(look, dt);
@@ -395,7 +408,7 @@ export class SeaSurfaceScene {
     const camera = this._camera;
     const zoom = camera.zoom;
     const shore = this._shore;
-    this._grid.resize(width, px, this.field.layers.length, camera.x, zoom);
+    this._grid.resize(width, px, this._field.layers.length, camera.x, zoom);
     const top = this._top;
     const topRow = this._topRow;
     const marks = this._marks;
@@ -431,7 +444,7 @@ export class SeaSurfaceScene {
     const x0 = (0.5 * px - camera.x) / zoom;
     for (let r = rows - 1 + reach; r >= -reach; r--) {
       const wy = ((r + 0.5) * px - camera.y) / zoom;
-      this._grid.row(this.field, wy, 1, cur);
+      this._grid.row(this._field, wy, 1, cur);
       // The tile coordinates of the first column of this row; each column moves them by a fixed step.
       const tx0 = shore ? shore.ax * x0 + shore.ay * wy + shore.c : 0;
       const ty0 = shore ? shore.bx * x0 + shore.by * wy + shore.d : 0;
@@ -577,7 +590,7 @@ export class SeaSurfaceScene {
     ctx.beginPath();
     for (const cage of this._cages) {
       if (!cage.cage) continue;
-      const lift = -this.field.bob(cage.x, cage.y).y;
+      const lift = -this._field.bob(cage.x, cage.y).y;
       const drop = 5 + Math.max(0, lift) * 0.8;
       diamond(sx(cage.x), sy(cage.y + drop), (cage.w * 0.5 * zoom) / px, (cage.h * 0.5 * zoom) / px);
     }
@@ -591,7 +604,7 @@ export class SeaSurfaceScene {
       const hw = (cage.w * 0.5 * zoom) / px + 1;
       const hh = (cage.h * 0.5 * zoom) / px + 1;
       const cx = sx(cage.x);
-      const cy = sy(cage.y - this.field.bob(cage.x, cage.y).y * 0.3);
+      const cy = sy(cage.y - this._field.bob(cage.x, cage.y).y * 0.3);
       const dots = Math.round((hw + hh) * 2);
       for (let i = 0; i < dots; i++) {
         if (grain(i, index, step) >= 0.18 + look.foam * 0.55) continue;

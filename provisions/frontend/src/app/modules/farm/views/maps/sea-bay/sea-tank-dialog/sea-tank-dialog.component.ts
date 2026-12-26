@@ -3,7 +3,7 @@ import { SeaFarmConfig, SeafoodSpecies } from '@aquaculture/index';
 import { I18nService } from '@settings/index';
 import { TankLotView, TankView } from '@state/index';
 import { formatCoins, localText } from '../../aqua-shared/aqua-format';
-import { seafoodIcon } from '../art/seafood-painter';
+import { seafoodIcon } from '../../aqua-shared/art/seafood-painter';
 
 /**
  * The holding tank: harvested seafood kept alive until it is sold. Each lot shows its grade and freshness, which drops

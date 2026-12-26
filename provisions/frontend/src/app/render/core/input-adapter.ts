@@ -1,8 +1,8 @@
 import { Container, FederatedPointerEvent, Rectangle } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
-import { isInBounds, Point, worldToTile } from '../util/coords.func';
-import { sweepTiles } from '../util/sweep-tiles.func';
-import { Projection } from '../util/projection.func';
+import { isInBounds, Point, worldToTile } from './coords.func';
+import { sweepTiles } from './sweep-tiles.func';
+import { Projection } from './projection.func';
 import { CameraController } from './camera-controller';
 import { FarmViewEvents, TileRect } from './farm-state';
 

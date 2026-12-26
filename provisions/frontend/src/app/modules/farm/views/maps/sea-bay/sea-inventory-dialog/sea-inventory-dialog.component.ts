@@ -3,7 +3,7 @@ import { AquaStoreView, SeafoodSpecies, SupplyConfig, SupplyKind } from '@aquacu
 import { I18nService, TranslationKey } from '@settings/index';
 import { SpeciesOffer, SupplyStock, TankView } from '@state/index';
 import { localText } from '../../aqua-shared/aqua-format';
-import { seafoodIcon } from '../art/seafood-painter';
+import { seafoodIcon } from '../../aqua-shared/art/seafood-painter';
 
 export type InventoryTab = 'juveniles' | SupplyKind | 'products';
 

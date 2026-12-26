@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { formatNumber } from '@core/functions/number.func';
+import { formatNumber } from './number.func';
 import { CURRENCIES } from './currency.config';
-import { PlayerHudState } from './player-hud-state';
+import { PlayerHudState } from '@state/player/player-hud-state';
 
 const DEFAULT_NAME = 'Farmer';
 const DEFAULT_AVATAR = '/assets/characters/c.png';

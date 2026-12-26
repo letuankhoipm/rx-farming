@@ -1,15 +1,16 @@
 import { PlantingConfig, PlantingConfigValues } from '../config/planting.config';
 import { SeasonConfig, SeasonConfigValues, SeasonProfile } from '../config/season.config';
 import { PlantingEvent, PlantingEventName, SimpleEventBus } from '../events/planting-events';
-import { CropRegistry } from '../logic/crop-registry';
-import { DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from '../logic/crop-prototype';
+import { CropRegistry } from '../crops/crop-registry';
+import { DEFAULT_CROP_PROTOTYPES, resolveCropPrototype } from '../crops/crop-prototype';
 import { GrowthService } from '../logic/growth.service';
 import { PlantingService } from '../logic/planting.service';
 import { WateringService } from '../logic/watering.service';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { GrowthModifier, RawCropDefinition, Season, Weather, YieldModifier } from '../model/types';
 import { StormService } from '../weather/storm.service';
-import { FrozenGameClock, InMemoryCalendar, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
+import { FrozenGameClock, InMemoryInventory, InMemoryPlayerStats, SeededRng } from '../ports/in-memory';
+import { InMemoryCalendar } from '../season/in-memory-calendar';
 import { FIELD_CROPS } from './field-crops';
 import DEFAULT_CROPS_JSON from '../data/crops.json';
 
@@ -166,7 +167,7 @@ export function endDays(f: Fixture, days: number): void {
 
 /** Asserts the §4.3 invariants for every plot. */
 export function expectInvariants(f: Pick<Fixture, 'grid' | 'registry'>): void {
-  for (const plot of f.grid.plots) {
+  for (const plot of f.grid.plots()) {
     expect(plot.state === 'planted').toBe(plot.crop !== null);
     if (plot.state === 'untilled') expect(plot.watered).toBeFalse();
     if (plot.crop) {

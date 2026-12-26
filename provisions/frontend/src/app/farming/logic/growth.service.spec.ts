@@ -1,5 +1,6 @@
 import { PlantingEvent } from '../events/planting-events';
-import { InMemoryCalendar, SeededRng } from '../ports/in-memory';
+import { SeededRng } from '../ports/in-memory';
+import { InMemoryCalendar } from '../season/in-memory-calendar';
 import { createFixture, endDays, expectInvariants, plantAt, waterAllAndEndDay } from '../testing/farming-test-kit';
 
 const ofType = <T extends PlantingEvent['type']>(events: PlantingEvent[], type: T) =>
@@ -223,7 +224,7 @@ describe('GrowthService.endDay', () => {
       f.planting.harvest(0, 0);
       f.planting.harvest(1, 0);
       endDays(f, 5);
-      return { plots: JSON.parse(JSON.stringify(f.grid.plots)), events: f.events, items: f.inventory.count('carrot') };
+      return { plots: JSON.parse(JSON.stringify(f.grid.plots())), events: f.events, items: f.inventory.count('carrot') };
     };
     expect(run(42)).toEqual(run(42));
   });

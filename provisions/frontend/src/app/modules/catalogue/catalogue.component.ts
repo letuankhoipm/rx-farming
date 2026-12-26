@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CropDefinition } from '@farming/index';
-import { Localized } from '@interfaces/shop.types';
+import { Localized } from '@state/shop/shop.types';
 import { I18nService, TranslationKey } from '@settings/index';
 import { buildCatalogue, CATALOGUE_TABS, CatalogueBook, CatalogueEntry, CatalogueGroup, CatalogueTab } from './catalogue-entry.func';
 

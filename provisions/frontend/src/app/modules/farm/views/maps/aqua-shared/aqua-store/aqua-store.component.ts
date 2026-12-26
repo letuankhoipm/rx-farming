@@ -3,7 +3,7 @@ import { AQUA_CONFIG, AQUA_STORE_CONFIG, AquaGood, AquaSellRow, AquaStoreTab, Aq
 import { isEditableTarget } from '@core/input/pan-controller.func';
 import { HotkeyStore, I18nService, TranslationKey } from '@settings/index';
 import { AquaShopStore, PlayerStore, SeaFarmStore } from '@state/index';
-import { seafoodIcon } from '../../sea-bay/art/seafood-painter';
+import { seafoodIcon } from '../art/seafood-painter';
 import { formatCoins, localText } from '../aqua-format';
 
 const CLOSE_MS = 160;
@@ -169,7 +169,7 @@ export class AquaStoreComponent implements OnChanges, OnDestroy {
   /** The drawing of a good: the animal of a Sea bay species, the icon of a supply or the tank; null for a letter. */
   public pictureOf(good: AquaGood): string | null {
     if (good.speciesId) {
-      const species = this._sea.factory.catalog.get(good.speciesId);
+      const species = this._sea.species(good.speciesId);
       return species ? seafoodIcon(species) : null;
     }
     if (good.kind === 'tank') return SUPPLY_ICONS['tank'];
@@ -179,10 +179,10 @@ export class AquaStoreComponent implements OnChanges, OnDestroy {
 
   public rowPicture(row: AquaSellRow): string | null {
     if (row.speciesId) {
-      const species = this._sea.factory.catalog.get(row.speciesId);
+      const species = this._sea.species(row.speciesId);
       return species ? seafoodIcon(species) : null;
     }
-    const supply = this._sea.config.supplies.find((entry) => entry.id === row.refId);
+    const supply = this._sea.supply(row.refId);
     if (!supply) return null;
     return supply.effect ? (SUPPLY_ICONS[supply.effect] ?? null) : (SUPPLY_ICONS[supply.kind] ?? null);
   }

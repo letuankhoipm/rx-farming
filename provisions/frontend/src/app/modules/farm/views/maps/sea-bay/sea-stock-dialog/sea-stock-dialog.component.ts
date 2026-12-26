@@ -3,7 +3,7 @@ import { SeafoodCategory, SeaFarmConfig } from '@aquaculture/index';
 import { I18nService, TranslationKey } from '@settings/index';
 import { SpeciesOffer } from '@state/index';
 import { formatCoins, localText } from '../../aqua-shared/aqua-format';
-import { seafoodIcon } from '../art/seafood-painter';
+import { seafoodIcon } from '../../aqua-shared/art/seafood-painter';
 
 export interface StockChoice {
   speciesId: string;

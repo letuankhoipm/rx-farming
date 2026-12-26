@@ -2,16 +2,17 @@ import { Season } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
 import { Gust, swayAngles } from '../core/wind';
-import { lerpColor } from '../util/color.func';
-import { cropTextureKey, isMature } from '../util/crop-texture-key.func';
-import { tileKey } from '../util/decor.func';
-import { ObjectPool } from '../util/object-pool';
-import { hashUnit } from '../util/seeded-random.func';
-import { isTreeDefinition } from '../util/tree-state.func';
-import { TreeRenderer } from '../trees/tree-renderer';
-import { RenderContext } from './render-context';
+import { lerpColor } from '@core/graphics/color.func';
+import { cropTextureKey, isMature } from '../assets/crop-texture-key.func';
+import { tileKey } from '../assets/decor.func';
+import { ObjectPool } from '../core/object-pool';
+import { hashUnit } from '@core/graphics/seeded-random.func';
+import { isTreeDefinition } from '../assets/tree-state.func';
+import { CropHint, TreeRenderer } from '../trees/tree-renderer';
+import { TreeView } from '../trees/tree-view';
+import { RenderContext } from '../core/render-context';
 
-export type CropHint = 'plant' | 'stage' | 'wither' | 'harvest' | 'clear';
+export type { CropHint } from '../trees/tree-renderer';
 
 interface CropEntry {
   sprite: Sprite;
@@ -78,6 +79,16 @@ export class CropRenderer {
 
   public get trees(): TreeRenderer {
     return this._trees;
+  }
+
+  /** The tree drawn on tile `(x, y)`, if a tree grows there. */
+  public treeViewAt(x: number, y: number): TreeView | undefined {
+    return this._trees.viewAt(x, y);
+  }
+
+  /** The light changed: redraws every tree shadow. */
+  public refreshTreeShadows(): void {
+    this._trees.refreshShadows();
   }
 
   public reconcile(x: number, y: number, hint?: CropHint): void {

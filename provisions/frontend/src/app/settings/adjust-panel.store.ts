@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 
 /** The tab the panel opens on. */
 export const DEFAULT_ADJUST_TAB = 'settings';
@@ -7,7 +7,7 @@ export const DEFAULT_ADJUST_TAB = 'settings';
 export type AdjustPanelEvent = { type: 'opened' } | { type: 'closed' };
 
 /**
- * Whether the control panel is open and which tab shows. Other systems listen to `events$`: the game session pauses
+ * Whether the control panel is open and which tab shows. Other systems listen with `onEvent`: the game session pauses
  * the clock, the farm screen stops its animations, the farm UI turns its shortcuts off.
  */
 @Injectable()
@@ -16,9 +16,18 @@ export class AdjustPanelStore {
   private readonly _activeTab = signal(DEFAULT_ADJUST_TAB);
   private readonly _events = new Subject<AdjustPanelEvent>();
 
-  public readonly isOpen = this._open.asReadonly();
-  public readonly activeTab = this._activeTab.asReadonly();
-  public readonly events$: Observable<AdjustPanelEvent> = this._events.asObservable();
+  /** Calls `listener` each time the panel opens or closes, until the subscription ends. */
+  public onEvent(listener: (event: AdjustPanelEvent) => void): Subscription {
+    return this._events.subscribe(listener);
+  }
+
+  public isOpen(): boolean {
+    return this._open();
+  }
+
+  public activeTab(): string {
+    return this._activeTab();
+  }
 
   /** Opens on the default tab, or on `tab`. Does nothing when already open. */
   public open(tab: string = DEFAULT_ADJUST_TAB): void {

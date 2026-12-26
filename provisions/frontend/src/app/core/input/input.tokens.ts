@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { PanConfig, PanKeyEvent } from '@interfaces/pan.types';
+import { PanConfig, PanKeyEvent } from '@core/input/pan.types';
 import { DEFAULT_PAN_CONFIG } from './pan.config';
 
 /** Where key events come from. Each method returns the function that stops listening. */

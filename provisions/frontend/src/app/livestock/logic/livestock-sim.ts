@@ -84,7 +84,7 @@ function step(state: LivestockState, t: number, config: LivestockConfig, factory
     if (pen.animals.length === 0) continue;
     const wasDirty = pen.cleanliness < tuning.dirtyBelow;
     let dirt = 0;
-    for (const animal of pen.animals) dirt += factory.catalog.get(animal.speciesId)?.dirtRate ?? 0;
+    for (const animal of pen.animals) dirt += factory.species(animal.speciesId)?.dirtRate ?? 0;
     pen.cleanliness = clamp(pen.cleanliness - dirt * (weather === 'rainy' ? tuning.rainDirt : 1) * minutes);
     if (!wasDirty && pen.cleanliness < tuning.dirtyBelow) events.push({ type: 'dirty', penId: pen.id });
 

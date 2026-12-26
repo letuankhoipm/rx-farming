@@ -1,4 +1,4 @@
-import { PanConfig, PanDirection } from '@interfaces/pan.types';
+import { PanConfig, PanDirection } from '@core/input/pan.types';
 
 // TODO(spec): camera-style panning: A reveals the left side, so the content moves right. Set invertDirection to false for the literal reading.
 // TODO(spec): "0.6 to 1.2" is read as a ramp over rampMs; set min === max for a constant speed.

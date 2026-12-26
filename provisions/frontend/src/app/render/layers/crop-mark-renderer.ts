@@ -1,12 +1,11 @@
 import { Container, Sprite } from 'pixi.js';
-import { tileKey } from '../util/decor.func';
-import { ObjectPool } from '../util/object-pool';
-import { hashUnit } from '../util/seeded-random.func';
-import { isTreeDefinition } from '../util/tree-state.func';
-import { RenderContext } from './render-context';
+import { tileKey } from '../assets/decor.func';
+import { ObjectPool } from '../core/object-pool';
+import { hashUnit } from '@core/graphics/seeded-random.func';
+import { isTreeDefinition } from '../assets/tree-state.func';
+import { NET_KEY, PEST_KEY } from '../assets/placeholder-texture-factory';
+import { RenderContext } from '../core/render-context';
 
-export const PEST_KEY = 'fx_pest';
-export const NET_KEY = 'crop_net';
 
 const PESTS_PER_CROP = 3;
 const PEST_SALT = 83;

@@ -1,4 +1,4 @@
-import { PanBounds, PanConfig, PanDirection, PanState, PanStep } from '@interfaces/pan.types';
+import { PanBounds, PanConfig, PanDirection, PanState, PanStep } from '@core/input/pan.types';
 
 export const INITIAL_PAN_STATE: Readonly<PanState> = { offsetX: 0, offsetY: 0, heldMs: 0 };
 

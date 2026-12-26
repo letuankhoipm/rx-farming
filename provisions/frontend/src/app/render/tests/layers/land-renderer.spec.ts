@@ -2,7 +2,7 @@ import { GameMapConfig, PlotBlockService } from '@farming/index';
 import { Graphics, Sprite } from 'pixi.js';
 import { createFarmState } from '@render/core/farm-state';
 import { LandRenderer } from '@render/layers/land-renderer';
-import { RenderContext } from '@render/layers/render-context';
+import { RenderContext } from '@render/core/render-context';
 import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 /** A 12 x 8 world whose playable area (8 x 4 at (2, 2)) is two blocks of 4: the left one open, the right one locked. */

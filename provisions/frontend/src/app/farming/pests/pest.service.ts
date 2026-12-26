@@ -1,7 +1,7 @@
 import { PestConfig, PestConfigValues } from '../config/pest.config';
 import { SeasonConfig, SeasonConfigValues } from '../config/season.config';
 import { EventBus } from '../events/planting-events';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { ActionResult, CropDefinition, fail, isOrnamentalCrop, ok, Plot, Season } from '../model/types';
 import { Inventory, PlayerStats, Rng } from '../ports/ports';
 import { chance } from '../logic/chance';
@@ -77,7 +77,7 @@ export class PestService {
 
   private _startDay(season: Season): void {
     const rate = this._seasons.seasons[season].pestRate;
-    for (const plot of this._grid.plots) {
+    for (const plot of this._grid.plots()) {
       const crop = plot.crop;
       if (!crop || crop.withered || isOrnamentalCrop(this._registry, crop)) continue;
       const at = { x: plot.x, y: plot.y, cropId: crop.cropId };

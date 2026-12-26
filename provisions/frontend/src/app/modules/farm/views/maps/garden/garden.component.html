@@ -1,4 +1,4 @@
-<div class="fx-garden vh-100" [attr.data-season]="environment.view().season.season" [appKeyboardPan]="panView" [panEnabled]="ui.shortcutsEnabled()">
+<div class="fx-garden vh-100" [attr.data-season]="environment.view().season.season" [appKeyboardPan]="panView" [panEnabled]="ui.view().shortcutsEnabled">
   <app-farm-canvas
     [grid]="farm.grid"
     [registry]="farm.registry"
@@ -7,9 +7,9 @@
     [house]="farm.house"
     [pens]="livestock.penSource"
     [defaultZoom]="farm.zoom"
-    [grab]="livestockUi.isLivestock() ? !livestockUi.tool() : ui.isCursor() && !ui.isRemoving()"
-    [sweepCursor]="ui.sweepCursor()"
-    [supplyCursor]="ui.supplyInHand()?.image ?? null"
+    [grab]="livestockUi.isLivestock() ? !livestockUi.tool() : ui.view().isCursor && !ui.view().isRemoving"
+    [sweepCursor]="ui.view().sweepCursor"
+    [supplyCursor]="ui.view().supplyInHand?.image ?? null"
     (tileClick)="onTileClick($event)"
     (tileSelect)="onTileSelect($event)"
     (tileSweep)="onTileSweep($event)"
@@ -25,7 +25,7 @@
       <app-season-debug
         [season]="environment.view().season.season"
         [weather]="environment.weather()"
-        [shortcutsEnabled]="ui.shortcutsEnabled()"
+        [shortcutsEnabled]="ui.view().shortcutsEnabled"
         (skipDays)="session.skipDays($event)"
         (seasonChosen)="session.skipToSeason($event)"
         (weatherChosen)="session.forceWeather($event)"
@@ -34,7 +34,7 @@
         <input
           type="checkbox"
           class="form-check-input"
-          [checked]="ui.devPlantMature()"
+          [checked]="ui.view().devPlantMature"
           (change)="ui.setDevPlantMature($any($event.target).checked)"
         />
         <span class="form-check-label">Dev: plant mature (drag to select)</span>
@@ -80,15 +80,15 @@
 <app-toolbar
   [warehouseCount]="warehouse.count()"
   [inventoryCount]="warehouse.supplyCount()"
-  [inventoryActive]="ui.dialog() === 'inventory' || !!ui.supplyInHand()"
-  [catalogueOpen]="ui.dialog() === 'catalogue'"
-  [shopOpen]="ui.dialog() === 'shop'"
-  [removing]="ui.isRemoving()"
-  [harvesting]="ui.isHarvesting()"
-  [harvestTool]="ui.harvestTool()"
-  [removeTool]="ui.removeTool()"
-  [cursor]="ui.isCursor() && !ui.isRemoving()"
-  [shortcutsEnabled]="ui.shortcutsEnabled()"
+  [inventoryActive]="ui.view().dialog === 'inventory' || !!ui.view().supplyInHand"
+  [catalogueOpen]="ui.view().dialog === 'catalogue'"
+  [shopOpen]="ui.view().dialog === 'shop'"
+  [removing]="ui.view().isRemoving"
+  [harvesting]="ui.view().isHarvesting"
+  [harvestTool]="ui.view().harvestTool"
+  [removeTool]="ui.view().removeTool"
+  [cursor]="ui.view().isCursor && !ui.view().isRemoving"
+  [shortcutsEnabled]="ui.view().shortcutsEnabled"
   ($seeding)="ui.openDialog('seeds')"
   ($harvesting)="ui.selectHarvest()"
   ($harvestTool)="ui.setHarvestTool($event)"
@@ -107,13 +107,13 @@
 <app-livestock-panel></app-livestock-panel>
 
 <app-confirm-modal
-  [open]="!!ui.pendingRemoval()"
+  [open]="!!ui.view().pendingRemoval"
   title="Remove this plant?"
   confirmLabel="Remove"
   (confirmed)="onConfirmRemoval()"
   (cancelled)="ui.closeRemoval()"
 >
-  @if (ui.pendingRemoval(); as removal) {
+  @if (ui.view().pendingRemoval; as removal) {
     <div class="rxf--removal">
       <app-seed-icon class="rxf--removal-icon" [icon]="removal.icon"></app-seed-icon>
       @if (removal.ornamental) {
@@ -129,23 +129,23 @@
 </app-confirm-modal>
 
 <app-confirm-modal
-  [open]="ui.pendingRemoveAll() !== null"
+  [open]="ui.view().pendingRemoveAll !== null"
   title="Remove all plants?"
   confirmLabel="Remove all"
   (confirmed)="onConfirmRemoveAll()"
   (cancelled)="ui.closeRemoveAll()"
 >
-  <p class="mb-0">Remove all {{ ui.pendingRemoveAll() }} {{ ui.pendingRemoveAll() === 1 ? 'plant' : 'plants' }}? They give no harvest and this cannot be undone.</p>
+  <p class="mb-0">Remove all {{ ui.view().pendingRemoveAll }} {{ ui.view().pendingRemoveAll === 1 ? 'plant' : 'plants' }}? They give no harvest and this cannot be undone.</p>
 </app-confirm-modal>
 
 <app-confirm-modal
-  [open]="!!ui.pendingAreaRemoval()"
+  [open]="!!ui.view().pendingAreaRemoval"
   title="Remove living plants?"
   confirmLabel="Remove"
   (confirmed)="onConfirmAreaRemoval()"
   (cancelled)="ui.closeAreaRemoval()"
 >
-  @if (ui.pendingAreaRemoval(); as area) {
+  @if (ui.view().pendingAreaRemoval; as area) {
     <p class="mb-0">
       The shovel passed over {{ area.targets.length }} living {{ area.targets.length === 1 ? 'plant' : 'plants' }}. Removing
       {{ area.targets.length === 1 ? 'it gives' : 'them gives' }} no harvest and cannot be undone.
@@ -153,7 +153,7 @@
   }
 </app-confirm-modal>
 
-@if (ui.ornamentMenu(); as menu) {
+@if (ui.view().ornamentMenu; as menu) {
   <div
     class="rxf--ornament-menu"
     role="menu"
@@ -168,12 +168,12 @@
   </div>
 }
 
-@if (ui.notice(); as notice) {
+@if (ui.view().notice; as notice) {
   <div class="rxf--notice" role="status">{{ notice }}</div>
 }
 
 <app-warehouse
-  [open]="ui.dialog() === 'warehouse'"
+  [open]="ui.view().dialog === 'warehouse'"
   [items]="warehouse.items()"
   [gain]="warehouse.gain()"
   [silver]="warehouse.silver()"
@@ -183,24 +183,24 @@
   (closed)="ui.closeDialog()"
 ></app-warehouse>
 
-<app-shop [open]="ui.dialog() === 'shop'" (closed)="ui.closeDialog()"></app-shop>
+<app-shop [open]="ui.view().dialog === 'shop'" (closed)="ui.closeDialog()"></app-shop>
 
 <app-inventory
-  [open]="ui.dialog() === 'inventory'"
+  [open]="ui.view().dialog === 'inventory'"
   [groups]="warehouse.supplies()"
-  [heldItemId]="ui.supplyInHand()?.itemId ?? null"
+  [heldItemId]="ui.view().supplyInHand?.itemId ?? null"
   (supplySelected)="ui.selectSupply({ itemId: $event.itemId, tab: $event.tab, image: $event.image ?? null })"
   (closed)="ui.closeDialog()"
 ></app-inventory>
 
-<app-catalogue [open]="ui.dialog() === 'catalogue'" [crops]="catalogueCrops" (closed)="ui.closeDialog()"></app-catalogue>
+<app-catalogue [open]="ui.view().dialog === 'catalogue'" [crops]="catalogueCrops" (closed)="ui.closeDialog()"></app-catalogue>
 
-<app-house-door-dialog [open]="ui.dialog() === 'house'" (closed)="ui.closeDialog()"></app-house-door-dialog>
+<app-house-door-dialog [open]="ui.view().dialog === 'house'" (closed)="ui.closeDialog()"></app-house-door-dialog>
 
 <app-seed-picker-modal
-  [open]="ui.dialog() === 'seeds'"
+  [open]="ui.view().dialog === 'seeds'"
   [seeds]="warehouse.seeds()"
-  [selectedCropId]="ui.selectedSeed()?.cropId ?? null"
+  [selectedCropId]="ui.view().selectedSeed?.cropId ?? null"
   (seedSelected)="ui.selectSeed($event)"
   (closed)="ui.closeDialog()"
 ></app-seed-picker-modal>

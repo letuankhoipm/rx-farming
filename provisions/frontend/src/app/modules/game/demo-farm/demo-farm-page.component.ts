@@ -29,7 +29,7 @@ export class DemoFarmPageComponent {
   @HostListener('document:keydown', ['$event'])
   public onKeydown(event: KeyboardEvent): void {
     if (event.code !== DEV_TOOLS_KEY.code || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (!this._ui.shortcutsEnabled() || isEditableTarget(event.target)) return;
+    if (!this._ui.view().shortcutsEnabled || isEditableTarget(event.target)) return;
     event.preventDefault();
     this.dev.toggleOpen();
   }

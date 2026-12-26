@@ -1,7 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
-import { FLOOD_JOINTS, FloodJoint, floodJointKey, floodJointRipples, FloodLevel } from '../util/autotile.func';
-import { ObjectPool } from '../util/object-pool';
-import { RenderContext } from './render-context';
+import { FLOOD_JOINTS, FloodJoint, floodJointKey, floodJointRipples, FloodLevel } from '../assets/autotile.func';
+import { ObjectPool } from '../core/object-pool';
+import { RenderContext } from '../core/render-context';
 
 interface JointEntry {
   joint: FloodJoint;

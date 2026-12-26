@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, InjectionToken, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AquaStoreView, LocalText, SeaResult } from '@aquaculture/index';
 import { isEditableTarget } from '@core/input/pan-controller.func';
@@ -15,6 +15,9 @@ import { effectsQuality } from './weather/sea-fx-quality';
 import { SeaWeatherMix } from './weather/sea-weather-look';
 
 const NOTICE_MS = 2600;
+
+/** The clock of the animation frames, which the weather fade is timed on. */
+export const SEA_FRAME_CLOCK = new InjectionToken<() => number>('SEA_FRAME_CLOCK', { providedIn: 'root', factory: () => () => performance.now() });
 
 /**
  * `/game/<mode>/sea-bay` (RXF-016): a grid of sea tiles farmed like the land. With no tool in hand a tile opens its
@@ -44,6 +47,7 @@ export class SeaBayComponent implements OnInit, OnDestroy {
   private readonly _router = inject(Router);
   private readonly _mode = inject(GAME_MODE);
   private readonly _settings = inject(SettingsStore);
+  private readonly _frameClock = inject(SEA_FRAME_CLOCK);
   private _seenSea = this.sea.events().id;
   private _seenWeather = this.sea.weather().now;
 
@@ -74,7 +78,7 @@ export class SeaBayComponent implements OnInit, OnDestroy {
     const index = this.ui.underwater();
     return index === null ? null : (this.sea.tiles()[index] ?? null);
   });
-  public readonly shortcutsEnabled = computed(() => this._farmUi.shortcutsEnabled() && !this.ui.covered() && this._pendingBuild() === null);
+  public readonly shortcutsEnabled = computed(() => this._farmUi.view().shortcutsEnabled && !this.ui.covered() && this._pendingBuild() === null);
   private readonly _storeView = signal<AquaStoreView>('juveniles');
   /** The tab the Aqua Store opens on. */
   public readonly storeView = this._storeView.asReadonly();
@@ -95,7 +99,7 @@ export class SeaBayComponent implements OnInit, OnDestroy {
     effect(() => {
       const weather = this.sea.weather().now;
       untracked(() => {
-        this.weatherMix.set(weather, performance.now());
+        this.weatherMix.set(weather, this._frameClock());
         if (weather === this._seenWeather) return;
         this._seenWeather = weather;
         this._flash(this.i18n.t(`seaWx.now.${weather}`));
@@ -105,8 +109,8 @@ export class SeaBayComponent implements OnInit, OnDestroy {
     effect(() => {
       const covered = this.ui.covered() || this._pendingBuild() !== null;
       untracked(() => {
-        if (covered && this._farmUi.dialog() === null) this._farmUi.openDialog('region');
-        else if (!covered && this._farmUi.dialog() === 'region') this._farmUi.closeDialog();
+        if (covered && this._farmUi.view().dialog === null) this._farmUi.openDialog('region');
+        else if (!covered && this._farmUi.view().dialog === 'region') this._farmUi.closeDialog();
       });
     });
   }
@@ -119,7 +123,7 @@ export class SeaBayComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     if (this._noticeTimer !== null) clearTimeout(this._noticeTimer);
-    if (this._farmUi.dialog() === 'region') this._farmUi.closeDialog();
+    if (this._farmUi.view().dialog === 'region') this._farmUi.closeDialog();
   }
 
   /** The backquote key shows or hides the dev panel, as on the demo farm; not while a dialog is open or a field is typed in. */
@@ -235,7 +239,7 @@ export class SeaBayComponent implements OnInit, OnDestroy {
   // ------------------------------------------------------------ dialogs
 
   public buyJuveniles(speciesId: string): void {
-    const pack = this.sea.factory.catalog.get(speciesId)?.packSize ?? 0;
+    const pack = this.sea.factory.species(speciesId)?.packSize ?? 0;
     this._report(this.sea.buyJuveniles(speciesId), 'seaOk.bought', { n: pack, name: speciesName(this.sea.factory, speciesId, this.i18n) });
   }
 

@@ -1,6 +1,6 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
 import { SeaWeather } from '@aquaculture/index';
-import { CameraState } from '@render/util/coords.func';
+import { CameraState } from '@render/core/coords.func';
 import { EffectsQuality } from '@settings/index';
 import { SeaCamera } from '../camera/sea-camera';
 import { SeaCameraInput } from '../camera/sea-camera-input';
@@ -167,7 +167,7 @@ export class SeaSurfaceComponent implements AfterViewInit, OnChanges, OnDestroy 
     scene.step(dtMs / 1000);
     scene.draw();
     for (const target of this._targets) {
-      const bob = scene.field.bob(target.x, target.y);
+      const bob = scene.bob(target.x, target.y);
       const lift = Math.round(bob.y * 2) / 2;
       target.el.style.transform = target.tilt ? `translate3d(0, ${lift}px, 0) rotate(${bob.tilt.toFixed(2)}deg)` : `translate3d(0, ${lift}px, 0)`;
     }

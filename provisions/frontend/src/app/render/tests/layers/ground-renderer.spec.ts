@@ -1,7 +1,7 @@
 import { PlotBlockService } from '@farming/index';
 import { createFarmState } from '@render/core/farm-state';
 import { GroundRenderer } from '@render/layers/ground-renderer';
-import { RenderContext } from '@render/layers/render-context';
+import { RenderContext } from '@render/core/render-context';
 import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 
 describe('GroundRenderer', () => {

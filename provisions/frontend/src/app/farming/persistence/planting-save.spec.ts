@@ -1,5 +1,5 @@
-import { PlotGrid } from '../model/plot-grid';
-import { CropRegistry } from '../logic/crop-registry';
+import { PlotGrid } from '../land/plot-grid';
+import { CropRegistry } from '../crops/crop-registry';
 import { createFixture, DEFAULT_CROP_DATA, plantAt, waterAllAndEndDay } from '../testing/farming-test-kit';
 import { load, migrate, PLANTING_SAVE_VERSION, PlantingSaveData, SaveLogger, serialize } from './planting-save';
 
@@ -39,7 +39,7 @@ describe('planting save', () => {
     const report = load(JSON.parse(json), restored, f.registry, logger);
 
     expect(report.repairs).toEqual([]);
-    expect(restored.plots).toEqual(f.grid.plots);
+    expect(restored.plots()).toEqual(f.grid.plots());
     expect(restored.get(1, 0)!.crop!.requiredDaysOverride).toBe(2);
     expect(logger.warn).not.toHaveBeenCalled();
     expect(logger.error).not.toHaveBeenCalled();

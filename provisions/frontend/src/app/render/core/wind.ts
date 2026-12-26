@@ -21,11 +21,15 @@ const SWELL_DEPTH = 0.3;
 export class Wind {
   private _weather: Weather = 'sunny';
   private _breeze: WindConfig | undefined;
+  /** The wind the weather or the breeze asks for; the one blowing turns into it. */
+  private _target: WindConfig | undefined;
   private _wind: WindConfig | undefined;
   private _strength = 0;
   private _timeMs = 0;
 
-  constructor(private readonly _config: RenderConfigValues) {}
+  constructor(private readonly _config: RenderConfigValues) {
+    this._retarget();
+  }
 
   /** Time for everything that sways. */
   public get timeMs(): number {
@@ -39,21 +43,26 @@ export class Wind {
 
   public setWeather(weather: Weather): void {
     this._weather = weather;
+    this._retarget();
   }
 
   /** Wind on days whose weather has none of its own. */
   public setBreeze(breeze: WindConfig | undefined): void {
     this._breeze = breeze;
+    this._retarget();
   }
 
   public update(deltaMs: number): void {
-    const { wind, windFadeMs } = this._config.weather;
-    const target = wind[this._weather] ?? this._breeze;
-    const step = deltaMs / windFadeMs;
+    const target = this._target;
+    const step = deltaMs / this._config.weather.windFadeMs;
     // The old wind settles as it was before a new one rises, so plants never jump from one lean to another.
     if (this._strength === 0) this._wind = target;
     this._strength = target && target === this._wind ? Math.min(1, this._strength + step) : Math.max(0, this._strength - step);
     this._timeMs += deltaMs * (1 + ((this._wind?.swaySpeed ?? 1) - 1) * this._strength);
+  }
+
+  private _retarget(): void {
+    this._target = this._config.weather.wind[this._weather] ?? this._breeze;
   }
 }
 

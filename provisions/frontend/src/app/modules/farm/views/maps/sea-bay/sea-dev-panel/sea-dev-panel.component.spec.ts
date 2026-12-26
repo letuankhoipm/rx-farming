@@ -69,7 +69,7 @@ describe('SeaDevPanelComponent', () => {
     expect(player.progress()).toEqual({ level: panel.allSpeciesLevel, xp: 0 });
     expect(button('unlock-all').disabled).toBeTrue();
 
-    const crab = sea.factory.catalog.get('mud_crab')!;
+    const crab = sea.factory.species('mud_crab')!;
     const before = sea.state().inventory[juvenileKey('mud_crab')] ?? 0;
     click('items');
     expect(sea.state().inventory[juvenileKey('mud_crab')]).toBe(before + crab.packSize * SEA_DEV_GIFTS.packs);

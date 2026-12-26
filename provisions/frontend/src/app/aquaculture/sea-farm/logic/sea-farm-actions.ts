@@ -81,7 +81,7 @@ export function tankUsed(state: SeaFarmState): number {
 
 /** Coins one unit of a lot sells for: price × grade, less as it loses freshness (40 % at the very end). */
 export function lotUnitPrice(config: SeaFarmConfig, factory: SeafoodFactory, lot: TankLot): number {
-  const species = factory.catalog.get(lot.speciesId);
+  const species = factory.species(lot.speciesId);
   if (!species) return 0;
   const grade = config.grades[lot.grade]?.price ?? 1;
   return Math.max(1, Math.round(species.sellPrice * grade * (0.4 + (0.6 * lot.freshness) / 100)));
@@ -102,8 +102,8 @@ export function seaTileStatus(state: SeaFarmState, index: number, ctx: Pick<SeaC
 // ---------------------------------------------------------------- shop
 
 /** Buys packs of juveniles of a species the player's level allows. */
-export function buyJuveniles(state: SeaFarmState, speciesId: string, packs: number, ctx: SeaContext): SeaResult {
-  const species = ctx.factory.catalog.get(speciesId);
+function buyJuveniles(state: SeaFarmState, speciesId: string, packs: number, ctx: SeaContext): SeaResult {
+  const species = ctx.factory.species(speciesId);
   if (!species) return fail('unknownSpecies');
   if (!Number.isInteger(packs) || packs < 1) return fail('quantity');
   if (ctx.level < species.unlockLevel) return fail('level', species.unlockLevel);
@@ -114,7 +114,7 @@ export function buyJuveniles(state: SeaFarmState, speciesId: string, packs: numb
 }
 
 /** Buys packs of feed, medicine or equipment. */
-export function buySupply(state: SeaFarmState, supplyId: string, packs: number, ctx: SeaContext): SeaResult {
+function buySupply(state: SeaFarmState, supplyId: string, packs: number, ctx: SeaContext): SeaResult {
   const supply = supplyOf(ctx.config, supplyId);
   if (!supply) return fail('unknownSupply');
   if (!Number.isInteger(packs) || packs < 1) return fail('quantity');
@@ -132,7 +132,7 @@ export function itemSpeciesId(key: string): string | undefined {
 /** Coins one unit of an inventory item (a juvenile, a pellet, a dose) is bought for; undefined for an unknown item. */
 export function itemUnitPrice(ctx: Pick<SeaContext, 'config' | 'factory'>, key: string): number | undefined {
   const speciesId = itemSpeciesId(key);
-  if (speciesId !== undefined) return ctx.factory.catalog.get(speciesId)?.seedCost;
+  if (speciesId !== undefined) return ctx.factory.species(speciesId)?.seedCost;
   const supply = supplyOf(ctx.config, key);
   return supply ? supply.price / supply.pack : undefined;
 }
@@ -143,7 +143,7 @@ export function itemSellValue(ctx: Pick<SeaContext, 'config' | 'factory'>, key: 
 }
 
 /** Sells juveniles or supplies that are not needed back to the Aqua Store, at `rate` of their price. */
-export function sellItem(state: SeaFarmState, key: string, quantity: number, rate: number, ctx: SeaContext): SeaResult {
+function sellItem(state: SeaFarmState, key: string, quantity: number, rate: number, ctx: SeaContext): SeaResult {
   if (itemUnitPrice(ctx, key) === undefined) return fail(itemSpeciesId(key) !== undefined ? 'unknownSpecies' : 'unknownSupply');
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > have(state, key)) return fail('quantity');
   const earned = itemSellValue(ctx, key, quantity, rate);
@@ -184,7 +184,7 @@ function isTarget(value: Target | SeaResult): value is Target {
 }
 
 /** Builds one more tile of the bay. */
-export function buildTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
+function buildTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
   const tile = state.tiles[index];
   if (!Number.isInteger(index) || !tile) return fail('unknownTile');
   if (tile.built) return fail('alreadyBuilt');
@@ -195,7 +195,7 @@ export function buildTile(state: SeaFarmState, index: number, ctx: SeaContext): 
 }
 
 /** Releases `count` juveniles from the inventory into an empty tile; they come fed. */
-export function stockTile(state: SeaFarmState, index: number, speciesId: string, count: number, ctx: SeaContext): SeaResult {
+function stockTile(state: SeaFarmState, index: number, speciesId: string, count: number, ctx: SeaContext): SeaResult {
   const tile = builtTile(state, index);
   if (!isTile(tile)) return tile;
   const model = ctx.factory.create(speciesId);
@@ -210,7 +210,7 @@ export function stockTile(state: SeaFarmState, index: number, speciesId: string,
 }
 
 /** Feeds a tile with its species' feed from the inventory; the leftovers dirty the water. */
-export function feedTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
+function feedTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
   const found = stocked(state, index, ctx);
   if (!isTarget(found)) return found;
   const { tile, batch, model } = found;
@@ -226,7 +226,7 @@ export function feedTile(state: SeaFarmState, index: number, ctx: SeaContext): S
 }
 
 /** Cleans the net and the water of a tile. */
-export function cleanTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
+function cleanTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
   const tile = builtTile(state, index);
   if (!isTile(tile)) return tile;
   if (tile.cleanliness >= 100) return fail('notNeeded');
@@ -243,7 +243,7 @@ export function medicineFor(config: SeaFarmConfig, state: SeaFarmState): SupplyC
 }
 
 /** Cures a sick tile with one dose of medicine, which also gives some health back. */
-export function treatTile(state: SeaFarmState, index: number, ctx: SeaContext, medicineId?: string): SeaResult {
+function treatTile(state: SeaFarmState, index: number, ctx: SeaContext, medicineId?: string): SeaResult {
   const found = stocked(state, index, ctx);
   if (!isTarget(found)) return found;
   if (!found.batch.sick) return fail('notSick');
@@ -255,7 +255,7 @@ export function treatTile(state: SeaFarmState, index: number, ctx: SeaContext, m
 }
 
 /** Installs one piece of equipment from the inventory on a tile; it stays for every batch after. */
-export function installGear(state: SeaFarmState, index: number, gearId: string, ctx: SeaContext): SeaResult {
+function installGear(state: SeaFarmState, index: number, gearId: string, ctx: SeaContext): SeaResult {
   const tile = builtTile(state, index);
   if (!isTile(tile)) return tile;
   const gear = supplyOf(ctx.config, gearId);
@@ -266,7 +266,7 @@ export function installGear(state: SeaFarmState, index: number, gearId: string, 
 }
 
 /** Harvests a ready tile as one batch into the holding tank, graded by its model. */
-export function harvestTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
+function harvestTile(state: SeaFarmState, index: number, ctx: SeaContext): SeaResult {
   const found = stocked(state, index, ctx);
   if (!isTarget(found)) return found;
   const { tile, batch, model } = found;
@@ -282,7 +282,7 @@ export function harvestTile(state: SeaFarmState, index: number, ctx: SeaContext)
 // ---------------------------------------------------------------- holding tank
 
 /** Sells one lot of the tank. */
-export function sellLot(state: SeaFarmState, lotId: number, ctx: SeaContext): SeaResult {
+function sellLot(state: SeaFarmState, lotId: number, ctx: SeaContext): SeaResult {
   const lot = state.tank.lots.find((entry) => entry.id === lotId);
   if (!lot) return fail('nothing');
   const earned = lotUnitPrice(ctx.config, ctx.factory, lot) * lot.count;
@@ -290,19 +290,67 @@ export function sellLot(state: SeaFarmState, lotId: number, ctx: SeaContext): Se
 }
 
 /** Sells everything in the tank. */
-export function sellAllLots(state: SeaFarmState, ctx: SeaContext): SeaResult {
+function sellAllLots(state: SeaFarmState, ctx: SeaContext): SeaResult {
   if (state.tank.lots.length === 0) return fail('nothing');
   const earned = state.tank.lots.reduce((sum, lot) => sum + lotUnitPrice(ctx.config, ctx.factory, lot) * lot.count, 0);
   return done({ ...state, tank: { ...state.tank, lots: [] } }, { earned });
 }
 
 /** Buys the next size of holding tank: more room, slower loss of freshness. */
-export function upgradeTank(state: SeaFarmState, ctx: SeaContext): SeaResult {
+function upgradeTank(state: SeaFarmState, ctx: SeaContext): SeaResult {
   const next = ctx.config.tank[state.tank.level + 1];
   if (!next) return fail('maxLevel');
   const short = afford(ctx, next.cost);
   if (short) return short;
   return done({ ...state, tank: { ...state.tank, level: state.tank.level + 1 } }, { cost: next.cost });
+}
+
+/** A player action on the Sea Bay farm: what to do, and to which tile, lot or item. */
+export type SeaCommand =
+  | { kind: 'buyJuveniles'; speciesId: string; packs: number }
+  | { kind: 'buySupply'; supplyId: string; packs: number }
+  | { kind: 'sellItem'; key: string; quantity: number; rate: number }
+  | { kind: 'build'; index: number }
+  | { kind: 'stock'; index: number; speciesId: string; count: number }
+  | { kind: 'feed'; index: number }
+  | { kind: 'clean'; index: number }
+  | { kind: 'treat'; index: number }
+  | { kind: 'installGear'; index: number; gearId: string }
+  | { kind: 'harvest'; index: number }
+  | { kind: 'sellLot'; lotId: number }
+  | { kind: 'sellAllLots' }
+  | { kind: 'upgradeTank' };
+
+/** Runs one player action on a copy of the state; a refused one changes nothing. */
+export function runSeaAction(state: SeaFarmState, command: SeaCommand, ctx: SeaContext): SeaResult {
+  switch (command.kind) {
+    case 'buyJuveniles':
+      return buyJuveniles(state, command.speciesId, command.packs, ctx);
+    case 'buySupply':
+      return buySupply(state, command.supplyId, command.packs, ctx);
+    case 'sellItem':
+      return sellItem(state, command.key, command.quantity, command.rate, ctx);
+    case 'build':
+      return buildTile(state, command.index, ctx);
+    case 'stock':
+      return stockTile(state, command.index, command.speciesId, command.count, ctx);
+    case 'feed':
+      return feedTile(state, command.index, ctx);
+    case 'clean':
+      return cleanTile(state, command.index, ctx);
+    case 'treat':
+      return treatTile(state, command.index, ctx);
+    case 'installGear':
+      return installGear(state, command.index, command.gearId, ctx);
+    case 'harvest':
+      return harvestTile(state, command.index, ctx);
+    case 'sellLot':
+      return sellLot(state, command.lotId, ctx);
+    case 'sellAllLots':
+      return sellAllLots(state, ctx);
+    case 'upgradeTank':
+      return upgradeTank(state, ctx);
+  }
 }
 
 // ---------------------------------------------------------------- what a tile allows

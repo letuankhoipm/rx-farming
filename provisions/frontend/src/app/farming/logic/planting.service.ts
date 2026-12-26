@@ -1,12 +1,12 @@
 import { PlantingConfig, PlantingConfigValues } from '../config/planting.config';
 import { EventBus } from '../events/planting-events';
 import { fertilizedYield } from '../fertilizer/fertilizer';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { ActionResult, CropInstance, fail, ok, Plot, YieldModifier } from '../model/types';
 import { Calendar, GameClock, Inventory, PlayerStats, Rng, WeatherSource } from '../ports/ports';
-import { bloomColorCount } from '../model/tree-visual';
-import { CropRegistry } from './crop-registry';
-import { rollFruitSet } from './fruit-set';
+import { bloomColorCount } from '../crops/visual-kind';
+import { CropRegistry } from '../crops/crop-registry';
+import { rollFruitSet } from '../crops/fruit-set';
 
 export interface PlantingServiceDeps {
   grid: PlotGrid;
@@ -153,7 +153,7 @@ export class PlantingService {
   /** Harvests every ripe plot, row-major, and returns what each gave. A plot whose yield does not fit is left as it is. */
   public harvestAll(): HarvestValue[] {
     const harvested: HarvestValue[] = [];
-    for (const { x, y } of this._grid.plots) {
+    for (const { x, y } of this._grid.plots()) {
       const result = this.harvest(x, y);
       if (result.ok) harvested.push(result.value);
     }

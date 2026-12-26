@@ -1,9 +1,9 @@
 import { Container, Sprite } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
-import { ObjectPool } from '../util/object-pool';
-import { createSeededRandom, hash } from '../util/seeded-random.func';
-import { isTreeDefinition } from '../util/tree-state.func';
-import { RenderContext } from './render-context';
+import { ObjectPool } from '../core/object-pool';
+import { createSeededRandom, hash } from '@core/graphics/seeded-random.func';
+import { isTreeDefinition } from '../assets/tree-state.func';
+import { RenderContext } from '../core/render-context';
 
 const SPARKLE_VARIANTS = 3;
 const SPARKLE_TRAVEL_PX = 12;

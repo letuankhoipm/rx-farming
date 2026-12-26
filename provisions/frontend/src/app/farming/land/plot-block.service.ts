@@ -1,5 +1,5 @@
 import { EventBus } from '../events/planting-events';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from './plot-grid';
 import { ActionResult, fail, ok, Plot } from '../model/types';
 import { GameMapConfig, MapLayout, PlotBlock, PlotBlockSave, TileAccess, TilePoint } from './land.types';
 import { blockId, resolveMapLayout } from './map-layout';

@@ -1,9 +1,9 @@
 import { Container, Sprite } from 'pixi.js';
 import { WindConfig } from '../config/render.config';
 import { Gust } from '../core/wind';
-import { createSeededRandom } from '../util/seeded-random.func';
-import { WIND_STREAK_KEY, windLeafKey } from '../util/weather.func';
-import { RenderContext } from './render-context';
+import { createSeededRandom } from '@core/graphics/seeded-random.func';
+import { WIND_STREAK_KEY, windLeafKey } from '../assets/weather.func';
+import { RenderContext } from '../core/render-context';
 
 const DENSITY_AREA_PX = 10_000;
 const WIND_SALT = 17;

@@ -7,7 +7,7 @@ describe('AdjustPanelStore', () => {
   beforeEach(() => {
     panel = new AdjustPanelStore();
     events = [];
-    panel.events$.subscribe((event) => events.push(event));
+    panel.onEvent((event) => events.push(event));
   });
 
   it('is closed at first, on the settings tab', () => {

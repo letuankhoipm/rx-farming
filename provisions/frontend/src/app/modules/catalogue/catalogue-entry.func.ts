@@ -17,10 +17,10 @@ import {
   Weather,
   WEATHERS,
 } from '@farming/index';
-import { Localized } from '@interfaces/shop.types';
-import { SUPPLY_TABS, SupplyTab } from '@modules/inventory/inventory-item.func';
-import { DEFAULT_SEED_PRICE, growDaysOf, SHOP_CATALOG, ShopCatalog } from '@modules/shop/shop-catalog.func';
-import { SELL_PRICES, sellPrice } from '@modules/warehouse/sell-price.config';
+import { Localized } from '@state/shop/shop.types';
+import { SUPPLY_TABS, SupplyTab } from '@state/shop/inventory-item.func';
+import { DEFAULT_SEED_PRICE, growDaysOf, SHOP_CATALOG, ShopCatalog } from '@state/shop/shop-catalog.func';
+import { SELL_PRICES, sellPrice } from '@state/warehouse/sell-price.config';
 import { Language, translate, TranslationKey } from '@settings/index';
 
 export type CatalogueTab = 'plants' | 'items' | 'weather' | 'animals';

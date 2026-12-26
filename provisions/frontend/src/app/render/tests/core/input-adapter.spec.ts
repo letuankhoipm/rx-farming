@@ -1,6 +1,6 @@
 import { Container } from 'pixi.js';
 import { RenderConfig } from '@render/config/render.config';
-import { Projection } from '@render/util/projection.func';
+import { Projection } from '@render/core/projection.func';
 import { CameraController } from '@render/core/camera-controller';
 import { FarmViewEvents } from '@render/core/farm-state';
 import { InputAdapter } from '@render/core/input-adapter';

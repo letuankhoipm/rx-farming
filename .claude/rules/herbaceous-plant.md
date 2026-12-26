@@ -69,7 +69,7 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
     "weather": { "sunny": 0, "cloudy": 0, "rainy": 1, "stormy": -1, "snowy": -1 }
   }
   ```
-- Khi cây vào giai đoạn cuối (chín), `GrowthService` gieo số buồng bằng `rollFruitSet` (`logic/fruit-set.ts`):
+- Khi cây vào giai đoạn cuối (chín), `GrowthService` gieo số buồng bằng `rollFruitSet` (`crops/fruit-set.ts`):
   - Bốc ngẫu nhiên đều trong `[min, max]`.
   - Cộng độ lệch của mùa hiện tại và của thời tiết lúc đó (`WeatherSource`, do `EnvironmentService` cung cấp).
   - Kẹp lại vào `[min, max]`.
@@ -79,7 +79,7 @@ Cây thân thảo có thân mềm là thân giả gồm nhiều lớp bẹ lá, 
 - Validation: `min` ≥ 1, `min` ≤ `max` ≤ `visual.fruit.maxVisible`, `perFruit` ≥ 1. Độ lệch là số nguyên trong `-3..3`, chỉ dùng tên mùa và tên thời tiết hợp lệ.
 - Save: `fruitCount` sai kiểu bị bỏ đi (cây được giữ lại) và sẽ được gieo lại.
 
-## 5. Phần vẽ (`render/assets/herbaceous-painter.ts`)
+## 5. Phần vẽ (`render/assets/plant/herbaceous-painter.ts`)
 
 - Đây là module pixel-art riêng cho cây thân thảo. `TreeTextureFactory` gọi sang module này cho thân kiểu `stem`, tán kiểu `fronds`, cây héo kiểu `stem` và quả dạng `bunch`. Bảng màu dùng chung nằm ở `pixel-palette.ts`.
   - `paintPseudostem`: các bẹ lá xếp chồng và nghiêng chéo, mép trên của mỗi bẹ sáng, mép dưới có nếp tối; thân thon dần lên ngọn, gốc hơi loe. Texture thân rộng hơn thân một chút để vẽ gốc loe và cỏ.

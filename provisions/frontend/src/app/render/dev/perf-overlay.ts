@@ -1,5 +1,5 @@
 import { Container, Text, Ticker } from 'pixi.js';
-import { appFontFamily } from '../util/app-font.func';
+import { appFontFamily } from '../core/app-font.func';
 
 const REFRESH_MS = 500;
 const FONT_SIZE = 12;

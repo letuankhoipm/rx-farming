@@ -1,5 +1,5 @@
 import { RenderConfig } from '@render/config/render.config';
-import { Point } from '@render/util/coords.func';
+import { Point } from '@render/core/coords.func';
 import { SeaCamera } from './sea-camera';
 
 interface Drag {

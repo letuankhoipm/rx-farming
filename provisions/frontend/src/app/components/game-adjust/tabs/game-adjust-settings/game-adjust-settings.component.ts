@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { LOGIN_URL } from '@modules/game/game-core/player.guard';
+import { LOGIN_URL } from '@core/api/auth.api';
 import {
   I18nService,
   SelectOption,

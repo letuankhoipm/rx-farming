@@ -20,14 +20,13 @@
     "paths": {
       "@modals/*": ["./src/app/modals/*"],
       "@models/*": ["./src/app/models/*"],
-      "@layouts/*": ["./src/app/layouts/*"],
+      "@layouts/*": ["./src/app/modules/layouts/*"],
       "@core/*": ["./src/app/core/*"],
       "@farming/*": ["./src/app/farming/*"],
       "@aquaculture/*": ["./src/app/aquaculture/*"],
       "@livestock/*": ["./src/app/livestock/*"],
       "@player/*": ["./src/app/player/*"],
       "@rxf/contracts": ["../packages/contracts/src/index.ts"],
-      "@game-core/*": ["./src/app/game-core/*"],
       "@audio/*": ["./src/app/audio/*"],
       "@render/*": ["./src/app/render/*"],
       "@state/*": ["./src/app/state/*"],
@@ -50,8 +49,7 @@
       "@directives/*": ["./src/app/directives/*"],
       "@graphql/*": ["./src/app/graphql/*"],
       "@generated/*": ["./src/generated/*"],
-      "@pipe/*": ["./src/app/pipe/*"],
-      "@interfaces/*": ["./src/app/interfaces/*"]
+      "@pipe/*": ["./src/app/pipe/*"]
     },
     "useDefineForClassFields": false,
     "types": ["jasmine"]

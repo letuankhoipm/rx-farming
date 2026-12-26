@@ -3,7 +3,7 @@ import { TankView } from '@state/index';
 import { SEA_FARM_CONFIG, SeafoodFactory } from '@aquaculture/index';
 import { SeaTankDialogComponent } from './sea-tank-dialog.component';
 
-const MUD_CRAB = SeafoodFactory.default.catalog.get('mud_crab')!;
+const MUD_CRAB = SeafoodFactory.default.species('mud_crab')!;
 
 const TANK: TankView = {
   level: 0,
@@ -13,7 +13,7 @@ const TANK: TankView = {
   next: { capacity: 90, cost: 400 },
   value: 20 * 6 + 6 * 52,
   lots: [
-    { lot: { id: 1, speciesId: 'whiteleg_shrimp', count: 20, grade: 'M', harvestedAt: 0, freshness: 100 }, species: SeafoodFactory.default.catalog.get('whiteleg_shrimp')!, unitPrice: 6, value: 120 },
+    { lot: { id: 1, speciesId: 'whiteleg_shrimp', count: 20, grade: 'M', harvestedAt: 0, freshness: 100 }, species: SeafoodFactory.default.species('whiteleg_shrimp')!, unitPrice: 6, value: 120 },
     { lot: { id: 2, speciesId: 'mud_crab', count: 6, grade: 'premium', harvestedAt: 0, freshness: 57.2 }, species: MUD_CRAB, unitPrice: 52, value: 312 },
   ],
 };

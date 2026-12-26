@@ -1,7 +1,7 @@
-import { FLOOD_JOINTS, FloodJoint, floodJointRipples, MASK_EAST, MASK_NORTH, MASK_SOUTH, MASK_WEST } from '../util/autotile.func';
-import { lerpColor } from '../util/color.func';
-import { ViewMode } from '../util/projection.func';
-import { createSeededRandom, hashUnit } from '../util/seeded-random.func';
+import { FLOOD_JOINTS, FloodJoint, floodJointRipples, MASK_EAST, MASK_NORTH, MASK_SOUTH, MASK_WEST } from './autotile.func';
+import { lerpColor } from '@core/graphics/color.func';
+import { ViewMode } from '../core/projection.func';
+import { createSeededRandom, hashUnit } from '@core/graphics/seeded-random.func';
 import { PixelCanvas } from './pixel-canvas';
 import { BarkTones, barkTones, GRASS_BLADE_TONES, leafTones, PIXEL_OUTLINE } from './pixel-palette';
 

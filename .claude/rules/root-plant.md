@@ -55,9 +55,9 @@ Cây lấy củ **thu hoạch củ** nằm dưới đất thay vì quả. Cơ ch
 
 | File | Nội dung |
 |---|---|
-| `render/assets/root-painter.ts` | `paintRoot` (củ đứng và đất vun), `paintPulledRoot`, cỡ củ `rootSize` / `rootExtent` / `pulledRootSize`; hằng số `ROOT_STAGE`, `ROOT_FORM`, `TUBER_*`, `SOIL_*` |
-| `render/assets/flower-painter.ts` | Lá `lyrate` (`_lyrateWidth`, `LYRATE_*`) |
-| `render/assets/tree-texture-factory.ts` | `case 'root'`, `_root`, `_pulledRoot`, `_witheredRootCrop` |
+| `render/assets/tree/root-painter.ts` | `paintRoot` (củ đứng và đất vun), `paintPulledRoot`, cỡ củ `rootSize` / `rootExtent` / `pulledRootSize`; hằng số `ROOT_STAGE`, `ROOT_FORM`, `TUBER_*`, `SOIL_*` |
+| `render/assets/plant/flower-painter.ts` | Lá `lyrate` (`_lyrateWidth`, `LYRATE_*`) |
+| `render/assets/tree/tree-texture-factory.ts` | `case 'root'`, `_root`, `_pulledRoot`, `_witheredRootCrop` |
 | `render/trees/tree-view.ts` | Củ non khi cây còn `young`; nâng lá lên đỉnh củ (`_raiseLeaves`) |
 | `farming/logic/flower-visual-validation.ts` | Kiểm tra `root` và tán đi kèm |
 

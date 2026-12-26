@@ -54,7 +54,7 @@ Nếu chỉ đổi kích thước `mature`, hãy kiểm tra lại `sapling`, `yo
 
 ## 4. Quy tắc vẽ (đã có trong renderer, không sửa khi thêm cây)
 
-- Pixel art sinh trong `render/assets/tree-texture-factory.ts`: viền `PIXEL_OUTLINE` 0x141824, ánh sáng từ trên trái, `pixelDetail` = 2, lá có 5 tông (deep / dark / mid / light / spec) suy ra từ `canopy.baseColor`.
+- Pixel art sinh trong `render/assets/tree/tree-texture-factory.ts`: viền `PIXEL_OUTLINE` 0x141824, ánh sáng từ trên trái, `pixelDetail` = 2, lá có 5 tông (deep / dark / mid / light / spec) suy ra từ `canopy.baseColor`.
 - Đỉnh tán nhọn theo `CROWN_POINT` (0.4). Cành rũ lấy từ `BASE_BOUGHS` trong `tree-variant.func.ts` (táo có 2 cành bên phải, 2 cành bên trái, nằm sau tán và đung đưa cùng tán).
 - Kích thước cây tính theo `RenderConfig.tree.unitPx` (32), **không theo `tileSize`** (64).
 - Mỗi loài có `tree.shapeVariants` (6) biến thể; tán và cành rũ thay đổi ±`tree.shapeJitter` (15%). Biến thể 0 là hình gốc. Mỗi cây chọn biến thể theo vị trí ô đất và ngày trồng. Quy tắc này tự áp dụng cho mọi loài mới.

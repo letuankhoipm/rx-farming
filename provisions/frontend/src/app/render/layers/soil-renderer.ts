@@ -1,11 +1,11 @@
 import { Season, hasSoil } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
-import { affectedTiles, computeSoilMask, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
-import { tileKey } from '../util/decor.func';
-import { ObjectPool } from '../util/object-pool';
+import { affectedTiles, computeSoilMask, soilTextureKey, wetSoilTextureKey } from '../assets/autotile.func';
+import { tileKey } from '../assets/decor.func';
+import { ObjectPool } from '../core/object-pool';
 import { Easings } from '../core/tween-manager';
-import { seasonKey } from '../util/season-look.func';
-import { RenderContext } from './render-context';
+import { seasonKey } from '../assets/season-look.func';
+import { RenderContext } from '../core/render-context';
 
 export type SoilHint = 'till' | 'water';
 

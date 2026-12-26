@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, SimpleChanges } from '@angular/core';
-import { formatNumber, formatShortNumber } from '@core/functions/number.func';
+import { formatNumber, formatShortNumber } from '../number.func';
 
 /** Icon and amount of one currency. The amount bounces when it changes. */
 @Component({

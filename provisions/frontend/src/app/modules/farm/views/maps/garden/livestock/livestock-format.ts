@@ -1,4 +1,4 @@
-import { PaintedSprite } from '@game-core/structures/house-painter';
+import { PaintedSprite } from '@render/structures/house-painter';
 import { AnimalSpecies, LivestockError, LivestockErrorCode, LocalText, PenType } from '@livestock/index';
 import { paintAnimal } from '@render/livestock/animal-painter';
 import { paintShelter } from '@render/livestock/pen-painter';

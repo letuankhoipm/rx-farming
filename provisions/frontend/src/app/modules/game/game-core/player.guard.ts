@@ -1,9 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { LOGIN_URL } from '@core/api/auth.api';
 import { CloudSaveService, SessionStore } from '@state/index';
-
-/** Where a player with neither a session nor the guest choice is sent. */
-export const LOGIN_URL = '/auth/login';
 
 /**
  * Opens the player's land for a signed-in player, after putting their cloud save in place (it runs before the farm

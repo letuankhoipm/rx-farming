@@ -1,5 +1,5 @@
 import { EventBus } from '../events/planting-events';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { ActionResult, CropDefinition, fail, FertilizerEffect, isOrnamentalCrop, ok } from '../model/types';
 import { Inventory } from '../ports/ports';
 import { isFertilizerEffect } from './fertilizer';
@@ -56,7 +56,7 @@ export class FertilizerService {
   }
 
   private _countDown(): void {
-    for (const plot of this._grid.plots) {
+    for (const plot of this._grid.plots()) {
       const fertilizer = plot.crop?.fertilizer;
       if (!fertilizer || --fertilizer.daysLeft > 0) continue;
       delete plot.crop!.fertilizer;

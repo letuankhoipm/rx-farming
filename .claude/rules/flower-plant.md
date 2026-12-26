@@ -76,8 +76,8 @@ Cây hoa **thu hoạch bông** thay vì quả. Cây thấp, lá mọc từ gốc
 
 | File | Nội dung |
 |---|---|
-| `render/assets/flower-painter.ts` | Toàn bộ hình: `paintBasalLeaves`, `paintFlowerStem` (cuống và bông), `paintBloom` (nụ hoặc bông theo `form`), `paintFallenBloom`, `paintWitheredFlower` |
-| `render/assets/tree-texture-factory.ts` | Đăng ký cho `basal_leaves` và `bloom` |
+| `render/assets/plant/flower-painter.ts` | Toàn bộ hình: `paintBasalLeaves`, `paintFlowerStem` (cuống và bông), `paintBloom` (nụ hoặc bông theo `form`), `paintFallenBloom`, `paintWitheredFlower` |
+| `render/assets/tree/tree-texture-factory.ts` | Đăng ký cho `basal_leaves` và `bloom` |
 | `render/assets/pixel-palette.ts` | `petalTones`; `FADED_LEAF` cho lá héo |
 | `render/util/tree-geometry.func.ts` | Tán `basal_leaves` đứng trên mặt đất |
 | `farming/logic/flower-visual-validation.ts` | Kiểm tra `bloom`, `leaf` và điền mặc định |

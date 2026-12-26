@@ -58,7 +58,7 @@ export function regionAccess(config: AquaConfig, state: AquaState, regionId: str
 }
 
 /** Opens a region that is for sale: checks level, then coins. */
-export function unlockRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
+function unlockRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
   const region = regionOf(ctx.config, regionId);
   if (!region) return fail('unknownRegion');
   if (!region.unlock || state.unlocked.includes(region.id)) return fail('alreadyUnlocked');
@@ -123,7 +123,7 @@ function withPlot(state: AquaState, plotId: string, plot: PlotState): AquaState 
 }
 
 /** Builds a plot that is for sale (the upgrade of a region). */
-export function buildPlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
+function buildPlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
   const found = target(state, plotId, ctx, false);
   if (!isTarget(found)) return found;
   if (found.plot.built) return fail('alreadyBuilt');
@@ -133,7 +133,7 @@ export function buildPlot(state: AquaState, plotId: string, ctx: ActionContext):
 }
 
 /** Puts seed stock in an empty plot, one bought in the Aqua Store if there is one, else bought now; it comes fed. */
-export function stockPlot(state: AquaState, plotId: string, speciesId: string, ctx: ActionContext): AquaResult {
+function stockPlot(state: AquaState, plotId: string, speciesId: string, ctx: ActionContext): AquaResult {
   const found = target(state, plotId, ctx);
   if (!isTarget(found)) return found;
   const species = speciesOf(ctx.config, speciesId);
@@ -167,7 +167,7 @@ export function speciesOpen(config: AquaConfig, state: AquaState, speciesId: str
 }
 
 /** Buys seed stock in the Aqua Store, to stock plots later; refused while every region that keeps it is locked. */
-export function buySeedStock(state: AquaState, speciesId: string, quantity: number, ctx: ActionContext): AquaResult {
+function buySeedStock(state: AquaState, speciesId: string, quantity: number, ctx: ActionContext): AquaResult {
   const species = speciesOf(ctx.config, speciesId);
   if (!species) return fail('unknownSpecies');
   if (!Number.isInteger(quantity) || quantity < 1) return fail('quantity');
@@ -184,7 +184,7 @@ export function seedStockSellPrice(species: SpeciesConfig, rate: number): number
 }
 
 /** Sells seed stock that is not needed back to the Aqua Store, at `rate` of its price. */
-export function sellSeedStock(state: AquaState, speciesId: string, quantity: number, rate: number, ctx: ActionContext): AquaResult {
+function sellSeedStock(state: AquaState, speciesId: string, quantity: number, rate: number, ctx: ActionContext): AquaResult {
   const species = speciesOf(ctx.config, speciesId);
   if (!species) return fail('unknownSpecies');
   const have = state.juveniles[species.id] ?? 0;
@@ -193,7 +193,7 @@ export function sellSeedStock(state: AquaState, speciesId: string, quantity: num
 }
 
 /** Feeds one plot; the food dirties the water. */
-export function feedPlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
+function feedPlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
   const found = target(state, plotId, ctx);
   if (!isTarget(found)) return found;
   const species = speciesOf(ctx.config, found.plot.speciesId);
@@ -212,7 +212,7 @@ export function feedPlot(state: AquaState, plotId: string, ctx: ActionContext): 
 }
 
 /** Aerates a pond (oxygen full, cleaner water, its sick plots cured) or cleans one sea plot (clean and cured). */
-export function maintain(state: AquaState, regionId: string, plotId: string | null, ctx: ActionContext): AquaResult {
+function maintain(state: AquaState, regionId: string, plotId: string | null, ctx: ActionContext): AquaResult {
   const region = regionOf(ctx.config, regionId);
   if (!region) return fail('unknownRegion');
   if (!isRegionOpen(ctx.config, state, regionId)) return fail('locked');
@@ -239,7 +239,7 @@ export function maintain(state: AquaState, regionId: string, plotId: string | nu
 }
 
 /** Harvests a ready plot, or one at least half grown while a storm is coming (yield in proportion). */
-export function harvestPlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
+function harvestPlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
   const found = target(state, plotId, ctx);
   if (!isTarget(found)) return found;
   const species = speciesOf(ctx.config, found.plot.speciesId);
@@ -255,7 +255,7 @@ export function harvestPlot(state: AquaState, plotId: string, ctx: ActionContext
 }
 
 /** Ties down a stocked plot of a stormy region: it survives the next storm. */
-export function reinforcePlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
+function reinforcePlot(state: AquaState, plotId: string, ctx: ActionContext): AquaResult {
   const found = target(state, plotId, ctx);
   if (!isTarget(found)) return found;
   const storm = found.region.storm;
@@ -269,7 +269,7 @@ export function reinforcePlot(state: AquaState, plotId: string, ctx: ActionConte
 }
 
 /** Sells `quantity` units of the catch of one species. */
-export function sellCatch(state: AquaState, speciesId: string, quantity: number, ctx: ActionContext): AquaResult {
+function sellCatch(state: AquaState, speciesId: string, quantity: number, ctx: ActionContext): AquaResult {
   const species = speciesOf(ctx.config, speciesId);
   if (!species) return fail('unknownSpecies');
   const have = state.catch[species.id] ?? 0;
@@ -318,7 +318,7 @@ function isRegion(value: RegionConfig | AquaResult): value is RegionConfig {
 }
 
 /** Feeds every plot of the region that takes food now. */
-export function feedRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
+function feedRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
   const region = openRegion(state, regionId, ctx);
   if (!isRegion(region)) return region;
   if (regionStorm(ctx.config, state, regionId, ctx.now) === 'storm') return fail('storm');
@@ -327,7 +327,7 @@ export function feedRegion(state: AquaState, regionId: string, ctx: ActionContex
 }
 
 /** Harvests every ready plot of the region. */
-export function harvestRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
+function harvestRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
   const region = openRegion(state, regionId, ctx);
   if (!isRegion(region)) return region;
   const ids = region.plots.filter((plot) => plotStatus(ctx.config, state, plot.id, ctx.now) === 'ready').map((plot) => plot.id);
@@ -335,7 +335,7 @@ export function harvestRegion(state: AquaState, regionId: string, ctx: ActionCon
 }
 
 /** Aerates the pond, or cleans every stocked sea plot that is dirty or sick. */
-export function maintainRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
+function maintainRegion(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
   const region = openRegion(state, regionId, ctx);
   if (!isRegion(region)) return region;
   if (maintenanceOf(region) === 'aerate') return maintain(state, regionId, null, ctx);
@@ -349,7 +349,7 @@ export function maintainRegion(state: AquaState, regionId: string, ctx: ActionCo
 }
 
 /** Sells all the catch of the species the region keeps. */
-export function sellRegionCatch(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
+function sellRegionCatch(state: AquaState, regionId: string, ctx: ActionContext): AquaResult {
   const species = regionSpecies(ctx.config, regionId).filter((entry) => (state.catch[entry.id] ?? 0) > 0);
   if (species.length === 0) return fail('nothing');
   let result = done(state);
@@ -359,4 +359,55 @@ export function sellRegionCatch(state: AquaState, regionId: string, ctx: ActionC
     result = { ...result, state: step.state, earned: result.earned + step.earned };
   }
   return result;
+}
+
+/** A player action on the water farms: what to do, and to which region, plot or species. */
+export type AquaCommand =
+  | { kind: 'unlockRegion'; regionId: string }
+  | { kind: 'build'; plotId: string }
+  | { kind: 'stock'; plotId: string; speciesId: string }
+  | { kind: 'buySeedStock'; speciesId: string; quantity: number }
+  | { kind: 'sellSeedStock'; speciesId: string; quantity: number; rate: number }
+  | { kind: 'feed'; plotId: string }
+  | { kind: 'maintain'; regionId: string; plotId: string | null }
+  | { kind: 'harvest'; plotId: string }
+  | { kind: 'reinforce'; plotId: string }
+  | { kind: 'sellCatch'; speciesId: string; quantity: number }
+  | { kind: 'feedRegion'; regionId: string }
+  | { kind: 'harvestRegion'; regionId: string }
+  | { kind: 'maintainRegion'; regionId: string }
+  | { kind: 'sellRegionCatch'; regionId: string };
+
+/** Runs one player action on a copy of the state; a refused one changes nothing. */
+export function runAquaAction(state: AquaState, command: AquaCommand, ctx: ActionContext): AquaResult {
+  switch (command.kind) {
+    case 'unlockRegion':
+      return unlockRegion(state, command.regionId, ctx);
+    case 'build':
+      return buildPlot(state, command.plotId, ctx);
+    case 'stock':
+      return stockPlot(state, command.plotId, command.speciesId, ctx);
+    case 'buySeedStock':
+      return buySeedStock(state, command.speciesId, command.quantity, ctx);
+    case 'sellSeedStock':
+      return sellSeedStock(state, command.speciesId, command.quantity, command.rate, ctx);
+    case 'feed':
+      return feedPlot(state, command.plotId, ctx);
+    case 'maintain':
+      return maintain(state, command.regionId, command.plotId, ctx);
+    case 'harvest':
+      return harvestPlot(state, command.plotId, ctx);
+    case 'reinforce':
+      return reinforcePlot(state, command.plotId, ctx);
+    case 'sellCatch':
+      return sellCatch(state, command.speciesId, command.quantity, ctx);
+    case 'feedRegion':
+      return feedRegion(state, command.regionId, ctx);
+    case 'harvestRegion':
+      return harvestRegion(state, command.regionId, ctx);
+    case 'maintainRegion':
+      return maintainRegion(state, command.regionId, ctx);
+    case 'sellRegionCatch':
+      return sellRegionCatch(state, command.regionId, ctx);
+  }
 }

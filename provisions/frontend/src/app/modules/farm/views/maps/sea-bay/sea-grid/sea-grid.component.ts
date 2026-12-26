@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { SeaTileAction } from '@aquaculture/index';
 import { RenderConfig } from '@render/config/render.config';
-import { createProjection } from '@render/util/projection.func';
+import { createProjection } from '@render/core/projection.func';
 import { I18nService, TranslationKey } from '@settings/index';
 import { SeaCareTool, SeaTileView, SeaToolId } from '@state/index';
 import { localText } from '../../aqua-shared/aqua-format';
-import { NetPenKind, netPenImage } from '../art/net-pen-painter';
-import { seafoodIcon } from '../art/seafood-painter';
+import { NetPenKind, netPenImage } from '../../aqua-shared/art/net-pen-painter';
+import { seafoodIcon } from '../../aqua-shared/art/seafood-painter';
 
 /** Where a tile sits in the grid box, in % of its width and height. */
 interface TilePlace {

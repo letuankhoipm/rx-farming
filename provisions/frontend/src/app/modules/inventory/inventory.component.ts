@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { I18nService, TranslationKey } from '@settings/index';
-import { SUPPLY_TABS, SupplyGroup, SupplyItem, SupplyTab } from './inventory-item.func';
+import { SUPPLY_TABS, SupplyGroup, SupplyItem, SupplyTab } from '@state/shop/inventory-item.func';
 
 /**
  * The inventory: the fertilizer and pesticide bought in the shop, in the same tabs as the shop, each with the units in

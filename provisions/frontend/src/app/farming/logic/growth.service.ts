@@ -1,12 +1,12 @@
 import { PestConfig, PestConfigValues } from '../config/pest.config';
 import { SeasonConfig, SeasonConfigValues } from '../config/season.config';
 import { EventBus } from '../events/planting-events';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { CropDefinition, CropInstance, GrowthModifier, Plot, Season } from '../model/types';
 import { Calendar, GameClock, Rng, WeatherSource } from '../ports/ports';
 import { fertilizerGrowthRate } from '../fertilizer/fertilizer';
-import { CropRegistry } from './crop-registry';
-import { rollFruitSet } from './fruit-set';
+import { CropRegistry } from '../crops/crop-registry';
+import { rollFruitSet } from '../crops/fruit-set';
 
 export interface GrowthServiceDeps {
   grid: PlotGrid;
@@ -75,7 +75,7 @@ export class GrowthService {
     const now = this._clock.now;
     let advances = 0;
 
-    for (const plot of this._grid.plots) {
+    for (const plot of this._grid.plots()) {
       const crop = plot.crop;
       if (!crop || crop.withered) continue;
 
@@ -154,14 +154,14 @@ export class GrowthService {
     const newSeason = this._calendar.currentSeason;
     const seasonChanged = newSeason !== previousSeason;
 
-    for (const plot of this._grid.plots) {
+    for (const plot of this._grid.plots()) {
       const crop = plot.crop;
       const definition = crop && this._registry.get(crop.cropId);
       if (!crop || !definition) continue;
       this._processCrop(plot, crop, definition, seasonChanged, growthDays * this._cropRate(crop, definition, previousSeason));
     }
 
-    for (const plot of this._grid.plots) plot.watered = false;
+    for (const plot of this._grid.plots()) plot.watered = false;
     this._bus.emit({ type: 'DayEnded', day: this._calendar.currentDay, season: newSeason, seasonChanged });
   }
 

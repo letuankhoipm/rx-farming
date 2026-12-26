@@ -103,10 +103,14 @@ describe('GameAdjustSettingsComponent: Link Google account (RXF-020)', () => {
   const linkButton = () => root().querySelector<HTMLButtonElement>('.rxf--account-link-google');
   const notes = () => Array.from(root().querySelectorAll('.rxf--account .rxf--setting-note'), (note) => note.textContent!.trim());
 
-  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
-  /** `Response` answers on native promises, which `whenStable` does not wait for; a few real turns let them land. */
+  /**
+   * A stand-in for `Response` with only what `ApiClient` reads. A real one reads its body in a task of the browser; this
+   * one answers at once, so the requests land within the microtasks `settle` lets run, with no timer.
+   */
+  const reply = (status: number, text: string): Response => ({ ok: status >= 200 && status < 300, status, text: async () => text }) as Response;
+  const json = (body: unknown) => reply(200, JSON.stringify(body));
   const settle = async () => {
-    for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve));
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
     fixture.detectChanges();
   };
 
@@ -134,7 +138,7 @@ describe('GameAdjustSettingsComponent: Link Google account (RXF-020)', () => {
       if (url.endsWith('/auth-options')) return json({ google: offered });
       if (url.endsWith('/auth/list-accounts')) return json(providers.map((providerId) => ({ providerId })));
       if (url.endsWith('/auth/link-social')) return json({ url: GOOGLE_URL });
-      return new Response('', { status: 404 });
+      return reply(404, '');
     });
   });
 

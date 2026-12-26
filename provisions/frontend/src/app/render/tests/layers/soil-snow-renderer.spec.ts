@@ -1,7 +1,7 @@
 import { Container } from 'pixi.js';
 import { SoilSnowRenderer } from '@render/layers/soil-snow-renderer';
 import { createLayerKit } from '@render/tests/kits/layers-test-kit';
-import { soilSnowKey } from '@render/util/season-look.func';
+import { soilSnowKey } from '@render/assets/season-look.func';
 
 describe('SoilSnowRenderer', () => {
   function setup(animations = false) {

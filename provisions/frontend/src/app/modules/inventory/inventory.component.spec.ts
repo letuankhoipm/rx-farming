@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { buildSupplyGroups, SupplyItem } from './inventory-item.func';
+import { buildSupplyGroups, SupplyItem } from '@state/shop/inventory-item.func';
 import { InventoryComponent } from './inventory.component';
 
 describe('InventoryComponent', () => {

@@ -1,10 +1,10 @@
 import { Season, hasSoil } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
-import { affectedTiles, computeSoilMask } from '../util/autotile.func';
-import { tileKey } from '../util/decor.func';
-import { ObjectPool } from '../util/object-pool';
-import { soilSnowKey } from '../util/season-look.func';
-import { RenderContext } from './render-context';
+import { affectedTiles, computeSoilMask } from '../assets/autotile.func';
+import { tileKey } from '../assets/decor.func';
+import { ObjectPool } from '../core/object-pool';
+import { soilSnowKey } from '../assets/season-look.func';
+import { RenderContext } from '../core/render-context';
 
 /** Snow of one season at one cover; `null` = bare soil. */
 type SnowLevel = { season: Season; cover: number } | null;

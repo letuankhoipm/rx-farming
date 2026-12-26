@@ -1,10 +1,10 @@
 import { SeasonBlend, Weather } from '@farming/index';
 import { Container, DisplacementFilter, Sprite, Texture } from 'pixi.js';
-import { lerpColor } from '../util/color.func';
-import { mix } from '../util/season-look.func';
-import { RenderContext } from './render-context';
+import { lerpColor } from '@core/graphics/color.func';
+import { mix } from '../assets/season-look.func';
+import { HAZE_KEY } from '../assets/placeholder-texture-factory';
+import { RenderContext } from '../core/render-context';
 
-export const HAZE_KEY = 'fx_haze';
 /** Px per second at which the bends of the hot air rise. */
 const HAZE_RISE = 26;
 /** The wave texture is stretched, so the bends are wide and soft. */

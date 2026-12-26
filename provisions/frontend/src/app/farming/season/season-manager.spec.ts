@@ -6,7 +6,7 @@ import { CropDataEntry, SEASONS, Season } from '../model/types';
 import { load, serialize } from '../persistence/planting-save';
 import { SeededRng } from '../ports/in-memory';
 import { BERRY, createFixture, DEFAULT_CROP_DATA, plantAt, sameWeather } from '../testing/farming-test-kit';
-import { CropRegistry } from '../logic/crop-registry';
+import { CropRegistry } from '../crops/crop-registry';
 import { seasonBlend, weatherOdds } from './season-date';
 import { SeasonManager } from './season-manager';
 

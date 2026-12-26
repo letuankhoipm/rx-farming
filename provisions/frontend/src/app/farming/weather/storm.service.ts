@@ -1,7 +1,7 @@
 import { StormConfig, StormConfigValues } from '../config/weather.config';
 import { EventBus } from '../events/planting-events';
-import { CropRegistry } from '../logic/crop-registry';
-import { PlotGrid } from '../model/plot-grid';
+import { CropRegistry } from '../crops/crop-registry';
+import { PlotGrid } from '../land/plot-grid';
 import { DoomedCrop, isOrnamentalCrop, Plot, StormState } from '../model/types';
 import { Rng } from '../ports/ports';
 
@@ -90,7 +90,7 @@ export class StormService {
   /** Picks `round(n × rate)` of the n living, uncovered crops of each type, in a random order of death. */
   private _pickCrops(): DoomedCrop[] {
     const livingByCrop = new Map<string, Plot[]>();
-    for (const plot of this._grid.plots) {
+    for (const plot of this._grid.plots()) {
       if (!plot.crop || plot.crop.withered || plot.crop.covered || isOrnamentalCrop(this._registry, plot.crop)) continue;
       const living = livingByCrop.get(plot.crop.cropId);
       if (living) living.push(plot);

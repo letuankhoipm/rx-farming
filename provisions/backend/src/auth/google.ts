@@ -11,6 +11,8 @@ export interface GoogleOptions {
   clientSecret: string;
   /** The keys ID tokens are checked against; Google's JWKS unless a test gives its own. */
   keys?: JWTVerifyGetKey;
+  /** The time an ID token's expiry is checked against; the real time unless a test gives its own. */
+  now?: () => Date;
 }
 
 /** The claims of a verified Google ID token that the game reads. */
@@ -27,9 +29,9 @@ export interface GoogleClaims extends JWTPayload {
  * `null` when any check fails. Better Auth only decodes the token it gets from Google's token endpoint; this check
  * makes a forged or replayed token fail even if that exchange were ever tampered with (RXF-020 §3).
  */
-export async function verifyGoogleIdToken(token: string, keys: JWTVerifyGetKey, clientId: string): Promise<GoogleClaims | null> {
+export async function verifyGoogleIdToken(token: string, keys: JWTVerifyGetKey, clientId: string, now: Date = new Date()): Promise<GoogleClaims | null> {
   try {
-    const { payload } = await jwtVerify(token, keys, { issuer: GOOGLE_ISSUERS, audience: clientId, algorithms: ['RS256'] });
+    const { payload } = await jwtVerify(token, keys, { issuer: GOOGLE_ISSUERS, audience: clientId, algorithms: ['RS256'], currentDate: now });
     return typeof payload.sub === 'string' && payload.sub !== '' ? (payload as GoogleClaims) : null;
   } catch {
     return null;
@@ -56,7 +58,7 @@ export function googleProvider(options: GoogleOptions): BetterAuthGoogleOptions 
     accessType: 'online',
     getUserInfo: async (tokens) => {
       if (!tokens.idToken) return null;
-      const claims = await verifyGoogleIdToken(tokens.idToken, keys, options.clientId);
+      const claims = await verifyGoogleIdToken(tokens.idToken, keys, options.clientId, options.now?.());
       if (!claims?.email) return null;
       return {
         user: {

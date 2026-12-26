@@ -40,14 +40,11 @@ export class HotkeyStore {
   private readonly _changes = new Subject<HotkeyChange>();
 
   public readonly bindings = this._bindings.asReadonly();
-  /** The action waiting for its new key, if the player pressed one of the key caps. */
-  public readonly rebinding = this._rebinding.asReadonly();
   public readonly conflict = this._conflict.asReadonly();
   /** Emits once per action whose key changed. */
   public readonly changes$: Observable<HotkeyChange> = this._changes.asObservable();
 
-  /** Key to direction for the view pan, read live so a rebind works at once. */
-  public readonly panBindings = computed(() => {
+  private readonly _panBindings = computed(() => {
     const bindings = this._bindings();
     const bound: Record<string, 'up' | 'down' | 'left' | 'right'> = {};
     const directions = { panUp: 'up', panDown: 'down', panLeft: 'left', panRight: 'right' } as const;
@@ -57,6 +54,16 @@ export class HotkeyStore {
     }
     return bound;
   });
+
+  /** The action waiting for its new key, if the player pressed one of the key caps. */
+  public rebinding(): HotkeyActionId | null {
+    return this._rebinding();
+  }
+
+  /** Key to direction for the view pan, read live so a rebind works at once. */
+  public panBindings(): Record<string, "left" | "right" | "up" | "down"> {
+    return this._panBindings();
+  }
 
   public codeOf(id: HotkeyActionId): string | null {
     return this._bindings()[id];

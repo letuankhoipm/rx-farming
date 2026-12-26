@@ -59,7 +59,7 @@ export class WorldMapComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     if (this._noticeTimer !== null) clearTimeout(this._noticeTimer);
-    if (this._ui.dialog() === 'region') this._ui.closeDialog();
+    if (this._ui.view().dialog === 'region') this._ui.closeDialog();
   }
 
   public name(text: LocalText): string {

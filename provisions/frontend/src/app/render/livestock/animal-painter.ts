@@ -1,8 +1,8 @@
-import { PaintedSprite } from '@game-core/structures/house-painter';
+import { PaintedSprite } from '@render/structures/house-painter';
 import { AnimalAnimation, AnimalPainter } from '@livestock/model/livestock.types';
 import { PixelCanvas } from '../assets/pixel-canvas';
 import { PIXEL_OUTLINE } from '../assets/pixel-palette';
-import { lerpColor } from '../util/color.func';
+import { lerpColor } from '@core/graphics/color.func';
 import { AnimalLook } from './pen-view';
 
 /** Frames each animation steps through. */

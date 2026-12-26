@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flushMicrotasks, TestBed } from '@angular/core/testing';
 import { createFixture } from '@farming/testing/farming-test-kit';
 import { FarmRenderer } from '@render/index';
 import { FarmCanvasComponent } from './farm-canvas.component';
@@ -20,8 +20,7 @@ describe('FarmCanvasComponent', () => {
   });
 
   describe('loading', () => {
-    /** The renderer starts outside Angular's zone, so `whenStable` does not wait for it. */
-    const flush = () => new Promise<void>((resolve) => setTimeout(resolve));
+    /** The renderer starts outside Angular's zone, so `whenStable` does not wait for it; fake async runs its promises. */
     const open = () => {
       const farm = createFixture({ width: 4, height: 4 });
       component.grid = farm.grid;
@@ -30,7 +29,7 @@ describe('FarmCanvasComponent', () => {
       fixture.detectChanges();
     };
 
-    it('says it is ready when the renderer has loaded, and not before', async () => {
+    it('says it is ready when the renderer has loaded, and not before', fakeAsync(() => {
       let finish!: () => void;
       spyOn(FarmRenderer.prototype, 'init').and.returnValue(new Promise<void>((resolve) => (finish = resolve)));
       const ready = jasmine.createSpy('ready');
@@ -38,11 +37,11 @@ describe('FarmCanvasComponent', () => {
       open();
       expect(ready).not.toHaveBeenCalled();
       finish();
-      await flush();
+      flushMicrotasks();
       expect(ready).toHaveBeenCalledTimes(1);
-    });
+    }));
 
-    it('says it failed when the renderer cannot start, and is not ready then', async () => {
+    it('says it failed when the renderer cannot start, and is not ready then', fakeAsync(() => {
       spyOn(FarmRenderer.prototype, 'init').and.rejectWith(new Error('no WebGL'));
       spyOn(console, 'error');
       const ready = jasmine.createSpy('ready');
@@ -50,12 +49,12 @@ describe('FarmCanvasComponent', () => {
       component.ready.subscribe(ready);
       component.failed.subscribe(failed);
       open();
-      await flush();
+      flushMicrotasks();
       expect(failed).toHaveBeenCalledTimes(1);
       expect(ready).not.toHaveBeenCalled();
-    });
+    }));
 
-    it('says nothing when it is destroyed before the renderer has loaded', async () => {
+    it('says nothing when it is destroyed before the renderer has loaded', fakeAsync(() => {
       let finish!: () => void;
       spyOn(FarmRenderer.prototype, 'init').and.returnValue(new Promise<void>((resolve) => (finish = resolve)));
       const ready = jasmine.createSpy('ready');
@@ -63,9 +62,9 @@ describe('FarmCanvasComponent', () => {
       open();
       fixture.destroy();
       finish();
-      await flush();
+      flushMicrotasks();
       expect(ready).not.toHaveBeenCalled();
-    });
+    }));
   });
 
   describe('grab cursor', () => {

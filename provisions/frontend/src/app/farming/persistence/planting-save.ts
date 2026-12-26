@@ -1,8 +1,8 @@
 import { STORM_WEATHER, StormConfig } from '../config/weather.config';
 import { PlotBlockSave } from '../land/land.types';
-import { CropRegistry } from '../logic/crop-registry';
-import { PlotGrid } from '../model/plot-grid';
-import { bloomColorCount } from '../model/tree-visual';
+import { CropRegistry } from '../crops/crop-registry';
+import { PlotGrid } from '../land/plot-grid';
+import { bloomColorCount } from '../crops/visual-kind';
 import { isFertilizerEffect } from '../fertilizer/fertilizer';
 import { CropFertilizer, CropInstance, DoomedCrop, hasSoil, Plot, SEASONS, SeasonState, StormState, TileState, WEATHERS, WeatherState } from '../model/types';
 
@@ -48,7 +48,7 @@ export function migrate(data: PlantingSaveData): PlantingSaveData {
 }
 
 export function serialize(grid: PlotGrid, weather?: WeatherState, season?: SeasonState, blocks?: PlotBlockSave): PlantingSaveData {
-  const plots = grid.plots.filter((p) => p.state !== 'untilled' || p.watered || p.crop !== null);
+  const plots = grid.plotsWhere((p) => p.state !== 'untilled' || p.watered || p.crop !== null);
   return JSON.parse(JSON.stringify({ version: PLANTING_SAVE_VERSION, plots, weather, season, blocks })) as PlantingSaveData;
 }
 

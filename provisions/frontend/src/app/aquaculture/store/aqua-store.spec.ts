@@ -31,7 +31,7 @@ describe('Aqua Store goods', () => {
   it('sells the juveniles of every water region: Sea bay species and Pond / Offshore seed stock', () => {
     const goods = buildGoods(input());
     const juveniles = goods.filter((entry) => entry.tab === 'juveniles');
-    expect(juveniles.filter((entry) => entry.kind === 'seaJuvenile').length).toBe(FACTORY.catalog.all().length);
+    expect(juveniles.filter((entry) => entry.kind === 'seaJuvenile').length).toBe(FACTORY.allSpecies().length);
     expect(juveniles.filter((entry) => entry.kind === 'seedStock').map((entry) => entry.refId)).toEqual(['tilapia', 'shrimp', 'cobia', 'pearl_oyster']);
     expect(good(goods, 'seed:tilapia').regions).toEqual(['pond']);
     expect(good(goods, 'sea:mud_crab').regions).toEqual([SEA_BAY_REGION]);
@@ -39,7 +39,7 @@ describe('Aqua Store goods', () => {
 
   it('prices a Sea bay juvenile by the pack and a seed stock by the plot', () => {
     const goods = buildGoods(input());
-    const shrimp = FACTORY.catalog.get('whiteleg_shrimp')!;
+    const shrimp = FACTORY.species('whiteleg_shrimp')!;
     expect(good(goods, 'sea:whiteleg_shrimp').price).toBe(shrimp.seedCost * shrimp.packSize);
     expect(good(goods, 'seed:tilapia').price).toBe(40);
   });
@@ -129,7 +129,7 @@ describe('Aqua Store selling', () => {
     // 6 coins a shrimp fresh, 4 at half freshness; the whole lot whatever the quantity.
     expect(sellValue(data, lotRow, 1)).toBe(40);
     expect(sellValue(data, catchRow, 2)).toBe(36);
-    const crab = FACTORY.catalog.get('mud_crab')!;
+    const crab = FACTORY.species('mud_crab')!;
     expect(sellValue(data, crabRow, 6)).toBe(Math.floor(crab.seedCost * 6 * 0.5));
     expect(sellValue(data, seedRow, 2)).toBe(60);
   });

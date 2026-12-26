@@ -1,6 +1,6 @@
 import { CropDefinition, FruitShape } from '@farming/index';
-import { hslToHex, lerpColor } from '@render/util/color.func';
-import { hashString } from '@render/util/seeded-random.func';
+import { hslToHex, lerpColor } from '@core/graphics/color.func';
+import { hashString } from '@core/graphics/seeded-random.func';
 
 export type SeedIconForm = 'sprout' | 'tree' | 'fronds' | 'bush';
 

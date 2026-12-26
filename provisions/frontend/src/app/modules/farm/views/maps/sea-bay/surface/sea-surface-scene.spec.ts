@@ -141,7 +141,7 @@ describe('SeaSurfaceScene', () => {
   it('runs the waves at the speed of the weather', () => {
     const scene = sceneOf('storm');
     scene.step(0.05);
-    expect(scene.field.scale).toBeCloseTo(1.6, 6);
+    expect(scene.waveScale).toBeCloseTo(1.6, 6);
     expect(sceneOf('rain').look.waves).toBeCloseTo(1.3, 6);
   });
 
@@ -156,7 +156,7 @@ describe('SeaSurfaceScene', () => {
     now += SEA_WEATHER_FADE_MS;
     scene.step(0.1);
     expect(early).toBeLessThan(scene.dropCount / 10);
-    expect(scene.field.scale).toBeCloseTo(1.6, 6);
+    expect(scene.waveScale).toBeCloseTo(1.6, 6);
   });
 
   it('draws fewer drops in low quality', () => {

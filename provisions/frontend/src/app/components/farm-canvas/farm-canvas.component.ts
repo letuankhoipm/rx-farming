@@ -12,7 +12,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CropRegistry, EventBus, PlotGrid, TilePoint } from '@farming/index';
-import { HouseService } from '@game-core/structures';
+import { HouseService } from '@render/structures';
 import { createFarmState, FarmRenderer, FarmViewEvents, LandSource, PenSource, RenderConfig } from '@render/index';
 
 /**

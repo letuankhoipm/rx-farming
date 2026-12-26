@@ -1,5 +1,5 @@
 import { RenderConfig } from '@render/config/render.config';
-import { FLOOD_JOINTS, FloodJoint, MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '@render/util/autotile.func';
+import { FLOOD_JOINTS, FloodJoint, MASK_EAST, MASK_WEST, SOIL_MASK_COUNT } from '@render/assets/autotile.func';
 import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintPathTile, pathSlabs, PAVING, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from '@render/assets/ground-painter';
 import { PixelCanvas } from '@render/assets/pixel-canvas';
 

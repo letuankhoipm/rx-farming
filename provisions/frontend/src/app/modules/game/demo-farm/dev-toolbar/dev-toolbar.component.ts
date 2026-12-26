@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Inject, inject, Output, signal, WritableSignal } from '@angular/core';
 import { firstBlocks, GameMapConfig, PlotBlock, resolveMapLayout, TileAccess } from '@farming/index';
-import { PlacementResult } from '@game-core/structures';
-import { DemoFarm } from '@modules/farm/views/maps/garden/demo-farm';
+import { PlacementResult } from '@render/structures';
+import { DemoFarm } from '@state/farm/demo-farm';
 import { removeKey, writeJson } from '@settings/safe-storage';
 import { I18nService, TranslationKey } from '@settings/index';
 import { DevToolsStore, FARM, FarmSaveService, FarmUiStore, LandStore, PlayerStore, ShopSaveService } from '@state/index';

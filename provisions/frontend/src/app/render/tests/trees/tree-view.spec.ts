@@ -1,14 +1,14 @@
 import { CropRegistry, DEFAULT_CROPS } from '@farming/index';
 import { Texture, TextureSource } from 'pixi.js';
-import { TextureProvider } from '@render/assets/texture-provider';
-import { ObjectPool } from '@render/util/object-pool';
+import { TextureProvider } from '@render/core/texture-provider';
+import { ObjectPool } from '@render/core/object-pool';
 import { FruitSprite } from '@render/trees/fruit-sprite';
-import { fruitKey, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeCanopySeasonKey } from '@render/util/tree-texture-key.func';
-import { treeGeometry } from '@render/util/tree-geometry.func';
-import { treeShapeVariant, treeVariantIndex } from '@render/util/tree-variant.func';
+import { fruitKey, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeCanopySeasonKey } from '@render/assets/tree/tree-texture-key.func';
+import { treeGeometry } from '@render/assets/tree/tree-geometry.func';
+import { treeShapeVariant, treeVariantIndex } from '@render/assets/tree/tree-variant.func';
 import { TreeView } from '@render/trees/tree-view';
 import { createTreeKit, registerTreePlaceholders } from '@render/tests/kits/trees-test-kit';
-import { rootLeafLift } from '@render/assets/root-painter';
+import { rootLeafLift } from '@render/assets/tree/root-painter';
 
 describe('TreeView', () => {
   function setup(options?: Parameters<typeof createTreeKit>[0]) {

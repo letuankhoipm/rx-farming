@@ -8,7 +8,7 @@
     [penCount]="store.state().pens.length"
     [barnCount]="store.barnCount()"
     [cleanCost]="store.config.tuning.cleanCost"
-    [shortcutsEnabled]="farmUi.shortcutsEnabled()"
+    [shortcutsEnabled]="farmUi.view().shortcutsEnabled"
     (pressed)="onTool($event)"
   ></app-livestock-toolbar>
 }
@@ -16,7 +16,7 @@
 <app-livestock-build-dialog
   [open]="ui.dialog() === 'build'"
   [offers]="store.penTypes()"
-  [catalog]="store.factory.catalog"
+  [factory]="store.factory"
   [typeId]="ui.buildType()"
   (choose)="ui.chooseBuild($event)"
   (closed)="ui.closeDialog()"

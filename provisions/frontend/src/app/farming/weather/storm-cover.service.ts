@@ -1,6 +1,6 @@
 import { StormConfig, StormConfigValues } from '../config/weather.config';
 import { EventBus } from '../events/planting-events';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { ActionResult, CropDefinition, fail, isOrnamentalCrop, ok } from '../model/types';
 import { PlayerStats } from '../ports/ports';
 
@@ -57,11 +57,11 @@ export class StormCoverService {
   }
 
   private _uncovered() {
-    return this._grid.plots.filter(({ crop }) => crop && !crop.withered && !crop.covered && !isOrnamentalCrop(this._registry, crop));
+    return this._grid.plotsWhere(({ crop }) => crop !== null && !crop.withered && !crop.covered && !isOrnamentalCrop(this._registry, crop));
   }
 
   private _uncoverAll(): void {
-    for (const { x, y, crop } of this._grid.plots) {
+    for (const { x, y, crop } of this._grid.plots()) {
       if (!crop?.covered) continue;
       delete crop.covered;
       this._bus.emit({ type: 'CropUncovered', x, y, cropId: crop.cropId });

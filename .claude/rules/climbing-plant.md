@@ -117,11 +117,11 @@ Giống [herbaceous-plant.md](herbaceous-plant.md) mục 4. Code nhảy thẳng 
 | File | Nội dung |
 |---|---|
 | `render/util/climbing-geometry.func.ts` | Bố cục, không vẽ: khung cột (`supportFrame`), chiều cao dây, vị trí lá (`vineLeaves`, `frontLeaves`), nhánh quả (`fruitShoots`) |
-| `render/assets/vine-painter.ts` | Cột (`paintSupport`), dây, tua, dây buộc (`paintVine`), rải lá (`paintVineLeaves`), lá héo |
-| `render/assets/vine-leaf-painter.ts` | Hình từng lá (`paintVineLeaf`) |
-| `render/assets/vine-fruit-painter.ts` | Quả, địu (`paintSling`), hoa (`paintVineFlower`) |
-| `render/assets/cactus-painter.ts` | Riêng cho thanh long: thân leo, thân `rib`, quả `dragon`, hoa `bloom` |
-| `render/assets/gourd-painter.ts` | Quả `gourd` |
+| `render/assets/plant/vine-painter.ts` | Cột (`paintSupport`), dây, tua, dây buộc (`paintVine`), rải lá (`paintVineLeaves`), lá héo |
+| `render/assets/plant/vine-leaf-painter.ts` | Hình từng lá (`paintVineLeaf`) |
+| `render/assets/plant/vine-fruit-painter.ts` | Quả, địu (`paintSling`), hoa (`paintVineFlower`) |
+| `render/assets/plant/cactus-painter.ts` | Riêng cho thanh long: thân leo, thân `rib`, quả `dragon`, hoa `bloom` |
+| `render/assets/plant/gourd-painter.ts` | Quả `gourd` |
 | `farming/logic/climbing-visual-validation.ts` | Kiểm tra `support`, `vine`, `leaf`, `flower` và điền mặc định |
 
 - Pixel-art: ánh sáng từ trên trái, mỗi lá, quả và đoạn cột có viền tối riêng, không khử răng cưa, không trong suốt, không làm mờ.

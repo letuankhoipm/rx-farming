@@ -1,7 +1,7 @@
 import { SEED_GROUPS, seedGroupOf } from '@core/functions/seed-group.func';
 import { CropDefinition, CropRegistry, DEFAULT_CROPS, EnvironmentConfig, PestConfig, RawCropDefinition, SeasonConfig, StormConfig, WEATHERS } from '@farming/index';
 import { BERRY } from '@farming/testing/farming-test-kit';
-import { SHOP_CATALOG, ShopCatalog } from '@modules/shop/shop-catalog.func';
+import { SHOP_CATALOG, ShopCatalog } from '@state/shop/shop-catalog.func';
 import { EN, VI } from '@settings/index';
 import {
   buildAnimalGroups,

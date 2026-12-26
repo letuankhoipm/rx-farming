@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
-import { I18nService } from '@settings/i18n/i18n.service';
-import { buildSellAllQuote, isBulkSale, SellAllQuote, SellRequest, WarehouseBulkSale, WarehouseGain, WarehouseItem, WarehouseSale } from './warehouse-item.func';
+import { I18nService } from '@settings/i18n.service';
+import { buildSellAllQuote, isBulkSale, SellAllQuote, SellRequest, WarehouseBulkSale, WarehouseGain, WarehouseItem, WarehouseSale } from '@state/warehouse/warehouse-item.func';
 
-export type { SellRequest } from './warehouse-item.func';
+export type { SellRequest } from '@state/warehouse/warehouse-item.func';
 
 /** Most entries in one column of the harvest note. */
 export const GAIN_COLUMN_SIZE = 6;

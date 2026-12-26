@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HudResourcesComponent } from './hud-resources.component';
 import { HudResourcesModule } from './hud-resources.module';
-import { PlayerHudState } from './player-hud-state';
+import { PlayerHudState } from '@state/player/player-hud-state';
 
 describe('HudResourcesComponent', () => {
   const DEFAULT_AVATAR = '/assets/characters/c.png';

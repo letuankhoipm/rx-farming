@@ -1,6 +1,6 @@
 import { Crab, SeafoodMotion, SeafoodSpecies } from '@aquaculture/index';
 import { SeaTileView } from '@state/index';
-import { displaySize, SEAFOOD_TEXELS_PER_PX, seafoodSprite } from '../art/seafood-painter';
+import { displaySize, SEAFOOD_TEXELS_PER_PX, seafoodSprite } from '../../aqua-shared/art/seafood-painter';
 import { SeaFxBudget, SeaFxQuality } from '../weather/sea-fx-quality';
 import { css, mixRgb, SeaLook, SeaWeatherMix } from '../weather/sea-weather-look';
 import {

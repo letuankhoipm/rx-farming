@@ -1,19 +1,17 @@
 import { CropDefinition, Season } from '@farming/index';
 import { Graphics, Rectangle, Renderer, Texture } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
-import { FLOOD_JOINTS, FLOOD_LEVELS, FloodJoint, floodJointKey, floodJointRipples, floodTextureKey, SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from '../util/autotile.func';
-import { hslToHex } from '../util/color.func';
-import { defaultCropKey, witheredKey } from '../util/crop-texture-key.func';
-import { bankTextureKey, pathTextureKey } from '../util/decor.func';
-import { hashString } from '../util/seeded-random.func';
-import { isTreeDefinition } from '../util/tree-state.func';
-import { NET_KEY, PEST_KEY } from '../layers/crop-mark-renderer';
-import { HAZE_KEY } from '../layers/season-light-renderer';
-import { AmbientKind, ambientKey, seasonKey, soilSnowCovers, soilSnowKey } from '../util/season-look.func';
-import { precipitationKey, PrecipitationKind, WIND_STREAK_KEY, windLeafKey } from '../util/weather.func';
+import { FLOOD_JOINTS, FLOOD_LEVELS, FloodJoint, floodJointKey, floodJointRipples, floodTextureKey, SOIL_MASK_COUNT, soilTextureKey, wetSoilTextureKey } from './autotile.func';
+import { hslToHex } from '@core/graphics/color.func';
+import { defaultCropKey, witheredKey } from './crop-texture-key.func';
+import { bankTextureKey, pathTextureKey } from './decor.func';
+import { hashString } from '@core/graphics/seeded-random.func';
+import { isTreeDefinition } from './tree-state.func';
+import { AmbientKind, ambientKey, seasonKey, soilSnowCovers, soilSnowKey } from './season-look.func';
+import { precipitationKey, PrecipitationKind, WIND_STREAK_KEY, windLeafKey } from './weather.func';
 import { BANK_HEIGHT, DECOR_HEIGHT, DECOR_WIDTH, floodJointSize, floodShore, lawnTones, paintBank, paintFloodJoint, paintFloodTile, paintFlower, paintGrassTile, paintPathTile, paintSoilSnow, paintSoilTile, paintTuft, TileFrame, tileTextureSize } from './ground-painter';
 import { PixelCanvas } from './pixel-canvas';
-import { TreeTextureFactory } from './tree-texture-factory';
+import { TreeTextureFactory } from './tree/tree-texture-factory';
 
 const STEM_COLOR = 0x3f8a2a;
 const SEED_MOUND = 0x6b4a2b;
@@ -83,6 +81,9 @@ const LOCK_ROWS = [
 ];
 const LOCK_COLORS: Readonly<Record<string, number>> = { k: 0x2a0f24, s: 0xc9c2b4, y: 0xffe07a, h: 0xf2bc39, d: 0xc7862a };
 export const LOCK_KEY = 'ui_lock';
+export const PEST_KEY = 'fx_pest';
+export const NET_KEY = 'crop_net';
+export const HAZE_KEY = 'fx_haze';
 const PEST_SCALE = 1 / 1.3;
 const PEST_RESOLUTION = 4;
 const PEST_COLORS: Readonly<Record<string, number>> = { k: 0x1c0f18, r: 0xe0302a, h: 0xff7a62, d: 0x9c1a1c, s: 0x1c0f18, w: 0xffffff };

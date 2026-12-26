@@ -1,9 +1,9 @@
 import { SeasonBlend, Weather } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
 import { AmbientConfig } from '../config/season-look.config';
-import { createSeededRandom } from '../util/seeded-random.func';
-import { ambientKey, ambientVariants, mix } from '../util/season-look.func';
-import { RenderContext } from './render-context';
+import { createSeededRandom } from '@core/graphics/seeded-random.func';
+import { ambientKey, ambientVariants, mix } from '../assets/season-look.func';
+import { RenderContext } from '../core/render-context';
 
 const DENSITY_AREA_PX = 10_000;
 const AMBIENT_SALT = 71;
@@ -33,6 +33,8 @@ export class AmbientRenderer {
   private readonly _motes: Mote[] = [];
   private readonly _rand: () => number;
   private _blend: SeasonBlend = { from: 'spring', to: 'summer', t: 0 };
+  /** Motes per `DENSITY_AREA_PX` of the two seasons blended, worked out when the season moves. */
+  private _density: number;
   private _paused = false;
 
   constructor(
@@ -41,6 +43,7 @@ export class AmbientRenderer {
     private readonly _share = 1,
   ) {
     this._rand = createSeededRandom(_ctx.config.worldSeed + AMBIENT_SALT);
+    this._density = this._blendDensity();
   }
 
   public get count(): number {
@@ -49,6 +52,7 @@ export class AmbientRenderer {
 
   public setSeason(blend: SeasonBlend): void {
     this._blend = blend;
+    this._density = this._blendDensity();
   }
 
   public setWeather(weather: Weather): void {
@@ -60,9 +64,7 @@ export class AmbientRenderer {
       this._drop(0);
       return;
     }
-    const { looks } = this._ctx.config.season;
-    const density = mix(looks[this._blend.from].ambient.density, looks[this._blend.to].ambient.density, this._blend.t);
-    const wanted = this._paused ? 0 : Math.round(((view.width * view.height) / DENSITY_AREA_PX) * density * this._share);
+    const wanted = this._paused ? 0 : Math.round(((view.width * view.height) / DENSITY_AREA_PX) * this._density * this._share);
     while (this._motes.length < wanted) {
       const mote = this._spawn(view);
       // Start anywhere in its life, so they do not all appear at once.
@@ -87,6 +89,11 @@ export class AmbientRenderer {
 
   public destroy(): void {
     this._drop(0);
+  }
+
+  private _blendDensity(): number {
+    const { looks } = this._ctx.config.season;
+    return mix(looks[this._blend.from].ambient.density, looks[this._blend.to].ambient.density, this._blend.t);
   }
 
   private _spawn(view: Size): Mote {

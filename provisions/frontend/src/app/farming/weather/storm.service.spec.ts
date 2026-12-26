@@ -1,5 +1,5 @@
 import { StormConfig } from '../config/weather.config';
-import { CropRegistry } from '../logic/crop-registry';
+import { CropRegistry } from '../crops/crop-registry';
 import { EnvironmentService } from '../logic/environment.service';
 import { RawCropDefinition, Weather } from '../model/types';
 import { load, serialize } from '../persistence/planting-save';
@@ -13,7 +13,7 @@ describe('storm (RXF-009)', () => {
   const plantMany = (f: Fixture, cropId: string, count: number, from = 0) => {
     for (let i = from; i < from + count; i++) plantAt(f, i % f.grid.width, Math.floor(i / f.grid.width), cropId);
   };
-  const dead = (f: Fixture, cropId?: string) => f.grid.plots.filter((p) => p.crop?.withered && (!cropId || p.crop.cropId === cropId));
+  const dead = (f: Fixture, cropId?: string) => [...f.grid.plots()].filter((p) => p.crop?.withered && (!cropId || p.crop.cropId === cropId));
   const at = (f: Fixture) => dead(f).map((p) => `${p.x},${p.y}`);
   /** An environment that is always `calm`, but for the share of days on which a storm starts. */
   const environment = (f: Fixture, calm: Weather, durationDays = StormConfig.durationDays, stormy = 0) => {
@@ -76,7 +76,7 @@ describe('storm (RXF-009)', () => {
     it('neither counts nor hits crops that are already dead (edge 5)', () => {
       const f = big();
       plantMany(f, 'carrot', 100);
-      f.grid.plots.slice(0, 97).forEach((plot) => (plot.crop!.withered = true));
+      [...f.grid.plots()].slice(0, 97).forEach((plot) => (plot.crop!.withered = true));
       f.storm.start(1);
       // Only 3 are alive: too few for a death.
       expect(dead(f).length).toBe(97);
@@ -89,7 +89,7 @@ describe('storm (RXF-009)', () => {
       strike(f);
       expect(dead(f).length).toBeGreaterThan(0);
       expect(dead(f).every((plot) => plot.state === 'planted' && plot.crop!.stageIndex === 0)).toBeTrue();
-      expect(f.grid.plots.filter((plot) => plot.crop).length).toBe(100);
+      expect([...f.grid.plots()].filter((plot) => plot.crop).length).toBe(100);
     });
 
     it("uses a crop's own stormDeathRate instead of the default (edge 7)", () => {

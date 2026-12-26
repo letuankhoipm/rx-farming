@@ -1,4 +1,4 @@
-import { InMemoryCalendar } from '../ports/in-memory';
+import { InMemoryCalendar } from '../season/in-memory-calendar';
 import { calendarDate } from './calendar-date';
 
 describe('calendarDate', () => {

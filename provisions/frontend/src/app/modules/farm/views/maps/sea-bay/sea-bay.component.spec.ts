@@ -5,9 +5,13 @@ import { ConfirmModalModule } from '@components/confirm-modal/confirm-modal.modu
 import { AQUA_CLOCK, AQUA_SEED, FarmUiStore, GAME_MODE, GAME_STATE_PROVIDERS, PlayerStore, SeaFarmStore } from '@state/index';
 import { OPEN_FIELD_MODE, provideOpenField } from '@state/testing/game-mode.testing';
 import { AquaSharedModule } from '../aqua-shared/aqua-shared.module';
-import { SeaBayComponent } from './sea-bay.component';
+import { SEA_FRAME_CLOCK, SeaBayComponent } from './sea-bay.component';
 import { SeaBayPartsModule } from './sea-bay.module';
 import { clearHotkeys, MINUTE, T0, TestClock } from './testing/sea-bay-test-kit';
+import { SEA_WEATHER_FADE_MS } from './weather/sea-weather-look';
+
+/** The time of the animation frame the page reads. */
+const FRAME = 1000;
 
 describe('SeaBayComponent', () => {
   let clock: TestClock;
@@ -51,6 +55,7 @@ describe('SeaBayComponent', () => {
         provideOpenField(),
         { provide: AQUA_CLOCK, useValue: () => clock.now },
         { provide: AQUA_SEED, useValue: () => 5 },
+        { provide: SEA_FRAME_CLOCK, useValue: () => FRAME },
         { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigateByUrl']) },
       ],
     }).compileComponents();
@@ -79,10 +84,10 @@ describe('SeaBayComponent', () => {
   it('opens the Underwater View of a tile picked with no tool in hand, and comes back to the Sea Bay', () => {
     click(tile(EMPTY));
     expect(underwater()?.getAttribute('data-tile')).toBe(String(EMPTY));
-    expect(TestBed.inject(FarmUiStore).dialog()).toBe('region');
+    expect(TestBed.inject(FarmUiStore).view().dialog).toBe('region');
     click(el().querySelector<HTMLButtonElement>('.rxf--underwater-back')!);
     expect(underwater()).toBeNull();
-    expect(TestBed.inject(FarmUiStore).dialog()).toBeNull();
+    expect(TestBed.inject(FarmUiStore).view().dialog).toBeNull();
   });
 
   it('stocks an empty tile from its Underwater View, then shows the juveniles there', () => {
@@ -303,7 +308,8 @@ describe('SeaBayComponent', () => {
     sea.devForceWeather('storm');
     fixture.detectChanges();
     expect(page.weatherMix.target).toBe('storm');
-    expect(page.weatherMix.settled(performance.now())).toBeFalse();
+    expect(page.weatherMix.settled(FRAME)).toBeFalse();
+    expect(page.weatherMix.settled(FRAME + SEA_WEATHER_FADE_MS)).toBeTrue();
     expect(notice()).toContain('A storm hits the bay!');
     expect(el().querySelector('app-sea-weather-hud .rxf--seawx-now')!.textContent).toContain('Storm');
     expect(el().querySelector('app-sea-surface .rxf--surface')!.getAttribute('data-weather')).toBe('storm');

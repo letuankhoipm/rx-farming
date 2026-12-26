@@ -2,9 +2,9 @@ import { Weather } from '@farming/index';
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { LightningConfig } from '../config/render.config';
 import { FarmViewEvents } from '../core/farm-state';
-import { createSeededRandom } from '../util/seeded-random.func';
-import { boltRuns, flashLevel } from '../util/weather.func';
-import { RenderContext } from './render-context';
+import { createSeededRandom } from '@core/graphics/seeded-random.func';
+import { boltRuns, flashLevel } from '../assets/weather.func';
+import { RenderContext } from '../core/render-context';
 
 const LIGHTNING_SALT = 43;
 /** Screen px of one bolt pixel: coarse, so it reads as pixel art at any zoom. */

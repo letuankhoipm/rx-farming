@@ -37,7 +37,7 @@ export function seaErrorText(error: SeaError, i18n: I18nService): string {
 
 /** A species' name in the language of the settings, or its id when the data no longer has it. */
 export function speciesName(factory: SeafoodFactory, speciesId: string, i18n: I18nService): string {
-  const species = factory.catalog.get(speciesId);
+  const species = factory.species(speciesId);
   return species ? localText(species.name, i18n) : speciesId;
 }
 

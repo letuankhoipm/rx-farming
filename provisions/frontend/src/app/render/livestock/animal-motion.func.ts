@@ -1,5 +1,5 @@
-import { Point } from '../util/coords.func';
-import { hashUnit } from '../util/seeded-random.func';
+import { Point } from '../core/coords.func';
+import { hashUnit } from '@core/graphics/seeded-random.func';
 import { PenView } from './pen-view';
 
 /** Where feet may stand inside a pen, in continuous tile coordinates (`x0 ≤ x ≤ x1`, `y0 ≤ y ≤ y1`). */

@@ -51,7 +51,7 @@ export class LivestockController {
       return true;
     }
     this.clearPreview(renderer);
-    if (tile && this._store.penSource.isPenTile(tile.x, tile.y)) renderer.setHoverTile(tile.x, tile.y, this._ui.tool() ? PEN_TINT : undefined);
+    if (tile && this._store.isPenTile(tile.x, tile.y)) renderer.setHoverTile(tile.x, tile.y, this._ui.tool() ? PEN_TINT : undefined);
     else renderer.clearHover();
     return true;
   }
@@ -95,16 +95,16 @@ export class LivestockController {
           this._ui.openDialog('buy', penId);
           return null;
         }
-        return this.report(this._store.buy(penId, speciesId), 'livestock.done.buy', { name: this._speciesName(speciesId) });
+        return this.report(this._store.run({ kind: 'buyAnimal', penId, speciesId }), 'livestock.done.buy', { name: this._speciesName(speciesId) });
       }
       case 'feed':
-        return this.report(this._store.feed(penId), 'livestock.done.feed');
+        return this.report(this._store.run({ kind: 'feed', penId }), 'livestock.done.feed');
       case 'clean':
-        return this.report(this._store.clean(penId), 'livestock.done.clean');
+        return this.report(this._store.run({ kind: 'clean', penId }), 'livestock.done.clean');
       case 'treat':
-        return this.report(this._store.treat(penId), 'livestock.done.treat');
+        return this.report(this._store.run({ kind: 'treat', penId }), 'livestock.done.treat');
       case 'collect':
-        return this.report(this._store.collect(penId), 'livestock.done.collect');
+        return this.report(this._store.run({ kind: 'collect', penId }), 'livestock.done.collect');
     }
   }
 
@@ -125,7 +125,7 @@ export class LivestockController {
       return;
     }
     const origin = this._origin(typeId, x, y);
-    const result = this.report(this._store.build(typeId, origin.x, origin.y), 'livestock.done.build', { name: livestockText(type.name, this._i18n) });
+    const result = this.report(this._store.run({ kind: 'build', typeId, x: origin.x, y: origin.y }), 'livestock.done.build', { name: livestockText(type.name, this._i18n) });
     if (!result.ok) {
       renderer?.nudgeTile(x, y);
       return;
@@ -141,7 +141,7 @@ export class LivestockController {
   }
 
   private _speciesName(speciesId: string): string {
-    const species = this._store.factory.catalog.get(speciesId);
+    const species = this._store.species(speciesId);
     return species ? livestockText(species.name, this._i18n) : speciesId;
   }
 }

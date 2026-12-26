@@ -9,7 +9,7 @@ describe('StormCoverService (RXF-011)', () => {
     const plant = (count: number) => {
       for (let i = 0; i < count; i++) plantAt(f, i % 10, Math.floor(i / 10), 'carrot');
     };
-    const crops = () => f.grid.plots.flatMap((plot) => plot.crop ?? []);
+    const crops = () => [...f.grid.plots()].flatMap((plot) => plot.crop ?? []);
     return { ...f, f, forecast, cover, plant, crops };
   }
 

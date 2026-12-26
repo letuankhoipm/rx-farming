@@ -1,6 +1,5 @@
 import { Season, Weather } from '@farming/index';
-import { AmbientKind } from '../util/season-look.func';
-import type { PrecipitationConfig, WindConfig } from './render.config';
+import type { AmbientKind, PrecipitationConfig, WindConfig } from './render.types';
 
 /** Small things drifting through the air of a season, in screen space. */
 export interface AmbientConfig {

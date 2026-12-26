@@ -29,7 +29,7 @@ export function buildGoods(input: AquaStoreInput): AquaGood[] {
 }
 
 function seaJuveniles({ factory, seaState, level, store }: AquaStoreInput): AquaGood[] {
-  return factory.catalog.all().map((species) => ({
+  return factory.allSpecies().map((species) => ({
     key: `sea:${species.id}`,
     kind: 'seaJuvenile',
     tab: 'juveniles',
@@ -76,7 +76,7 @@ function supplyGood({ factory, seaState, store }: AquaStoreInput, supply: Supply
   const detail = ((): AquaGoodDetail => {
     switch (supply.kind) {
       case 'feed':
-        return { kind: 'feed', pack: supply.pack, eatenBy: factory.catalog.all().filter((species) => species.feedType === supply.id).map((species) => species.name) };
+        return { kind: 'feed', pack: supply.pack, eatenBy: factory.allSpecies().filter((species) => species.feedType === supply.id).map((species) => species.name) };
       case 'medicine':
         return { kind: 'medicine', pack: supply.pack, heal: supply.heal ?? 0 };
       case 'equipment':
@@ -149,7 +149,7 @@ export function buildSellRows(input: AquaStoreInput): AquaSellRow[] {
   const { aquaConfig, aquaState, seaConfig, seaState, factory } = input;
   const rows: AquaSellRow[] = [];
   for (const lot of seaState.tank.lots) {
-    const species = factory.catalog.get(lot.speciesId);
+    const species = factory.species(lot.speciesId);
     if (!species) continue;
     rows.push({
       key: `lot:${lot.id}`,
@@ -173,7 +173,7 @@ export function buildSellRows(input: AquaStoreInput): AquaSellRow[] {
   }
   for (const [key, count] of Object.entries(seaState.inventory)) {
     const speciesId = itemSpeciesId(key);
-    const species = factory.catalog.get(speciesId);
+    const species = factory.species(speciesId);
     const supply = supplyOf(seaConfig, key);
     const name = species?.name ?? supply?.name;
     if (!name || count < 1) continue;

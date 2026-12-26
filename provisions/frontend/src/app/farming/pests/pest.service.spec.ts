@@ -11,7 +11,7 @@ describe('PestService (RXF-011)', () => {
     const f = createFixture({ width: 10, height: 10, energy: 10_000, daysPerSeason: 1000, ...options });
     const pests = new PestService({ ...f, rng: new SeededRng(options.seed ?? 3), config });
     const crop = (x: number, y = 0) => f.grid.get(x, y)!.crop!;
-    const water = () => f.grid.plots.forEach((plot) => (plot.watered = plot.crop !== null));
+    const water = () => [...f.grid.plots()].forEach((plot) => (plot.watered = plot.crop !== null));
     const endDay = () => {
       water();
       f.growth.endDay();
@@ -26,13 +26,13 @@ describe('PestService (RXF-011)', () => {
     const spawned = (season: Season) => {
       const t = setup({ season, seed: 11 });
       // Placed by hand: not every crop can be planted in winter.
-      t.grid.plots.forEach((plot) => {
+      [...t.grid.plots()].forEach((plot) => {
         plot.state = 'planted';
         plot.crop = { cropId: 'banana_tree', stageIndex: 2, daysInStage: 0, consecutiveDryDays: 0, withered: false, plantedOnDay: 1, harvestsDone: 0 };
       });
       for (let day = 0; day < 40; day++) {
         t.growth.endDay();
-        t.grid.plots.forEach((plot) => delete plot.crop!.pestDays);
+        [...t.grid.plots()].forEach((plot) => delete plot.crop!.pestDays);
       }
       return count(t);
     };

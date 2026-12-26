@@ -3,8 +3,8 @@ import { RawCropDefinition } from '@farming/index';
 import { Sprite } from 'pixi.js';
 import { RenderConfig } from '@render/config/render.config';
 import { CropHint } from '@render/layers/crop-renderer';
-import { createSeededRandom } from '@render/util/seeded-random.func';
-import { resolveTreeState } from '@render/util/tree-state.func';
+import { createSeededRandom } from '@core/graphics/seeded-random.func';
+import { resolveTreeState } from '@render/assets/tree-state.func';
 import { TreeView } from '@render/trees/tree-view';
 import { createTreeKit, registerTreePlaceholders, TreeKit } from '@render/tests/kits/trees-test-kit';
 

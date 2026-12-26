@@ -1,7 +1,7 @@
 import { PlotBlock, TileAccess } from '@farming/index';
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { LOCK_KEY } from '../assets/placeholder-texture-factory';
-import { RenderContext } from './render-context';
+import { RenderContext } from '../core/render-context';
 
 const NUDGE_KEY = 'land:nudge';
 const FLASH_KEY = 'land:flash';

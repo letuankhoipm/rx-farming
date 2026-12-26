@@ -76,7 +76,7 @@ export class LivestockPanelComponent {
   public onBuyHere(speciesId: string): void {
     const pen = this.pen;
     if (!pen) return;
-    const result = this._controller.report(this.store.buy(pen.pen.id, speciesId), 'livestock.done.buy', { name: this._speciesName(speciesId) });
+    const result = this._controller.report(this.store.run({ kind: 'buyAnimal', penId: pen.pen.id, speciesId }), 'livestock.done.buy', { name: this._speciesName(speciesId) });
     if (result.ok) this.ui.openDialog('pen', pen.pen.id);
   }
 
@@ -92,37 +92,37 @@ export class LivestockPanelComponent {
 
   public onUpgrade(): void {
     const pen = this.pen;
-    if (pen) this._controller.report(this.store.upgrade(pen.pen.id), 'livestock.done.upgrade', { level: pen.level + 1 });
+    if (pen) this._controller.report(this.store.run({ kind: 'upgrade', penId: pen.pen.id }), 'livestock.done.upgrade', { level: pen.level + 1 });
   }
 
   public onShelter(sheltered: boolean): void {
     const pen = this.pen;
-    if (pen) this._controller.report(this.store.shelter(pen.pen.id, sheltered), sheltered ? 'livestock.done.shelter' : 'livestock.done.release');
+    if (pen) this._controller.report(this.store.run({ kind: 'shelter', penId: pen.pen.id, sheltered }), sheltered ? 'livestock.done.shelter' : 'livestock.done.release');
   }
 
   public onSellAnimal(animalId: number): void {
     const pen = this.pen;
-    if (pen) this._controller.report(this.store.sell(pen.pen.id, animalId), 'livestock.done.sell');
+    if (pen) this._controller.report(this.store.run({ kind: 'sellAnimal', penId: pen.pen.id, animalId }), 'livestock.done.sell');
   }
 
   public onSell(sale: BarnSale): void {
-    this._controller.report(this.store.sellProduct(sale.itemId, sale.quantity), 'livestock.done.sell');
+    this._controller.report(this.store.run({ kind: 'sellProduct', itemId: sale.itemId, quantity: sale.quantity }), 'livestock.done.sell');
   }
 
   public onSellAll(): void {
-    this._controller.report(this.store.sellAllProducts(), 'livestock.done.sell');
+    this._controller.report(this.store.run({ kind: 'sellAllProducts' }), 'livestock.done.sell');
   }
 
   public onBuySupply(supplyId: string): void {
-    this._controller.report(this.store.buySupply(supplyId), 'livestock.done.supply');
+    this._controller.report(this.store.run({ kind: 'buySupply', supplyId, packs: 1 }), 'livestock.done.supply');
   }
 
   public onMake(order: FeedOrder): void {
-    this._controller.report(this.store.makeFeed(order.recipeId, order.itemId), 'livestock.done.mill');
+    this._controller.report(this.store.run({ kind: 'makeFeed', recipeId: order.recipeId, cropItemId: order.itemId, batches: 1 }), 'livestock.done.mill');
   }
 
   private _speciesName(speciesId: string): string {
-    const species = this.store.factory.catalog.get(speciesId);
+    const species = this.store.species(speciesId);
     return species ? livestockText(species.name, this.i18n) : speciesId;
   }
 

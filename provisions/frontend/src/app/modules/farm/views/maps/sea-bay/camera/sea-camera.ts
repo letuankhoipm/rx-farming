@@ -1,5 +1,5 @@
 import { RenderConfig } from '@render/config/render.config';
-import { CameraState, clamp, clampCamera, focusOnPoint, Point, screenToWorld, zoomAround } from '@render/util/coords.func';
+import { CameraState, clamp, clampCamera, focusOnPoint, Point, screenToWorld, zoomAround } from '@render/core/coords.func';
 
 /** Zoom limits and steps of the camera, and how much of the world always stays in view. */
 export interface SeaCameraConfig {

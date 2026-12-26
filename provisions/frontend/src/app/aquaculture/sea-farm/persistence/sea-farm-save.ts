@@ -87,7 +87,7 @@ function repairBatch(value: unknown, config: SeaFarmConfig, factory: SeafoodFact
 
 function repairInventory(value: unknown, config: SeaFarmConfig, factory: SeafoodFactory): Record<string, number> {
   const saved = record(value) ?? {};
-  const known = new Set([...config.supplies.map((supply) => supply.id), ...factory.catalog.all().map((species) => `juvenile:${species.id}`)]);
+  const known = new Set([...config.supplies.map((supply) => supply.id), ...factory.allSpecies().map((species) => `juvenile:${species.id}`)]);
   const inventory: Record<string, number> = {};
   for (const [key, n] of Object.entries(saved)) {
     const units = count(n);
@@ -104,7 +104,7 @@ function repairTank(value: unknown, config: SeaFarmConfig, factory: SeafoodFacto
     const lot = record(entry);
     const units = count(lot?.['count']);
     const id = count(lot?.['id']);
-    if (!lot || units === null || id === null || !factory.catalog.get(lot['speciesId'] as string)) continue;
+    if (!lot || units === null || id === null || !factory.species(lot['speciesId'] as string)) continue;
     if (lots.some((other) => other.id === id)) continue;
     const grade = typeof lot['grade'] === 'string' && lot['grade'] in config.grades ? lot['grade'] : 'B';
     const freshness = between(lot['freshness'], 0, 0, 100);

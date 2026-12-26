@@ -1,10 +1,10 @@
-import { PaintedSprite } from '@game-core/structures/house-painter';
-import { darken, Faces, flat, hash, lighten, Scene, Shader, solid, V3 } from '@game-core/structures/pixel-scene';
+import { PaintedSprite } from '@render/structures/house-painter';
+import { darken, Faces, flat, hash, lighten, Scene, Shader, solid, V3 } from '@render/structures/pixel-scene';
 import { PenGround } from '@livestock/model/livestock.types';
 import { Graphics } from 'pixi.js';
 import { PIXEL_OUTLINE } from '../assets/pixel-palette';
-import { Point } from '../util/coords.func';
-import { hashUnit } from '../util/seeded-random.func';
+import { Point } from '../core/coords.func';
+import { hashUnit } from '@core/graphics/seeded-random.func';
 import { parseColor } from './animal-painter';
 import { PenView } from './pen-view';
 

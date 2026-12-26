@@ -24,7 +24,7 @@ describe('WateringService.waterAll', () => {
     f.planting.till(0, 0);
 
     expect(f.watering.waterAll()).toBe(0);
-    expect(f.grid.plots.some((plot) => plot.watered)).toBeFalse();
+    expect([...f.grid.plots()].some((plot) => plot.watered)).toBeFalse();
   });
 
   it('skips withered crops', () => {

@@ -1,9 +1,9 @@
 import { CropInstance, RIPENESS_LEVELS, TREE_STAGE_STATES, TREE_TEXTURE_STATES, TreeVisualDefinition } from '@farming/index';
 import { Texture } from 'pixi.js';
-import { TextureProvider } from '@render/assets/texture-provider';
+import { TextureProvider } from '@render/core/texture-provider';
 import { createLayerKit } from '@render/tests/kits/layers-test-kit';
 import { CropRenderer } from '@render/layers/crop-renderer';
-import { blossomKey, bloomVariantId, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/util/tree-texture-key.func';
+import { blossomKey, bloomVariantId, fruitKey, TREE_SHADOW_KEY, treeBoughsKey, treeCanopyKey, treeCanopySeasonKey, treeFlowerKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeTrunkKey, treeWitheredKey } from '@render/assets/tree/tree-texture-key.func';
 
 type KitOptions = NonNullable<Parameters<typeof createLayerKit>[0]>;
 
@@ -59,7 +59,7 @@ export function createTreeKit(options: KitOptions = {}) {
     plot.state = 'tilled';
     plot.crop = null;
   };
-  const view = (x: number, y: number) => crops.trees.viewAt(x, y)!;
+  const view = (x: number, y: number) => crops.treeViewAt(x, y)!;
   return { ...kit, visual, layer, crops, set, unset, view };
 }
 

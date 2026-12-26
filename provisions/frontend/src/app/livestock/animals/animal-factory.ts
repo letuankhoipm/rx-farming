@@ -28,11 +28,26 @@ export class AnimalFactory {
   private readonly _models = new Map<string, Animal>();
 
   constructor(
-    public readonly catalog: AnimalCatalog = new AnimalCatalog(),
+    private readonly _catalog: AnimalCatalog = new AnimalCatalog(),
     classes: Readonly<Record<string, AnimalClass>> = DEFAULT_ANIMAL_MODELS,
   ) {
     this._classes = new Map(Object.entries(classes));
   }
+  /** The data of a species; `undefined` for an unknown id. */
+  public species(id: string | null | undefined): AnimalSpecies | undefined {
+    return this._catalog.get(id);
+  }
+
+  /** The data of every species, in catalogue order. */
+  public allSpecies(): AnimalSpecies[] {
+    return this._catalog.all();
+  }
+
+  /** The species kept in pens of `penTypeId`. */
+  public speciesForPen(penTypeId: string): AnimalSpecies[] {
+    return this._catalog.forPen(penTypeId);
+  }
+
 
   /** The factory of the game's own data. */
   public static get default(): AnimalFactory {
@@ -50,7 +65,7 @@ export class AnimalFactory {
   }
 
   public create(speciesId: string | null | undefined): Animal | undefined {
-    const species = this.catalog.get(speciesId);
+    const species = this._catalog.get(speciesId);
     if (!species) return undefined;
     let model = this._models.get(species.id);
     if (!model) {
@@ -62,6 +77,6 @@ export class AnimalFactory {
   }
 
   public all(): Animal[] {
-    return this.catalog.all().map((species) => this.create(species.id) as Animal);
+    return this._catalog.all().map((species) => this.create(species.id) as Animal);
   }
 }

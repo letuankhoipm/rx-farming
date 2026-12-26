@@ -1,7 +1,7 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { asRecord, readJson, writeJson } from './safe-storage';
-import { SETTING_DEFINITIONS, SettingDefinition, SettingId, SettingValue, SettingValues } from './settings.config';
+import { resolutionWidth, SETTING_DEFINITIONS, SettingDefinition, SettingId, SettingValue, SettingValues } from './settings.config';
 
 export const SETTINGS_KEY = 'rxf.settings';
 const SAVE_VERSION = 1;
@@ -40,18 +40,30 @@ export class SettingsStore {
   private readonly _pending = signal<Partial<SettingValues>>({});
   private readonly _changes = new Subject<SettingChange>();
 
-  /** What is in force right now. */
-  public readonly values = this._values.asReadonly();
   /** Manual settings that were changed but not applied yet. */
   public readonly pending = this._pending.asReadonly();
   public readonly hasPending = computed(() => Object.keys(this._pending()).length > 0);
-  /** Volumes as 0..1, for the sound system. */
-  public readonly volumes = computed(() => {
+  private readonly _volumes = computed(() => {
     const values = this._values();
     return { master: Number(values.masterVolume) / 100, music: Number(values.musicVolume) / 100, effects: Number(values.effectsVolume) / 100 };
   });
   /** Emits once per setting that took effect. */
   public readonly changes$: Observable<SettingChange> = this._changes.asObservable();
+
+  /** What is in force right now. */
+  public values(): SettingValues {
+    return this._values();
+  }
+
+  /** Volumes as 0..1, for the sound system. */
+  public volumes(): { master: number; music: number; effects: number } {
+    return this._volumes();
+  }
+
+  /** The width in pixels the game is drawn at, from the resolution setting; `null` draws at the screen's own. */
+  public renderWidth(): number | null {
+    return resolutionWidth(this._values().resolution);
+  }
 
   /** What the panel shows for `id`: the draft if there is one, else what is in force. */
   public shown(id: SettingId): SettingValue {

@@ -1,9 +1,8 @@
+import { Season } from './season';
 import { RawTreeVisualDefinition, TreeVisualDefinition } from './tree-visual';
 
-export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
-
-/** Calendar order of the seasons. */
-export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
+export type { Season } from './season';
+export { SEASONS } from './season';
 
 export interface CropStageDefinition {
   /** "seed" | "sprout" | "growing" | "mature" (free-form allowed). */

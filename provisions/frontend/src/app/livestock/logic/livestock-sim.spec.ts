@@ -33,7 +33,7 @@ describe('livestock-sim', () => {
     const calm = advanceLivestock(stateWithPen('pig_pen', 'pig', 2), T0 + 5 * MINUTE, LIVESTOCK_CONFIG, factory, 'sunny').state;
     const rain = advanceLivestock(stateWithPen('pig_pen', 'pig', 2), T0 + 5 * MINUTE, LIVESTOCK_CONFIG, factory, 'rainy').state;
     const lost = 100 - calm.pens[0].cleanliness;
-    expect(lost).toBeCloseTo(2 * factory.catalog.get('pig')!.dirtRate * 5, 6);
+    expect(lost).toBeCloseTo(2 * factory.species('pig')!.dirtRate * 5, 6);
     expect(100 - rain.pens[0].cleanliness).toBeCloseTo(lost * LIVESTOCK_CONFIG.tuning.rainDirt, 6);
     // An empty pen stays clean.
     expect(advanceLivestock(stateWithPen('pig_pen', null), T0 + 5 * MINUTE, LIVESTOCK_CONFIG).state.pens[0].cleanliness).toBe(100);

@@ -1,6 +1,6 @@
 import { GAME_MAP_CONFIG } from '../config/game-map.config';
 import { PlantingEvent, SimpleEventBus } from '../events/planting-events';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from './plot-grid';
 import { CropInstance } from '../model/types';
 import { GameMapConfig } from './land.types';
 import { PlotBlockService } from './plot-block.service';
@@ -263,8 +263,8 @@ describe('PlotBlockService', () => {
       expect(grid.get(28, 16)!.state).toBe('untilled');
       expect(grid.get(19, 16)!.state).toBe('untilled');
       expect(grid.get(20, 15)!.state).toBe('untilled');
-      expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(64);
-      expect(grid.plots.every((p) => !p.watered)).toBeTrue();
+      expect([...grid.plots()].filter((p) => p.state === 'tilled').length).toBe(64);
+      expect([...grid.plots()].every((p) => !p.watered)).toBeTrue();
     });
 
     it('unlocking a block turns its 8 x 8 grass into soil before PlotBlockUnlocked is emitted', () => {
@@ -275,7 +275,7 @@ describe('PlotBlockService', () => {
       service.unlockPlotBlock('block-1-0');
 
       expect(soilWhenEmitted).toEqual(['tilled']);
-      expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(128);
+      expect([...grid.plots()].filter((p) => p.state === 'tilled').length).toBe(128);
     });
 
     it('locking a block without plants turns its soil back into grass', () => {
@@ -317,7 +317,7 @@ describe('PlotBlockService', () => {
       service.prepareSoil();
 
       expect(statesOf(grid, 38, 25)).toEqual(['tilled']);
-      expect(grid.plots.filter((p) => p.state === 'tilled').length).toBe(128);
+      expect([...grid.plots()].filter((p) => p.state === 'tilled').length).toBe(128);
       expect(events).toEqual([]);
     });
 

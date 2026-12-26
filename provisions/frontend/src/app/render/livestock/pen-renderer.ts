@@ -1,9 +1,9 @@
-import { PaintedSprite } from '@game-core/structures/house-painter';
+import { PaintedSprite } from '@render/structures/house-painter';
 import { AnimalAnimation, PenAlert } from '@livestock/model/livestock.types';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { PIXEL_OUTLINE } from '../assets/pixel-palette';
-import { DepthLayer } from '../layers/depth-layer';
-import { RenderContext } from '../layers/render-context';
+import { DepthLayer } from '../core/depth-layer';
+import { RenderContext } from '../core/render-context';
 import { advanceWander, shelterSpot, startWander, WanderState, Yard, yardOf } from './animal-motion.func';
 import { ANIMAL_FRAME_COUNTS, ANIMAL_FRAME_MS, ANIMAL_TEXELS_PER_TILE, animalFrameKey, paintAnimal, paintPenIcon } from './animal-painter';
 import { drawFenceRun, drawPenGround, paintShelter, SHELTER_TILE_TEXELS, shelterKey } from './pen-painter';

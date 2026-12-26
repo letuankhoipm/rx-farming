@@ -1,5 +1,5 @@
 import { EventBus } from '../events/planting-events';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { CropDefinition, isOrnamentalCrop } from '../model/types';
 
 export interface WateringServiceDeps {
@@ -28,7 +28,7 @@ export class WateringService {
    */
   public waterAll(flooded = false): number {
     let count = 0;
-    for (const plot of this._grid.plots) {
+    for (const plot of this._grid.plots()) {
       if (isOrnamentalCrop(this._registry, plot.crop)) continue;
       const living = plot.crop !== null && !plot.crop.withered;
       if (!living && !(flooded && plot.state !== 'untilled')) continue;

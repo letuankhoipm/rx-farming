@@ -13,7 +13,7 @@ const whole = (value: unknown, fallback: number): number => (Number.isInteger(va
 /** Barn items the game knows: its supplies and the products of its species. */
 function knownItems(config: LivestockConfig, factory: AnimalFactory): Set<string> {
   const items = new Set(config.supplies.map((supply) => supply.id));
-  for (const species of factory.catalog.all()) if (species.product) items.add(species.product.itemId);
+  for (const species of factory.allSpecies()) if (species.product) items.add(species.product.itemId);
   return items;
 }
 
@@ -26,7 +26,7 @@ function repairItems(raw: unknown, known: ReadonlySet<string>): Record<string, n
 
 function repairAnimal(raw: unknown, factory: AnimalFactory, penTypeId: string, now: number): AnimalState | null {
   if (!isObject(raw)) return null;
-  const species = factory.catalog.get(typeof raw['speciesId'] === 'string' ? raw['speciesId'] : null);
+  const species = factory.species(typeof raw['speciesId'] === 'string' ? raw['speciesId'] : null);
   if (!species || species.pen !== penTypeId || !Number.isInteger(raw['id'])) return null;
   const traits: Record<string, number> = {};
   if (isObject(raw['traits'])) for (const [key, value] of Object.entries(raw['traits'])) if (typeof value === 'number' && Number.isFinite(value)) traits[key] = value;

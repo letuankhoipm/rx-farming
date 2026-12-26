@@ -2,15 +2,17 @@ import { CropInstance, Season, TreeStageState, TreeVisualState } from '@farming/
 import { Container } from 'pixi.js';
 import { Easings } from '../core/tween-manager';
 import { Gust, swayAngles } from '../core/wind';
-import type { CropHint } from '../layers/crop-renderer';
-import { RenderContext } from '../layers/render-context';
-import { lerpColor } from '../util/color.func';
-import { tileKey } from '../util/decor.func';
-import { ObjectPool } from '../util/object-pool';
-import { hashUnit } from '../util/seeded-random.func';
-import { resolveTreeState, textureStateOf, TreeCropDefinition } from '../util/tree-state.func';
+import { RenderContext } from '../core/render-context';
+import { lerpColor } from '@core/graphics/color.func';
+import { tileKey } from '../assets/decor.func';
+import { ObjectPool } from '../core/object-pool';
+import { hashUnit } from '@core/graphics/seeded-random.func';
+import { resolveTreeState, textureStateOf, TreeCropDefinition } from '../assets/tree-state.func';
 import { FruitSprite } from './fruit-sprite';
 import { FruitExit, TreeView } from './tree-view';
+
+/** Why a plot is being redrawn: the crop renderer passes it on so a tree can animate the change. */
+export type CropHint = 'plant' | 'stage' | 'wither' | 'harvest' | 'clear';
 
 interface TreeEntry {
   view: TreeView;

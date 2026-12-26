@@ -1,4 +1,4 @@
-import { HOUSE_SKINS } from '@game-core/structures/house.config';
+import { HOUSE_SKINS } from '@render/structures/house.config';
 import { PixelCanvas } from '@render/assets/pixel-canvas';
 import { parseColor } from '@render/livestock/animal-painter';
 import { paintShelter, SHELTER_TILE_TEXELS } from '@render/livestock/pen-painter';

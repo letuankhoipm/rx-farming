@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { formatNumber, formatShortNumber, percentOf } from '@core/functions/number.func';
+import { formatNumber, formatShortNumber, percentOf } from '../number.func';
 
 /** Progress to the next level; full and labelled MAX when there is none (`xpToNext` is 0). */
 @Component({

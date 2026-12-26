@@ -1,4 +1,4 @@
-import { lerpColor } from '../util/color.func';
+import { lerpColor } from '@core/graphics/color.func';
 
 /** Shared colours and tone ramps of the pixel-art plant textures (light from the upper left). */
 export const PIXEL_OUTLINE = 0x141824;

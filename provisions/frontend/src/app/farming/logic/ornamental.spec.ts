@@ -1,5 +1,5 @@
 import { PestConfig } from '../config/pest.config';
-import { PlotGrid } from '../model/plot-grid';
+import { PlotGrid } from '../land/plot-grid';
 import { ActionResult, hasSoil, isOrnamentalCrop } from '../model/types';
 import { load, SaveLogger, serialize } from '../persistence/planting-save';
 import { PestService } from '../pests/pest.service';
@@ -206,7 +206,7 @@ describe('ornamental crops', () => {
       new PestService({ ...f, rng: new SeededRng(1), config: { ...PestConfig, spawnChance: 1e9 } });
       f.planting.plant(4, 0, SEED);
       plantAt(f, 0, 0, 'apple_tree');
-      f.grid.plots.forEach((plot) => (plot.watered = plot.crop !== null));
+      [...f.grid.plots()].forEach((plot) => (plot.watered = plot.crop !== null));
       f.growth.endDay();
       expect(f.grid.get(4, 0)!.crop!.pestDays).toBeUndefined();
       expect(f.grid.get(0, 0)!.crop!.pestDays).toBe(0);

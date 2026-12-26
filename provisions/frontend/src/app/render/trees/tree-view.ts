@@ -1,14 +1,14 @@
 import { FruitSlot, isFlowerVisual, isRootVisual, Ripeness, Season, SeasonVisual, TreeStageState, TreeVisualDefinition, TreeVisualState } from '@farming/index';
 import { Container, Sprite } from 'pixi.js';
-import { rootLeafLift } from '../assets/root-painter';
-import { RenderContext } from '../layers/render-context';
-import { canopyCentre, treeGeometry, TreeGeometry } from '../util/tree-geometry.func';
-import { selectFruitSlots, slotJitter, variantTint } from '../util/fruit-slots.func';
-import { hashUnit } from '../util/seeded-random.func';
-import { textureStateOf } from '../util/tree-state.func';
-import { blossomKey, bloomVariantId, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeWitheredKey } from '../util/tree-texture-key.func';
-import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../util/tree-variant.func';
-import { ObjectPool } from '../util/object-pool';
+import { rootLeafLift } from '../assets/tree/root-painter';
+import { RenderContext } from '../core/render-context';
+import { canopyCentre, treeGeometry, TreeGeometry } from '../assets/tree/tree-geometry.func';
+import { selectFruitSlots, slotJitter, variantTint } from './fruit-slots.func';
+import { hashUnit } from '@core/graphics/seeded-random.func';
+import { textureStateOf } from '../assets/tree-state.func';
+import { blossomKey, bloomVariantId, fruitKey, KeyLookup, resolveTreeParts, TREE_SHADOW_KEY, treeBoughsKey, treeBoughsSeasonKey, treeCanopyKey, treeFlowerKey, treeCanopySeasonKey, treeFrontKey, treeFrontSeasonKey, treeSupportKey, treeWitheredKey } from '../assets/tree/tree-texture-key.func';
+import { hasHangingBoughs, TreeShapeVariant, treeShapeVariant, treeVariantIndex, variantSlotPosition } from '../assets/tree/tree-variant.func';
+import { ObjectPool } from '../core/object-pool';
 import { FruitSprite } from './fruit-sprite';
 
 const NO_TINT = 0xffffff;

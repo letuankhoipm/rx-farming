@@ -1,6 +1,6 @@
 import { RenderConfig } from '@render/config/render.config';
-import { Point } from '@render/util/coords.func';
-import { createProjection } from '@render/util/projection.func';
+import { Point } from '@render/core/coords.func';
+import { createProjection } from '@render/core/projection.func';
 
 /** Half the width of a tile, in css px at zoom 1: tiles are 152 × 76 px diamonds, as the grid showed them before. */
 export const SEA_TILE = 76;

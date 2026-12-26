@@ -56,8 +56,8 @@ describe('GardenComponent', () => {
     expect(seeds.length).toBe(component.farm.registry.all().length);
 
     component.ui.selectSeed(seeds[0]);
-    expect(component.ui.dialog()).toBeNull();
-    expect(component.ui.selectedSeed()).toBe(seeds[0]);
+    expect(component.ui.view().dialog).toBeNull();
+    expect(component.ui.view().selectedSeed).toBe(seeds[0]);
   });
 
   it('the H key flips the plant-mature switch, and ignores modifiers, a held key and typing', () => {
@@ -67,21 +67,21 @@ describe('GardenComponent', () => {
       component.onKeydown(event);
     };
     press();
-    expect(component.ui.devPlantMature()).toBeTrue();
+    expect(component.ui.view().devPlantMature).toBeTrue();
     press({ ctrlKey: true });
     press({ metaKey: true });
     press({ repeat: true });
     press({}, document.createElement('input'));
-    expect(component.ui.devPlantMature()).toBeTrue();
+    expect(component.ui.view().devPlantMature).toBeTrue();
     press();
-    expect(component.ui.devPlantMature()).toBeFalse();
+    expect(component.ui.view().devPlantMature).toBeFalse();
   });
 
   it('starts with an empty field, no tool in hand and the plant-mature switch off', () => {
-    expect(component.farm.grid.plots.some((plot) => plot.crop)).toBeFalse();
-    expect(component.ui.devPlantMature()).toBeFalse();
-    expect(component.ui.isCursor()).toBeFalse();
-    expect(component.ui.selectedSeed()).toBeNull();
+    expect([...component.farm.grid.plots()].some((plot) => plot.crop)).toBeFalse();
+    expect(component.ui.view().devPlantMature).toBeFalse();
+    expect(component.ui.view().isCursor).toBeFalse();
+    expect(component.ui.view().selectedSeed).toBeNull();
   });
 
   it('adds what each harvest gives to the warehouse', () => {
@@ -106,7 +106,7 @@ describe('GardenComponent', () => {
 
   it('harvests every ripe crop with one press and sums the gain, then finds nothing ripe', () => {
     // Without the crop samples, so that only one kind is ripe.
-    for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+    for (const plot of component.farm.grid.plots()) Object.assign(plot, { state: 'untilled', crop: null });
     component.ui.setDevPlantMature(true);
     component.onTileSelect({ x0: 0, y0: 0, x1: 3, y1: 2 });
 
@@ -135,16 +135,16 @@ describe('GardenComponent', () => {
     it('removes a withered plant at once', () => {
       cropAt(0)!.withered = true;
       click(0);
-      expect(component.ui.pendingRemoval()).toBeNull();
+      expect(component.ui.view().pendingRemoval).toBeNull();
       expect(cropAt(0)).toBeNull();
     });
 
     it('asks before removing a ripe plant and gives no harvest', () => {
       click(0);
-      expect(component.ui.pendingRemoval()!.ripe).toBeTrue();
+      expect(component.ui.view().pendingRemoval!.ripe).toBeTrue();
       expect(cropAt(0)).not.toBeNull();
       component.onConfirmRemoval();
-      expect(component.ui.pendingRemoval()).toBeNull();
+      expect(component.ui.view().pendingRemoval).toBeNull();
       expect(cropAt(0)).toBeNull();
       expect(component.warehouse.count()).toBe(0);
     });
@@ -152,7 +152,7 @@ describe('GardenComponent', () => {
     it('asks before removing a growing plant', () => {
       cropAt(0)!.stageIndex = 0;
       click(0);
-      expect(component.ui.pendingRemoval()!.ripe).toBeFalse();
+      expect(component.ui.view().pendingRemoval!.ripe).toBeFalse();
       expect(cropAt(0)).not.toBeNull();
     });
 
@@ -169,7 +169,7 @@ describe('GardenComponent', () => {
       component.onTileSelect({ x0: 1, y0: 0, x1: 2, y1: 0 });
       expect(component.farm.grid.get(1, 0)!.state).toBe('tilled');
       expect(component.farm.grid.get(1, 0)!.crop).toBeNull();
-      expect(component.ui.pendingRemoval()).toBeNull();
+      expect(component.ui.view().pendingRemoval).toBeNull();
     });
   });
 
@@ -244,7 +244,7 @@ describe('GardenComponent', () => {
     });
 
     it('ignores a dragged rectangle while the switch is off', () => {
-      const planted = () => component.farm.grid.plots.filter((plot) => plot.crop).length;
+      const planted = () => [...component.farm.grid.plots()].filter((plot) => plot.crop).length;
       const before = planted();
       component.ui.setDevPlantMature(false);
       component.onTileSelect({ x0: 0, y0: 0, x1: 3, y1: 2 });
@@ -298,11 +298,11 @@ describe('GardenComponent', () => {
     const cropAt = (x: number) => component.farm.grid.get(x, 0)!.crop;
 
     it('puts the seed bag in hand when a seed is chosen, and no other tool', () => {
-      expect(component.ui.sweepCursor()).toBeNull();
+      expect(component.ui.view().sweepCursor).toBeNull();
       choose();
-      expect(component.ui.sweepCursor()).toBe('seed');
+      expect(component.ui.view().sweepCursor).toBe('seed');
       component.ui.selectHarvest();
-      expect(component.ui.sweepCursor()).toBeNull();
+      expect(component.ui.view().sweepCursor).toBeNull();
     });
 
     it('sows the chosen seed on every free plot of soil the drag reached, one seed each', () => {
@@ -346,11 +346,11 @@ describe('GardenComponent', () => {
 
       sweep(0, 1, 2, 3);
       sweep(4);
-      expect(component.ui.notice()).toBeNull();
+      expect(component.ui.view().notice).toBeNull();
       component.onSweepEnd();
 
       expect([0, 1, 2, 3, 4].map((x) => !!cropAt(x))).toEqual([true, true, false, false, false]);
-      expect(component.ui.notice()).toBe(component.i18n.t('sow.noSeeds'));
+      expect(component.ui.view().notice).toBe(component.i18n.t('sow.noSeeds'));
     });
 
     it('stops at the first reason that holds for every plot: energy, season or level', () => {
@@ -365,7 +365,7 @@ describe('GardenComponent', () => {
         component.onSweepEnd();
 
         expect(plant).toHaveBeenCalledTimes(1);
-        expect(component.ui.notice()).toBe(component.i18n.t(keys[reason]));
+        expect(component.ui.view().notice).toBe(component.i18n.t(keys[reason]));
       }
     });
 
@@ -377,7 +377,7 @@ describe('GardenComponent', () => {
       component.onSweepEnd();
 
       expect(plant).toHaveBeenCalledTimes(2);
-      expect(component.ui.notice()).toBeNull();
+      expect(component.ui.view().notice).toBeNull();
     });
 
     it('stops when it has no energy to till a plot of grass', () => {
@@ -389,7 +389,7 @@ describe('GardenComponent', () => {
       component.onSweepEnd();
 
       expect(cropAt(1)).toBeNull();
-      expect(component.ui.notice()).toBe(component.i18n.t('sow.noEnergy'));
+      expect(component.ui.view().notice).toBe(component.i18n.t('sow.noEnergy'));
     });
 
     it('a new drag starts sowing again after one that stopped', () => {
@@ -465,7 +465,7 @@ describe('GardenComponent with a canvas', () => {
   });
 
   it('harvest tool: lights up only a ripe crop under the pointer, and only with the single tool', () => {
-    for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+    for (const plot of component.farm.grid.plots()) Object.assign(plot, { state: 'untilled', crop: null });
     component.ui.setDevPlantMature(true);
     component.onTileSelect({ x0: 0, y0: 0, x1: 1, y1: 0 });
     component.ui.setDevPlantMature(false);
@@ -510,7 +510,7 @@ describe('GardenComponent with a canvas', () => {
     component.ui.setRemoveTool('area');
     fixture.detectChanges();
     expect(renderer.setSweepMode).toHaveBeenCalledWith(true);
-    expect(component.ui.sweepCursor()).toBe('shovel');
+    expect(component.ui.view().sweepCursor).toBe('shovel');
   });
 
   it('turns the sweep mode on with the seed bag, so a drag sows instead of moving the view', () => {
@@ -564,7 +564,7 @@ describe('GardenComponent with a canvas', () => {
 
     beforeEach(() => {
       // Two ripe crops side by side, one growing, and an empty plot.
-      for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+      for (const plot of component.farm.grid.plots()) Object.assign(plot, { state: 'untilled', crop: null });
       component.ui.setDevPlantMature(true);
       component.onTileSelect({ x0: 0, y0: 0, x1: 2, y1: 0 });
       component.ui.setDevPlantMature(false);
@@ -636,8 +636,8 @@ describe('GardenComponent with a canvas', () => {
       component.onHarvestAll();
       expect(cropAt(0)!.harvestsDone).toBe(1);
       expect(cropAt(1)!.harvestsDone).toBe(1);
-      expect(component.ui.harvestTool()).toBe('area');
-      expect(component.ui.isHarvesting()).toBeTrue();
+      expect(component.ui.view().harvestTool).toBe('area');
+      expect(component.ui.view().isHarvesting).toBeTrue();
     });
   });
 
@@ -647,7 +647,7 @@ describe('GardenComponent with a canvas', () => {
 
     beforeEach(() => {
       // Three growing crops in a row and nothing else.
-      for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+      for (const plot of component.farm.grid.plots()) Object.assign(plot, { state: 'untilled', crop: null });
       component.ui.setDevPlantMature(true);
       component.onTileSelect({ x0: 0, y0: 0, x1: 2, y1: 0 });
       component.ui.setDevPlantMature(false);
@@ -663,14 +663,14 @@ describe('GardenComponent with a canvas', () => {
 
     it('single: asks before removing a living plant', () => {
       click(1);
-      expect(component.ui.pendingRemoval()).not.toBeNull();
+      expect(component.ui.view().pendingRemoval).not.toBeNull();
       expect(cropAt(1)).not.toBeNull();
     });
 
     it('single: tells the player when there is nothing on the plot, and changes nothing', () => {
       click(5);
-      expect(component.ui.notice()).toBe('Nothing to remove here.');
-      expect(component.ui.pendingRemoval()).toBeNull();
+      expect(component.ui.view().notice).toBe('Nothing to remove here.');
+      expect(component.ui.view().pendingRemoval).toBeNull();
       expect(component.farm.grid.get(5, 0)!.state).toBe('untilled');
     });
 
@@ -682,18 +682,18 @@ describe('GardenComponent with a canvas', () => {
       component.onTileSweep({ tiles: [{ x: 0, y: 0 }, { x: 4, y: 0 }] });
       expect(cropAt(0)).toBeNull();
       expect(component.farm.grid.get(0, 0)!.state).toBe('tilled');
-      expect(component.ui.pendingAreaRemoval()).toBeNull();
+      expect(component.ui.view().pendingAreaRemoval).toBeNull();
     });
 
     it('area: keeps the living plants it passed over and asks about them when the drag ends', () => {
       component.ui.setRemoveTool('area');
       component.onTileSweep({ tiles: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }] });
       expect(cropAt(1)).not.toBeNull();
-      expect(component.ui.pendingAreaRemoval()).toBeNull();
+      expect(component.ui.view().pendingAreaRemoval).toBeNull();
 
       component.onSweepEnd();
-      expect(component.ui.pendingAreaRemoval()!.targets.map((t) => [t.x, t.y])).toEqual([[1, 0], [2, 0]]);
-      expect(component.ui.shortcutsEnabled()).toBeFalse();
+      expect(component.ui.view().pendingAreaRemoval!.targets.map((t) => [t.x, t.y])).toEqual([[1, 0], [2, 0]]);
+      expect(component.ui.view().shortcutsEnabled).toBeFalse();
       expect(cropAt(1)).not.toBeNull();
     });
 
@@ -708,20 +708,20 @@ describe('GardenComponent with a canvas', () => {
       component.onSweepEnd();
       component.onConfirmAreaRemoval();
       expect([cropAt(1), cropAt(2)]).toEqual([null, null]);
-      expect(component.ui.pendingAreaRemoval()).toBeNull();
+      expect(component.ui.view().pendingAreaRemoval).toBeNull();
     });
 
     it('area: does not ask when the drag reached no living plant, and a new drag starts clean', () => {
       component.ui.setRemoveTool('area');
       component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
       component.onSweepEnd();
-      expect(component.ui.pendingAreaRemoval()).toBeNull();
+      expect(component.ui.view().pendingAreaRemoval).toBeNull();
 
       component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
       component.onSweepEnd();
       component.ui.closeAreaRemoval();
       component.onSweepEnd();
-      expect(component.ui.pendingAreaRemoval()).toBeNull();
+      expect(component.ui.view().pendingAreaRemoval).toBeNull();
     });
 
     it('area: drops what the drag reached when the tool is put away before it ends', () => {
@@ -729,7 +729,7 @@ describe('GardenComponent with a canvas', () => {
       component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
       component.ui.selectCursor();
       component.onSweepEnd();
-      expect(component.ui.pendingAreaRemoval()).toBeNull();
+      expect(component.ui.view().pendingAreaRemoval).toBeNull();
       expect(cropAt(1)).not.toBeNull();
     });
 
@@ -750,7 +750,7 @@ describe('GardenComponent with a canvas', () => {
       component.onTileSweep({ tiles: [{ x: 0, y: 0 }] });
       component.onTileSweep({ tiles: [{ x: 1, y: 0 }] });
       expect(refuse).toHaveBeenCalledTimes(1);
-      expect(component.ui.notice()).toBe('Not enough energy to remove more plants.');
+      expect(component.ui.view().notice).toBe('Not enough energy to remove more plants.');
       expect(cropAt(0)).not.toBeNull();
       expect(cropAt(1)).not.toBeNull();
     });
@@ -764,15 +764,15 @@ describe('GardenComponent with a canvas', () => {
     });
 
     it('all: says "Nothing to remove." on an empty field and asks nothing', () => {
-      for (const plot of component.farm.grid.plots) Object.assign(plot, { state: 'untilled', crop: null });
+      for (const plot of component.farm.grid.plots()) Object.assign(plot, { state: 'untilled', crop: null });
       component.onRemoveAll();
-      expect(component.ui.notice()).toBe('Nothing to remove.');
-      expect(component.ui.pendingRemoveAll()).toBeNull();
+      expect(component.ui.view().notice).toBe('Nothing to remove.');
+      expect(component.ui.view().pendingRemoveAll).toBeNull();
     });
 
     it('all: asks with the number of plants, removes nothing until confirmed, and nothing when cancelled', () => {
       component.onRemoveAll();
-      expect(component.ui.pendingRemoveAll()).toBe(3);
+      expect(component.ui.view().pendingRemoveAll).toBe(3);
       expect(cropAt(0)).not.toBeNull();
       component.ui.closeRemoveAll();
       expect(cropAt(0)).not.toBeNull();
@@ -782,8 +782,8 @@ describe('GardenComponent with a canvas', () => {
       component.onRemoveAll();
       component.onConfirmRemoveAll();
       expect([cropAt(0), cropAt(1), cropAt(2)]).toEqual([null, null, null]);
-      expect(component.ui.pendingRemoveAll()).toBeNull();
-      expect(component.ui.isRemoving()).toBeTrue();
+      expect(component.ui.view().pendingRemoveAll).toBeNull();
+      expect(component.ui.view().isRemoving).toBeTrue();
     });
 
     it('all: stops without losing anything when the energy runs out', () => {
@@ -791,29 +791,29 @@ describe('GardenComponent with a canvas', () => {
       component.onRemoveAll();
       component.onConfirmRemoveAll();
       expect(cropAt(0)).not.toBeNull();
-      expect(component.ui.notice()).toBe('Not enough energy to remove more plants.');
+      expect(component.ui.view().notice).toBe('Not enough energy to remove more plants.');
     });
 
     it('Escape and a right click put the tool away, but not while a dialog is open', () => {
       component.ui.openDialog('warehouse');
       component.ui.setRemoving(true);
       component.onEscape();
-      expect(component.ui.isRemoving()).toBeTrue();
+      expect(component.ui.view().isRemoving).toBeTrue();
       component.ui.closeDialog();
 
       component.onEscape();
-      expect(component.ui.isRemoving()).toBeFalse();
-      expect(component.ui.isCursor()).toBeTrue();
+      expect(component.ui.view().isRemoving).toBeFalse();
+      expect(component.ui.view().isCursor).toBeTrue();
 
       component.ui.setRemoving(true);
       click(0, 0, 2);
-      expect(component.ui.isRemoving()).toBeFalse();
+      expect(component.ui.view().isRemoving).toBeFalse();
     });
 
     it('a right click does nothing when the remove tool is off', () => {
       component.ui.selectCursor();
       click(0, 0, 2);
-      expect(component.ui.isCursor()).toBeTrue();
+      expect(component.ui.view().isCursor).toBeTrue();
     });
   });
 
@@ -832,10 +832,10 @@ describe('GardenComponent with a canvas', () => {
       const crop = plant(0);
       crop.pestDays = 1;
       component.ui.selectCursor();
-      expect(component.ui.isCursor()).toBeTrue();
+      expect(component.ui.view().isCursor).toBeTrue();
       component.onTileClick({ x: 0, y: 0, button: 0 } as any);
       expect(crop.pestDays).toBeUndefined();
-      expect(component.ui.notice()).toBeNull();
+      expect(component.ui.view().notice).toBeNull();
     });
 
     it('says so when there is no energy left to pick the pests off, and leaves them', () => {
@@ -844,7 +844,7 @@ describe('GardenComponent with a canvas', () => {
       spyOn(component.farm.pests, 'remove').and.returnValue({ ok: false, reason: 'INSUFFICIENT_ENERGY' });
       component.onTileClick({ x: 0, y: 0, button: 0 } as any);
       expect(crop.pestDays).toBe(1);
-      expect(component.ui.notice()).toContain('Not enough energy');
+      expect(component.ui.view().notice).toContain('Not enough energy');
     });
 
     describe('with a pesticide in hand', () => {
@@ -864,8 +864,8 @@ describe('GardenComponent with a canvas', () => {
         expect(crop.pestDays).toBeUndefined();
         expect(component.farm.inventory.count(sulphur)).toBe(2);
         expect(byHand).not.toHaveBeenCalled();
-        expect(component.ui.supplyInHand()?.itemId).toBe(sulphur);
-        expect(component.ui.notice()).toBeNull();
+        expect(component.ui.view().supplyInHand?.itemId).toBe(sulphur);
+        expect(component.ui.view().notice).toBeNull();
       });
 
       it('takes one unit for each infested crop', () => {
@@ -888,9 +888,9 @@ describe('GardenComponent with a canvas', () => {
         click(0);
         expect(crop.pestDays).toBeUndefined();
         expect(component.farm.inventory.count(sulphur)).toBe(0);
-        expect(component.ui.supplyInHand()).toBeNull();
-        expect(component.ui.isCursor()).toBeTrue();
-        expect(component.ui.notice()).toBe('That was the last Sulphur dust.');
+        expect(component.ui.view().supplyInHand).toBeNull();
+        expect(component.ui.view().isCursor).toBeTrue();
+        expect(component.ui.view().notice).toBe('That was the last Sulphur dust.');
       });
 
       it('uses nothing on a crop without pests or an empty plot, and keeps the bag in hand', () => {
@@ -898,11 +898,11 @@ describe('GardenComponent with a canvas', () => {
         Object.assign(component.farm.grid.get(1, 0)!, { state: 'tilled', crop: null });
         hold(2);
         click(0);
-        expect(component.ui.notice()).toBe('No pests here to kill.');
+        expect(component.ui.view().notice).toBe('No pests here to kill.');
         click(1);
         expect(component.farm.grid.get(1, 0)!.crop).toBeNull();
         expect(component.farm.inventory.count(sulphur)).toBe(2);
-        expect(component.ui.supplyInHand()?.itemId).toBe(sulphur);
+        expect(component.ui.view().supplyInHand?.itemId).toBe(sulphur);
       });
 
       it('says none is left when the bag in hand is already empty, and puts it away', () => {
@@ -911,8 +911,8 @@ describe('GardenComponent with a canvas', () => {
         hold(0);
         click(0);
         expect(crop.pestDays).toBe(1);
-        expect(component.ui.notice()).toBe('No Sulphur dust left. Buy more in the shop.');
-        expect(component.ui.supplyInHand()).toBeNull();
+        expect(component.ui.view().notice).toBe('No Sulphur dust left. Buy more in the shop.');
+        expect(component.ui.view().supplyInHand).toBeNull();
       });
     });
 
@@ -931,8 +931,8 @@ describe('GardenComponent with a canvas', () => {
         click(0);
         expect(crop.fertilizer).toEqual({ itemId: phosphate, kind: 'growth', rate: 0.2, daysLeft: 5 });
         expect(component.farm.inventory.count(phosphate)).toBe(2);
-        expect(component.ui.supplyInHand()?.itemId).toBe(phosphate);
-        expect(component.ui.notice()).toBe('Phosphate works on this crop for 5 days.');
+        expect(component.ui.view().supplyInHand?.itemId).toBe(phosphate);
+        expect(component.ui.view().notice).toBe('Phosphate works on this crop for 5 days.');
       });
 
       it('feeds an infested crop instead of picking its pests by hand', () => {
@@ -963,7 +963,7 @@ describe('GardenComponent with a canvas', () => {
         click(0);
         click(0);
         expect(component.farm.inventory.count(phosphate)).toBe(1);
-        expect(component.ui.notice()).toBe('This crop already has fertilizer, for 5 more days.');
+        expect(component.ui.view().notice).toBe('This crop already has fertilizer, for 5 more days.');
       });
 
       it('uses nothing on an empty plot, and keeps the bag in hand', () => {
@@ -972,8 +972,8 @@ describe('GardenComponent with a canvas', () => {
         click(1);
         expect(component.farm.grid.get(1, 0)!.crop).toBeNull();
         expect(component.farm.inventory.count(phosphate)).toBe(2);
-        expect(component.ui.notice()).toBe('Fertilizer goes on a living crop.');
-        expect(component.ui.supplyInHand()?.itemId).toBe(phosphate);
+        expect(component.ui.view().notice).toBe('Fertilizer goes on a living crop.');
+        expect(component.ui.view().supplyInHand?.itemId).toBe(phosphate);
       });
 
       it('refuses a growth fertilizer on a ripe crop, which grows no more', () => {
@@ -983,7 +983,7 @@ describe('GardenComponent with a canvas', () => {
         click(0);
         expect(crop.fertilizer).toBeUndefined();
         expect(component.farm.inventory.count(phosphate)).toBe(1);
-        expect(component.ui.notice()).toBe('This crop is ripe and grows no more: Phosphate does nothing now.');
+        expect(component.ui.view().notice).toBe('This crop is ripe and grows no more: Phosphate does nothing now.');
       });
 
       it('puts the empty bag away after the last unit, and says so', () => {
@@ -991,8 +991,8 @@ describe('GardenComponent with a canvas', () => {
         hold(npk, 1);
         click(0);
         expect(crop.fertilizer?.itemId).toBe(npk);
-        expect(component.ui.supplyInHand()).toBeNull();
-        expect(component.ui.notice()).toBe('That was the last NPK blend.');
+        expect(component.ui.view().supplyInHand).toBeNull();
+        expect(component.ui.view().notice).toBe('That was the last NPK blend.');
       });
 
       it('says none is left when the bag in hand is already empty, and puts it away', () => {
@@ -1000,8 +1000,8 @@ describe('GardenComponent with a canvas', () => {
         hold(npk, 0);
         click(0);
         expect(crop.fertilizer).toBeUndefined();
-        expect(component.ui.notice()).toBe('No NPK blend left. Buy more in the shop.');
-        expect(component.ui.supplyInHand()).toBeNull();
+        expect(component.ui.view().notice).toBe('No NPK blend left. Buy more in the shop.');
+        expect(component.ui.view().supplyInHand).toBeNull();
       });
     });
 

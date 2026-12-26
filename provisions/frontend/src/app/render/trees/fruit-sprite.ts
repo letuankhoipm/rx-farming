@@ -1,9 +1,9 @@
 import { Ripeness } from '@farming/index';
 import { Sprite, Texture } from 'pixi.js';
-import { TextureProvider } from '../assets/texture-provider';
+import { TextureProvider } from '../core/texture-provider';
 import { RenderConfigValues } from '../config/render.config';
 import { Easings, TweenManager } from '../core/tween-manager';
-import { fruitKey } from '../util/tree-texture-key.func';
+import { fruitKey } from '../assets/tree/tree-texture-key.func';
 
 const POP_PEAK_AT = 0.6;
 const FULL_TURN = Math.PI * 2;

@@ -2,6 +2,9 @@ import { inject, Injectable } from '@angular/core';
 import type { AuthOptionsResponse, SessionUser } from '@rxf/contracts';
 import { ApiClient, ApiResponse, errorCodeOf } from './api-client';
 
+/** Where a player with neither a session nor the guest choice is sent. */
+export const LOGIN_URL = '/auth/login';
+
 interface UserBody {
   user: { id: string; name: string; email: string };
 }

@@ -1,7 +1,7 @@
 import { Container } from 'pixi.js';
 import { RenderConfigValues } from '../config/render.config';
-import { CameraState, clamp, clampCamera, focusOnPoint, Point, screenToWorld, zoomAround } from '../util/coords.func';
-import { Projection } from '../util/projection.func';
+import { CameraState, clamp, clampCamera, focusOnPoint, Point, screenToWorld, zoomAround } from './coords.func';
+import { Projection } from './projection.func';
 
 export interface Size {
   width: number;

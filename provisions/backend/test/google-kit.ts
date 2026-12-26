@@ -6,6 +6,8 @@ import { cookieOf, ORIGIN, post } from './kit.js';
 
 export const GOOGLE_CLIENT_ID = 'rxf-test.apps.googleusercontent.com';
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
+/** The time the fake Google signs its tokens at, and the server checks their expiry against. */
+const GOOGLE_NOW = new Date('2026-06-01T12:00:00Z');
 
 export interface IdTokenClaims {
   sub: string;
@@ -19,7 +21,7 @@ export interface SignOptions {
   key?: CryptoKey;
   issuer?: string;
   audience?: string;
-  /** Seconds from now; negative for a token that already expired. */
+  /** Seconds after `GOOGLE_NOW`; negative for a token that already expired. */
   expiresIn?: number;
 }
 
@@ -48,11 +50,11 @@ export class FakeGoogle {
   }
 
   public get options(): GoogleOptions {
-    return { clientId: GOOGLE_CLIENT_ID, clientSecret: 'test-client-secret', keys: this._keys };
+    return { clientId: GOOGLE_CLIENT_ID, clientSecret: 'test-client-secret', keys: this._keys, now: () => GOOGLE_NOW };
   }
 
   public async idToken(claims: IdTokenClaims, options: SignOptions = {}): Promise<string> {
-    const now = Math.floor(Date.now() / 1000);
+    const now = Math.floor(GOOGLE_NOW.getTime() / 1000);
     return new SignJWT({ email_verified: true, ...claims })
       .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
       .setIssuer(options.issuer ?? 'https://accounts.google.com')

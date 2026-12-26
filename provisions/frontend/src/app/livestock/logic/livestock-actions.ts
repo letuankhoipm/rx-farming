@@ -82,7 +82,7 @@ export function canPlacePen(state: LivestockState, typeId: string, x: number, y:
   return !!type && penPlacementProblem(state, type, x, y, ctx) === null;
 }
 
-export function buildPen(state: LivestockState, typeId: string, x: number, y: number, ctx: LivestockContext): LivestockResult {
+function buildPen(state: LivestockState, typeId: string, x: number, y: number, ctx: LivestockContext): LivestockResult {
   const type = penTypeOf(ctx.config, typeId);
   if (!type) return fail('unknownPenType');
   if (ctx.level < type.unlockLevel) return fail('level', type.unlockLevel);
@@ -93,7 +93,7 @@ export function buildPen(state: LivestockState, typeId: string, x: number, y: nu
   return done(next, { cost: type.buildCost });
 }
 
-export function upgradePen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
+function upgradePen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
   const pen = findPen(state, penId);
   const type = pen && penTypeOf(ctx.config, pen.typeId);
   if (!pen || !type) return fail('unknownPen');
@@ -108,7 +108,7 @@ export function upgradePen(state: LivestockState, penId: number, ctx: LivestockC
 
 // ------------------------------------------------------------ animals
 
-export function buyAnimal(state: LivestockState, penId: number, speciesId: string, ctx: LivestockContext): LivestockResult {
+function buyAnimal(state: LivestockState, penId: number, speciesId: string, ctx: LivestockContext): LivestockResult {
   const pen = findPen(state, penId);
   if (!pen) return fail('unknownPen');
   const model = ctx.factory.create(speciesId);
@@ -123,7 +123,7 @@ export function buyAnimal(state: LivestockState, penId: number, speciesId: strin
 }
 
 /** Sells one animal for its value now; a grown one gives its XP. */
-export function sellAnimal(state: LivestockState, penId: number, animalId: number, ctx: LivestockContext): LivestockResult {
+function sellAnimal(state: LivestockState, penId: number, animalId: number, ctx: LivestockContext): LivestockResult {
   const pen = findPen(state, penId);
   if (!pen) return fail('unknownPen');
   const animal = pen.animals.find((entry) => entry.id === animalId);
@@ -152,7 +152,7 @@ export function feedNeeded(pen: PenState, ctx: Pick<LivestockContext, 'config' |
 }
 
 /** Feeds every animal of the pen that will eat, one feed unit per head each; all of them or none. */
-export function feedPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
+function feedPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
   const pen = findPen(state, penId);
   if (!pen) return fail('unknownPen');
   if (pen.animals.length === 0) return fail('empty');
@@ -169,7 +169,7 @@ export function feedPen(state: LivestockState, penId: number, ctx: LivestockCont
   return done(next);
 }
 
-export function cleanPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
+function cleanPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
   const pen = findPen(state, penId);
   if (!pen) return fail('unknownPen');
   if (pen.cleanliness >= CLEAN_BELOW) return fail('notDirty');
@@ -182,7 +182,7 @@ export function cleanPen(state: LivestockState, penId: number, ctx: LivestockCon
 }
 
 /** One unit of medicine cures one sick animal and gives back some health; every sick animal of the pen or none. */
-export function treatPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
+function treatPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
   const pen = findPen(state, penId);
   if (!pen) return fail('unknownPen');
   const sick = pen.animals.filter((animal) => animal.sick).length;
@@ -203,7 +203,7 @@ export function treatPen(state: LivestockState, penId: number, ctx: LivestockCon
 }
 
 /** Brings the animals into the shelter (or lets them out again). */
-export function setShelter(state: LivestockState, penId: number, sheltered: boolean): LivestockResult {
+function setShelter(state: LivestockState, penId: number, sheltered: boolean): LivestockResult {
   const pen = findPen(state, penId);
   if (!pen) return fail('unknownPen');
   if (pen.sheltered === sheltered) return fail('nothing');
@@ -211,7 +211,7 @@ export function setShelter(state: LivestockState, penId: number, sheltered: bool
 }
 
 /** Every pen with animals into its shelter (the storm banner), or out again. */
-export function shelterAll(state: LivestockState, sheltered: boolean): LivestockResult {
+function shelterAll(state: LivestockState, sheltered: boolean): LivestockResult {
   if (!state.pens.some((pen) => pen.sheltered !== sheltered && pen.animals.length > 0)) return fail('nothing');
   const next = structuredClone(state);
   for (const pen of next.pens) if (pen.animals.length > 0) pen.sheltered = sheltered;
@@ -239,7 +239,7 @@ export function collectable(pen: PenState, ctx: Pick<LivestockContext, 'config' 
  * Collects the pen: its products go to the barn (with their XP), fleeces are sheared, and grown animals kept for their
  * meat (pigs) are sold.
  */
-export function collectPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
+function collectPen(state: LivestockState, penId: number, ctx: LivestockContext): LivestockResult {
   const pen = findPen(state, penId);
   if (!pen) return fail('unknownPen');
   const { products, sold } = collectable(pen, ctx);
@@ -249,7 +249,7 @@ export function collectPen(state: LivestockState, penId: number, ctx: LivestockC
   const next = onPen(state, penId, (copy, copyPen) => {
     for (const [itemId, n] of Object.entries(products)) {
       addItem(copy, itemId, n);
-      const product = ctx.factory.catalog.all().find((species) => species.product?.itemId === itemId)?.product;
+      const product = ctx.factory.allSpecies().find((species) => species.product?.itemId === itemId)?.product;
       xp += (product?.xp ?? 0) * n;
     }
     copyPen.storage = {};
@@ -268,7 +268,7 @@ export function collectPen(state: LivestockState, penId: number, ctx: LivestockC
 
 // ------------------------------------------------------------ the barn
 
-export function buySupply(state: LivestockState, supplyId: string, packs: number, ctx: LivestockContext): LivestockResult {
+function buySupply(state: LivestockState, supplyId: string, packs: number, ctx: LivestockContext): LivestockResult {
   const supply = ctx.config.supplies.find((entry) => entry.id === supplyId);
   if (!supply) return fail('unknownSupply');
   if (!Number.isInteger(packs) || packs < 1) return fail('quantity');
@@ -281,10 +281,10 @@ export function buySupply(state: LivestockState, supplyId: string, packs: number
 
 /** Coins one unit of a product sells for; 0 for anything else. */
 export function productPrice(ctx: Pick<LivestockContext, 'factory'>, itemId: string): number {
-  return ctx.factory.catalog.all().find((species) => species.product?.itemId === itemId)?.product?.price ?? 0;
+  return ctx.factory.allSpecies().find((species) => species.product?.itemId === itemId)?.product?.price ?? 0;
 }
 
-export function sellProduct(state: LivestockState, itemId: string, quantity: number, ctx: LivestockContext): LivestockResult {
+function sellProduct(state: LivestockState, itemId: string, quantity: number, ctx: LivestockContext): LivestockResult {
   const price = productPrice(ctx, itemId);
   if (price <= 0) return fail('unknownSupply');
   if (!Number.isInteger(quantity) || quantity < 1) return fail('quantity');
@@ -296,7 +296,7 @@ export function sellProduct(state: LivestockState, itemId: string, quantity: num
 }
 
 /** Sells every product in the barn; feed and medicine stay. */
-export function sellAllProducts(state: LivestockState, ctx: LivestockContext): LivestockResult {
+function sellAllProducts(state: LivestockState, ctx: LivestockContext): LivestockResult {
   const lines = Object.entries(state.inventory).filter(([itemId, n]) => n > 0 && productPrice(ctx, itemId) > 0);
   if (lines.length === 0) return fail('nothing');
   const next = structuredClone(state);
@@ -309,7 +309,7 @@ export function sellAllProducts(state: LivestockState, ctx: LivestockContext): L
 }
 
 /** Makes `batches` of a feed from one of the crops its recipe lists, taken from the farm inventory. */
-export function makeFeed(state: LivestockState, recipeId: string, cropItemId: string, batches: number, ctx: LivestockContext): LivestockResult {
+function makeFeed(state: LivestockState, recipeId: string, cropItemId: string, batches: number, ctx: LivestockContext): LivestockResult {
   const recipe = ctx.config.recipes.find((entry) => entry.id === recipeId);
   if (!recipe) return fail('unknownRecipe');
   const input = recipe.inputs.find((entry) => entry.itemId === cropItemId);
@@ -321,6 +321,57 @@ export function makeFeed(state: LivestockState, recipeId: string, cropItemId: st
   const next = structuredClone(state);
   addItem(next, recipe.feedId, recipe.output * batches);
   return done(next, { crops: { [cropItemId]: units } });
+}
+
+/** A player action on the livestock: what to do, and to which pen, animal or item. */
+export type LivestockCommand =
+  | { kind: 'build'; typeId: string; x: number; y: number }
+  | { kind: 'upgrade'; penId: number }
+  | { kind: 'buyAnimal'; penId: number; speciesId: string }
+  | { kind: 'sellAnimal'; penId: number; animalId: number }
+  | { kind: 'feed'; penId: number }
+  | { kind: 'clean'; penId: number }
+  | { kind: 'treat'; penId: number }
+  | { kind: 'shelter'; penId: number; sheltered: boolean }
+  | { kind: 'shelterAll'; sheltered: boolean }
+  | { kind: 'collect'; penId: number }
+  | { kind: 'buySupply'; supplyId: string; packs: number }
+  | { kind: 'sellProduct'; itemId: string; quantity: number }
+  | { kind: 'sellAllProducts' }
+  | { kind: 'makeFeed'; recipeId: string; cropItemId: string; batches: number };
+
+/** Runs one player action on a copy of the state; a refused one changes nothing. */
+export function runLivestockAction(state: LivestockState, command: LivestockCommand, ctx: LivestockContext): LivestockResult {
+  switch (command.kind) {
+    case 'build':
+      return buildPen(state, command.typeId, command.x, command.y, ctx);
+    case 'upgrade':
+      return upgradePen(state, command.penId, ctx);
+    case 'buyAnimal':
+      return buyAnimal(state, command.penId, command.speciesId, ctx);
+    case 'sellAnimal':
+      return sellAnimal(state, command.penId, command.animalId, ctx);
+    case 'feed':
+      return feedPen(state, command.penId, ctx);
+    case 'clean':
+      return cleanPen(state, command.penId, ctx);
+    case 'treat':
+      return treatPen(state, command.penId, ctx);
+    case 'shelter':
+      return setShelter(state, command.penId, command.sheltered);
+    case 'shelterAll':
+      return shelterAll(state, command.sheltered);
+    case 'collect':
+      return collectPen(state, command.penId, ctx);
+    case 'buySupply':
+      return buySupply(state, command.supplyId, command.packs, ctx);
+    case 'sellProduct':
+      return sellProduct(state, command.itemId, command.quantity, ctx);
+    case 'sellAllProducts':
+      return sellAllProducts(state, ctx);
+    case 'makeFeed':
+      return makeFeed(state, command.recipeId, command.cropItemId, command.batches, ctx);
+  }
 }
 
 // ------------------------------------------------------------ what a pen shows
