@@ -9,7 +9,28 @@ import {
   SettingsApplier,
   SettingsStore,
 } from '@settings/index';
-import { FarmSaveService, SessionStore, ShopSaveService } from '@state/index';
+import type { TranslationKey } from '@settings/i18n/translations.en';
+import { FarmSaveService, GoogleLinkNotice, SessionStore, ShopSaveService } from '@state/index';
+
+/** The query the game comes back with from linking Google; `GameLayoutsComponent` reads it (RXF-020). */
+export const GOOGLE_LINK_QUERY = 'link=google';
+
+/** The settings text for Better Auth's `?error=` code of a failed link. */
+export function googleLinkErrorKey(code: string): TranslationKey {
+  switch (code) {
+    case 'access_denied':
+      return 'account.googleError.cancelled';
+    case 'account_already_linked_to_different_user':
+      return 'account.googleError.alreadyLinked';
+    case 'email_does_not_match':
+      return 'account.googleError.emailMismatch';
+    case 'state_not_found':
+    case 'state_mismatch':
+      return 'account.googleError.expired';
+    default:
+      return 'account.googleError.failed';
+  }
+}
 
 /** The settings tab. It draws `SETTING_DEFINITIONS`, so a new option needs no change here. */
 @Component({
@@ -33,9 +54,16 @@ export class GameAdjustSettingsComponent implements OnInit, OnDestroy {
   /** The browser refused full screen. */
   public readonly fullscreenRefused = signal(false);
   public readonly signingOut = signal(false);
+  public readonly linkingGoogle = signal(false);
+  /** Starting the link failed before leaving the page. */
+  public readonly linkStartFailed = signal(false);
 
   public ngOnInit(): void {
     this._applier.onFullscreenRefused = () => this.fullscreenRefused.set(true);
+    if (this.session.user()) {
+      void this.session.loadSignInOptions();
+      void this.session.refreshGoogleLinked();
+    }
   }
 
   public ngOnDestroy(): void {
@@ -71,6 +99,24 @@ export class GameAdjustSettingsComponent implements OnInit, OnDestroy {
     this._shopSave?.saveNow();
     await this.session.signOut();
     void this._router.navigateByUrl(LOGIN_URL);
+  }
+
+  /** Leaves for Google, then comes back to this page, where the panel opens on this tab with the result. */
+  public async linkGoogle(): Promise<void> {
+    if (this.linkingGoogle()) return;
+    this.linkingGoogle.set(true);
+    this.linkStartFailed.set(false);
+    this._farmSave?.saveNow();
+    this._shopSave?.saveNow();
+    const back = `${this._router.url.split('?')[0]}?${GOOGLE_LINK_QUERY}`;
+    const outcome = await this.session.linkGoogle({ returnTo: back, errorTo: back });
+    if (outcome.ok) return; // The page is leaving.
+    this.linkStartFailed.set(true);
+    this.linkingGoogle.set(false);
+  }
+
+  public linkNoticeText(notice: GoogleLinkNotice): string {
+    return this.i18n.t(notice.ok ? 'account.googleLinkedNow' : googleLinkErrorKey(notice.code));
   }
 
   public signIn(): void {

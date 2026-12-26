@@ -1,3 +1,5 @@
+import { Location } from '@angular/common';
+import { SpyLocation } from '@angular/common/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
@@ -8,7 +10,7 @@ import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { PlayerHudState } from '@components/hud-resources/player-hud-state';
 import { SaveSyncBadgeModule } from '@components/save-sync-badge/save-sync-badge.module';
 import { AdjustPanelStore, HotkeyStore } from '@settings/index';
-import { FarmUiStore, GameSessionService } from '@state/index';
+import { FarmUiStore, GameSessionService, SessionStore } from '@state/index';
 import { GameLayoutsComponent } from './game-layouts.component';
 
 describe('GameLayoutsComponent', () => {
@@ -170,5 +172,51 @@ describe('GameLayoutsComponent', () => {
     fixture.destroy();
     expect(stop).toHaveBeenCalled();
     expect((session as any)._clockTimer).toBeNull();
+  });
+});
+
+describe('GameLayoutsComponent: back from linking Google (RXF-020)', () => {
+  let location: SpyLocation;
+
+  const open = async (url: string) => {
+    await TestBed.configureTestingModule({
+      declarations: [GameLayoutsComponent],
+      imports: [HudResourcesModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
+      providers: [{ provide: Location, useClass: SpyLocation }],
+    })
+      .overrideProvider(PlayerHudService, { useValue: { state: signal({ name: 'An', avatarUrl: '', level: 1, xp: 0, xpToNext: 100, gold: 0, silver: 0 }) } })
+      .compileComponents();
+    location = TestBed.inject(Location) as SpyLocation;
+    location.go(url);
+    spyOn(location, 'replaceState').and.callThrough();
+    const fixture = TestBed.createComponent(GameLayoutsComponent);
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  // `SpyLocation.path()` leaves the query out, so the cleaned address is read from `replaceState`.
+  it('keeps a successful link, cleans the address and opens the settings tab', async () => {
+    const fixture = await open('/game/my-land?link=google');
+    expect(TestBed.inject(SessionStore).googleLinkNotice()).toEqual({ ok: true });
+    expect(location.replaceState).toHaveBeenCalledOnceWith('/game/my-land', '');
+    const panel = fixture.debugElement.injector.get(AdjustPanelStore);
+    expect(panel.isOpen()).toBeTrue();
+    expect(panel.activeTab()).toBe('settings');
+    fixture.destroy();
+  });
+
+  it('keeps the error of a failed link and the other query parameters', async () => {
+    const fixture = await open('/game/my-land?x=1&link=google&error=email_does_not_match&error_description=nope');
+    expect(TestBed.inject(SessionStore).googleLinkNotice()).toEqual({ ok: false, code: 'email_does_not_match' });
+    expect(location.replaceState).toHaveBeenCalledOnceWith('/game/my-land', 'x=1');
+    fixture.destroy();
+  });
+
+  it('does nothing on an ordinary opening', async () => {
+    const fixture = await open('/game/my-land');
+    expect(TestBed.inject(SessionStore).googleLinkNotice()).toBeNull();
+    expect(fixture.debugElement.injector.get(AdjustPanelStore).isOpen()).toBeFalse();
+    expect(location.replaceState).not.toHaveBeenCalled();
+    fixture.destroy();
   });
 });

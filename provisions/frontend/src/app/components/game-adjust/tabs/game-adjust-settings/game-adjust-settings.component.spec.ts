@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FETCH } from '@core/api/api-client';
+import { removeKey, writeJson } from '@settings/safe-storage';
 import { SettingsStore, SETTINGS_KEY } from '@settings/index';
+import { LEAVE_PAGE, SESSION_USER_KEY, SessionStore } from '@state/index';
 import { GameAdjustSettingsComponent } from './game-adjust-settings.component';
 
 describe('GameAdjustSettingsComponent', () => {
@@ -85,5 +88,117 @@ describe('GameAdjustSettingsComponent', () => {
     expect(settings.hasPending()).toBeFalse();
     expect(slider('masterVolume').value).toBe('100');
     expect(select('displayMode').value).toBe('windowed');
+  });
+});
+
+describe('GameAdjustSettingsComponent: Link Google account (RXF-020)', () => {
+  const ANA = { id: 'u1', name: 'Ana', email: 'ana@example.test' };
+  const GOOGLE_URL = 'https://accounts.google.com/o/oauth2/v2/auth?state=s';
+  let fixture: ComponentFixture<GameAdjustSettingsComponent>;
+  let fetchSpy: jasmine.Spy<typeof fetch>;
+  let leavePage: jasmine.Spy<(url: string) => void>;
+  let offered: boolean;
+  let providers: string[];
+  const root = (): HTMLElement => fixture.nativeElement;
+  const linkButton = () => root().querySelector<HTMLButtonElement>('.rxf--account-link-google');
+  const notes = () => Array.from(root().querySelectorAll('.rxf--account .rxf--setting-note'), (note) => note.textContent!.trim());
+
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  /** `Response` answers on native promises, which `whenStable` does not wait for; a few real turns let them land. */
+  const settle = async () => {
+    for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+  };
+
+  const setUp = async () => {
+    await TestBed.configureTestingModule({
+      declarations: [GameAdjustSettingsComponent],
+      providers: [
+        { provide: FETCH, useValue: fetchSpy },
+        { provide: LEAVE_PAGE, useValue: leavePage },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(GameAdjustSettingsComponent);
+    fixture.detectChanges();
+    await settle();
+  };
+
+  beforeEach(() => {
+    localStorage.removeItem(SETTINGS_KEY);
+    writeJson(SESSION_USER_KEY, ANA);
+    offered = true;
+    providers = ['credential'];
+    leavePage = jasmine.createSpy('leavePage');
+    fetchSpy = jasmine.createSpy('fetch').and.callFake(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/auth-options')) return json({ google: offered });
+      if (url.endsWith('/auth/list-accounts')) return json(providers.map((providerId) => ({ providerId })));
+      if (url.endsWith('/auth/link-social')) return json({ url: GOOGLE_URL });
+      return new Response('', { status: 404 });
+    });
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(SETTINGS_KEY);
+    removeKey(SESSION_USER_KEY);
+  });
+
+  it('offers to link Google to an email account, and leaves for Google with the way back to this page', async () => {
+    await setUp();
+    expect(linkButton()!.textContent!.trim()).toBe('Link Google account');
+    linkButton()!.click();
+    await settle();
+    const [, init] = fetchSpy.calls.mostRecent().args;
+    expect(JSON.parse(init!.body as string)).toEqual(
+      jasmine.objectContaining({ provider: 'google', callbackURL: '/?link=google', errorCallbackURL: '/?link=google' }),
+    );
+    expect(leavePage).toHaveBeenCalledOnceWith(GOOGLE_URL);
+  });
+
+  it('says Google is linked instead of offering it again', async () => {
+    providers = ['credential', 'google'];
+    await setUp();
+    expect(linkButton()).toBeNull();
+    expect(root().querySelector('.rxf--account-google')!.textContent).toContain('Google account linked');
+  });
+
+  it('edge case 8: offers nothing when the server has no Google', async () => {
+    offered = false;
+    await setUp();
+    expect(linkButton()).toBeNull();
+    expect(root().querySelector('.rxf--account-google')).toBeNull();
+  });
+
+  it('shows how the last link ended', async () => {
+    await setUp();
+    const session = TestBed.inject(SessionStore);
+    session.noteGoogleLink(null);
+    fixture.detectChanges();
+    expect(notes()).toEqual(['Google account linked.']);
+  });
+
+  it('edge case 4: a Google account that belongs to another farm', async () => {
+    await setUp();
+    TestBed.inject(SessionStore).noteGoogleLink('account_already_linked_to_different_user');
+    fixture.detectChanges();
+    expect(notes()).toEqual(['This Google account is already linked to another farm.']);
+    expect(root().querySelector('.rxf--account .rxf--setting-note')!.getAttribute('role')).toBe('alert');
+  });
+
+  it('edge case 5: a Google account with another email', async () => {
+    await setUp();
+    TestBed.inject(SessionStore).noteGoogleLink('email_does_not_match');
+    fixture.detectChanges();
+    expect(notes()).toEqual(['Use the Google account with the same email as this farm.']);
+  });
+
+  it('edge case 9: says when Google could not be opened', async () => {
+    await setUp();
+    fetchSpy.and.rejectWith(new TypeError('offline'));
+    linkButton()!.click();
+    await settle();
+    expect(notes()).toEqual(['Could not open Google sign-in. Check your connection and try again.']);
+    expect(linkButton()!.disabled).toBeFalse();
+    expect(leavePage).not.toHaveBeenCalled();
   });
 });

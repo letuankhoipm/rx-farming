@@ -68,3 +68,11 @@ export interface SessionUser {
   name: string;
   email: string;
 }
+
+/** The longest farmer name; a Google name is cut to it (RXF-020). */
+export const MAX_FARMER_NAME = 24;
+
+/** `GET /api/auth-options`: the ways to sign in this server offers besides email and password (RXF-020). */
+export interface AuthOptionsResponse {
+  google: boolean;
+}

@@ -10,9 +10,13 @@ import { LoginComponent } from './login.component';
 describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let router: jasmine.SpyObj<Router>;
-  let session: jasmine.SpyObj<Pick<SessionStore, 'signIn' | 'signUp' | 'playAsGuest'>> & { user: ReturnType<typeof signal<SessionUser | null>> };
+  let session: jasmine.SpyObj<Pick<SessionStore, 'signIn' | 'signUp' | 'playAsGuest' | 'loadSignInOptions' | 'signInWithGoogle'>> & {
+    user: ReturnType<typeof signal<SessionUser | null>>;
+    googleOffered: ReturnType<typeof signal<boolean>>;
+  };
   let root: HTMLElement;
   let returnUrl: string | null;
+  let googleError: string | null;
 
   const setUp = async () => {
     await TestBed.configureTestingModule({
@@ -20,7 +24,14 @@ describe('LoginComponent', () => {
       providers: [
         { provide: Router, useValue: router },
         { provide: SessionStore, useValue: session },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(returnUrl ? { return: returnUrl } : {}) } } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({ ...(returnUrl ? { return: returnUrl } : {}), ...(googleError ? { error: googleError } : {}) }),
+            },
+          },
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(LoginComponent);
@@ -30,10 +41,16 @@ describe('LoginComponent', () => {
 
   beforeEach(() => {
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
-    session = Object.assign(jasmine.createSpyObj('SessionStore', ['signIn', 'signUp', 'playAsGuest']), { user: signal<SessionUser | null>(null) });
+    session = Object.assign(jasmine.createSpyObj('SessionStore', ['signIn', 'signUp', 'playAsGuest', 'loadSignInOptions', 'signInWithGoogle']), {
+      user: signal<SessionUser | null>(null),
+      googleOffered: signal(false),
+    });
     session.signIn.and.resolveTo({ ok: true });
     session.signUp.and.resolveTo({ ok: true });
+    session.loadSignInOptions.and.resolveTo();
+    session.signInWithGoogle.and.resolveTo({ ok: true });
     returnUrl = null;
+    googleError = null;
   });
 
   const input = (name: string) => root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
@@ -215,5 +232,77 @@ describe('LoginComponent', () => {
     await setUp();
     buttonWith('Play as guest')!.click();
     expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/game/my-land');
+  });
+
+  describe('Sign in with Google (RXF-020)', () => {
+    const google = () => root.querySelector<HTMLButtonElement>('.rxf--login-google');
+
+    it('asks the server which buttons to show, and hides Google when it is not set up (edge case 8)', async () => {
+      await setUp();
+      expect(session.loadSignInOptions).toHaveBeenCalled();
+      expect(google()).toBeNull();
+    });
+
+    it('shows Sign in with Google, and Sign up with Google when creating an account', async () => {
+      session.googleOffered.set(true);
+      await setUp();
+      expect(google()!.textContent!.trim()).toBe('Sign in with Google');
+      expect(google()!.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+      buttonWith('Create an account')!.click();
+      fixture.detectChanges();
+      expect(google()!.textContent!.trim()).toBe('Sign up with Google');
+    });
+
+    it('leaves for Google and comes back to the farm, or to this screen on failure; the form stays locked', async () => {
+      session.googleOffered.set(true);
+      await setUp();
+      google()!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(session.signInWithGoogle).toHaveBeenCalledOnceWith({ returnTo: '/game/my-land', errorTo: '/auth/login' });
+      expect(google()!.disabled).toBeTrue();
+      expect(input('email')!.disabled).toBeTrue();
+    });
+
+    it('keeps the game page that asked for the login on both ways back', async () => {
+      returnUrl = '/game/demo-farm';
+      session.googleOffered.set(true);
+      await setUp();
+      google()!.click();
+      await fixture.whenStable();
+      expect(session.signInWithGoogle).toHaveBeenCalledOnceWith({
+        returnTo: '/game/demo-farm',
+        errorTo: '/auth/login?return=%2Fgame%2Fdemo-farm',
+      });
+    });
+
+    it('edge case 9: says why Google could not start and unlocks the form', async () => {
+      session.googleOffered.set(true);
+      session.signInWithGoogle.and.resolveTo({ ok: false, message: 'Cannot reach the farm right now.' });
+      await setUp();
+      google()!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(error()).toBe('Cannot reach the farm right now.');
+      expect(google()!.disabled).toBeFalse();
+    });
+
+    it('edge case 1: says a cancelled Google sign-in was cancelled', async () => {
+      googleError = 'access_denied';
+      await setUp();
+      expect(error()).toBe('Google sign-in was cancelled.');
+    });
+
+    it('edge case 2: tells the owner of an email account to sign in with the password and link Google', async () => {
+      googleError = 'account_not_linked';
+      await setUp();
+      expect(error()).toBe('This email already has a farm. Sign in with your password, then link Google in Settings.');
+    });
+
+    it('edge case 6: an expired or foreign sign-in asks to try again', async () => {
+      googleError = 'state_mismatch';
+      await setUp();
+      expect(error()).toBe('Google sign-in expired. Please try again.');
+    });
   });
 });

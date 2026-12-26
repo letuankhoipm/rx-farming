@@ -1,20 +1,25 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GAME_TITLE } from '@components/game-loading/game-loading.component';
+import { googleErrorMessage } from '@core/api/auth.api';
+import { MAX_FARMER_NAME } from '@rxf/contracts';
 import { SessionStore } from '@state/index';
 
 export type LoginMode = 'signIn' | 'signUp';
 
 /** Where the game opens after signing in, unless the login was asked for by another game page (`?return=`). */
 export const DEFAULT_GAME_URL = '/game/my-land';
-export const MAX_FARMER_NAME = 24;
+export { MAX_FARMER_NAME };
 export const MIN_PASSWORD = 8;
+/** This screen; a failed Google sign-in comes back to it with `?error=<code>` (RXF-020). */
+export const LOGIN_PATH = '/auth/login';
 
 type Field = 'name' | 'email' | 'password';
 
 /**
- * Login screen: key art on the left, the card on the right. Signs in or registers through the API (RXF-012), or lets
- * the player go on as a guest, whose farm stays on this device. The game opens behind its own loading screen.
+ * Login screen: key art on the left, the card on the right. Signs in or registers through the API (RXF-012), with
+ * Google when the server offers it (RXF-020), or lets the player go on as a guest, whose farm stays on this device. The
+ * game opens behind its own loading screen.
  */
 @Component({
   selector: 'app-login',
@@ -23,7 +28,7 @@ type Field = 'name' | 'email' | 'password';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   public readonly session = inject(SessionStore);
   private readonly _router = inject(Router);
   private readonly _route = inject(ActivatedRoute, { optional: true });
@@ -42,6 +47,25 @@ export class LoginComponent {
   @ViewChild('nameInput') private readonly _nameInput?: ElementRef<HTMLInputElement>;
   @ViewChild('emailInput') private readonly _emailInput?: ElementRef<HTMLInputElement>;
   @ViewChild('passwordInput') private readonly _passwordInput?: ElementRef<HTMLInputElement>;
+
+  public ngOnInit(): void {
+    void this.session.loadSignInOptions();
+    const code = this._route?.snapshot.queryParamMap.get('error');
+    if (code) this.error.set(googleErrorMessage(code));
+  }
+
+  /** Leaves for Google; the game opens on the way back, or this screen shows why it did not. */
+  public async signInWithGoogle(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    const requested = this._requestedGameUrl();
+    const errorTo = requested ? `${LOGIN_PATH}?return=${encodeURIComponent(requested)}` : LOGIN_PATH;
+    const outcome = await this.session.signInWithGoogle({ returnTo: requested ?? DEFAULT_GAME_URL, errorTo });
+    if (outcome.ok) return; // The page is leaving; the form stays locked.
+    this.error.set(outcome.message);
+    this.busy.set(false);
+  }
 
   public isInvalid(field: Field): boolean {
     return this.invalid().has(field);
@@ -102,8 +126,13 @@ export class LoginComponent {
   }
 
   private _openGame(): void {
+    void this._router.navigateByUrl(this._requestedGameUrl() ?? DEFAULT_GAME_URL);
+  }
+
+  /** The game page that asked for the login (`?return=`); only addresses under `/game/` are followed. */
+  private _requestedGameUrl(): string | null {
     const requested = this._route?.snapshot.queryParamMap.get('return');
-    void this._router.navigateByUrl(requested?.startsWith('/game/') ? requested : DEFAULT_GAME_URL);
+    return requested?.startsWith('/game/') ? requested : null;
   }
 
   private _validate(): { field: Field; message: string } | null {

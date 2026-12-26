@@ -1,5 +1,6 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
 import { AUTH, type Auth } from './auth/auth.js';
+import { AuthOptionsController } from './auth/auth-options.controller.js';
 import { SessionGuard } from './auth/session.guard.js';
 import { DATABASE, type Database } from './db/database.js';
 import { HealthController } from './health/health.controller.js';
@@ -26,6 +27,6 @@ class CoreModule {
 @Module({})
 export class AppModule {
   static forRoot(deps: AppDependencies): DynamicModule {
-    return { module: AppModule, imports: [CoreModule.forRoot(deps), SavesModule], controllers: [HealthController] };
+    return { module: AppModule, imports: [CoreModule.forRoot(deps), SavesModule], controllers: [HealthController, AuthOptionsController] };
   }
 }

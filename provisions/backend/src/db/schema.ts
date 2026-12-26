@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 // The first four tables are the ones Better Auth needs (user, session, account, verification). The keys of each object
 // are Better Auth's field names; the SQL names are snake_case.
@@ -53,7 +53,11 @@ export const account = pgTable(
     password: text('password'),
     ...timestamps,
   },
-  (table) => [index('account_user_id_idx').on(table.userId)],
+  (table) => [
+    index('account_user_id_idx').on(table.userId),
+    // One Google (or other provider) account belongs to one player, even when two sign-ins race (RXF-020).
+    uniqueIndex('account_provider_account_uidx').on(table.providerId, table.accountId),
+  ],
 );
 
 export const verification = pgTable(

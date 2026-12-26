@@ -1,6 +1,7 @@
 # Fly.io app for the API (RXF-012). Deploy from `provisions/`, which is the build context:
 #   fly deploy . --config backend/fly.toml --dockerfile backend/Dockerfile
 # Secrets (never in this file): fly secrets set DATABASE_URL=... AUTH_SECRET=... APP_ORIGIN=https://<game site>
+#   and for Google sign-in (RXF-020): fly secrets set GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=...
 # Keep ONE machine (fly scale count 1): the save rate limiter and Better Auth's rate limit live in memory.
 
 app = "rxf-api"            # TODO: the name chosen with `fly launch --no-deploy`

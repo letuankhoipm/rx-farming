@@ -5,6 +5,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import { createApp } from '../src/app.factory.js';
 import { createAuth } from '../src/auth/auth.js';
+import type { GoogleOptions } from '../src/auth/google.js';
 import { type Database, MIGRATIONS_FOLDER } from '../src/db/database.js';
 import { schema } from '../src/db/schema.js';
 
@@ -18,12 +19,18 @@ export interface TestApp {
 }
 
 /** The real app on an in-memory Postgres (PGlite) with the real migrations. No Docker, no network. */
-export async function startTestApp(options: { rateLimit?: boolean } = {}): Promise<TestApp> {
+export async function startTestApp(options: { rateLimit?: boolean; google?: GoogleOptions } = {}): Promise<TestApp> {
   const pglite = new PGlite();
   const db = drizzle(pglite, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
   const typed = db as unknown as Database;
-  const auth = createAuth({ db: typed, secret: 'test-secret-'.padEnd(40, 'x'), origin: ORIGIN, rateLimit: options.rateLimit ?? false });
+  const auth = createAuth({
+    db: typed,
+    secret: 'test-secret-'.padEnd(40, 'x'),
+    origin: ORIGIN,
+    rateLimit: options.rateLimit ?? false,
+    google: options.google,
+  });
   const app = await createApp({ db: typed, auth, logRequests: false });
   const fastify = app.getHttpAdapter().getInstance();
   await fastify.ready();

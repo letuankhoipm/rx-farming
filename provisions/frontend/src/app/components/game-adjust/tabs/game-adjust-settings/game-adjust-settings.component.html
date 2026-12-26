@@ -44,6 +44,21 @@
   <h3 class="rxf--setting-label rxf--account-title" id="rxf-account-title">{{ i18n.t('account.title') }}</h3>
   @if (session.user(); as user) {
     <p class="rxf--account-text">{{ i18n.t('account.signedInAs', { name: user.name, email: user.email }) }}</p>
+    @if (session.googleLinkNotice(); as notice) {
+      <p class="rxf--setting-note" [attr.role]="notice.ok ? 'status' : 'alert'">{{ linkNoticeText(notice) }}</p>
+    }
+    @if (linkStartFailed()) {
+      <p class="rxf--setting-note" role="alert">{{ i18n.t('account.googleStartFailed') }}</p>
+    }
+    @if (session.googleOffered()) {
+      @if (session.googleLinked()) {
+        <p class="rxf--account-text rxf--account-google">{{ i18n.t('account.googleLinked') }}</p>
+      } @else if (session.googleLinked() === false) {
+        <button type="button" class="btn btn-light rxf--account-link-google" [disabled]="linkingGoogle() || signingOut()" (click)="linkGoogle()">
+          {{ i18n.t('account.linkGoogle') }}
+        </button>
+      }
+    }
     <button type="button" class="btn btn-light" [disabled]="signingOut()" (click)="signOut()">{{ i18n.t('account.signOut') }}</button>
   } @else {
     <p class="rxf--account-text">{{ i18n.t('account.guest') }}</p>

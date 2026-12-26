@@ -10,6 +10,10 @@ const auth = createAuth({
   secret: env.AUTH_SECRET,
   origin: env.APP_ORIGIN,
   rateLimit: env.NODE_ENV === 'production',
+  google:
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+      : undefined,
 });
 const app = await createApp({ db: connection.db, auth, logRequests: true });
 

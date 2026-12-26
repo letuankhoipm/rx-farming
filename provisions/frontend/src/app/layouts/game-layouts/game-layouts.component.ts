@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -40,6 +41,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
   private readonly _cloud = inject(CloudSaveService);
   private readonly _sessionStore = inject(SessionStore);
   private readonly _router = inject(Router);
+  private readonly _location = inject(Location);
 
   /** Where the farm is saved; only the player's land is synced, the demo farm shows nothing. */
   public readonly syncState = computed<SaveBadgeState>(() => {
@@ -83,6 +85,7 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
     });
     // Capture phase: this runs before the dialogs' own Escape handlers, so it sees the state as the key was pressed.
     document.addEventListener('keydown', this._onKeydown, true);
+    this._takeGoogleLinkResult();
   }
 
   ngOnDestroy(): void {
@@ -100,6 +103,20 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
   public onSyncAction(action: SaveBadgeAction): void {
     if (action === 'reload') window.location.reload();
     else void this._router.navigate([LOGIN_URL], { queryParams: { return: this._router.url } });
+  }
+
+  /**
+   * Back from linking Google in the settings tab (RXF-020): `?link=google`, with `&error=<code>` when it failed. The
+   * result goes to the session, the query leaves the address bar, and the panel opens on the settings tab to show it.
+   */
+  private _takeGoogleLinkResult(): void {
+    const [path, query = ''] = this._location.path().split('?');
+    const params = new URLSearchParams(query);
+    if (params.get('link') !== 'google') return;
+    this._sessionStore.noteGoogleLink(params.get('error'));
+    for (const name of ['link', 'error', 'error_description']) params.delete(name);
+    this._location.replaceState(path, params.toString());
+    this._panel.open('settings');
   }
 
   /**

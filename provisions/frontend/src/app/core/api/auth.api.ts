@@ -1,9 +1,20 @@
 import { inject, Injectable } from '@angular/core';
-import type { SessionUser } from '@rxf/contracts';
+import type { AuthOptionsResponse, SessionUser } from '@rxf/contracts';
 import { ApiClient, ApiResponse, errorCodeOf } from './api-client';
 
 interface UserBody {
   user: { id: string; name: string; email: string };
+}
+
+/** Where Better Auth sends the browser to finish a Google sign-in or link (RXF-020). */
+interface RedirectBody {
+  url: string;
+}
+
+/** Where the browser goes after Google: `returnTo` on success, `errorTo` with `?error=<code>` on failure. */
+export interface GoogleTargets {
+  returnTo: string;
+  errorTo: string;
 }
 
 /** The calls to Better Auth under `/api/auth`. */
@@ -26,10 +37,35 @@ export class AuthApi {
     return withUser(await this._api.request<UserBody>('POST', '/auth/sign-up/email', { body: { name, email, password } }));
   }
 
+  /** Which sign-in buttons the server offers besides email and password. */
+  public getAuthOptions(): Promise<ApiResponse<AuthOptionsResponse>> {
+    return this._api.request<AuthOptionsResponse>('GET', '/auth-options');
+  }
+
+  /** Starts "Sign in with Google": the server keeps the state and PKCE verifier and answers Google's address. */
+  public startGoogleSignIn(targets: GoogleTargets): Promise<ApiResponse<RedirectBody>> {
+    return this._api.request<RedirectBody>('POST', '/auth/sign-in/social', { body: googleBody(targets) });
+  }
+
+  /** Starts linking Google to the signed-in player; Google's email must be theirs. */
+  public startGoogleLink(targets: GoogleTargets): Promise<ApiResponse<RedirectBody>> {
+    return this._api.request<RedirectBody>('POST', '/auth/link-social', { body: googleBody(targets) });
+  }
+
+  /** The providers of the signed-in player's accounts (`credential` for the password, `google`). */
+  public async listProviders(): Promise<ApiResponse<string[]>> {
+    const response = await this._api.request<{ providerId: string }[]>('GET', '/auth/list-accounts');
+    return response.kind === 'ok' ? { ...response, body: response.body.map((item) => item.providerId) } : response;
+  }
+
   public signOut(): Promise<ApiResponse<unknown>> {
     // Fastify refuses an empty body sent as JSON, so the body is an empty object.
     return this._api.request('POST', '/auth/sign-out', { body: {} });
   }
+}
+
+function googleBody(targets: GoogleTargets) {
+  return { provider: 'google', callbackURL: targets.returnTo, errorCallbackURL: targets.errorTo, disableRedirect: true };
 }
 
 function userOf(body: UserBody): SessionUser {
@@ -55,4 +91,36 @@ export function authErrorMessage(response: ApiResponse<unknown>, action: 'signIn
   }
   if (response.status === 401 || code === 'INVALID_EMAIL_OR_PASSWORD' || code === 'INVALID_EMAIL') return 'Email or password is wrong.';
   return 'Sign-in failed. Please try again.';
+}
+
+/** What the game says when starting Google failed before leaving the page (RXF-020 edge cases 8 to 10). */
+export function googleStartErrorMessage(response: ApiResponse<unknown>): string {
+  if (response.kind === 'network') return 'Cannot reach the farm right now. Check your connection, or play as a guest.';
+  if (response.kind === 'ok') return '';
+  if (response.status === 429) return 'Too many tries. Wait a minute and try again.';
+  return 'Google sign-in is not available right now. Please try again later.';
+}
+
+/** What the game says about the `?error=<code>` Better Auth sends back from Google (RXF-020 edge cases 1 to 7). */
+export function googleErrorMessage(code: string): string {
+  switch (code) {
+    case 'access_denied':
+      return 'Google sign-in was cancelled.';
+    case 'account_not_linked':
+      return 'This email already has a farm. Sign in with your password, then link Google in Settings.';
+    case 'account_already_linked_to_different_user':
+      return 'This Google account is already linked to another farm.';
+    case 'email_does_not_match':
+      return 'Use the Google account with the same email as this farm.';
+    case 'state_not_found':
+    case 'state_mismatch':
+    case 'please_restart_the_process':
+      return 'Google sign-in expired. Please try again.';
+    case 'unable_to_get_user_info':
+    case 'invalid_code':
+    case 'email_not_found':
+      return 'Could not verify your Google account. Please try again.';
+    default:
+      return 'Google sign-in failed. Please try again.';
+  }
 }

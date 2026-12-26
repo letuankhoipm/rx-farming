@@ -198,6 +198,62 @@ app-login-scene {
   }
 }
 
+// "Sign in with Google" (RXF-020) follows Google's branding guidelines, not the pixel look: white, a 1px grey border,
+// the four-colour logo and Roboto. Only the corners stay square, like the rest of the card.
+.rxf--login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 12px;
+  font-size: 14px;
+
+  &::before,
+  &::after {
+    flex: 1;
+    height: 3px;
+    content: '';
+    background: var(--hud-edge);
+  }
+}
+
+.rxf--login-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.25px;
+  color: #1f1f1f;
+  background: #fff;
+  border: 1px solid #747775;
+  border-radius: 0;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f8f9fa;
+    box-shadow: 0 1px 3px rgb(60 64 67 / 30%);
+  }
+
+  &:focus-visible {
+    outline: 3px dashed var(--hud-highlight);
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.rxf--login-google-logo {
+  flex: 0 0 auto;
+}
+
 .rxf--login-continue {
   margin-bottom: 20px;
 }

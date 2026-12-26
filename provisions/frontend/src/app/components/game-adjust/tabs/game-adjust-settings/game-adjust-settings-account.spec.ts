@@ -27,7 +27,20 @@ describe('GameAdjustSettingsComponent: account (RXF-012)', () => {
       declarations: [GameAdjustSettingsComponent],
       providers: [
         { provide: Router, useValue: router },
-        { provide: SessionStore, useValue: { user, guest: signal(true), signOut } },
+        {
+          provide: SessionStore,
+          useValue: {
+            user,
+            guest: signal(true),
+            signOut,
+            // Google (RXF-020) is not set up here; its own spec covers it.
+            googleOffered: signal(false),
+            googleLinked: signal(null),
+            googleLinkNotice: signal(null),
+            loadSignInOptions: async () => undefined,
+            refreshGoogleLinked: async () => undefined,
+          },
+        },
         { provide: FarmSaveService, useValue: farmSave },
         { provide: ShopSaveService, useValue: shopSave },
       ],
