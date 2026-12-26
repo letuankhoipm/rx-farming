@@ -10,6 +10,7 @@ import {
   InMemoryPlayerStats,
   Inventory,
   PestService,
+  PlayerStats,
   PlantingConfig,
   PlantingSaveData,
   PlantingService,
@@ -42,6 +43,8 @@ export interface DemoFarmOptions {
   inventory?: Inventory;
   /** The dev tools may move the house; in the player's land it stays where the config puts it. */
   houseMovable?: boolean;
+  /** Level and XP of the player; the game passes its own (`PlayerStoreStats`). Without it every crop is open. */
+  stats?: PlayerStats;
 }
 
 /** What a save holds: the planting data and the position of the house. */
@@ -51,7 +54,12 @@ export type FarmSaveData = PlantingSaveData & { house?: HouseSave | null };
  * The farming domain of one game: a world of grass, its blocks of land (the unlocked ones are fields of soil, ready to
  * sow) and a few seeds of every crop.
  */
-export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemoryInventory(), houseMovable = false }: DemoFarmOptions = {}) {
+export function createDemoFarm({
+  map = GAME_MAP_CONFIG,
+  inventory = new InMemoryInventory(),
+  houseMovable = false,
+  stats = new InMemoryPlayerStats(DEMO_ENERGY, DEMO_LEVEL),
+}: DemoFarmOptions = {}) {
   const bus = new SimpleEventBus();
   const layout = resolveMapLayout(map);
   const { worldCols, worldRows } = layout;
@@ -69,7 +77,6 @@ export function createDemoFarm({ map = GAME_MAP_CONFIG, inventory = new InMemory
   for (const crop of registry.all()) inventory.add(crop.seedItemId, DEMO_STARTER_SEEDS);
   const clock = new RealTimeGameClock();
   const calendar = new SeasonManager({ bus });
-  const stats = new InMemoryPlayerStats(DEMO_ENERGY, DEMO_LEVEL);
   const planting = new PlantingService({
     grid,
     registry,

@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { GameAdjustModule } from '@components/game-adjust/game-adjust.module';
 import { GameLoadingModule } from '@components/game-loading/game-loading.module';
 import { HudResourcesModule } from '@components/hud-resources/hud-resources.module';
+import { HudLevelUpModule } from '@components/hud-level-up/hud-level-up.module';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { SaveSyncBadgeModule } from '@components/save-sync-badge/save-sync-badge.module';
 import type { SessionUser } from '@rxf/contracts';
@@ -27,7 +28,7 @@ describe('GameLayoutsComponent: save sync badge (RXF-012)', () => {
     const mode: GameModeConfig = { id, map: OPEN_FIELD_MAP, saveKey: KEY, devTools: false };
     await TestBed.configureTestingModule({
       declarations: [GameLayoutsComponent],
-      imports: [HudResourcesModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
+      imports: [HudResourcesModule, HudLevelUpModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
       providers: [
         { provide: GAME_MODE, useValue: mode },
         { provide: SessionStore, useValue: { user, guest } },

@@ -376,6 +376,9 @@ export const EN = {
   'sync.signIn': 'Sign in',
   'sync.error': 'Could not save online',
   'sync.guest': 'Guest: saved on this device',
+  'levelUp.title': 'Level {level}!',
+  'levelUp.unlocked': 'Unlocked: {items}',
+  'levelUp.more': '+{n} more',
 
   'account.title': 'Account',
   'account.signedInAs': 'Signed in as {name} ({email})',

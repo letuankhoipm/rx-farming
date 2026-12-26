@@ -18,7 +18,7 @@ export class ShopStore {
   private readonly _cart = signal<readonly CartLine[]>([]);
 
   public readonly cart = this._cart.asReadonly();
-  public readonly items = computed<ShopItem[]>(() => buildShopItems(this._farm.registry, this._player.state().level));
+  public readonly items = computed<ShopItem[]>(() => buildShopItems(this._farm.registry, this._player.unlockLevel()));
   public readonly lines = computed(() => resolveCart(this._cart(), this.items()));
   public readonly totals = computed(() => cartTotals(this.lines()));
   public readonly count = computed(() => this.lines().reduce((sum, line) => sum + line.qty, 0));

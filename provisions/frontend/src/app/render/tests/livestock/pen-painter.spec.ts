@@ -40,7 +40,8 @@ describe('paintShelter', () => {
     const { canvas, anchor } = paintShelter(COOP);
     const T = SHELTER_TILE_TEXELS;
     const L = COOP.cols * T;
-    const inner = (L - 12) * 0.58;
+    // The body keeps a 12-texel margin at the design grain of 64 texels a tile.
+    const inner = (L - Math.round((12 * T) / 64)) * 0.58;
     const bx1 = Math.round((L - inner) / 2) + Math.round(inner);
     // The front (+y) wall ends where the east wall begins: at the body's front-right corner.
     const frontRight = anchor.x + bx1 - Math.round(T * 0.72);
@@ -69,6 +70,17 @@ describe('paintShelter', () => {
     };
     expect(width('straw', 3)).toBeLessThan(width('mud', 3));
     expect(width('water', 3)).toBeLessThan(width('mud', 3));
+  });
+
+  it('paints at the grain of the trees and animals, 128 texels a tile, and keeps its size at any grain', () => {
+    expect(SHELTER_TILE_TEXELS).toBe(128);
+    const fine = paintShelter(BARN);
+    const coarse = paintShelter(BARN, { tileTexels: 64 });
+    // Twice the texels across for the same building: the same footprint on screen once scaled by tileSize / texels.
+    expect(Math.abs(fine.canvas.width - 2 * coarse.canvas.width)).toBeLessThanOrEqual(4);
+    expect(Math.abs(fine.anchor.y - 2 * coarse.anchor.y)).toBeLessThanOrEqual(4);
+    // Seams and outlines stay one texel, so the finer grain shows more colours of detail, not just bigger blocks.
+    expect(colors(fine.canvas).size).toBeGreaterThanOrEqual(colors(coarse.canvas).size);
   });
 
   it('adds a vent at level 2 and a flag at level 3', () => {

@@ -269,7 +269,7 @@ export class AquacultureStore implements OnDestroy {
   private _apply(action: (state: AquaState, ctx: ActionContext) => AquaResult): AquaResult {
     this.tick();
     const wallet = this._player.state();
-    const result = action(this._state(), { config: this.config, now: this._now(), coins: wallet.silver, level: wallet.level });
+    const result = action(this._state(), { config: this.config, now: this._now(), coins: wallet.silver, level: this._player.unlockLevel() });
     if (!result.ok) return result;
     if (result.cost > 0 && !this._player.spend('silver', result.cost)) return { ok: false, error: { code: 'coins', need: result.cost - wallet.silver } };
     if (result.earned > 0) this._player.earn('silver', result.earned);
@@ -290,7 +290,7 @@ export class AquacultureStore implements OnDestroy {
     const stormInMs = !stormState || storm === 'calm' ? null : Math.max(0, (storm === 'storm' ? (stormState.endsAt ?? now) : stormState.nextAt) - now);
     return {
       config: region,
-      access: regionAccess(this.config, state, regionId, wallet.level, wallet.silver),
+      access: regionAccess(this.config, state, regionId, this._player.unlockLevel(), wallet.silver),
       maintenance: maintenanceOf(region),
       storm,
       stormInMs,

@@ -3,7 +3,7 @@ import { SeaFarmStore, SeaTileView } from '@state/index';
 import { richPlayer, seaProviders, stockShrimp, T0, TestClock } from '../testing/sea-bay-test-kit';
 import { SeaWeatherMix } from '../weather/sea-weather-look';
 import { SeafoodFactory } from '@aquaculture/index';
-import { spriteSize } from '../art/seafood-painter';
+import { displaySize } from '../art/seafood-painter';
 import { DENSITY, drawnScale, MAX_DRAWN, SCENE_H, SCENE_W, seeded, UnderwaterScene } from './underwater-scene';
 
 describe('UnderwaterScene', () => {
@@ -63,8 +63,8 @@ describe('UnderwaterScene', () => {
   it('draws grown animals at their set size in art pixels: shrimp and mud crabs 40% smaller than blue crabs', () => {
     const catalog = SeafoodFactory.default.catalog;
     const grown = { stage: { id: 'adult', name: { en: 'Adult', vi: 'Trưởng thành' }, at: 0.75, size: 1 } };
-    const width = (id: string, stage = grown) => spriteSize(catalog.get(id)!).w * drawnScale(stage, catalog.get(id)!);
-    // Blue crab and fish as before the sprites gained 30% more pixels; shrimp and mud crabs 0.6 of that.
+    const width = (id: string, stage = grown) => displaySize(drawnScale(stage, catalog.get(id)!)).w;
+    // Blue crab and fish at their set size; shrimp and mud crabs 0.6 of that.
     expect(width('blue_crab')).toBeCloseTo(46.5, 0);
     expect(width('mud_crab')).toBeCloseTo(46.5 * 0.6, 0);
     expect(width('whiteleg_shrimp')).toBeCloseTo(36.5 * 0.6, 0);

@@ -210,7 +210,7 @@ export class LivestockStore implements OnDestroy {
 
   public readonly pens = computed(() => this._state().pens.map((pen) => this._penDetail(pen)));
   public readonly penTypes = computed<PenTypeOffer[]>(() => {
-    const level = this._player.state().level;
+    const level = this._player.unlockLevel();
     const pens = this._state().pens;
     return this.config.pens.map((type) => ({ type, unlocked: level >= type.unlockLevel, built: pens.filter((pen) => pen.typeId === type.id).length }));
   });
@@ -407,7 +407,7 @@ export class LivestockStore implements OnDestroy {
       factory: this.factory,
       now: this._now(),
       coins: wallet.silver,
-      level: wallet.level,
+      level: this._player.unlockLevel(),
       crops: (itemId) => this._inventory.count(itemId),
       land: this.land,
     };
@@ -548,7 +548,7 @@ export class LivestockStore implements OnDestroy {
   }
 
   private _offers(): AnimalOffer[] {
-    const level = this._player.state().level;
+    const level = this._player.unlockLevel();
     const pens = this.pens();
     return this.factory.all().map((model) => ({
       species: model.species,

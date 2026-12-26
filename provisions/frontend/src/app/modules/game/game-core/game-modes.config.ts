@@ -23,9 +23,9 @@ export function currentPlayerLandMode(): GameModeConfig {
   return myLandMode(user ? playerSaveKey(user.id) : GAME_STORAGE_KEYS.myLandSave);
 }
 
-/** The demo farm: the same map unless the dev tools changed it, its own save, dev tools on. */
+/** The demo farm: the same map unless the dev tools changed it, its own save, dev tools on, every level unlock open. */
 export function demoFarmMode(): GameModeConfig {
-  return { id: 'demo-farm', map: demoMapConfig(), saveKey: GAME_STORAGE_KEYS.demoSave, devTools: true };
+  return { id: 'demo-farm', map: demoMapConfig(), saveKey: GAME_STORAGE_KEYS.demoSave, devTools: true, unlockAll: true };
 }
 
 /** The map of the demo farm: the default one, with what the dev tools changed (bad values keep the default). */

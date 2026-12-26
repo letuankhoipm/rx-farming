@@ -4,6 +4,7 @@ import { GameLayoutsComponent } from './game-layouts.component';
 import { RouterModule, Routes } from '@angular/router';
 import { GameLoadingModule } from '@components/game-loading/game-loading.module';
 import { HudResourcesModule } from '@components/hud-resources/hud-resources.module';
+import { HudLevelUpModule } from '@components/hud-level-up/hud-level-up.module';
 import { GameAdjustModule } from '@components/game-adjust/game-adjust.module';
 import { devOnlyGuard } from '@modules/game/game-core/dev-only.guard';
 import { provideGameMode } from '@modules/game/game-core/game-modes.config';
@@ -39,6 +40,6 @@ const routes: Routes = [
 
 @NgModule({
   declarations: [GameLayoutsComponent],
-  imports: [CommonModule, RouterModule.forChild(routes), HudResourcesModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
+  imports: [CommonModule, RouterModule.forChild(routes), HudResourcesModule, HudLevelUpModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
 })
 export class GameLayoutsModule {}

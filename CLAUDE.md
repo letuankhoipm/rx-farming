@@ -89,6 +89,12 @@ Pure TypeScript, no Angular/DOM/time/`Math.random`. Rules to keep:
 - One store for every water region, buying and selling only: `buildGoods` / `planCheckout` / `buildSellRows` are pure; `AquaShopStore` (`@state/aqua-shop.store`) holds the cart and runs each line through `SeaFarmStore` or `AquacultureStore`. Checkout is all or nothing. Numbers in `store/aqua-store.config.ts` (sell-back 50%).
 - `app-aqua-store` (`AquaSharedModule`) reuses the farm Store's dialog and `rxf--shop-*` styles. Pond / Offshore seed stock is `AquaState.juveniles`, used before paying when a plot is stocked.
 
+## Player level (`src/app/player/`, ticket RXF-019)
+
+- Pure TypeScript: the curve (`xpToNextLevel`, `addXp`, `clampProgress`) and `unlocksBetween`. Bands, highest level (200) and start level are data in `player/config/level.config.ts`; never hardcode them.
+- `PlayerStore` owns level and XP; every part awards XP through `gainXp`. Unlock checks read `PlayerStore.unlockLevel()`, never `state().level` (the demo farm, `GameModeConfig.unlockAll`, opens everything). The farming domain gets it through `PlayerStoreStats` (`@state/player-stats.adapter`).
+- `LevelUnlockService` lists what each level opens from the content; `app-hud-level-up` announces level-ups.
+
 ## Backend and cloud save (RXF-012)
 
 - The backend stores saves but does not trust them: it checks size, schema and version only. Server checks of money, items and crops are RXF-013; never make game logic depend on the server before then.

@@ -14,7 +14,7 @@ export const OPEN_FIELD_MAP: GameMapConfig = {
   starterBlocks: firstBlocks(6, 3, 2),
 };
 
-/** The open field with the dev tools on and no save. */
-export const OPEN_FIELD_MODE: GameModeConfig = { id: 'demo-farm', map: OPEN_FIELD_MAP, saveKey: null, devTools: true };
+/** The open field with the dev tools on, every level unlock open (as on the demo farm) and no save. */
+export const OPEN_FIELD_MODE: GameModeConfig = { id: 'demo-farm', map: OPEN_FIELD_MAP, saveKey: null, devTools: true, unlockAll: true };
 
 export const provideOpenField = (): Provider => ({ provide: GAME_MODE, useValue: OPEN_FIELD_MODE });

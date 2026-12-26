@@ -37,7 +37,7 @@ export class AquaShopStore {
     seaConfig: this._sea.config,
     seaState: this._sea.state(),
     factory: this._sea.factory,
-    level: this._player.state().level,
+    level: this._player.unlockLevel(),
     store: this.config,
   }));
 

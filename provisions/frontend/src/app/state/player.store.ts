@@ -1,7 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Inject, Injectable, Optional, signal } from '@angular/core';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { PlayerHudState } from '@components/hud-resources/player-hud-state';
-import { xpToNextLevel } from '@aquaculture/index';
+import { addXp, clampProgress, LEVEL_CONFIG, xpToNextLevel } from '@player/index';
+import { GAME_MODE, GameModeConfig } from './game-mode';
 
 /** Level and XP, as saved with the wallet. */
 export interface PlayerProgress {
@@ -9,21 +10,42 @@ export interface PlayerProgress {
   xp: number;
 }
 
-/** The player. Starts as a sample until the game keeps a real one. */
-// TODO(spec): where do level, XP and money come from? PlayerStats has only farmingLevel, and Inventory has no currency.
+/** One gain of levels, for the level-up banner. `id` grows with every level-up of the game. */
+export interface LevelUp {
+  id: number;
+  from: number;
+  to: number;
+}
+
+/**
+ * The player: level and XP (RXF-019) and money. A new game starts at the first level of `LEVEL_CONFIG`. XP comes from
+ * every part of the game (harvests, livestock, ponds, Sea Bay) through `gainXp`.
+ */
+// TODO(spec): where do the name, the avatar and the starting money come from? They are still sample values.
 @Injectable()
 export class PlayerStore extends PlayerHudService {
   private readonly _state = signal<PlayerHudState>({
     name: 'Demo Farmer',
     avatarUrl: '/assets/characters/c.png',
-    level: 5,
-    xp: 320,
-    xpToNext: 500,
+    level: LEVEL_CONFIG.startLevel,
+    xp: 0,
+    xpToNext: xpToNextLevel(LEVEL_CONFIG.startLevel),
     gold: 12,
     silver: 1250,
   });
+  private readonly _lastLevelUp = signal<LevelUp | null>(null);
 
   public readonly state = this._state.asReadonly();
+
+  /** The last gain of levels; null until the first. Restoring a save is not a level-up. */
+  public readonly lastLevelUp = this._lastLevelUp.asReadonly();
+
+  /** The level that unlocks check: the player's level, or the highest one in a mode that opens everything. */
+  public readonly unlockLevel = computed(() => (this._mode?.unlockAll ? LEVEL_CONFIG.maxLevel : this._state().level));
+
+  constructor(@Optional() @Inject(GAME_MODE) private readonly _mode: GameModeConfig | null = null) {
+    super();
+  }
 
   /** Takes money; refuses (and takes nothing) when the player has less. */
   public spend(currency: 'silver' | 'gold', amount: number): boolean {
@@ -39,18 +61,18 @@ export class PlayerStore extends PlayerHudService {
     return true;
   }
 
-  /** Adds XP and goes up a level each time the XP of the level is full (`xpToNextLevel`). Refuses what is not a whole number of at least 0. */
+  /**
+   * Adds XP and goes up a level each time the XP of the level is full (`xpToNextLevel`), up to the highest level, where
+   * XP stops. Refuses what is not a whole number of at least 0.
+   */
   public gainXp(amount: number): boolean {
     if (!Number.isInteger(amount) || amount < 0) return false;
-    this._state.update((state) => {
-      let { level, xp } = state;
-      xp += amount;
-      while (xp >= xpToNextLevel(level)) {
-        xp -= xpToNextLevel(level);
-        level += 1;
-      }
-      return { ...state, level, xp, xpToNext: xpToNextLevel(level) };
-    });
+    const before = this._state();
+    const gain = addXp(before, amount);
+    this._state.set({ ...before, level: gain.level, xp: gain.xp, xpToNext: xpToNextLevel(gain.level) });
+    if (gain.levelsGained > 0) {
+      this._lastLevelUp.update((last) => ({ id: (last?.id ?? 0) + 1, from: before.level, to: gain.level }));
+    }
     return true;
   }
 
@@ -59,13 +81,12 @@ export class PlayerStore extends PlayerHudService {
     return { level, xp };
   }
 
-  /** Puts saved level and XP back; a bad value keeps the current one. */
+  /** Puts saved level and XP back, made valid (`clampProgress`); a value that is not a number keeps the current one. */
   public restoreProgress(level: unknown, xp: unknown): void {
     const current = this._state();
-    const nextLevel = Number.isInteger(level) && (level as number) >= 1 ? (level as number) : current.level;
-    const max = xpToNextLevel(nextLevel);
-    const nextXp = Number.isInteger(xp) && (xp as number) >= 0 ? Math.min(xp as number, max - 1) : Math.min(current.xp, max - 1);
-    this._state.update((state) => ({ ...state, level: nextLevel, xp: nextXp, xpToNext: max }));
+    const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
+    const next = clampProgress(isCount(level) && level >= 1 ? level : current.level, isCount(xp) ? xp : current.xp);
+    this._state.update((state) => ({ ...state, ...next, xpToNext: xpToNextLevel(next.level) }));
   }
 
   public update(changes: Partial<PlayerHudState>): void {

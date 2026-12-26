@@ -1,0 +1,81 @@
+@use '../../../styles/hud';
+
+// Below the storm banner and the notices (top: 72px), under every dialog.
+:host {
+  position: fixed;
+  top: 128px;
+  left: 50%;
+  z-index: 1040;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+
+  @media (max-width: 575.98px) {
+    top: auto;
+    bottom: 168px;
+  }
+}
+
+.rxf--level-up {
+  @include hud.hud-panel;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--hud-px);
+  padding: 8px 20px;
+  text-align: center;
+  animation: rxf-level-up 4.4s ease-out forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.rxf--level-up-title {
+  color: var(--hud-highlight);
+  font-size: 24px;
+  padding-block: 2px;
+
+  @media (max-width: 575.98px) {
+    font-size: 20px;
+  }
+}
+
+.rxf--level-up-unlocks {
+  max-width: min(480px, calc(100vw - 64px));
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-block: 2px;
+
+  @media (max-width: 575.98px) {
+    font-size: 14px;
+  }
+}
+
+// Same timing as the harvest note: in by 7%, out from 86%.
+@keyframes rxf-level-up {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.9);
+  }
+
+  7% {
+    opacity: 1;
+    transform: none;
+  }
+
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

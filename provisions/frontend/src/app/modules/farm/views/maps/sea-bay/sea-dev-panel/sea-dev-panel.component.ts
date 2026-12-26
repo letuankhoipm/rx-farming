@@ -12,8 +12,8 @@ import {
   SeaFarmState,
   seaDevGifts,
   SeaWeather,
-  xpToNextLevel,
 } from '@aquaculture/index';
+import { xpToNextLevel } from '@player/index';
 import { I18nService, TranslationKey } from '@settings/index';
 import { PlayerStore, SeaFarmStore, SeaUiStore } from '@state/index';
 import { speciesName } from '../sea-format';

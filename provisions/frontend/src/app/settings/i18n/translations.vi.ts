@@ -375,6 +375,9 @@ export const VI: Readonly<Record<TranslationKey, string>> = {
   'sync.signIn': 'Đăng nhập',
   'sync.error': 'Không lưu trực tuyến được',
   'sync.guest': 'Khách: chỉ lưu trên máy này',
+  'levelUp.title': 'Lên cấp {level}!',
+  'levelUp.unlocked': 'Mở khóa: {items}',
+  'levelUp.more': '+{n} khác',
 
   'account.title': 'Tài khoản',
   'account.signedInAs': 'Đã đăng nhập: {name} ({email})',

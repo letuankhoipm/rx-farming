@@ -8,24 +8,35 @@ import { lerpColor } from '@render/util/color.func';
  * unit of their drawing); the painters scale them with `px` and `k / TUNED`.
  */
 const TUNED = 1.7;
-/** Every species is painted with 30% more art pixels across than its previous sprite, for finer detail. */
-const MORE = 1.3;
+/**
+ * Texels per displayed px: the grain of the farm's trees and crops (`tree.pixelDetail`) and animals
+ * (`ANIMAL_TEXELS_PER_TILE`, 128 for a 64 px tile), so a shrimp and a chicken show the same size of pixel.
+ */
+export const SEAFOOD_TEXELS_PER_PX = 2;
+
+/** The box every species is shown in at full size, in display px: the icon of a Sea Bay tile. */
+export const SEAFOOD_BOX = { w: 48, h: 32 } as const;
+
+/** Full size of every sprite, in texels: the box at the farm's grain. */
+const FULL_W = SEAFOOD_BOX.w * SEAFOOD_TEXELS_PER_PX;
+const FULL_H = SEAFOOD_BOX.h * SEAFOOD_TEXELS_PER_PX;
 
 /**
- * Full size of the sprites of each painter, an animal facing right, and `k`, its art pixels per unit of drawing.
- * Shrimp 33×22, crabs 42×28 and fish 24×16 (shown at 1.2) were first painted 1.7 times larger, then all, squid and
- * shells (24×16) included, 1.3 times larger again.
+ * Size of each painter's drawing in its own units, an animal facing right, and `unit`, its units per `k` (the fish is
+ * laid out in `k / TUNED`). Each is painted at the `k` that fills the full sprite with it.
  */
-const FULL: Record<SeafoodPainter, { w: number; h: number; k: number }> = {
-  shrimp: { w: 73, h: 49, k: TUNED * MORE },
-  crab: { w: 93, h: 62, k: TUNED * MORE },
-  fish: { w: 64, h: 43, k: TUNED * MORE },
-  squid: { w: 31, h: 21, k: MORE },
-  shell: { w: 31, h: 21, k: MORE },
+const DESIGN: Record<SeafoodPainter, { w: number; h: number; unit: number }> = {
+  shrimp: { w: 33, h: 22, unit: 1 },
+  crab: { w: 42, h: 28, unit: 1 },
+  fish: { w: 49, h: 33, unit: 1 / TUNED },
+  squid: { w: 24, h: 16, unit: 1 },
+  shell: { w: 24, h: 16, unit: 1 },
 };
 
+/** The full sprite of a species: its size in texels and `k`, its texels per unit of drawing. */
 function fullOf(species: SeafoodSpecies): { w: number; h: number; k: number } {
-  return FULL[species.visual.painter] ?? FULL.fish;
+  const design = DESIGN[species.visual.painter] ?? DESIGN.fish;
+  return { w: FULL_W, h: FULL_H, k: FULL_W / design.w / design.unit };
 }
 
 /** A sprite scale rounded to twentieths, so only a handful of sizes are painted and kept. */
@@ -42,6 +53,11 @@ export function spriteSize(species: SeafoodSpecies, scale = 1): { w: number; h: 
   const full = fullOf(species);
   const at = snapScale(scale);
   return { w: Math.max(6, Math.round(full.w * at)), h: Math.max(4, Math.round(full.h * at)) };
+}
+
+/** Size in display px of a species shown at `scale` of its full size: the same box for every species. */
+export function displaySize(scale = 1): { w: number; h: number } {
+  return { w: SEAFOOD_BOX.w * scale, h: SEAFOOD_BOX.h * scale };
 }
 
 /** A thickness or size given in art pixels at `TUNED`, at the scale `k` paints. */
@@ -79,7 +95,7 @@ interface Tones {
 /** Where a painter draws: the canvas, the x offset (the molt ghost is the same animal, shifted) and the frame. */
 interface Brush {
   pc: PixelCanvas;
-  /** Art pixels per unit of the drawing (see `FULL`), less for a sprite painted smaller. */
+  /** Texels per unit of the drawing (see `fullOf`), less for a sprite painted smaller. */
   k: number;
   dx: number;
   frame: SpriteFrame;
@@ -95,6 +111,10 @@ export function hexColor(hex: string): number {
   return Number.isFinite(value) ? value : 0x888888;
 }
 
+/**
+ * The five tones of one colour, as the farm's animals ramp theirs (`animal-painter.ts`): softer steps than a cartoon,
+ * so the shading reads at the farm's grain.
+ */
 function tonesOf(species: SeafoodSpecies, frame: SpriteFrame, base?: number): Tones {
   let mid = base ?? hexColor(species.visual.color);
   let accent = base ?? hexColor(species.visual.accent);
@@ -109,13 +129,13 @@ function tonesOf(species: SeafoodSpecies, frame: SpriteFrame, base?: number): To
   }
   return {
     mid,
-    light: lerpColor(mid, WHITE, 0.35),
-    highlight: lerpColor(mid, WHITE, 0.65),
-    shadow: lerpColor(mid, BLACK, 0.3),
-    deep: lerpColor(mid, BLACK, 0.5),
+    light: lerpColor(mid, WHITE, 0.2),
+    highlight: lerpColor(mid, WHITE, 0.42),
+    shadow: lerpColor(mid, BLACK, 0.17),
+    deep: lerpColor(mid, BLACK, 0.34),
     accent,
-    accentLight: lerpColor(accent, WHITE, 0.35),
-    dark: lerpColor(accent, BLACK, 0.35),
+    accentLight: lerpColor(accent, WHITE, 0.3),
+    dark: lerpColor(accent, BLACK, 0.34),
   };
 }
 
@@ -183,20 +203,23 @@ function fillLit(pc: PixelCanvas, cx: number, cy: number, rx: number, ry: number
   }
 }
 
-/** Half a step up or down on alternate pixels, so the borders between tones are dithered in a checkerboard. */
-const dither = (x: number, y: number, step: number) => ((x + y) & 1 ? step : -step);
+/** The 4×4 ordered dither of the farm's animals. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** Up to `step` up or down, in the 4×4 ordered pattern, so the borders between tones dither as the farm's animals do. */
+const dither = (x: number, y: number, step: number) => (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * 2 * step;
 
 /**
  * An ellipse lit from the upper left in five tones (highlight, light, mid, shadow, deep), darker towards its rim so it
- * reads round.
+ * reads round: the light and the steps of the farm's animals (`blobs` and `pick` in `animal-painter.ts`).
  */
 function fillShaded(pc: PixelCanvas, cx: number, cy: number, rx: number, ry: number, tones: Tones): void {
   fillLit(pc, cx, cy, rx, ry, (nx, ny, r2, x, y) => {
-    const lit = -(nx * 0.5 + ny * 0.85) - Math.max(0, r2 - 0.7) * 0.9 + dither(x, y, 0.07);
-    if (lit > 0.7) return tones.highlight;
-    if (lit > 0.3) return tones.light;
-    if (lit > -0.35) return tones.mid;
-    if (lit > -0.75) return tones.shadow;
+    const lit = -(nx * 0.5 + ny * 0.72) - 0.42 * r2 * r2 + dither(x, y, 0.08);
+    if (lit > 0.6) return tones.highlight;
+    if (lit > 0.25) return tones.light;
+    if (lit > -0.22) return tones.mid;
+    if (lit > -0.58) return tones.shadow;
     return tones.deep;
   });
 }
@@ -207,18 +230,20 @@ function grain(x: number, y: number): number {
 }
 
 /**
- * A 3×3 eye (2×2 on a sprite painted small) with a white glint, in a ring of `socket` colour when given. `x`/`y` is its
- * top left.
+ * A round eye, 4 texels across at full size (3 smaller, 2 on a sprite painted small, as the eyes of the farm's animals
+ * scale with them), with a white glint, in a ring of `socket` colour when given. `x`/`y` is its top left.
  */
 function eye(pc: PixelCanvas, x: number, y: number, k: number, glintRight = false, socket?: number): void {
   const [ex, ey] = [Math.round(x), Math.round(y)];
-  const n = k >= 1.4 ? 3 : 2;
-  if (socket !== undefined && n === 3) {
-    for (let oy = -1; oy <= n; oy++) for (let ox = -1; ox <= n; ox++) if ((ox + 1) % (n + 1) || (oy + 1) % (n + 1)) over(pc, ex + ox, ey + oy, socket);
+  const n = k >= 2.6 ? 4 : k >= 1.4 ? 3 : 2;
+  const corner = (ox: number, oy: number, size: number) => (ox === 0 || ox === size - 1) && (oy === 0 || oy === size - 1);
+  if (socket !== undefined && n >= 3) {
+    for (let oy = -1; oy <= n; oy++) for (let ox = -1; ox <= n; ox++) if (!corner(ox + 1, oy + 1, n + 2)) over(pc, ex + ox, ey + oy, socket);
   }
-  for (let oy = 0; oy < n; oy++) for (let ox = 0; ox < n; ox++) pc.set(ex + ox, ey + oy, PIXEL_OUTLINE);
-  pc.set(glintRight ? ex + n - 1 : ex, ey, WHITE);
-  if (n === 3) pc.set(glintRight ? ex : ex + 2, ey + 2, lerpColor(PIXEL_OUTLINE, WHITE, 0.35));
+  for (let oy = 0; oy < n; oy++) for (let ox = 0; ox < n; ox++) if (n < 4 || !corner(ox, oy, n)) pc.set(ex + ox, ey + oy, PIXEL_OUTLINE);
+  const inset = n === 4 ? 1 : 0;
+  pc.set(glintRight ? ex + n - 1 - inset : ex + inset, ey + inset, WHITE);
+  if (n >= 3) pc.set(glintRight ? ex + inset : ex + n - 1 - inset, ey + n - 1 - inset, lerpColor(PIXEL_OUTLINE, WHITE, 0.35));
 }
 
 // ------------------------------------------------------------ painters
@@ -564,12 +589,14 @@ const paintFish: Painter = ({ pc, k, dx, frame, tones }) => {
   fillLit(pc, X(37.5), Y(0.5), 7.5 * f, 6.5 * f, skin);
   pc.outline(PIXEL_OUTLINE);
 
-  // Scales: a lattice of darker dots over the back and flank.
+  // Scales: a lattice of darker dots over the back and flank, a scale every 3 units across and 1.5 down.
   const scale = lerpColor(tones.mid, BLACK, 0.14);
   const scaleLight = lerpColor(tones.light, BLACK, 0.1);
-  for (let y = Math.round(Y(-7)); y <= Y(4); y += 2) {
+  const row = Math.max(2, Math.round(1.5 * f));
+  const across = 2 * row;
+  for (let y = Math.round(Y(-7)); y <= Y(4); y += row) {
     for (let x = Math.round(X(14)); x <= X(34); x++) {
-      if ((x - dx + ((y >> 1) & 1) * 2) % 4 !== 0) continue;
+      if ((x - Math.round(dx) + (Math.floor(y / row) & 1) * row) % across !== 0) continue;
       const at = pc.get(x, y);
       if (at === tones.mid) pc.set(x, y, scale);
       else if (at === tones.light) pc.set(x, y, scaleLight);
@@ -668,16 +695,18 @@ const paintShell: Painter = ({ pc, k, dx, frame, tones }, { shell = 'clam' }) =>
     fillLit(pc, X(13 + stretch), Y(13), (8 + stretch) * k, 1.6 * k, (_nx, ny, _r2, x, y) => (ny + dither(x, y, 0.15) < 0 ? tones.highlight : tones.light));
     fillShaded(pc, X(11), Y(8), 6 * k, 5 * k, tones);
     pc.outline(PIXEL_OUTLINE);
-    // Mottling in 2×2 blotches, the suture wound from the lip to the apex, the aperture and a glint.
+    // Mottling in small blotches, the suture wound from the lip to the apex, the aperture and a glint.
+    const blotch = Math.max(2, Math.round(0.75 * k));
     for (let y = Math.floor(Y(3)); y <= Y(13); y++) {
       for (let x = Math.floor(X(5)); x <= X(17); x++) {
         const nx = (x + 0.5 - X(11)) / (6 * k);
         const ny = (y + 0.5 - Y(8)) / (5 * k);
-        if (nx * nx + ny * ny < 0.8 && grain(Math.floor((x - Math.round(dx)) / 2), Math.floor(y / 2)) < 0.24) over(pc, x, y, tones.accent);
+        if (nx * nx + ny * ny < 0.8 && grain(Math.floor((x - Math.round(dx)) / blotch), Math.floor(y / blotch)) < 0.24) over(pc, x, y, tones.accent);
       }
     }
-    for (let i = 0; i <= 200; i++) {
-      const t = i / 200;
+    const turns = Math.ceil(160 * k);
+    for (let i = 0; i <= turns; i++) {
+      const t = i / turns;
       const angle = t * Math.PI * 2 * 2.3;
       const r = 0.5 + t * 4.4;
       over(pc, X(11 + Math.cos(angle) * r * 0.95), Y(8 + Math.sin(angle) * r * 0.8), tones.deep);
@@ -697,9 +726,10 @@ const paintShell: Painter = ({ pc, k, dx, frame, tones }, { shell = 'clam' }) =>
   if (oyster) {
     // Rough layers: a frilled ring inside each lobe, flecks of light and shadow, and its ridges.
     for (const [cx, cy, rx, ry] of lobes) {
-      for (let a = 0; a < 48; a++) {
-        const angle = (a / 48) * Math.PI * 2;
-        const frill = a % 3 === 0 ? 0.6 : 0.72;
+      const around = 12 * Math.ceil(3 * k);
+      for (let a = 0; a < around; a++) {
+        const angle = (a / around) * Math.PI * 2;
+        const frill = Math.floor((a * 48) / around) % 3 === 0 ? 0.6 : 0.72;
         over(pc, X(cx + Math.cos(angle) * rx * frill), Y(cy + Math.sin(angle) * ry * frill), tones.shadow);
       }
     }
@@ -717,9 +747,10 @@ const paintShell: Painter = ({ pc, k, dx, frame, tones }, { shell = 'clam' }) =>
       const ex = ridge * 2.3;
       lineOver(pc, X(12 + ex * 0.22), Y(7), X(12 + ex), Y(10 + 4.4 * Math.sqrt(Math.max(0, 1 - (ex / 8) ** 2))), tones.accent);
     }
+    const steps = 48 * Math.ceil(k / 1.3);
     for (const ring of [0.8, 0.6, 0.4]) {
-      for (let a = -12; a <= 60; a++) {
-        const angle = (a / 48) * Math.PI;
+      for (let a = -steps / 4; a <= (steps * 5) / 4; a++) {
+        const angle = (a / steps) * Math.PI;
         const x = X(12 + Math.cos(angle) * 8 * ring);
         const y = Y(10 - 5 * (1 - ring) + Math.sin(angle) * 5 * ring);
         if (y < Y(6.5)) continue;

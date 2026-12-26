@@ -12,6 +12,8 @@ export interface GameModeConfig {
   saveKey: string | null;
   /** The dev controls of the garden (season debug, plant mature). */
   devTools: boolean;
+  /** Everything that needs a level is open, whatever the player's level (the demo farm). The level still counts XP. */
+  unlockAll?: boolean;
 }
 
 /**

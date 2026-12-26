@@ -6,6 +6,7 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { GameAdjustModule } from '@components/game-adjust/game-adjust.module';
 import { GameLoadingModule } from '@components/game-loading/game-loading.module';
 import { HudResourcesModule } from '@components/hud-resources/hud-resources.module';
+import { HudLevelUpModule } from '@components/hud-level-up/hud-level-up.module';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
 import { PlayerHudState } from '@components/hud-resources/player-hud-state';
 import { SaveSyncBadgeModule } from '@components/save-sync-badge/save-sync-badge.module';
@@ -21,7 +22,7 @@ describe('GameLayoutsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ GameLayoutsComponent ],
-      imports: [ HudResourcesModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule ],
+      imports: [ HudResourcesModule, HudLevelUpModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule ],
     })
     // The layout provides the player of its game itself; the spec puts a fixed one in its place.
     .overrideProvider(PlayerHudService, { useValue: { state: signal(state) } })
@@ -181,7 +182,7 @@ describe('GameLayoutsComponent: back from linking Google (RXF-020)', () => {
   const open = async (url: string) => {
     await TestBed.configureTestingModule({
       declarations: [GameLayoutsComponent],
-      imports: [HudResourcesModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
+      imports: [HudResourcesModule, HudLevelUpModule, GameLoadingModule, GameAdjustModule, SaveSyncBadgeModule],
       providers: [{ provide: Location, useClass: SpyLocation }],
     })
       .overrideProvider(PlayerHudService, { useValue: { state: signal({ name: 'An', avatarUrl: '', level: 1, xp: 0, xpToNext: 100, gold: 0, silver: 0 }) } })

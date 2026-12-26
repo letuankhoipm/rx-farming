@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { GAME_TITLE } from '@components/game-loading/game-loading.component';
 import { PlayerHudService } from '@components/hud-resources/player-hud.service';
+import { LevelUpNotice } from '@components/hud-level-up/hud-level-up.component';
 import { SaveBadgeAction, SaveBadgeState } from '@components/save-sync-badge/save-sync-badge.component';
 import { LOGIN_URL } from '@modules/game/game-core/player.guard';
 import { AdjustPanelStore, HotkeyStore, SettingsApplier } from '@settings/index';
@@ -15,7 +16,9 @@ import {
   GAME_MODE,
   GAME_STATE_PROVIDERS,
   GameSessionService,
+  LevelUnlockService,
   LOCAL_SAVE_LISTENER,
+  PlayerStore,
   SeaFarmStore,
   LivestockStore,
   SessionStore,
@@ -41,7 +44,15 @@ export class GameLayoutsComponent implements OnInit, OnDestroy {
   private readonly _cloud = inject(CloudSaveService);
   private readonly _sessionStore = inject(SessionStore);
   private readonly _router = inject(Router);
+  private readonly _player = inject(PlayerStore);
+  private readonly _unlocks = inject(LevelUnlockService);
   private readonly _location = inject(Location);
+
+  /** The last level-up with what it opened, for the banner (RXF-019). */
+  public readonly levelUp = computed<LevelUpNotice | null>(() => {
+    const up = this._player.lastLevelUp();
+    return up ? { id: up.id, level: up.to, unlocks: this._unlocks.between(up.from, up.to) } : null;
+  });
 
   /** Where the farm is saved; only the player's land is synced, the demo farm shows nothing. */
   public readonly syncState = computed<SaveBadgeState>(() => {

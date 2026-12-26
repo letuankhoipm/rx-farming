@@ -5,8 +5,7 @@ export interface PlayerHudState {
   level: number;
   /** XP gained since the current level began. */
   xp: number;
-  /** XP the current level takes in all; 0 at the highest level. */
-  // TODO(spec): what is the XP formula, and which level is the highest?
+  /** XP the current level takes in all; 0 at the highest level (`xpToNextLevel`, `LEVEL_CONFIG` of RXF-019). */
   xpToNext: number;
   gold: number;
   silver: number;

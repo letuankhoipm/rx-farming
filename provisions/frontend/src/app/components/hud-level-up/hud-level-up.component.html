@@ -1,0 +1,8 @@
+@for (notice of shown; track notice.id) {
+  <div class="rxf--level-up">
+    <span class="rxf--level-up-title">{{ title(notice) }}</span>
+    @if (unlocksText(notice); as unlocks) {
+      <span class="rxf--level-up-unlocks">{{ unlocks }}</span>
+    }
+  </div>
+}

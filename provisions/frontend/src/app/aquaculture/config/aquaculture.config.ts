@@ -8,11 +8,6 @@ export const TICK_MS = 5_000;
 /** Longest time brought up to date on load; a game closed for longer skips the rest. */
 export const MAX_CATCH_UP_MS = 7 * 24 * 60 * MINUTE;
 
-/** XP one level takes in all. */
-export function xpToNextLevel(level: number): number {
-  return level * 100;
-}
-
 const SPECIES: SpeciesConfig[] = [
   {
     id: 'tilapia',

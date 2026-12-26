@@ -363,7 +363,7 @@ export class SeaFarmStore implements OnDestroy {
 
   private _context(): SeaContext {
     const wallet = this._player.state();
-    return { config: this.config, factory: this.factory, now: this._now(), coins: wallet.silver, level: wallet.level };
+    return { config: this.config, factory: this.factory, now: this._now(), coins: wallet.silver, level: this._player.unlockLevel() };
   }
 
   private _apply(action: (state: SeaFarmState, ctx: SeaContext) => SeaResult): SeaResult {
@@ -464,7 +464,7 @@ export class SeaFarmStore implements OnDestroy {
 
   private _offers(): SpeciesOffer[] {
     const state = this._state();
-    const level = this._player.state().level;
+    const level = this._player.unlockLevel();
     return this.factory.all().map((model) => ({
       species: model.species,
       model,
