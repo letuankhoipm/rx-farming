@@ -7,7 +7,7 @@ land does not change. Pond / Lake and Offshore keep the plots of RXF-015.
 ## Screens
 
 - **Sea Bay** (`sea-bay` route, `SeaBayModule`): a 6 × 4 isometric grid on the sea (the same projection as the farm),
-  the region header, a hint line and the sea toolbar. Six tiles in the middle are built; the others are locked and cost
+  the region header, a hint line and the sea toolbar. The sea fills the screen (no sky); see **Sea view and camera**. Six tiles in the middle are built; the others are locked and cost
   `buildCost` (200) plus `buildStep` (100) for each tile built after the starters, after a confirmation.
 - A tile shows the species icon, the count, a growth bar and one alert, by priority: **sick**, **hungry**, **ready**,
   **soft shell**.
@@ -31,6 +31,26 @@ Tank**, **Inventory**, **Care** (sub-tools Clean, Treat, Install shelter pipes, 
   supplies: using it says what is missing.
 - Seed Stock opens the stock dialog: pick a species and how many juveniles per tile, then pick tiles to stock them.
 - Holding Tank and Inventory open their dialogs; pressing the button again closes them.
+
+## Sea view and camera
+
+- The sea fills the whole screen: no sky, clouds, sun or far islands. The waves (RXF-016 weather) cover all of it.
+- The cage grid lies in open sea, with `SEA_MARGIN` (5) tiles of sea round it on every side. A beach of sand runs along
+  the upper-left side of the world (tile columns below `BEACH_TILES`, 3, give or take a wavy shore line), so it shows in
+  the top-left corner of the screen. It is kept for farming seafood on the sand in a later ticket; for now nothing can
+  be done on it. Off the beach the water shallows: the waves flatten and turn turquoise, and foam laps on wet sand. Rain
+  rings and spray fall on the water only.
+- Both numbers are data in `sea-bay/camera/sea-world.ts`: `BEACH_TILES` sets how wide the beach is, `SEA_MARGIN` how
+  much sea lies round the cages. `SEA_MARGIN` must stay above `BEACH_TILES`, so the beach never reaches a cage.
+- The camera pans and zooms as the farm's grass grid does, with the farm's numbers (`RenderConfig`): zoom 0.5 to 3, in
+  steps of 1.1 per wheel notch, and at least a quarter of the world always in view. The wheel zooms round the pointer,
+  a drag pans, two fingers pinch to zoom, and the pan keys (W/A/S/D by default) pan while no dialog is open. The camera
+  opens on the middle of the cage grid at zoom 1, where a tile is 152 × 76 px.
+- A drag that pans does not pick the tile it began on; a tap or a click without moving still does.
+- Only the world (the sea, the beach and the tiles) zooms and pans. The HUD (region header, weather, hint, toolbar,
+  dialogs, notices) keeps its size and place.
+- The camera zooms only when the pointer is over the sea. **Ctrl + wheel (or a trackpad pinch) over the HUD is the
+  browser's own page zoom**, which scales the HUD too, as on the farm today.
 
 ## Seafood
 
@@ -94,6 +114,11 @@ Tank**, **Inventory**, **Care** (sub-tools Clean, Treat, Install shelter pipes, 
 | Shrimp and crab complete stock → feed → grow → molt → harvest → hold → sell | `SeaFarmStore` "runs the full shrimp cycle…", "runs the full crab cycle with a shelter…", `SeaBayComponent` "runs the shrimp from stock to sale through the screen…" |
 | Growth, tank and inventory survive a restart, with the time the game was closed | `SeaFarmStore` "keeps growth, the holding tank and the inventory after a restart…", `ShopSaveService` "keeps the Sea bay tiles, holding tank and inventory after the game restarts", sea-farm-sim "grows a game left open and a save brought up to the same time the same way…" |
 | A new crustacean needs data alone; one with behaviour of its own adds a subclass | seafood-factory "adds a new crustacean with data alone: it molts like the others", "uses a subclass registered under the model name of the data…" |
+| The wheel zooms the sea round the pointer, within the farm's limits | `SeaSurfaceComponent` "zooms the world round the pointer with the wheel, as the farm does", `SeaCamera` "keeps the zoom within the farm limits" |
+| A drag pans the sea and does not pick the tile it began on; a tap still picks it | `SeaSurfaceComponent` "pans the world with a drag, and the drag does not pick the tile it began on" |
+| The camera never pans the world out of view | `SeaCamera` "pans, but never so far that the world leaves the view" |
+| The beach is sand, the sea off it shallow; no beach, no sand | `SeaSurfaceScene` "draws the beach in sand, the water off it shallow, and nothing but sea without one" |
+| The beach never reaches a cage | `seaWorld` "puts the cages at the tiles past the margin, clear of the beach" |
 | A bad species entry or a broken save is repaired, never thrown on | seafood-catalog "reports a bad entry, an unknown prototype or a duplicate id, and leaves it out", sea-farm-save "repairs a save with unknown species or items, bad numbers, missing or extra tiles" |
 
 ## Open questions
@@ -101,3 +126,5 @@ Tank**, **Inventory**, **Care** (sub-tools Clean, Treat, Install shelter pipes, 
 - `// TODO(spec)`: should the holding tank's produce go to the warehouse? It is sold from the tank, as the warehouse lists
   crops only.
 - `// TODO(spec)`: should Pond / Lake and Offshore move to the tile grid too? They keep the plots of RXF-015.
+- `// TODO(spec)`: should Ctrl + wheel over the HUD zoom the camera instead of the page, on the sea and the farm alike?
+  Today it is the browser's page zoom on both.

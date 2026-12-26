@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deslop-please report · RxFarming (TypeScript)</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f4f4f2;
+    --surface-1: #ffffff;
+    --surface-2: #f0f0ee;
+    --border: #e2e2df;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+    --muted-mark: #c9c9c6;
+    --track: #ececea;
+    --focus: #257de0;
+    --critical: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #111111;
+      --surface-1: #191919;
+      --surface-2: #222222;
+      --border: #2e2e2e;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --series-1: #338ced;
+      --muted-mark: #474747;
+      --track: #262626;
+      --focus: #338ced;
+      --critical: #ef6b6b;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --surface-2: #222222;
+    --border: #2e2e2e;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --muted-mark: #474747;
+    --track: #262626;
+    --focus: #338ced;
+    --critical: #ef6b6b;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body.viz-root {
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+  a { color: inherit; }
+
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; margin-bottom: 20px; }
+  header h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  header .sub { color: var(--text-secondary); font-size: 13px; }
+  .hero { display: flex; align-items: baseline; gap: 10px; }
+  .hero .num { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .hero .lbl { color: var(--text-secondary); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--critical); }
+  .status svg { width: 14px; height: 14px; }
+  .spacer { flex: 1; }
+  .theme-btn {
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; font: inherit; font-size: 13px;
+  }
+
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 16px; position: sticky; top: 0; z-index: 5;
+  }
+  .filters label { color: var(--text-secondary); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .filters select, .filters input {
+    font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px;
+  }
+  .filters input { width: 240px; }
+  .filters .shown { margin-left: auto; color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .filters button {
+    font: inherit; font-size: 13px; border: 1px solid var(--border); background: transparent;
+    color: var(--text-primary); border-radius: 6px; padding: 5px 10px; cursor: pointer;
+  }
+
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 16px 12px; }
+  .card h2 { font-size: 14px; margin: 0 0 2px; font-weight: 650; }
+  .card .hint { color: var(--text-secondary); font-size: 12px; margin: 0 0 12px; }
+
+  .bars { display: flex; flex-direction: column; gap: 2px; }
+  .bar-row {
+    display: grid; grid-template-columns: minmax(96px, 38%) 1fr 34px; align-items: center; gap: 10px;
+    width: 100%; padding: 4px 4px; border: 0; background: transparent; color: inherit;
+    font: inherit; text-align: left; cursor: pointer; border-radius: 6px;
+  }
+  .bar-row:hover { background: var(--surface-2); }
+  .bar-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .bar-row .name { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-row .track { height: 14px; position: relative; }
+  .bar-row .fill {
+    position: absolute; left: 0; top: 0; bottom: 0; min-width: 3px;
+    background: var(--series-1); border-radius: 0 4px 4px 0;
+  }
+  .bars.has-active .bar-row:not(.active) .fill { background: var(--muted-mark); }
+  .bar-row.active .name { font-weight: 650; }
+  .bar-row .val { font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .bar-row .name, .bar-row .val { pointer-events: none; }
+
+  #tip {
+    position: fixed; pointer-events: none; z-index: 20; opacity: 0; transition: opacity .08s;
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.14);
+    max-width: 320px;
+  }
+  #tip .t { font-weight: 650; margin-bottom: 2px; word-break: break-all; }
+  #tip .s { color: var(--text-secondary); }
+
+  .group { margin-bottom: 28px; }
+  .group-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .group-head h2 { font-size: 16px; margin: 0; font-weight: 650; }
+  .group-head .count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .group .about { color: var(--text-secondary); margin: 0 0 10px; max-width: 900px; }
+  .group .about b { color: var(--text-primary); font-weight: 600; }
+
+  .diag {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .diag .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .chip {
+    font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 1px 7px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap;
+  }
+  .diag .msg { font-weight: 550; }
+  .diag .msg code { background: var(--surface-2); padding: 0 4px; border-radius: 4px; }
+  .diag .loc { margin-top: 4px; color: var(--text-secondary); word-break: break-all; }
+  .diag .loc a { text-decoration-color: var(--border); }
+  .diag .loc a:hover { color: var(--text-primary); }
+  .diag details { margin-top: 6px; }
+  .diag summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
+  .diag ul { margin: 6px 0 0; padding-left: 18px; }
+  .diag li { margin: 3px 0; word-break: break-word; }
+  .empty { color: var(--text-secondary); padding: 24px; text-align: center; background: var(--surface-1); border: 1px dashed var(--border); border-radius: 10px; }
+
+  @media (forced-colors: active) {
+    .bar-row .fill { background: CanvasText; forced-color-adjust: none; }
+    .bars.has-active .bar-row:not(.active) .fill { background: GrayText; }
+  }
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>deslop-please · RxFarming (TypeScript)</h1>
+      <div class="sub mono" id="cmd"></div>
+      <div class="sub" id="when"></div>
+    </div>
+    <div class="hero">
+      <span class="num" id="total"></span>
+      <span class="lbl">diagnostics</span>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="spacer"></div>
+    <button class="theme-btn" id="theme" type="button">Theme: auto</button>
+  </header>
+
+  <div class="filters" role="search">
+    <label>Lint <select id="f-lint"></select></label>
+    <label>Area <select id="f-area"></select></label>
+    <label>Search <input id="f-q" type="search" placeholder="file, class, message…"></label>
+    <button id="f-clear" type="button">Clear</button>
+    <span class="shown" id="shown"></span>
+  </div>
+
+  <div class="charts">
+    <section class="card">
+      <h2>By lint class</h2>
+      <p class="hint">Click a bar to filter the list.</p>
+      <div class="bars" id="c-lint"></div>
+    </section>
+    <section class="card">
+      <h2>By area of <code>src/app</code></h2>
+      <p class="hint">Area of the module that owns the problem; a cycle across areas counts as cross-area.</p>
+      <div class="bars" id="c-area"></div>
+    </section>
+    <section class="card">
+      <h2>Most-leaked classes</h2>
+      <p class="hint">field-leak errors per class whose fields are read from outside.</p>
+      <div class="bars" id="c-owner"></div>
+    </section>
+  </div>
+
+  <div id="list"></div>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const DATA = {"meta":{"command":"deslop-please --lang ts --json","workspace":"/Users/letuankhoi.mac/Documents/Works/rx-farming/provisions","generatedAt":"2026-12-26T07:44:36.203Z"},"report":{"ok":false,"count":99,"fixed_allowed":0,"diagnostics":[{"lint":"module-cycle","key":"rx-farming/src/app/components,rx-farming/src/app/modules,rx-farming/src/app/state","message":"3 modules in `rx-farming/src/app` use each other in a circle","notes":["members: components, modules, state","frontend/src/app/components/game-adjust/tabs/game-adjust-settings/game-adjust-settings.component.ts:101:1: `components` uses `modules` by 1 item: LOGIN_URL","frontend/src/app/state/player.store.ts:27:1: `state` uses `components` by 1 item: PlayerHudState","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:56:1: `modules` uses `components` by 2 items: FarmCanvasComponent, renderer","frontend/src/app/components/game-adjust/tabs/game-adjust-settings/game-adjust-settings.component.ts:47:1: `components` uses `state` by 5 items: CloudSyncStatus, FarmSaveService, GoogleLinkNotice, SessionStore, ShopSaveService","frontend/src/app/state/environment.store.ts:38:1: `state` uses `modules` by 17 items: createDemoFarm, DemoFarm, snapshotFarm, restoreFarm, buildSupplyGroups, supplyTotal, buildShopItems, +10 more","frontend/src/app/modules/auth/components/login/login.component.ts:32:1: `modules` uses `state` by 146 items: AquaShopStore, AquaShopStore::goods, AquaShopStore::sellRows, qtyInCart, add, setQty, checkout, +139 more"],"file":"frontend/src/app/components/game-adjust/tabs/game-adjust-settings/game-adjust-settings.component.ts","line":101},{"lint":"module-cycle","key":"rx-farming/src/app/core,rx-farming/src/app/game-core,rx-farming/src/app/interfaces,rx-farming/src/app/render","message":"4 modules in `rx-farming/src/app` use each other in a circle","notes":["members: core, game-core, interfaces, render","frontend/src/app/interfaces/shop.types.ts:27:1: `interfaces` uses `core` by 1 item: SeedIcon","frontend/src/app/core/functions/seed-icon.func.ts:33:1: `core` uses `render` by 3 items: hslToHex, lerpColor, hashString","frontend/src/app/core/input/input.tokens.ts:7:1: `core` uses `interfaces` by 6 items: PanDirection, PanConfig, PanState, PanBounds, PanStep, PanKeyEvent","frontend/src/app/game-core/structures/house-painter.ts:40:1: `game-core` uses `interfaces` by 8 items: HouseLayerId, HouseLayer, HouseEntity, Footprint, StructureTile, StructureEvents, StructureEventName, +1 more","frontend/src/app/game-core/structures/house-painter.ts:17:1: `game-core` uses `render` by 9 items: PixelCanvas, set, fillEllipse, line, outline, PIXEL_OUTLINE, DepthLayer, +2 more","frontend/src/app/render/core/farm-renderer.ts:44:1: `render` uses `game-core` by 24 items: PaintedSprite, HouseRenderer, build, setNight, setSeason, setActors, update, +17 more"],"file":"frontend/src/app/interfaces/shop.types.ts","line":27},{"lint":"module-cycle","key":"rx-farming/src/app/farming/logic,rx-farming/src/app/farming/weather","message":"2 modules in `rx-farming/src/app/farming` use each other in a circle","notes":["members: logic, weather","frontend/src/app/farming/weather/storm.service.ts:13:1: `weather` uses `logic` by 2 items: CropRegistry, get","frontend/src/app/farming/logic/environment.service.ts:16:1: `logic` uses `weather` by 7 items: StormService, state, start, advance, passDay, restore, stop"],"file":"frontend/src/app/farming/weather/storm.service.ts","line":13},{"lint":"module-cycle","key":"rx-farming/src/app/farming/model/tree-visual,rx-farming/src/app/farming/model/types","message":"2 modules in `rx-farming/src/app/farming/model` use each other in a circle","notes":["members: tree-visual, types","frontend/src/app/farming/model/tree-visual.ts:291:1: `tree-visual` uses `types` by 1 item: Season","frontend/src/app/farming/model/types.ts:35:1: `types` uses `tree-visual` by 2 items: TreeVisualDefinition, RawTreeVisualDefinition"],"file":"frontend/src/app/farming/model/tree-visual.ts","line":291},{"lint":"module-cycle","key":"rx-farming/src/app/farming/ports,rx-farming/src/app/farming/season","message":"2 modules in `rx-farming/src/app/farming` use each other in a circle","notes":["members: ports, season","frontend/src/app/farming/ports/in-memory.ts:69:1: `ports` uses `season` by 1 item: nextDate","frontend/src/app/farming/season/season-manager.ts:19:1: `season` uses `ports` by 1 item: Calendar"],"file":"frontend/src/app/farming/ports/in-memory.ts","line":69},{"lint":"module-cycle","key":"rx-farming/src/app/modules/farm/views/maps/aqua-shared,rx-farming/src/app/modules/farm/views/maps/sea-bay","message":"2 modules in `rx-farming/src/app/modules/farm/views/maps` use each other in a circle","notes":["members: aqua-shared, sea-bay","frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:173:1: `aqua-shared` uses `sea-bay` by 1 item: seafoodIcon","frontend/src/app/modules/farm/views/maps/sea-bay/sea-bay.component.ts:140:1: `sea-bay` uses `aqua-shared` by 2 items: localText, formatCoins"],"file":"frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts","line":173},{"lint":"module-cycle","key":"rx-farming/src/app/render/assets,rx-farming/src/app/render/core,rx-farming/src/app/render/dev,rx-farming/src/app/render/layers,rx-farming/src/app/render/livestock,rx-farming/src/app/render/trees","message":"6 modules in `rx-farming/src/app/render` use each other in a circle","notes":["members: assets, core, dev, layers, livestock, trees","frontend/src/app/render/layers/land-renderer.ts:60:1: `layers` uses `assets` by 2 items: LOCK_KEY, TextureProvider","frontend/src/app/render/livestock/pen-renderer.ts:13:1: `livestock` uses `layers` by 2 items: DepthLayer, RenderContext","frontend/src/app/render/trees/tree-renderer.ts:51:1: `trees` uses `layers` by 2 items: CropHint, RenderContext","frontend/src/app/render/assets/placeholder-texture-factory.ts:141:1: `assets` uses `layers` by 3 items: PEST_KEY, NET_KEY, HAZE_KEY","frontend/src/app/render/core/farm-renderer.ts:134:1: `core` uses `dev` by 3 items: PerfOverlay, destroy, createTextureGallery","frontend/src/app/render/dev/texture-gallery.ts:18:1: `dev` uses `assets` by 3 items: TextureProvider, keys, get","frontend/src/app/render/trees/fruit-sprite.ts:32:1: `trees` uses `assets` by 3 items: rootLeafLift, TextureProvider, get","and 7 more ties"],"file":"frontend/src/app/render/layers/land-renderer.ts","line":60},{"lint":"module-cycle","key":"rx-farming/src/app/render/config,rx-farming/src/app/render/util","message":"2 modules in `rx-farming/src/app/render` use each other in a circle","notes":["members: config, util","frontend/src/app/render/util/decor.func.ts:23:1: `util` uses `config` by 2 items: RenderConfigValues, SeasonLook","frontend/src/app/render/config/render.config.ts:9:1: `config` uses `util` by 4 items: FloodLevel, ViewMode, AmbientKind, PrecipitationKind"],"file":"frontend/src/app/render/util/decor.func.ts","line":23},{"lint":"module-cycle","key":"rx-farming/src/app/render/config/render.config,rx-farming/src/app/render/config/season-look.config","message":"2 modules in `rx-farming/src/app/render/config` use each other in a circle","notes":["members: render.config, season-look.config","frontend/src/app/render/config/render.config.ts:75:1: `render.config` uses `season-look.config` by 1 item: SeasonRenderConfig","frontend/src/app/render/config/season-look.config.ts:42:1: `season-look.config` uses `render.config` by 2 items: WindConfig, PrecipitationConfig"],"file":"frontend/src/app/render/config/render.config.ts","line":75},{"lint":"module-cycle","key":"rx-farming/src/app/settings/i18n,rx-farming/src/app/settings/settings.config,rx-farming/src/app/settings/settings.store","message":"3 modules in `rx-farming/src/app/settings` use each other in a circle","notes":["members: i18n, settings.config, settings.store","frontend/src/app/settings/settings.config.ts:15:1: `settings.config` uses `i18n` by 1 item: TranslationKey","frontend/src/app/settings/i18n/i18n.service.ts:22:1: `i18n` uses `settings.store` by 2 items: SettingsStore, SettingsStore::values","frontend/src/app/settings/settings.store.ts:11:1: `settings.store` uses `settings.config` by 4 items: SettingId, SettingDefinition, SettingValue, SettingValues"],"file":"frontend/src/app/settings/settings.config.ts","line":15},{"lint":"field-leak","key":"rx-farming/src/app/aquaculture/sea-farm/seafood/seafood-factory/SeafoodFactory::catalog","message":"`SeafoodFactory::catalog` is known outside `SeafoodFactory`: 8 places in 6 modules","notes":["frontend/src/app/aquaculture/sea-farm/logic/sea-farm-actions.ts:84:1: `rx-farming/src/app/aquaculture/sea-farm/logic/sea-farm-actions/lotUnitPrice`","frontend/src/app/aquaculture/sea-farm/persistence/sea-farm-save.ts:90:1: `rx-farming/src/app/aquaculture/sea-farm/persistence/sea-farm-save/repairInventory`","frontend/src/app/aquaculture/sea-farm/persistence/sea-farm-save.ts:107:1: `rx-farming/src/app/aquaculture/sea-farm/persistence/sea-farm-save/repairTank`","frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:172:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/pictureOf`","frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:182:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/rowPicture`","frontend/src/app/modules/farm/views/maps/sea-bay/sea-format.ts:40:1: `rx-farming/src/app/modules/farm/views/maps/sea-bay/sea-format/speciesName`","frontend/src/app/state/level-unlock.service.ts:44:1: `rx-farming/src/app/state/level-unlock.service/_read`","and 1 more place"],"file":"frontend/src/app/aquaculture/sea-farm/logic/sea-farm-actions.ts","line":84},{"lint":"field-leak","key":"rx-farming/src/app/farming/model/plot-grid/PlotGrid::_plots","message":"`PlotGrid::_plots` is known outside `PlotGrid`: 12 places in 9 modules","notes":["frontend/src/app/core/functions/remove-target.func.ts:25:1: `rx-farming/src/app/core/functions/remove-target.func/removableTiles`, through `plots`","frontend/src/app/farming/fertilizer/fertilizer.service.ts:59:1: `rx-farming/src/app/farming/fertilizer/fertilizer.service/_countDown`, through `plots`","frontend/src/app/farming/logic/growth.service.ts:78:1: `rx-farming/src/app/farming/logic/growth.service/tick`, through `plots`","frontend/src/app/farming/logic/growth.service.ts:157:1: `rx-farming/src/app/farming/logic/growth.service/endDay`, through `plots`","frontend/src/app/farming/logic/growth.service.ts:164:1: `rx-farming/src/app/farming/logic/growth.service/endDay`, through `plots`","frontend/src/app/farming/logic/planting.service.ts:156:1: `rx-farming/src/app/farming/logic/planting.service/harvestAll`, through `plots`","frontend/src/app/farming/logic/watering.service.ts:31:1: `rx-farming/src/app/farming/logic/watering.service/waterAll`, through `plots`","and 5 more places"],"file":"frontend/src/app/core/functions/remove-target.func.ts","line":25},{"lint":"field-leak","key":"rx-farming/src/app/livestock/animals/animal-factory/AnimalFactory::catalog","message":"`AnimalFactory::catalog` is known outside `AnimalFactory`: 9 places in 6 modules","notes":["frontend/src/app/livestock/logic/livestock-sim.ts:87:1: `rx-farming/src/app/livestock/logic/livestock-sim/step`","frontend/src/app/livestock/persistence/livestock-save.ts:16:1: `rx-farming/src/app/livestock/persistence/livestock-save/knownItems`","frontend/src/app/livestock/persistence/livestock-save.ts:29:1: `rx-farming/src/app/livestock/persistence/livestock-save/repairAnimal`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:144:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/_speciesName`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts:125:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component/_speciesName`","frontend/src/app/state/level-unlock.service.ts:41:1: `rx-farming/src/app/state/level-unlock.service/_read`","frontend/src/app/state/livestock.store.ts:535:1: `rx-farming/src/app/state/livestock.store/_penDetail`","and 2 more places"],"file":"frontend/src/app/livestock/logic/livestock-sim.ts","line":87},{"lint":"field-leak","key":"rx-farming/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface-scene/SeaSurfaceScene::_mix","message":"`SeaSurfaceScene::_mix` is known outside `SeaSurfaceScene`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface.component.ts:110:1: `rx-farming/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface.component/ngOnChanges`, through `setMix`"],"file":"frontend/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface.component.ts","line":110},{"lint":"field-leak","key":"rx-farming/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface-scene/SeaSurfaceScene::field","message":"`SeaSurfaceScene::field` is known outside `SeaSurfaceScene`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface.component.ts:170:1: `rx-farming/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface.component/_tick`"],"file":"frontend/src/app/modules/farm/views/maps/sea-bay/surface/sea-surface.component.ts","line":170},{"lint":"field-leak","key":"rx-farming/src/app/render/core/wind/Wind::_breeze","message":"`Wind::_breeze` is known outside `Wind`: 1 place in 1 module","notes":["frontend/src/app/render/core/farm-renderer.ts:609:1: `rx-farming/src/app/render/core/farm-renderer/_applySeason`, through `setBreeze`"],"file":"frontend/src/app/render/core/farm-renderer.ts","line":609},{"lint":"field-leak","key":"rx-farming/src/app/render/core/wind/Wind::_weather","message":"`Wind::_weather` is known outside `Wind`: 1 place in 1 module","notes":["frontend/src/app/render/core/farm-renderer.ts:346:1: `rx-farming/src/app/render/core/farm-renderer/setWeather`, through `setWeather`"],"file":"frontend/src/app/render/core/farm-renderer.ts","line":346},{"lint":"field-leak","key":"rx-farming/src/app/render/layers/ambient-renderer/AmbientRenderer::_blend","message":"`AmbientRenderer::_blend` is known outside `AmbientRenderer`: 1 place in 1 module","notes":["frontend/src/app/render/core/farm-renderer.ts:606:1: `rx-farming/src/app/render/core/farm-renderer/_applySeason`, through `setSeason`"],"file":"frontend/src/app/render/core/farm-renderer.ts","line":606},{"lint":"field-leak","key":"rx-farming/src/app/render/layers/crop-renderer/CropRenderer::_trees","message":"`CropRenderer::_trees` is known outside `CropRenderer`: 2 places in 2 modules","notes":["frontend/src/app/render/core/farm-renderer.ts:629:1: `rx-farming/src/app/render/core/farm-renderer/_applyShadow`, through `trees`","frontend/src/app/render/tests/kits/trees-test-kit.ts:62:1: `rx-farming/src/app/render/tests/kits/trees-test-kit/createTreeKit`, through `trees`"],"file":"frontend/src/app/render/core/farm-renderer.ts","line":629},{"lint":"field-leak","key":"rx-farming/src/app/settings/adjust-panel.store/AdjustPanelStore::activeTab","message":"`AdjustPanelStore::activeTab` is known outside `AdjustPanelStore`: 1 place in 1 module","notes":["frontend/src/app/components/game-adjust/game-adjust.component.ts:25:1: `rx-farming/src/app/components/game-adjust/game-adjust.component/GameAdjustComponent::activeTab`"],"file":"frontend/src/app/components/game-adjust/game-adjust.component.ts","line":25},{"lint":"field-leak","key":"rx-farming/src/app/settings/adjust-panel.store/AdjustPanelStore::events$","message":"`AdjustPanelStore::events$` is known outside `AdjustPanelStore`: 1 place in 1 module","notes":["frontend/src/app/layouts/game-layouts/game-layouts.component.ts:92:1: `rx-farming/src/app/layouts/game-layouts/game-layouts.component/ngOnInit`"],"file":"frontend/src/app/layouts/game-layouts/game-layouts.component.ts","line":92},{"lint":"field-leak","key":"rx-farming/src/app/settings/adjust-panel.store/AdjustPanelStore::isOpen","message":"`AdjustPanelStore::isOpen` is known outside `AdjustPanelStore`: 3 places in 3 modules","notes":["frontend/src/app/components/game-adjust/game-adjust.component.ts:35:1: `rx-farming/src/app/components/game-adjust/game-adjust.component/constructor`","frontend/src/app/layouts/game-layouts/game-layouts.component.ts:141:1: `rx-farming/src/app/layouts/game-layouts/game-layouts.component/GameLayoutsComponent::_onKeydown`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:139:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`"],"file":"frontend/src/app/components/game-adjust/game-adjust.component.ts","line":35},{"lint":"field-leak","key":"rx-farming/src/app/settings/hotkey.store/HotkeyStore::panBindings","message":"`HotkeyStore::panBindings` is known outside `HotkeyStore`: 1 place in 1 module","notes":["frontend/src/app/core/input/keyboard-pan.directive.ts:60:1: `rx-farming/src/app/core/input/keyboard-pan.directive/_live`"],"file":"frontend/src/app/core/input/keyboard-pan.directive.ts","line":60},{"lint":"field-leak","key":"rx-farming/src/app/settings/hotkey.store/HotkeyStore::rebinding","message":"`HotkeyStore::rebinding` is known outside `HotkeyStore`: 1 place in 1 module","notes":["frontend/src/app/layouts/game-layouts/game-layouts.component.ts:140:1: `rx-farming/src/app/layouts/game-layouts/game-layouts.component/GameLayoutsComponent::_onKeydown`"],"file":"frontend/src/app/layouts/game-layouts/game-layouts.component.ts","line":140},{"lint":"field-leak","key":"rx-farming/src/app/settings/settings.store/SettingsStore::values","message":"`SettingsStore::values` is known outside `SettingsStore`: 2 places in 2 modules","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:140:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/settings/i18n/i18n.service.ts:25:1: `rx-farming/src/app/settings/i18n/i18n.service/language`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":140},{"lint":"field-leak","key":"rx-farming/src/app/settings/settings.store/SettingsStore::volumes","message":"`SettingsStore::volumes` is known outside `SettingsStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:135:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":135},{"lint":"field-leak","key":"rx-farming/src/app/state/aqua-shop.store/AquaShopStore::goods","message":"`AquaShopStore::goods` is known outside `AquaShopStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:82:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/AquaStoreComponent::visibleGoods`","frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:89:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/AquaStoreComponent::owned`"],"file":"frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts","line":82},{"lint":"field-leak","key":"rx-farming/src/app/state/aqua-shop.store/AquaShopStore::sellRows","message":"`AquaShopStore::sellRows` is known outside `AquaShopStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:85:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/AquaStoreComponent::produce`","frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:86:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/AquaStoreComponent::surplus`"],"file":"frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts","line":85},{"lint":"field-leak","key":"rx-farming/src/app/state/aquaculture.store/AquacultureStore::config","message":"`AquacultureStore::config` is known outside `AquacultureStore`: 1 place in 1 module","notes":["frontend/src/app/state/level-unlock.service.ts:47:1: `rx-farming/src/app/state/level-unlock.service/_read`"],"file":"frontend/src/app/state/level-unlock.service.ts","line":47},{"lint":"field-leak","key":"rx-farming/src/app/state/aquaculture.store/AquacultureStore::revision","message":"`AquacultureStore::revision` is known outside `AquacultureStore`: 1 place in 1 module","notes":["frontend/src/app/state/shop-save.service.ts:49:1: `rx-farming/src/app/state/shop-save.service/start`"],"file":"frontend/src/app/state/shop-save.service.ts","line":49},{"lint":"field-leak","key":"rx-farming/src/app/state/aquaculture.store/AquacultureStore::state","message":"`AquacultureStore::state` is known outside `AquacultureStore`: 1 place in 1 module","notes":["frontend/src/app/state/aqua-shop.store.ts:36:1: `rx-farming/src/app/state/aqua-shop.store/AquaShopStore::_input`"],"file":"frontend/src/app/state/aqua-shop.store.ts","line":36},{"lint":"field-leak","key":"rx-farming/src/app/state/dev-tools.store/DevToolsStore::housePlacing","message":"`DevToolsStore::housePlacing` is known outside `DevToolsStore`: 1 place in 1 module","notes":["frontend/src/app/modules/game/demo-farm/dev-toolbar/dev-toolbar.component.ts:108:1: `rx-farming/src/app/modules/game/demo-farm/dev-toolbar/dev-toolbar.component/toggleHousePlacing`"],"file":"frontend/src/app/modules/game/demo-farm/dev-toolbar/dev-toolbar.component.ts","line":108},{"lint":"field-leak","key":"rx-farming/src/app/state/dev-tools.store/DevToolsStore::hoverTile","message":"`DevToolsStore::hoverTile` is known outside `DevToolsStore`: 1 place in 1 module","notes":["frontend/src/app/modules/game/demo-farm/dev-toolbar/dev-toolbar.component.ts:82:1: `rx-farming/src/app/modules/game/demo-farm/dev-toolbar/dev-toolbar.component/hoverText`"],"file":"frontend/src/app/modules/game/demo-farm/dev-toolbar/dev-toolbar.component.ts","line":82},{"lint":"field-leak","key":"rx-farming/src/app/state/environment.store/EnvironmentStore::blend","message":"`EnvironmentStore::blend` is known outside `EnvironmentStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:134:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:200:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":134},{"lint":"field-leak","key":"rx-farming/src/app/state/environment.store/EnvironmentStore::isNight","message":"`EnvironmentStore::isNight` is known outside `EnvironmentStore`: 3 places in 2 modules","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:134:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:142:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/state/livestock.store.ts:446:1: `rx-farming/src/app/state/livestock.store/_buildPenViews`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":134},{"lint":"field-leak","key":"rx-farming/src/app/state/environment.store/EnvironmentStore::isRaining","message":"`EnvironmentStore::isRaining` is known outside `EnvironmentStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:201:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":201},{"lint":"field-leak","key":"rx-farming/src/app/state/environment.store/EnvironmentStore::weather","message":"`EnvironmentStore::weather` is known outside `EnvironmentStore`: 3 places in 2 modules","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:134:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:201:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/state/livestock.store.ts:286:1: `rx-farming/src/app/state/livestock.store/tick`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":134},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::devPlantMature","message":"`FarmUiStore::devPlantMature` is known outside `FarmUiStore`: 3 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:106:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onKeydown`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:279:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:321:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":106},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::dialog","message":"`FarmUiStore::dialog` is known outside `FarmUiStore`: 2 places in 1 module","notes":["frontend/src/app/state/livestock-ui.store.ts:38:1: `rx-farming/src/app/state/livestock-ui.store/constructor`","frontend/src/app/state/livestock-ui.store.ts:93:1: `rx-farming/src/app/state/livestock-ui.store/closeDialog`"],"file":"frontend/src/app/state/livestock-ui.store.ts","line":38},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::harvestTool","message":"`FarmUiStore::harvestTool` is known outside `FarmUiStore`: 3 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:187:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:318:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:353:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileSweep`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":187},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::isCursor","message":"`FarmUiStore::isCursor` is known outside `FarmUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:315:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":315},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::isHarvesting","message":"`FarmUiStore::isHarvesting` is known outside `FarmUiStore`: 5 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:185:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:272:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:311:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:316:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:353:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileSweep`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":185},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::isRemoving","message":"`FarmUiStore::isRemoving` is known outside `FarmUiStore`: 9 places in 2 modules","notes":["frontend/src/app/layouts/game-layouts/game-layouts.component.ts:143:1: `rx-farming/src/app/layouts/game-layouts/game-layouts.component/GameLayoutsComponent::_onKeydown`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:126:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onEscape`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:189:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:247:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:272:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:283:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:297:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","and 2 more places"],"file":"frontend/src/app/layouts/game-layouts/game-layouts.component.ts","line":143},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::isSelecting","message":"`FarmUiStore::isSelecting` is known outside `FarmUiStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:198:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:561:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileSelect`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":198},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::isSweeping","message":"`FarmUiStore::isSweeping` is known outside `FarmUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:199:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":199},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::movingOrnament","message":"`FarmUiStore::movingOrnament` is known outside `FarmUiStore`: 5 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:125:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onEscape`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:176:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:266:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:426:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/_canPlaceOrnament`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:454:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/_dropOrnament`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":125},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::ornamentMenu","message":"`FarmUiStore::ornamentMenu` is known outside `FarmUiStore`: 4 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:124:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onEscape`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:261:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:439:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onMoveOrnament`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:447:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onRemoveOrnament`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":124},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::pendingAreaRemoval","message":"`FarmUiStore::pendingAreaRemoval` is known outside `FarmUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:638:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onConfirmAreaRemoval`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":638},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::pendingRemoval","message":"`FarmUiStore::pendingRemoval` is known outside `FarmUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:553:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onConfirmRemoval`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":553},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::removeTool","message":"`FarmUiStore::removeTool` is known outside `FarmUiStore`: 5 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:191:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/ngAfterViewInit`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:283:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:299:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:345:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileSweep`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:369:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onSweepEnd`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":191},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::seedColor","message":"`FarmUiStore::seedColor` is known outside `FarmUiStore`: 3 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:327:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:396:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/_sow`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:586:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/_devPlantMature`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":327},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::selectedSeed","message":"`FarmUiStore::selectedSeed` is known outside `FarmUiStore`: 4 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:325:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:381:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/_sow`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:420:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/_ornamentalSeed`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:578:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/_devPlantMature`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":325},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::shortcutsEnabled","message":"`FarmUiStore::shortcutsEnabled` is known outside `FarmUiStore`: 5 places in 3 modules","notes":["frontend/src/app/layouts/game-layouts/game-layouts.component.ts:143:1: `rx-farming/src/app/layouts/game-layouts/game-layouts.component/GameLayoutsComponent::_onKeydown`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:116:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onInteractKey`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:126:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onEscape`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:127:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onEscape`","frontend/src/app/modules/game/demo-farm/demo-farm-page.component.ts:32:1: `rx-farming/src/app/modules/game/demo-farm/demo-farm-page.component/onKeydown`"],"file":"frontend/src/app/layouts/game-layouts/game-layouts.component.ts","line":143},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::supplyInHand","message":"`FarmUiStore::supplyInHand` is known outside `FarmUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:302:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileClick`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":302},{"lint":"field-leak","key":"rx-farming/src/app/state/farm-ui.store/FarmUiStore::sweepCursor","message":"`FarmUiStore::sweepCursor` is known outside `FarmUiStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:343:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileSweep`","frontend/src/app/modules/farm/views/maps/garden/garden.component.ts:349:1: `rx-farming/src/app/modules/farm/views/maps/garden/garden.component/onTileSweep`"],"file":"frontend/src/app/modules/farm/views/maps/garden/garden.component.ts","line":343},{"lint":"field-leak","key":"rx-farming/src/app/state/inventory.store/InventoryStore::entries","message":"`InventoryStore::entries` is known outside `InventoryStore`: 4 places in 4 modules","notes":["frontend/src/app/modules/shop/shop.component.ts:60:1: `rx-farming/src/app/modules/shop/shop.component/ShopComponent::owned`","frontend/src/app/state/livestock.store.ts:587:1: `rx-farming/src/app/state/livestock.store/_recipes`","frontend/src/app/state/shop-save.service.ts:47:1: `rx-farming/src/app/state/shop-save.service/start`","frontend/src/app/state/shop.store.ts:107:1: `rx-farming/src/app/state/shop.store/toSave`"],"file":"frontend/src/app/modules/shop/shop.component.ts","line":60},{"lint":"field-leak","key":"rx-farming/src/app/state/land.store/LandStore::blocks","message":"`LandStore::blocks` is known outside `LandStore`: 1 place in 1 module","notes":["frontend/src/app/state/shop.store.ts:26:1: `rx-farming/src/app/state/shop.store/ShopStore::landLeft`"],"file":"frontend/src/app/state/shop.store.ts","line":26},{"lint":"field-leak","key":"rx-farming/src/app/state/land.store/LandStore::ownedBlocks","message":"`LandStore::ownedBlocks` is known outside `LandStore`: 1 place in 1 module","notes":["frontend/src/app/state/shop.store.ts:28:1: `rx-farming/src/app/state/shop.store/ShopStore::landOwned`"],"file":"frontend/src/app/state/shop.store.ts","line":28},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock-ui.store/LivestockUiStore::buildType","message":"`LivestockUiStore::buildType` is known outside `LivestockUiStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:40:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/hover`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:121:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/_build`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts","line":40},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock-ui.store/LivestockUiStore::buySpecies","message":"`LivestockUiStore::buySpecies` is known outside `LivestockUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:93:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/usePenTool`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts","line":93},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock-ui.store/LivestockUiStore::dialog","message":"`LivestockUiStore::dialog` is known outside `LivestockUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts:73:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component/buyTarget`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts","line":73},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock-ui.store/LivestockUiStore::isLivestock","message":"`LivestockUiStore::isLivestock` is known outside `LivestockUiStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:36:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/hover`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:69:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/click`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts","line":36},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock-ui.store/LivestockUiStore::selected","message":"`LivestockUiStore::selected` is known outside `LivestockUiStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts:46:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component/pen`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts","line":46},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock-ui.store/LivestockUiStore::tool","message":"`LivestockUiStore::tool` is known outside `LivestockUiStore`: 3 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:41:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/hover`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:54:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/hover`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:74:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/click`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts","line":41},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock.store/LivestockStore::config","message":"`LivestockStore::config` is known outside `LivestockStore`: 1 place in 1 module","notes":["frontend/src/app/state/level-unlock.service.ts:40:1: `rx-farming/src/app/state/level-unlock.service/_read`"],"file":"frontend/src/app/state/level-unlock.service.ts","line":40},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock.store/LivestockStore::events","message":"`LivestockStore::events` is known outside `LivestockStore`: 2 places in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts:31:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component/constructor`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts:34:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component/constructor`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts","line":31},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock.store/LivestockStore::factory","message":"`LivestockStore::factory` is known outside `LivestockStore`: 3 places in 3 modules","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:144:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/_speciesName`","frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component.ts:125:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-panel/livestock-panel.component/_speciesName`","frontend/src/app/state/level-unlock.service.ts:41:1: `rx-farming/src/app/state/level-unlock.service/_read`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts","line":144},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock.store/LivestockStore::penSource","message":"`LivestockStore::penSource` is known outside `LivestockStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts:54:1: `rx-farming/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service/hover`"],"file":"frontend/src/app/modules/farm/views/maps/garden/livestock/livestock-controller.service.ts","line":54},{"lint":"field-leak","key":"rx-farming/src/app/state/livestock.store/LivestockStore::revision","message":"`LivestockStore::revision` is known outside `LivestockStore`: 1 place in 1 module","notes":["frontend/src/app/state/shop-save.service.ts:51:1: `rx-farming/src/app/state/shop-save.service/start`"],"file":"frontend/src/app/state/shop-save.service.ts","line":51},{"lint":"field-leak","key":"rx-farming/src/app/state/player.store/PlayerStore::state","message":"`PlayerStore::state` is known outside `PlayerStore`: 9 places in 7 modules","notes":["frontend/src/app/state/aqua-shop.store.ts:90:1: `rx-farming/src/app/state/aqua-shop.store/checkout`","frontend/src/app/state/aquaculture.store.ts:271:1: `rx-farming/src/app/state/aquaculture.store/_apply`","frontend/src/app/state/aquaculture.store.ts:287:1: `rx-farming/src/app/state/aquaculture.store/_regionView`","frontend/src/app/state/livestock.store.ts:404:1: `rx-farming/src/app/state/livestock.store/_context`","frontend/src/app/state/sea-farm.store.ts:365:1: `rx-farming/src/app/state/sea-farm.store/_context`","frontend/src/app/state/shop-save.service.ts:46:1: `rx-farming/src/app/state/shop-save.service/start`","frontend/src/app/state/shop.store.ts:88:1: `rx-farming/src/app/state/shop.store/checkout`","and 2 more places"],"file":"frontend/src/app/state/aqua-shop.store.ts","line":90},{"lint":"field-leak","key":"rx-farming/src/app/state/player.store/PlayerStore::unlockLevel","message":"`PlayerStore::unlockLevel` is known outside `PlayerStore`: 10 places in 6 modules","notes":["frontend/src/app/state/aqua-shop.store.ts:40:1: `rx-farming/src/app/state/aqua-shop.store/AquaShopStore::_input`","frontend/src/app/state/aquaculture.store.ts:272:1: `rx-farming/src/app/state/aquaculture.store/_apply`","frontend/src/app/state/aquaculture.store.ts:293:1: `rx-farming/src/app/state/aquaculture.store/_regionView`","frontend/src/app/state/livestock.store.ts:213:1: `rx-farming/src/app/state/livestock.store/LivestockStore::penTypes`","frontend/src/app/state/livestock.store.ts:410:1: `rx-farming/src/app/state/livestock.store/_context`","frontend/src/app/state/livestock.store.ts:551:1: `rx-farming/src/app/state/livestock.store/_offers`","frontend/src/app/state/player-stats.adapter.ts:17:1: `rx-farming/src/app/state/player-stats.adapter/farmingLevel`","and 3 more places"],"file":"frontend/src/app/state/aqua-shop.store.ts","line":40},{"lint":"field-leak","key":"rx-farming/src/app/state/sea-farm.store/SeaFarmStore::config","message":"`SeaFarmStore::config` is known outside `SeaFarmStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:185:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/rowPicture`"],"file":"frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts","line":185},{"lint":"field-leak","key":"rx-farming/src/app/state/sea-farm.store/SeaFarmStore::factory","message":"`SeaFarmStore::factory` is known outside `SeaFarmStore`: 3 places in 2 modules","notes":["frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:172:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/pictureOf`","frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts:182:1: `rx-farming/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component/rowPicture`","frontend/src/app/state/level-unlock.service.ts:44:1: `rx-farming/src/app/state/level-unlock.service/_read`"],"file":"frontend/src/app/modules/farm/views/maps/aqua-shared/aqua-store/aqua-store.component.ts","line":172},{"lint":"field-leak","key":"rx-farming/src/app/state/sea-farm.store/SeaFarmStore::revision","message":"`SeaFarmStore::revision` is known outside `SeaFarmStore`: 1 place in 1 module","notes":["frontend/src/app/state/shop-save.service.ts:50:1: `rx-farming/src/app/state/shop-save.service/start`"],"file":"frontend/src/app/state/shop-save.service.ts","line":50},{"lint":"field-leak","key":"rx-farming/src/app/state/sea-farm.store/SeaFarmStore::state","message":"`SeaFarmStore::state` is known outside `SeaFarmStore`: 1 place in 1 module","notes":["frontend/src/app/state/aqua-shop.store.ts:38:1: `rx-farming/src/app/state/aqua-shop.store/AquaShopStore::_input`"],"file":"frontend/src/app/state/aqua-shop.store.ts","line":38},{"lint":"field-leak","key":"rx-farming/src/app/state/sea-farm.store/SeaFarmStore::tiles","message":"`SeaFarmStore::tiles` is known outside `SeaFarmStore`: 1 place in 1 module","notes":["frontend/src/app/modules/farm/views/maps/sea-bay/testing/sea-bay-test-kit.ts:27:1: `rx-farming/src/app/modules/farm/views/maps/sea-bay/testing/sea-bay-test-kit/stockShrimp`"],"file":"frontend/src/app/modules/farm/views/maps/sea-bay/testing/sea-bay-test-kit.ts","line":27},{"lint":"field-leak","key":"rx-farming/src/app/state/shop.store/ShopStore::items","message":"`ShopStore::items` is known outside `ShopStore`: 2 places in 1 module","notes":["frontend/src/app/modules/shop/shop.component.ts:50:1: `rx-farming/src/app/modules/shop/shop.component/ShopComponent::visibleItems`","frontend/src/app/modules/shop/shop.component.ts:59:1: `rx-farming/src/app/modules/shop/shop.component/ShopComponent::owned`"],"file":"frontend/src/app/modules/shop/shop.component.ts","line":50},{"lint":"field-leak","key":"rx-farming/src/app/state/shop.store/ShopStore::landOwned","message":"`ShopStore::landOwned` is known outside `ShopStore`: 1 place in 1 module","notes":["frontend/src/app/modules/shop/shop.component.ts:63:1: `rx-farming/src/app/modules/shop/shop.component/ShopComponent::owned`"],"file":"frontend/src/app/modules/shop/shop.component.ts","line":63},{"lint":"field-leak","key":"rx-farming/src/app/state/shop.store/ShopStore::totals","message":"`ShopStore::totals` is known outside `ShopStore`: 1 place in 1 module","notes":["frontend/src/app/modules/shop/shop.component.ts:190:1: `rx-farming/src/app/modules/shop/shop.component/totalText`"],"file":"frontend/src/app/modules/shop/shop.component.ts","line":190},{"lint":"shallow-module","key":"rx-farming/src/app/aquaculture/logic","message":"`rx-farming/src/app/aquaculture/logic` is shallow: it shows 35 of its 57 functions","notes":["shows 23 things: ActionContext, AdvanceResult, RegionAccess, RegionLoad, RegionRun, StormPhase, alignToTick, +16 more","`ActionContext` shows 14 functions: buildPlot, buySeedStock, feedPlot, feedRegion, harvestPlot, harvestRegion, maintain, +7 more"],"file":null,"line":null},{"lint":"shallow-module","key":"rx-farming/src/app/aquaculture/sea-farm/logic","message":"`rx-farming/src/app/aquaculture/sea-farm/logic` is shallow: it shows 43 of its 65 functions","notes":["shows 29 things: SeaContext, SeaAdvance, SeaDevBatchChange, SeaTileAction, buildAllSeaTiles, cleanSeaWater, clearSeaTile, +22 more","`SeaContext` shows 16 functions: buildTile, buyJuveniles, buySupply, cleanTile, feedTile, harvestTile, installGear, +9 more"],"file":null,"line":null},{"lint":"shallow-module","key":"rx-farming/src/app/core/functions","message":"`rx-farming/src/app/core/functions` is shallow: it shows 12 of its 16 functions","notes":["shows 12 things: RemoveRules, RemoveCheck, RemoveResult, SeedGroup, SeedGroupId, SeedIcon, SeedOption, +5 more"],"file":null,"line":null},{"lint":"shallow-module","key":"rx-farming/src/app/farming/model","message":"`rx-farming/src/app/farming/model` is shallow: it shows 13 of its 14 functions","notes":["shows 8 things: TreeVisualDefinition, PlotGrid, ActionResult, ClimbingVisualDefinition, CropInstance, FailureReason, FlowerVisualDefinition, +1 more"],"file":null,"line":null},{"lint":"shallow-module","key":"rx-farming/src/app/livestock/logic","message":"`rx-farming/src/app/livestock/logic` is shallow: it shows 28 of its 40 functions","notes":["shows 11 things: LivestockContext, LivestockAdvance, alignToLivestockTick, createLivestockState, penAt, penLevelOf, penTypeOf, +4 more","`LivestockContext` shows 18 functions: buildPen, buyAnimal, buySupply, canPlacePen, cleanPen, collectPen, collectable, +11 more"],"file":null,"line":null},{"lint":"shallow-module","key":"rx-farming/src/app/render/util","message":"`rx-farming/src/app/render/util` is shallow: it shows 85 of its 97 functions","notes":["shows 74 things: CameraState, Point, TreeGeometry, ObjectPool, AmbientKind, DecorSpec, FloodJoint, +67 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/","message":"`frontend/src/app/` is wide: it holds 18 files and directories, more than 15","notes":["4 files: app-routing.module.ts, app.component.spec.ts, app.component.ts, app.module.ts","14 directories: aquaculture/, audio/, components/, core/, farming/, game-core/, interfaces/, +7 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/farming/logic/","message":"`frontend/src/app/farming/logic/` is wide: it holds 21 files and directories, more than 15","notes":["21 files: calendar-date.spec.ts, calendar-date.ts, chance.ts, climbing-visual-validation.ts, crop-prototype.spec.ts, crop-prototype.ts, crop-registry.spec.ts, +14 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/modules/farm/views/maps/sea-bay/","message":"`frontend/src/app/modules/farm/views/maps/sea-bay/` is wide: it holds 16 files and directories, more than 15","notes":["4 files: sea-bay.component.spec.ts, sea-bay.component.ts, sea-bay.module.ts, sea-format.ts","12 directories: art/, camera/, sea-dev-panel/, sea-grid/, sea-inventory-dialog/, sea-stock-dialog/, sea-tank-dialog/, +5 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/render/assets/","message":"`frontend/src/app/render/assets/` is wide: it holds 21 files and directories, more than 15","notes":["21 files: atlas-loader.ts, bark-grain.ts, broadleaf-painter.ts, cactus-painter.ts, column-painter.ts, flower-painter.ts, gourd-painter.ts, +14 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/render/layers/","message":"`frontend/src/app/render/layers/` is wide: it holds 16 files and directories, more than 15","notes":["16 files: ambient-renderer.ts, crop-mark-renderer.ts, crop-renderer.ts, depth-layer.ts, effects-renderer.ts, flood-joints.ts, flood-renderer.ts, +9 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/render/tests/assets/","message":"`frontend/src/app/render/tests/assets/` is wide: it holds 16 files and directories, more than 15","notes":["16 files: broadleaf-painter.spec.ts, cactus-painter.spec.ts, column-painter.spec.ts, flower-painter.spec.ts, gourd-painter.spec.ts, ground-painter.spec.ts, herbaceous-painter.spec.ts, +9 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/render/tests/util/","message":"`frontend/src/app/render/tests/util/` is wide: it holds 18 files and directories, more than 15","notes":["18 files: autotile.func.spec.ts, climbing-geometry.func.spec.ts, color.func.spec.ts, coords.func.spec.ts, crop-texture-key.func.spec.ts, decor.func.spec.ts, fruit-slots.func.spec.ts, +11 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/render/util/","message":"`frontend/src/app/render/util/` is wide: it holds 19 files and directories, more than 15","notes":["19 files: app-font.func.ts, autotile.func.ts, climbing-geometry.func.ts, color.func.ts, coords.func.ts, crop-texture-key.func.ts, decor.func.ts, +12 more"],"file":null,"line":null},{"lint":"wide-directory","key":"frontend/src/app/state/","message":"`frontend/src/app/state/` is wide: it holds 45 files and directories, more than 15","notes":["44 files: aqua-shop.store.spec.ts, aqua-shop.store.ts, aquaculture.store.spec.ts, aquaculture.store.ts, cloud-save.service.spec.ts, cloud-save.service.ts, dev-tools.store.ts, +37 more","1 directory: testing/"],"file":"frontend/src/app/state/index.ts","line":1},{"lint":"long-file","key":"frontend/src/app/render/assets/tree-texture-factory.ts","message":"`frontend/src/app/render/assets/tree-texture-factory.ts` is long: it has 2145 lines, more than 2000","notes":[],"file":"frontend/src/app/render/assets/tree-texture-factory.ts","line":1},{"lint":"time-in-test","key":"@rxf/backend/test/google-kit/idToken","message":"`@rxf/backend/test/google-kit/idToken` uses the real clock: `Date.now`","notes":["backend/test/google-kit.ts:55:1: `Date.now`"],"file":"backend/test/google-kit.ts","line":55},{"lint":"time-in-test","key":"frontend/src/app/components/farm-canvas/farm-canvas.component.spec.ts","message":"`frontend/src/app/components/farm-canvas/farm-canvas.component.spec.ts` uses the real clock: `setTimeout`","notes":["frontend/src/app/components/farm-canvas/farm-canvas.component.spec.ts:24:1: `setTimeout`"],"file":"frontend/src/app/components/farm-canvas/farm-canvas.component.spec.ts","line":24},{"lint":"time-in-test","key":"frontend/src/app/components/game-adjust/tabs/game-adjust-settings/game-adjust-settings.component.spec.ts","message":"`frontend/src/app/components/game-adjust/tabs/game-adjust-settings/game-adjust-settings.component.spec.ts` uses the real clock: `setTimeout`","notes":["frontend/src/app/components/game-adjust/tabs/game-adjust-settings/game-adjust-settings.component.spec.ts:109:1: `setTimeout`"],"file":"frontend/src/app/components/game-adjust/tabs/game-adjust-settings/game-adjust-settings.component.spec.ts","line":109},{"lint":"time-in-test","key":"frontend/src/app/modules/farm/views/maps/sea-bay/sea-bay.component.spec.ts","message":"`frontend/src/app/modules/farm/views/maps/sea-bay/sea-bay.component.spec.ts` uses the real clock: `performance.now`","notes":["frontend/src/app/modules/farm/views/maps/sea-bay/sea-bay.component.spec.ts:306:1: `performance.now`"],"file":"frontend/src/app/modules/farm/views/maps/sea-bay/sea-bay.component.spec.ts","line":306}]}};
+
+const ABOUT = {
+  'module-cycle': ['Modules use each other in a circle.', 'Move the shared piece (types, tokens, constants) down into a module both can use, or invert one dependency through an interface.'],
+  'field-leak': ['A class field is read from many places outside the class.', 'Give the class a method or a narrower read-only view that says what callers need, and keep the field private.'],
+  'shallow-module': ['A module exports most of what it contains: its interface is nearly as big as its implementation.', 'Hide helpers and expose a few deeper entry points.'],
+  'wide-directory': ['A directory holds more than 15 files and folders.', 'Group related files into subfolders.'],
+  'long-file': ['A file has more than 2000 lines.', 'Split it along its natural parts.'],
+  'time-in-test': ['A test uses the real clock (Date.now, setTimeout, performance.now).', 'Inject a clock, or use fakeAsync / jasmine.clock() so the test does not depend on time.'],
+};
+
+const report = DATA.report;
+const meta = DATA.meta;
+const diags = report.diagnostics.map((d, i) => ({ ...d, id: i, area: areaOfDiag(d), owner: ownerOf(d) }));
+
+function norm(p) {
+  return p.replace(/^rx-farming\/src\/app\/?/, '').replace(/^frontend\/src\/app\/?/, '')
+    .replace(/^@rxf\/backend\/?/, 'backend/').replace(/^frontend\//, '');
+}
+function areaOf(p) {
+  if (/^(@rxf\/backend|backend\/)/.test(p)) return 'backend';
+  const r = norm(p);
+  return r === '' ? '(app root)' : r.split('/')[0];
+}
+function areaOfDiag(d) {
+  const areas = new Set(d.key.split(',').map(areaOf));
+  return areas.size > 1 ? 'cross-area' : [...areas][0];
+}
+function ownerOf(d) {
+  if (d.lint !== 'field-leak') return null;
+  return d.key.split('/').pop().split('::')[0];
+}
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const vsLink = (file, line) => `vscode://file/${encodeURI(meta.workspace + '/' + file)}${line ? ':' + line : ''}`;
+function codeify(s) {
+  return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+function linkifyNote(s) {
+  const re = /((?:frontend|backend|packages)\/[\w./@-]+\.(?:ts|tsx|js|mjs)):(\d+)(?::\d+)?/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    out += codeify(s.slice(last, m.index));
+    out += `<a class="mono" href="${vsLink(m[1], m[2])}">${esc(m[0])}</a>`;
+    last = m.index + m[0].length;
+  }
+  return out + codeify(s.slice(last));
+}
+
+function countBy(list, fn) {
+  const m = new Map();
+  for (const d of list) { const k = fn(d); if (k != null) m.set(k, (m.get(k) || 0) + 1); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+const state = { lint: '', area: '', owner: '', q: '' };
+
+// ---- header
+document.getElementById('cmd').textContent = '$ ' + meta.command;
+document.getElementById('when').textContent = 'Generated ' + new Date(meta.generatedAt).toLocaleString();
+document.getElementById('total').textContent = report.count;
+document.getElementById('status').innerHTML = report.ok
+  ? '<span>Passing</span>'
+  : '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M5.5 5.5l5 5m0-5l-5 5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><span>Failing</span>';
+
+// ---- theme toggle: auto → light → dark
+const themes = ['auto', 'light', 'dark'];
+let theme = 0;
+document.getElementById('theme').addEventListener('click', (e) => {
+  theme = (theme + 1) % 3;
+  const t = themes[theme];
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  e.currentTarget.textContent = 'Theme: ' + t;
+});
+
+// ---- filters
+const lintCounts = countBy(diags, (d) => d.lint);
+const areaCounts = countBy(diags, (d) => d.area);
+const ownerCounts = countBy(diags, (d) => d.owner);
+function fillSelect(el, entries, allLabel) {
+  el.innerHTML = `<option value="">${allLabel}</option>` +
+    entries.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('');
+}
+const fLint = document.getElementById('f-lint');
+const fArea = document.getElementById('f-area');
+const fQ = document.getElementById('f-q');
+fillSelect(fLint, lintCounts, 'All');
+fillSelect(fArea, areaCounts, 'All');
+fLint.addEventListener('change', () => { state.lint = fLint.value; render(); });
+fArea.addEventListener('change', () => { state.area = fArea.value; render(); });
+fQ.addEventListener('input', () => { state.q = fQ.value.trim().toLowerCase(); render(); });
+document.getElementById('f-clear').addEventListener('click', () => {
+  Object.assign(state, { lint: '', area: '', owner: '', q: '' });
+  fQ.value = ''; render();
+});
+
+// ---- charts
+const tip = document.getElementById('tip');
+function showTip(e, title, sub) {
+  tip.innerHTML = `<div class="t">${esc(title)}</div><div class="s">${esc(sub)}</div>`;
+  tip.style.opacity = 1;
+  moveTip(e);
+}
+function moveTip(e) {
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => { tip.style.opacity = 0; };
+
+function barChart(el, entries, key, top) {
+  const shown = entries.slice(0, top);
+  const rest = entries.length - shown.length;
+  const max = Math.max(...shown.map((e) => e[1]), 1);
+  const total = diags.length;
+  el.classList.toggle('has-active', !!state[key]);
+  el.innerHTML = shown.map(([name, n]) => `
+    <button type="button" class="bar-row${state[key] === name ? ' active' : ''}" data-k="${esc(name)}" data-n="${n}"
+      aria-pressed="${state[key] === name}" aria-label="${esc(name)}: ${n}">
+      <span class="name" title="${esc(name)}">${esc(name)}</span>
+      <span class="track"><span class="fill" style="width:${(n / max) * 100}%"></span></span>
+      <span class="val">${n}</span>
+    </button>`).join('') +
+    (rest > 0 ? `<p class="hint" style="margin:6px 4px 0">+${rest} more with fewer errors</p>` : '');
+  el.querySelectorAll('.bar-row').forEach((b) => {
+    const name = b.dataset.k, n = +b.dataset.n;
+    const sub = `${n} error${n === 1 ? '' : 's'} · ${Math.round((n / total) * 100)}% of all ${total}`;
+    b.addEventListener('mouseenter', (e) => showTip(e, name, sub));
+    b.addEventListener('mousemove', moveTip);
+    b.addEventListener('mouseleave', hideTip);
+    b.addEventListener('click', () => {
+      state[key] = state[key] === name ? '' : name;
+      if (key === 'owner' && state.owner) state.lint = 'field-leak';
+      hideTip(); render();
+    });
+  });
+}
+
+// ---- list
+function matches(d) {
+  if (state.lint && d.lint !== state.lint) return false;
+  if (state.area && d.area !== state.area) return false;
+  if (state.owner && d.owner !== state.owner) return false;
+  if (state.q) {
+    const hay = (d.message + ' ' + d.key + ' ' + (d.file || '') + ' ' + d.notes.join(' ')).toLowerCase();
+    if (!hay.includes(state.q)) return false;
+  }
+  return true;
+}
+
+function diagHtml(d) {
+  const loc = d.file
+    ? `<a class="mono" href="${vsLink(d.file, d.line)}">${esc(d.file)}${d.line ? ':' + d.line : ''}</a>`
+    : `<span class="mono">${esc(d.key)}</span>`;
+  const notes = d.notes.length
+    ? `<details><summary>${d.notes.length} note${d.notes.length === 1 ? '' : 's'}</summary><ul>${d.notes.map((n) => `<li>${linkifyNote(n)}</li>`).join('')}</ul></details>`
+    : '';
+  return `<article class="diag">
+    <div class="top"><span class="chip">${esc(d.area)}</span><span class="msg">${codeify(d.message)}</span></div>
+    <div class="loc">${loc}</div>${notes}</article>`;
+}
+
+function renderList() {
+  const list = document.getElementById('list');
+  const rows = diags.filter(matches);
+  document.getElementById('shown').textContent = `${rows.length} of ${diags.length} shown`;
+  if (!rows.length) { list.innerHTML = '<div class="empty">No diagnostics match these filters.</div>'; return; }
+  const groups = countBy(rows, (d) => d.lint);
+  list.innerHTML = groups.map(([lint, n]) => {
+    const [what, fix] = ABOUT[lint] || ['', ''];
+    return `<section class="group">
+      <div class="group-head"><h2>${esc(lint)}</h2><span class="count">${n}</span></div>
+      <p class="about">${esc(what)} <b>Fix:</b> ${esc(fix)}</p>
+      ${rows.filter((d) => d.lint === lint).map(diagHtml).join('')}
+    </section>`;
+  }).join('');
+}
+
+function render() {
+  fLint.value = state.lint;
+  fArea.value = state.area;
+  barChart(document.getElementById('c-lint'), lintCounts, 'lint', 24);
+  barChart(document.getElementById('c-area'), areaCounts, 'area', 24);
+  barChart(document.getElementById('c-owner'), ownerCounts, 'owner', 10);
+  renderList();
+}
+render();
+</script>
+</body>
+</html>
