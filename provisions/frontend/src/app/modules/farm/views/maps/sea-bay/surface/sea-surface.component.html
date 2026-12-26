@@ -1,8 +1,7 @@
-<div class="rxf--surface" [attr.data-weather]="weather">
+<div #view class="rxf--surface" [attr.data-weather]="weather" [appKeyboardPan]="panView" [panEnabled]="panEnabled">
   <canvas #back class="rxf--surface-back" aria-hidden="true"></canvas>
-  <div #sky class="rxf--surface-sky" aria-hidden="true"></div>
-  <div class="rxf--surface-water">
-    <div class="rxf--surface-content"><ng-content></ng-content></div>
+  <div #stage class="rxf--surface-world" [style.width.px]="world.width" [style.height.px]="world.height">
+    <ng-content></ng-content>
   </div>
   <canvas #front class="rxf--surface-front" aria-hidden="true"></canvas>
 </div>

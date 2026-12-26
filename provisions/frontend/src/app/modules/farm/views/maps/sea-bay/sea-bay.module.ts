@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
 import { ConfirmModalModule } from '@components/confirm-modal/confirm-modal.module';
+import { InputModule } from '@core/input/input.module';
 import { AquaSharedModule } from '../aqua-shared/aqua-shared.module';
 import { SeaBayComponent } from './sea-bay.component';
 import { SeaDevPanelComponent } from './sea-dev-panel/sea-dev-panel.component';
@@ -33,7 +34,7 @@ export const SEA_BAY_PARTS = [
 @NgModule({
   declarations: SEA_BAY_PARTS,
   exports: SEA_BAY_PARTS,
-  imports: [CommonModule],
+  imports: [CommonModule, InputModule],
 })
 export class SeaBayPartsModule {}
 

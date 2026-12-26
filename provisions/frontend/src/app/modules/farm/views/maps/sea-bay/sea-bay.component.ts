@@ -10,6 +10,7 @@ import { SEA_DEV_KEY } from './sea-dev-panel/sea-dev-panel.component';
 import { seaErrorText, seaEventText, speciesName } from './sea-format';
 import { StockChoice } from './sea-stock-dialog/sea-stock-dialog.component';
 import { SeaToolButtonId } from './sea-toolbar/sea-toolbar.component';
+import { SeaWorld, seaWorld } from './camera/sea-world';
 import { effectsQuality } from './weather/sea-fx-quality';
 import { SeaWeatherMix } from './weather/sea-weather-look';
 
@@ -21,6 +22,7 @@ const NOTICE_MS = 2600;
  * screen holds `SeaUiStore`. Like the other water regions, it ends the loading screen, sends the player back to the map
  * while the region is locked, and tells how each action went in a short notice. The bay has weather of its own (clear,
  * light rain, storm), shown on the HUD and in the sea surface and the Underwater View, which cross-fade between them.
+ * The sea fills the screen and its camera pans and zooms as the farm's does; the HUD stays put.
  */
 @Component({
   selector: 'app-sea-bay',
@@ -50,6 +52,8 @@ export class SeaBayComponent implements OnInit, OnDestroy {
    * sky and the same fade. It opens on the weather of the save, with no fade.
    */
   public readonly weatherMix = new SeaWeatherMix(this.sea.weather().now);
+  /** The sea the camera moves over: the cage grid in open sea, with the beach on its upper-left side. */
+  public readonly seaWorld: SeaWorld = seaWorld(this.sea.config.grid.cols, this.sea.config.grid.rows);
   /** The effects quality of the settings (`auto`, `high` or `low`). */
   public readonly effectsQuality = computed(() => effectsQuality(this._settings.values().effectsQuality));
 

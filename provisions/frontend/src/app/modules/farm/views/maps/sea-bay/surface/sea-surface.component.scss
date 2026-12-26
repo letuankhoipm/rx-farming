@@ -3,17 +3,24 @@
   height: 100%;
 }
 
-// The same frame as the other seas (`app-aqua-sea-scene`): a band of sky, then the water the tiles float on.
+// The sea fills the screen; the world (the tiles) moves over it with the camera. Touch gestures pan and zoom the camera,
+// never the page.
 .rxf--surface {
   position: relative;
-  display: grid;
-  grid-template-rows: clamp(150px, 26vh, 240px) 1fr;
   height: 100%;
   overflow: hidden;
   background: #2f6fae;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
-// The scene is drawn in big art pixels and scaled up, like the Underwater View.
+.rxf--surface-panning {
+  cursor: grabbing;
+}
+
+// The scene is drawn in big art pixels and scaled up, like the Underwater View; it stays fixed to the screen and draws
+// the sea under the camera.
 .rxf--surface-back,
 .rxf--surface-front {
   position: absolute;
@@ -23,23 +30,18 @@
   image-rendering: pixelated;
 }
 
+// The world in css px at zoom 1; the camera moves and scales it (`transform`, set outside change detection).
+.rxf--surface-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
 // Rain and lightning fall in front of the tiles and never take a tap.
 .rxf--surface-front {
   z-index: 2;
   pointer-events: none;
-}
-
-.rxf--surface-sky {
-  position: relative;
-}
-
-.rxf--surface-water {
-  position: relative;
-  z-index: 1;
-  min-height: 0;
-}
-
-.rxf--surface-content {
-  position: relative;
-  height: 100%;
 }

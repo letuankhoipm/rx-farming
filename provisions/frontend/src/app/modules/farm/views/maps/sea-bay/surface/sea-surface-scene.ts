@@ -1,4 +1,6 @@
+import { CameraState } from '@render/util/coords.func';
 import { boltRuns, BoltRun, flashLevel } from '@render/util/weather.func';
+import { SeaShore } from '../camera/sea-world';
 import { SeaFxQuality } from '../weather/sea-fx-quality';
 import { css, mixRgb, Rgb, SeaLook, SeaWeatherMix } from '../weather/sea-weather-look';
 import { LOW_LAYERS, WAVE_LAYERS, WaveField, WaveGrid } from '../weather/sea-waves';
@@ -7,9 +9,9 @@ import { LOW_LAYERS, WAVE_LAYERS, WaveField, WaveGrid } from '../weather/sea-wav
 export const SURFACE_PX: Readonly<Record<SeaFxQuality, number>> = { high: 3, low: 4 };
 
 /** Most particles of each kind, per quality. */
-const LIMITS: Readonly<Record<SeaFxQuality, { drops: number; ripples: number; spray: number; clouds: number; share: number }>> = {
-  high: { drops: 900, ripples: 70, spray: 140, clouds: 7, share: 1 },
-  low: { drops: 320, ripples: 24, spray: 0, clouds: 4, share: 0.45 },
+const LIMITS: Readonly<Record<SeaFxQuality, { drops: number; ripples: number; spray: number; share: number }>> = {
+  high: { drops: 900, ripples: 70, spray: 140, share: 1 },
+  low: { drops: 320, ripples: 24, spray: 0, share: 0.45 },
 };
 
 const FOAM: Rgb = [236, 246, 250];
@@ -18,18 +20,23 @@ const SHALLOW: Rgb = [92, 196, 204];
 const NAVY: Rgb = [10, 50, 94];
 const CYAN: Rgb = [40, 174, 218];
 const AQUA: Rgb = [112, 218, 238];
-const SAND: Rgb = [222, 196, 138];
-const WET_SAND: Rgb = [176, 148, 100];
-/** Share of its near size a wave keeps at the horizon: the waves shrink and crowd together towards it. */
-const FAR_SCALE = 0.3;
-/** Css px a wave rises above the sea right in front on a clear day, times the wave scale of the weather. */
+const SAND: Rgb = [226, 200, 142];
+const SAND_LIGHT: Rgb = [240, 220, 168];
+const SAND_DARK: Rgb = [196, 168, 112];
+const WET_SAND: Rgb = [178, 148, 98];
+const SHELL: Rgb = [246, 226, 218];
+/** Css px (at zoom 1) a wave rises above the sea on a clear day, times the wave scale of the weather. */
 const WAVE_HEIGHT_CSS = 40;
 /** Css px of the sea over which a slope of one wave height counts as steep: about a main wavelength over 2 pi. */
 const SLOPE_CSS = 34;
+/** Tiles of sea off the beach over which the water shallows: the waves flatten and turn turquoise. */
+const SHALLOW_TILES = 1.4;
+/** Tiles of wet sand above the water line. */
+const WET_TILES = 0.16;
 const FLASH_MS = 650;
 const MIN_STRIKE_GAP_MS = 1200;
 
-/** A cage or open tile on the water, in css px of the scene: its centre at rest and its size. */
+/** A cage or open tile on the water, in css px of the world (zoom 1): its centre at rest and its size. */
 export interface CageShape {
   x: number;
   y: number;
@@ -39,19 +46,21 @@ export interface CageShape {
   cage: boolean;
 }
 
-/** Size of the scene and where the sky ends, in css px. */
+/** Size of the scene, in css px. */
 export interface SurfaceLayout {
   width: number;
   height: number;
-  horizon: number;
 }
 
-interface Cloud {
-  x: number;
-  y: number;
-  speed: number;
-  light: HTMLCanvasElement;
-  dark: HTMLCanvasElement;
+/** The tile coordinates of a world point as two linear forms: `x = ax·wx + ay·wy + c`, `y = bx·wx + by·wy + d`. */
+interface ShoreForm {
+  ax: number;
+  ay: number;
+  c: number;
+  bx: number;
+  by: number;
+  d: number;
+  beach: number;
 }
 
 interface Drop {
@@ -110,20 +119,20 @@ function pack(r: number, g: number, b: number, dim: number): number {
   return (255 << 24) | (Math.round(b * dim) << 16) | (Math.round(g * dim) << 8) | Math.round(r * dim);
 }
 
-function pixelDisc(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number): void {
-  for (let y = -ry; y <= ry; y++) {
-    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
-    ctx.rect(Math.round(cx - half), Math.round(cy + y), half * 2 + 1, 1);
-  }
+/** The column of tiles the beach reaches to at tile row `ty`: a gently wavy shore line. */
+function shoreLine(beach: number, ty: number): number {
+  return beach + 0.22 * Math.sin(ty * 1.1) + 0.1 * Math.sin(ty * 2.9 + 1.3);
 }
 
 /**
- * The open sea of the Sea bay on two canvases: behind the tiles the sky, clouds, sun, the far islands and shores, and
- * the water, drawn pixel by pixel from the sum of several wave trains (`WaveField`): each column is raised by the waves
- * and drawn from the front back, so a near crest stands up and hides the water behind it, its face banded in light and
- * dark water and its top white with foam; the waves shrink towards the horizon. Then the sun glints, then the soft shadow and the foam of each cage, raindrop rings and spray; in front of the
- * tiles the rain and the lightning. Everything follows the weather mix (`SeaWeatherMix`), so a change of weather
- * cross-fades. Pure canvas: the page runs it outside the Angular zone.
+ * The Sea bay seen from above, on two canvases that fill the screen. Behind the tiles: the sea, drawn pixel by pixel
+ * from the sum of several wave trains (`WaveField`), each column raised by the waves and drawn from the front back, so a
+ * near crest stands up and hides the water behind it, its face banded in light and dark water and its top white with
+ * foam; the beach along the upper-left side of the world, where the sea shallows, flattens and laps on wet sand; sun
+ * glints, the soft shadow and the foam of each cage, raindrop rings and spray. In front of the tiles: the rain and the
+ * lightning. The sea lies in world coordinates under a camera (`setCamera`), so it pans and zooms with the tiles. It all
+ * follows the weather mix (`SeaWeatherMix`), so a change of weather cross-fades. Pure canvas: the page runs it outside
+ * the Angular zone.
  */
 export class SeaSurfaceScene {
   public readonly field = new WaveField();
@@ -132,21 +141,23 @@ export class SeaSurfaceScene {
   private readonly _front: CanvasRenderingContext2D | null;
   private readonly _rand = surfaceRandom(20_161);
   private _quality: SeaFxQuality = 'high';
-  private _layout: SurfaceLayout = { width: 1, height: 1, horizon: 0 };
+  private _layout: SurfaceLayout = { width: 1, height: 1 };
   private _w = 1;
   private _h = 1;
-  private _horizon = 0;
+  private _camera: CameraState = { x: 0, y: 0, zoom: 1 };
+  private _shore: ShoreForm | null = null;
   private _image: ImageData | null = null;
   private _pixels: Uint32Array | null = null;
   private _row = new Float32Array(1);
   private _nearRow = new Float32Array(1);
+  /** Per column of the row being drawn: tiles from the shore line (negative on the beach). */
+  private _land = new Float32Array(1);
   /** Per column: the highest pixel drawn so far this frame, and the row of the sea that drew it. */
   private _top = new Int32Array(1);
   private _topRow = new Int32Array(1);
   /** Per pixel of the water: 1 the rim of a crest standing in front of farther water, 2 the shade just behind it, 3 foam. */
   private _marks = new Uint8Array(1);
   private _cages: CageShape[] = [];
-  private _clouds: Cloud[] = [];
   private _drops: Drop[] = [];
   private _ripples: Ripple[] = [];
   private _spray: Spray[] = [];
@@ -174,9 +185,13 @@ export class SeaSurfaceScene {
     return this._quality;
   }
 
-  /** Art pixels across and down, and the row the sky ends on. */
-  public get size(): { width: number; height: number; horizon: number } {
-    return { width: this._w, height: this._h, horizon: this._horizon };
+  /** Art pixels across and down. */
+  public get size(): { width: number; height: number } {
+    return { width: this._w, height: this._h };
+  }
+
+  public get camera(): Readonly<CameraState> {
+    return this._camera;
   }
 
   public get look(): SeaLook {
@@ -203,46 +218,60 @@ export class SeaSurfaceScene {
   }
 
   public resize(layout: SurfaceLayout): void {
-    this._layout = { width: Math.max(1, layout.width), height: Math.max(1, layout.height), horizon: Math.max(0, Math.min(layout.height, layout.horizon)) };
+    this._layout = { width: Math.max(1, layout.width), height: Math.max(1, layout.height) };
     const px = SURFACE_PX[this._quality];
     this._w = Math.max(1, Math.ceil(this._layout.width / px));
     this._h = Math.max(1, Math.ceil(this._layout.height / px));
-    this._horizon = Math.round(this._layout.horizon / px);
     for (const canvas of [this._backCanvas, this._frontCanvas]) {
       canvas.width = this._w;
       canvas.height = this._h;
     }
     if (this._back) this._back.imageSmoothingEnabled = false;
     if (this._front) this._front.imageSmoothingEnabled = false;
-    const rows = Math.max(1, this._h - this._horizon);
-    this._image = this._back ? this._back.createImageData(this._w, rows) : null;
+    this._image = this._back ? this._back.createImageData(this._w, this._h) : null;
     this._pixels = this._image ? new Uint32Array(this._image.data.buffer) : null;
     this._row = new Float32Array(this._w);
     this._nearRow = new Float32Array(this._w);
+    this._land = new Float32Array(this._w);
     this._top = new Int32Array(this._w);
     this._topRow = new Int32Array(this._w);
-    this._marks = new Uint8Array(this._w * rows);
-    this._grid.resize(this._w, px, this.field.layers.length);
-    this._clouds = this._makeClouds();
+    this._marks = new Uint8Array(this._w * this._h);
     this._drops = [];
     this._ripples = [];
     this._spray = [];
     this._frontDirty = true;
   }
 
-  /**
-   * Where css row `yCss` of the scene lies on the sea the waves run over: rows near the horizon cover more of it, so
-   * the waves look smaller and closer together there. The bottom edge maps onto itself. Pass it to `field.bob` so the
-   * cages ride the waves that are drawn under them.
-   */
-  public waveY(yCss: number): number {
-    const top = this._layout.horizon;
-    const span = Math.max(1, this._layout.height - top);
-    const scale = FAR_SCALE + (1 - FAR_SCALE) * Math.min(1.5, Math.max(0, (yCss - top) / span));
-    return top + span - (span / (1 - FAR_SCALE)) * Math.log(1 / scale);
+  /** Where the camera looks: screen = world × zoom + (x, y), in css px. */
+  public setCamera(camera: Readonly<CameraState>): void {
+    this._camera = { x: camera.x, y: camera.y, zoom: Math.max(0.05, camera.zoom) };
   }
 
-  /** The cages and open tiles on the water, in css px at rest. */
+  /** Where the beach is (`null`: open sea everywhere). */
+  public setShore(shore: SeaShore | null): void {
+    if (!shore) {
+      this._shore = null;
+      return;
+    }
+    const o = shore.toTile(0, 0);
+    const right = shore.toTile(1, 0);
+    const down = shore.toTile(0, 1);
+    this._shore = { ax: right.x - o.x, ay: down.x - o.x, c: o.x, bx: right.y - o.y, by: down.y - o.y, d: o.y, beach: shore.beachTiles };
+  }
+
+  /** The world point (css px at zoom 1) under screen point `(sx, sy)` (css px). */
+  public toWorld(sx: number, sy: number): { x: number; y: number } {
+    return { x: (sx - this._camera.x) / this._camera.zoom, y: (sy - this._camera.y) / this._camera.zoom };
+  }
+
+  /** Tiles from the shore line at a world point: negative on the beach, very large with no beach. */
+  public landAt(wx: number, wy: number): number {
+    const shore = this._shore;
+    if (!shore) return Number.POSITIVE_INFINITY;
+    return shore.ax * wx + shore.ay * wy + shore.c - shoreLine(shore.beach, shore.bx * wx + shore.by * wy + shore.d);
+  }
+
+  /** The cages and open tiles on the water, in css px of the world at rest. */
   public setCages(cages: readonly CageShape[]): void {
     this._cages = [...cages];
   }
@@ -254,10 +283,6 @@ export class SeaSurfaceScene {
     this._time += dt;
     this.field.advance(dt, look.waves, look.chop);
     const px = SURFACE_PX[this._quality];
-    for (const cloud of this._clouds) {
-      cloud.x += (cloud.speed * (1 + look.clouds) * dt) / px;
-      if (cloud.x > this._w + 4) cloud.x = -cloud.light.width - 4;
-    }
     this._stepRain(look, dt, px);
     this._stepRipples(look, dt);
     this._stepSpray(look, dt, px);
@@ -269,9 +294,7 @@ export class SeaSurfaceScene {
     const look = this._look;
     const back = this._back;
     if (back) {
-      this._sky(back, look);
       this._water(back, look);
-      this._shores(back, look);
       this._cagesFx(back, look);
       this._ripplesFx(back);
       this._sprayFx(back);
@@ -301,21 +324,23 @@ export class SeaSurfaceScene {
 
   private _stepRipples(look: SeaLook, dt: number): void {
     const limits = LIMITS[this._quality];
-    const waterArea = this._layout.width * Math.max(0, this._layout.height - this._layout.horizon);
+    const waterArea = this._layout.width * this._layout.height;
     this._rippleDebt += (look.ripples * limits.share * waterArea * dt) / 100_000;
     for (const ripple of this._ripples) ripple.age += dt;
     this._ripples = this._ripples.filter((ripple) => ripple.age < ripple.life);
     while (this._rippleDebt >= 1) {
       this._rippleDebt -= 1;
       if (this._ripples.length >= limits.ripples) continue;
-      const rows = this._h - this._horizon;
-      this._ripples.push({ x: this._rand() * this._w, y: this._horizon + 2 + this._rand() * (rows - 2), age: 0, life: 0.5 + this._rand() * 0.35 });
+      const x = this._rand() * this._w;
+      const y = this._rand() * this._h;
+      if (this._onSand(x, y)) continue;
+      this._ripples.push({ x, y, age: 0, life: 0.5 + this._rand() * 0.35 });
     }
   }
 
   private _stepSpray(look: SeaLook, dt: number, px: number): void {
     const limits = LIMITS[this._quality];
-    const waterArea = this._layout.width * Math.max(0, this._layout.height - this._layout.horizon);
+    const waterArea = this._layout.width * this._layout.height;
     this._sprayDebt += (look.spray * limits.share * waterArea * dt) / 100_000;
     const gravity = 260 / px;
     for (const spray of this._spray) {
@@ -328,9 +353,10 @@ export class SeaSurfaceScene {
     while (this._sprayDebt >= 1) {
       this._sprayDebt -= 1;
       if (this._spray.length >= limits.spray) continue;
-      const rows = this._h - this._horizon;
-      const y = this._horizon + rows * (0.15 + this._rand() * 0.85);
-      this._spray.push({ x: this._rand() * this._w, y, vx: (40 + this._rand() * 80) / px, vy: -(60 + this._rand() * 90) / px, age: 0, life: 0.5 + this._rand() * 0.4 });
+      const x = this._rand() * this._w;
+      const y = this._rand() * this._h;
+      if (this._onSand(x, y)) continue;
+      this._spray.push({ x, y, vx: (40 + this._rand() * 80) / px, vy: -(60 + this._rand() * 90) / px, age: 0, life: 0.5 + this._rand() * 0.4 });
     }
   }
 
@@ -346,95 +372,34 @@ export class SeaSurfaceScene {
     this._sinceStrike = 0;
     const power = look.strikePower * (0.4 + 0.6 * this._rand());
     // A faint, far strike (light rain) only lights the clouds; a near one shows its bolt down to the sea.
-    const rows = power > 0.5 ? Math.round((this._horizon + (this._h - this._horizon) * 0.25 * power) / 2) : 0;
+    const rows = power > 0.5 ? Math.round((this._h * 0.3 * power) / 2) : 0;
     this._strike = { age: 0, power, runs: rows > 0 ? boltRuns(rows, this._rand) : [], x: Math.round(this._w * (0.1 + this._rand() * 0.8)) };
   }
 
-  // ------------------------------------------------------------ drawing: behind the tiles
-
-  private _sky(ctx: CanvasRenderingContext2D, look: SeaLook): void {
-    const horizon = this._horizon;
-    if (horizon <= 0) return;
-    const bands = 12;
-    for (let i = 0; i < bands; i++) {
-      const top = Math.floor((i * horizon) / bands);
-      const bottom = Math.floor(((i + 1) * horizon) / bands);
-      ctx.fillStyle = css(mixRgb(look.skyTop, look.skyBottom, i / (bands - 1)));
-      ctx.fillRect(0, top, this._w, bottom - top);
-    }
+  /** Art pixel `(x, y)` of the screen lies on the beach. */
+  private _onSand(x: number, y: number): boolean {
     const px = SURFACE_PX[this._quality];
-    // The sun and its glow, only in clear weather.
-    if (look.sun > 0.01) {
-      const sx = Math.round(this._w * 0.82);
-      const sy = Math.round(horizon * 0.5);
-      const r = Math.round(26 / px);
-      ctx.globalAlpha = look.sun * 0.25;
-      ctx.fillStyle = 'rgb(255, 236, 150)';
-      ctx.beginPath();
-      pixelDisc(ctx, sx, sy, r + Math.round(10 / px), r + Math.round(10 / px));
-      ctx.fill();
-      ctx.globalAlpha = look.sun;
-      ctx.fillStyle = 'rgb(255, 224, 110)';
-      ctx.beginPath();
-      pixelDisc(ctx, sx, sy, r, r);
-      ctx.fill();
-      ctx.fillStyle = 'rgb(255, 246, 196)';
-      ctx.beginPath();
-      pixelDisc(ctx, sx - Math.round(r / 3), sy - Math.round(r / 3), Math.round(r / 3), Math.round(r / 3));
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-    const shown = Math.min(this._clouds.length, Math.round(2 + look.clouds * (this._clouds.length - 2)));
-    for (let i = 0; i < shown; i++) {
-      const cloud = this._clouds[i];
-      const y = Math.round(cloud.y * horizon);
-      ctx.globalAlpha = Math.min(1, 0.55 + look.clouds * 0.45);
-      ctx.drawImage(cloud.light, Math.round(cloud.x), y);
-      if (look.cloudDark > 0.01) {
-        ctx.globalAlpha = look.cloudDark;
-        ctx.drawImage(cloud.dark, Math.round(cloud.x), y);
-      }
-    }
-    ctx.globalAlpha = 1;
-    // Low scud of a storm along the horizon.
-    if (look.cloudDark > 0.01) {
-      ctx.fillStyle = css([58, 64, 80], look.cloudDark * 0.45);
-      ctx.fillRect(0, Math.round(horizon * 0.72), this._w, horizon - Math.round(horizon * 0.72));
-    }
-    // Far islands across the bay, hazy.
-    const island = mixRgb(look.skyBottom, [64, 104, 92], 0.5);
-    ctx.fillStyle = css(island);
-    ctx.beginPath();
-    for (const [at, width, height] of [
-      [0.16, 0.14, 9],
-      [0.3, 0.07, 5],
-      [0.62, 0.1, 6],
-    ]) {
-      const cx = Math.round(this._w * at);
-      const rx = Math.round((this._w * width) / 2);
-      const ry = Math.max(1, Math.round(height / px));
-      for (let y = 0; y < ry; y++) {
-        const half = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2));
-        ctx.rect(cx - half, horizon - 1 - y, half * 2, 1);
-      }
-    }
-    ctx.fill();
-    if (look.dark > 0.005) {
-      ctx.fillStyle = css([8, 12, 24], look.dark);
-      ctx.fillRect(0, 0, this._w, horizon);
-    }
+    const world = this.toWorld(x * px, y * px);
+    return this.landAt(world.x, world.y) < 0;
   }
+
+  // ------------------------------------------------------------ drawing: behind the tiles
 
   private _water(ctx: CanvasRenderingContext2D, look: SeaLook): void {
     const image = this._image;
     const pixels = this._pixels;
     if (!image || !pixels) return;
     const px = SURFACE_PX[this._quality];
-    const rows = image.height;
+    const rows = this._h;
     const width = this._w;
+    const camera = this._camera;
+    const zoom = camera.zoom;
+    const shore = this._shore;
+    this._grid.resize(width, px, this.field.layers.length, camera.x, zoom);
     const top = this._top;
     const topRow = this._topRow;
     const marks = this._marks;
+    const land = this._land;
     top.fill(rows);
     topRow.fill(0);
     marks.fill(0);
@@ -442,39 +407,51 @@ export class SeaSurfaceScene {
     let near = this._nearRow;
     const shine = Math.floor(this._time * 5);
     const foamStep = Math.floor(this._time * 4);
-    const sunX = this._w * 0.82;
-    const shore = this._shoreDepth();
     const dim = 1 - look.dark;
     // Bright turquoise faces on a clear day, greyer ones under a storm sky.
     const tint = Math.max(0.2, 0.72 - look.dark * 1.6);
     // Height (-1..1 after sharpening) from which a crest is white; rougher weather breaks lower down.
     const cap = 0.32 + 0.15 * Math.min(1.2, look.whitecap);
-    const height = (WAVE_HEIGHT_CSS * look.waves * (1 + 0.25 * look.chop)) / px;
-    const last = Math.max(1, rows - 1);
-    const foamDepth = Math.max(2, Math.round(9 / px));
-    // Rows of sea below the bottom edge, whose crests rise into view.
-    const below = Math.ceil(height * 1.6) + 2;
-    let nearWorld = Number.NaN;
-    for (let r = rows - 1 + below; r >= 0; r--) {
-      const depth = r / last;
-      const shown = Math.min(1, depth);
-      const lift = height * (FAR_SCALE + (1 - FAR_SCALE) * Math.min(1.5, depth));
-      const world = this.waveY((this._horizon + r + 0.5) * px);
-      this._grid.row(this.field, world, 1, cur);
-      for (let x = 0; x < width; x++) cur[x] = sharpen(cur[x]);
-      const slopeK = Number.isNaN(nearWorld) ? 0 : SLOPE_CSS / Math.max(0.5, nearWorld - world);
-      const body = mixRgb(look.waterFar, look.waterNear, Math.pow(shown, 0.8));
-      const deep = mixRgb(body, NAVY, 0.55);
-      const face = mixRgb(body, CYAN, tint);
-      const mid = mixRgb(body, CYAN, tint * 0.45);
-      const bright = mixRgb(body, AQUA, tint);
-      const lip = mixRgb(bright, CREST_LIGHT, 0.6);
-      const edge = r < rows ? this._shoreEdge(r, shore) : -1;
-      const reflect = (3 + 30 * shown) / px;
-      const troughShade = 0.5 + look.trough;
+    // Art px of the screen a wave rises, at this zoom.
+    const lift = (WAVE_HEIGHT_CSS * look.waves * (1 + 0.25 * look.chop) * zoom) / px;
+    const foamDepth = Math.max(1, Math.round((9 * Math.min(1, zoom)) / px));
+    // World px between two rows of art pixels, and the steepness of a rise of one wave height over that.
+    const rowWorld = px / zoom;
+    const slopeK = SLOPE_CSS / rowWorld;
+    // Rows of sea past the top and bottom edges, whose crests and troughs reach into view.
+    const reach = Math.ceil(lift * 1.3) + 2;
+    const body = mixRgb(look.waterFar, look.waterNear, 0.6);
+    const deep = mixRgb(body, NAVY, 0.55);
+    const face = mixRgb(body, CYAN, tint);
+    const mid = mixRgb(body, CYAN, tint * 0.45);
+    const bright = mixRgb(body, AQUA, tint);
+    const lip = mixRgb(bright, CREST_LIGHT, 0.6);
+    const troughShade = 0.5 + look.trough;
+    const wash = (0.05 + 0.08 * look.foam) * (1 + 0.6 * look.waves);
+    const x0 = (0.5 * px - camera.x) / zoom;
+    for (let r = rows - 1 + reach; r >= -reach; r--) {
+      const wy = ((r + 0.5) * px - camera.y) / zoom;
+      this._grid.row(this.field, wy, 1, cur);
+      // The tile coordinates of the first column of this row; each column moves them by a fixed step.
+      const tx0 = shore ? shore.ax * x0 + shore.ay * wy + shore.c : 0;
+      const ty0 = shore ? shore.bx * x0 + shore.by * wy + shore.d : 0;
+      const tStep = rowWorld;
+      for (let x = 0; x < width; x++) {
+        let h = sharpen(cur[x]);
+        let toShore = Number.POSITIVE_INFINITY;
+        if (shore) {
+          const tx = tx0 + shore.ax * tStep * x;
+          const ty = ty0 + shore.bx * tStep * x;
+          toShore = tx - shoreLine(shore.beach, ty);
+          // The sea shallows towards the beach: the waves flatten out to nothing on the sand.
+          if (toShore < SHALLOW_TILES) h *= Math.max(0, toShore / SHALLOW_TILES);
+        }
+        cur[x] = h;
+        land[x] = toShore;
+      }
       for (let x = 0; x < width; x++) {
         const h = cur[x];
-        const y0 = Math.round(r - (h + 0.25) * lift);
+        const y0 = Math.round(r - h * lift);
         const y1 = Math.min(top[x], rows);
         if (y0 >= y1) continue;
         // This row shows above water drawn by a much nearer one: that near crest hides the sea between them.
@@ -485,45 +462,55 @@ export class SeaSurfaceScene {
         }
         top[x] = y0;
         topRow[x] = r;
-        // Rising away from the viewer: the face of a wave, turned towards us.
-        const slope = (h - near[x]) * slopeK;
+        const toShore = land[x];
         let cr: number;
         let cg: number;
         let cb: number;
-        let foam = h > cap || (h > cap - 0.08 && grain(x, r, foamStep) < (h - cap + 0.08) * 8);
-        if (foam) {
-          [cr, cg, cb] = FOAM;
-        } else if (h > cap - 0.14 && slope > 0) {
-          [cr, cg, cb] = lip;
-        } else if (slope > 0.15) {
-          // Bands of light and dark water down the face, following its height like the streaks of a rolling wave.
-          const band = Math.floor((cap - h) / 0.2);
-          [cr, cg, cb] = band === 0 ? bright : band % 2 === 1 ? face : mid;
-          if (h < -0.3) [cr, cg, cb] = mixRgb([cr, cg, cb], deep, 0.5);
-        } else if (h < 0) {
-          [cr, cg, cb] = mixRgb(body, deep, Math.min(1, -h * 2.6 * troughShade));
-        } else if (slope < -0.1) {
-          // The back of a wave, turned away: dark, so the white crest in front of it stands out.
-          [cr, cg, cb] = mixRgb(body, deep, Math.min(1, 0.5 - slope * 0.5));
+        let foam = false;
+        if (toShore < 0) {
+          // The beach: dry sand speckled light and dark (fixed to the world, so it does not swim when the camera
+          // moves), a few shells, and wet sand along the water.
+          const wx = x0 + x * rowWorld;
+          const speck = grain(Math.floor(wx / 3), Math.floor(wy / 3), 7);
+          [cr, cg, cb] = toShore > -WET_TILES ? WET_SAND : speck < 0.07 ? SAND_DARK : speck > 0.93 ? SAND_LIGHT : SAND;
+          if (toShore <= -WET_TILES && grain(Math.floor(wx / 7), Math.floor(wy / 7), 3) < 0.012) [cr, cg, cb] = SHELL;
         } else {
-          [cr, cg, cb] = mixRgb(body, mid, h);
-        }
-        const toShore = edge < 0 ? 99 : Math.min(x - edge, width - 1 - edge - x);
-        if (!foam && toShore < 14) {
-          const s = (1 - Math.max(0, toShore) / 14) * 0.55 * (1 - shown * 0.6);
-          cr += (SHALLOW[0] - cr) * s;
-          cg += (SHALLOW[1] - cg) * s;
-          cb += (SHALLOW[2] - cb) * s;
-        }
-        if (!foam && look.sun > 0.02) {
-          // The sun's reflection runs down the water below it; glints sparkle on the crests, most of them in it.
-          const glow = Math.max(0, 1 - Math.abs(x - sunX) / reflect);
-          const warm = glow * look.sun * 0.3 * (h > 0 ? 1 : 0.35);
-          cr += (255 - cr) * warm;
-          cg += (232 - cg) * warm;
-          cb += (176 - cb) * warm;
-          foam = h > cap - 0.2 && grain(x, r, shine) < look.sun * (0.004 + glow * 0.16);
-          if (foam) [cr, cg, cb] = FOAM;
+          // Rising away from the viewer: the face of a wave, turned towards us.
+          const slope = (h - near[x]) * slopeK;
+          foam = h > cap || (h > cap - 0.08 && grain(x, r, foamStep) < (h - cap + 0.08) * 8);
+          if (foam) {
+            [cr, cg, cb] = FOAM;
+          } else if (h > cap - 0.14 && slope > 0) {
+            [cr, cg, cb] = lip;
+          } else if (slope > 0.15) {
+            // Bands of light and dark water down the face, following its height like the streaks of a rolling wave.
+            const band = Math.floor((cap - h) / 0.2);
+            [cr, cg, cb] = band === 0 ? bright : band % 2 === 1 ? face : mid;
+            if (h < -0.3) [cr, cg, cb] = mixRgb([cr, cg, cb], deep, 0.5);
+          } else if (h < 0) {
+            [cr, cg, cb] = mixRgb(body, deep, Math.min(1, -h * 2.6 * troughShade));
+          } else if (slope < -0.1) {
+            // The back of a wave, turned away: dark, so the white crest in front of it stands out.
+            [cr, cg, cb] = mixRgb(body, deep, Math.min(1, 0.5 - slope * 0.5));
+          } else {
+            [cr, cg, cb] = mixRgb(body, mid, h);
+          }
+          if (!foam && toShore < SHALLOW_TILES) {
+            const s = Math.pow(1 - toShore / SHALLOW_TILES, 1.5) * 0.7;
+            cr += (SHALLOW[0] - cr) * s;
+            cg += (SHALLOW[1] - cg) * s;
+            cb += (SHALLOW[2] - cb) * s;
+          }
+          // Foam lapping on the sand, washing up and back with the waves.
+          if (toShore < wash * (0.55 + 0.45 * Math.sin(this._time * 1.7 * look.waves + (wy + x * rowWorld) * 0.02))) {
+            foam = grain(x, r, foamStep) < 0.85;
+            if (foam) [cr, cg, cb] = FOAM;
+          }
+          if (!foam && look.sun > 0.02 && h > cap - 0.2 && grain(x, r, shine) < look.sun * 0.01) {
+            // Glints of the sun sparkle on the crests.
+            foam = true;
+            [cr, cg, cb] = FOAM;
+          }
         }
         const color = pack(cr, cg, cb, dim);
         // Foam lies on the very top of a crest; down the steep face under it the water shows through, light.
@@ -536,13 +523,12 @@ export class SeaSurfaceScene {
         }
       }
       [cur, near] = [near, cur];
-      nearWorld = world;
     }
-    // Far troughs can dip below the horizon: fill above them with the far sea.
-    const far = pack(look.waterFar[0], look.waterFar[1], look.waterFar[2], dim);
-    for (let x = 0; x < width; x++) for (let y = 0; y < Math.min(top[x], rows); y++) pixels[y * width + x] = far;
+    // Nothing left unpainted, whatever the waves do at the edges.
+    const fill = pack(body[0], body[1], body[2], dim);
+    for (let x = 0; x < width; x++) for (let y = 0; y < Math.min(top[x], rows); y++) pixels[y * width + x] = fill;
     this._crestEdges(pixels, marks, dim);
-    ctx.putImageData(image, 0, this._horizon);
+    ctx.putImageData(image, 0, 0);
   }
 
   /**
@@ -573,68 +559,6 @@ export class SeaSurfaceScene {
     }
   }
 
-  /** Rows of water the shores reach down. */
-  private _shoreDepth(): number {
-    return Math.round((this._h - this._horizon) * 0.42);
-  }
-
-  /** How far the shore on each side reaches into the water on row `r` of the water, in art pixels. */
-  private _shoreEdge(r: number, depth: number): number {
-    if (r >= depth) return -1;
-    const reach = Math.min(this._w * 0.075, 70 / SURFACE_PX[this._quality]);
-    return Math.round(reach * Math.pow(1 - r / depth, 1.6));
-  }
-
-  private _shores(ctx: CanvasRenderingContext2D, look: SeaLook): void {
-    const depth = this._shoreDepth();
-    const top = this._horizon;
-    const dim = 1 - look.dark;
-    const tint = (color: Rgb) => css([color[0] * dim, color[1] * dim, color[2] * dim]);
-    const edges: number[] = [];
-    for (let r = 0; r < depth; r++) edges.push(this._shoreEdge(r, depth));
-    ctx.fillStyle = tint(SAND);
-    ctx.beginPath();
-    edges.forEach((edge, r) => {
-      if (edge <= 0) return;
-      ctx.rect(0, top + r, edge, 1);
-      ctx.rect(this._w - edge, top + r, edge, 1);
-    });
-    ctx.fill();
-    ctx.fillStyle = tint(WET_SAND);
-    ctx.beginPath();
-    edges.forEach((edge, r) => {
-      if (edge <= 1) return;
-      ctx.rect(edge - 2, top + r, 2, 1);
-      ctx.rect(this._w - edge, top + r, 2, 1);
-    });
-    ctx.fill();
-    // Rocks on the sand.
-    ctx.fillStyle = tint([112, 108, 104]);
-    ctx.beginPath();
-    for (const [r, side] of [
-      [0.1, 0],
-      [0.25, 1],
-      [0.05, 1],
-    ]) {
-      const row = Math.round(depth * r);
-      const edge = edges[row] ?? 0;
-      if (edge < 6) continue;
-      const x = side === 0 ? Math.round(edge * 0.45) : this._w - Math.round(edge * 0.45);
-      pixelDisc(ctx, x, top + row, 3, 2);
-    }
-    ctx.fill();
-    // Foam lapping on the shore, more of it in rough weather.
-    ctx.fillStyle = css(FOAM, 0.55 + look.foam * 0.4);
-    ctx.beginPath();
-    edges.forEach((edge, r) => {
-      if (edge <= 0) return;
-      const wash = Math.max(0, Math.round((0.5 + 0.5 * Math.sin(this._time * 1.7 * look.waves + r * 0.35)) * (1 + look.foam * 3)));
-      ctx.rect(edge, top + r, wash + 1, 1);
-      ctx.rect(this._w - edge - wash - 1, top + r, wash + 1, 1);
-    });
-    ctx.fill();
-  }
-
   private _cagesFx(ctx: CanvasRenderingContext2D, look: SeaLook): void {
     if (this._cages.length === 0) return;
     const px = SURFACE_PX[this._quality];
@@ -646,13 +570,16 @@ export class SeaSurfaceScene {
       ctx.closePath();
     };
     // Soft shadows: the higher a cage rides on a wave, the further its shadow falls from it.
+    const { x: camX, y: camY, zoom } = this._camera;
+    const sx = (wx: number) => (wx * zoom + camX) / px;
+    const sy = (wy: number) => (wy * zoom + camY) / px;
     ctx.fillStyle = css([6, 26, 44], 0.2 * (1 - look.dark * 0.5));
     ctx.beginPath();
     for (const cage of this._cages) {
       if (!cage.cage) continue;
-      const lift = -this.field.bob(cage.x, this.waveY(cage.y)).y;
+      const lift = -this.field.bob(cage.x, cage.y).y;
       const drop = 5 + Math.max(0, lift) * 0.8;
-      diamond(cage.x / px, (cage.y + drop) / px, (cage.w * 0.5) / px, (cage.h * 0.5) / px);
+      diamond(sx(cage.x), sy(cage.y + drop), (cage.w * 0.5 * zoom) / px, (cage.h * 0.5 * zoom) / px);
     }
     ctx.fill();
     // Foam where the waves meet the floats: dots along the rim of each cage.
@@ -661,10 +588,10 @@ export class SeaSurfaceScene {
     ctx.beginPath();
     this._cages.forEach((cage, index) => {
       if (!cage.cage) return;
-      const hw = (cage.w * 0.5) / px + 1;
-      const hh = (cage.h * 0.5) / px + 1;
-      const cx = cage.x / px;
-      const cy = (cage.y - this.field.bob(cage.x, this.waveY(cage.y)).y * 0.3) / px;
+      const hw = (cage.w * 0.5 * zoom) / px + 1;
+      const hh = (cage.h * 0.5 * zoom) / px + 1;
+      const cx = sx(cage.x);
+      const cy = sy(cage.y - this.field.bob(cage.x, cage.y).y * 0.3);
       const dots = Math.round((hw + hh) * 2);
       for (let i = 0; i < dots; i++) {
         if (grain(i, index, step) >= 0.18 + look.foam * 0.55) continue;
@@ -748,45 +675,5 @@ export class SeaSurfaceScene {
         ctx.globalAlpha = 1;
       }
     }
-  }
-
-  private _makeClouds(): Cloud[] {
-    const px = SURFACE_PX[this._quality];
-    const count = LIMITS[this._quality].clouds;
-    const rand = surfaceRandom(911);
-    const clouds: Cloud[] = [];
-    for (let i = 0; i < count; i++) {
-      const width = Math.round((60 + rand() * 70) / px);
-      const height = Math.round((16 + rand() * 12) / px);
-      const puffs = Array.from({ length: 3 + Math.floor(rand() * 3) }, () => ({ x: rand(), r: 0.35 + rand() * 0.45 }));
-      const paint = (body: string, shade: string) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = width + 2;
-        canvas.height = height + 2;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return canvas;
-        const shape = (color: string, dy: number) => {
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          for (const puff of puffs) {
-            const r = Math.max(2, Math.round(height * puff.r));
-            pixelDisc(ctx, 1 + Math.round(r + puff.x * (width - 2 * r)), height + 1 - r + dy, r, r);
-          }
-          ctx.rect(1, height - Math.round(height * 0.25) + dy, width, Math.round(height * 0.25));
-          ctx.fill();
-        };
-        shape(shade, 0);
-        shape(body, -1);
-        return canvas;
-      };
-      clouds.push({
-        x: rand() * this._w,
-        y: 0.1 + rand() * 0.55,
-        speed: 4 + rand() * 6,
-        light: paint('rgb(248, 250, 253)', 'rgb(206, 218, 232)'),
-        dark: paint('rgb(96, 104, 120)', 'rgb(62, 68, 84)'),
-      });
-    }
-    return clouds;
   }
 }

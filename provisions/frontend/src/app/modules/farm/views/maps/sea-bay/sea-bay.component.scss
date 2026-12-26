@@ -13,18 +13,9 @@
   inset: 0;
 }
 
-// The tiles float on the water, above the toolbar.
+// The cage grid, placed in the world the camera moves over (`seaWorld`).
 .rxf--sea-farm {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  overflow: auto;
-  padding: 24px 12px 150px;
-
-  @media (max-width: 575.98px) {
-    padding-bottom: 130px;
-  }
+  position: absolute;
 }
 
 // What the tool in hand does, right above the toolbar.

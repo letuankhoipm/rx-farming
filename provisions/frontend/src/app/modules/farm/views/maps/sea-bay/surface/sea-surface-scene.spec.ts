@@ -2,7 +2,7 @@ import { SeaWeather } from '@aquaculture/index';
 import { SEA_WEATHER_FADE_MS, SeaWeatherMix } from '../weather/sea-weather-look';
 import { SeaSurfaceScene, SURFACE_PX } from './sea-surface-scene';
 
-const LAYOUT = { width: 600, height: 400, horizon: 120 };
+const LAYOUT = { width: 600, height: 400 };
 
 describe('SeaSurfaceScene', () => {
   let now: number;
@@ -24,7 +24,13 @@ describe('SeaSurfaceScene', () => {
   }
 
   const pixel = (canvas: HTMLCanvasElement, x: number, y: number) => Array.from(canvas.getContext('2d')!.getImageData(x, y, 1, 1).data);
-  const light = (rgba: number[]) => rgba[0] + rgba[1] + rgba[2];
+  /** Mean brightness of the whole back canvas. */
+  const meanLight = (canvas: HTMLCanvasElement) => {
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2];
+    return sum / (data.length / 4);
+  };
 
   beforeEach(() => {
     now = 10_000;
@@ -35,41 +41,90 @@ describe('SeaSurfaceScene', () => {
   it('draws in big art pixels, bigger in low quality', () => {
     const scene = sceneOf('clear');
     expect(back.width).toBe(LAYOUT.width / SURFACE_PX.high);
-    expect(scene.size.horizon).toBe(LAYOUT.horizon / SURFACE_PX.high);
+    expect(scene.size.height).toBe(Math.ceil(LAYOUT.height / SURFACE_PX.high));
     scene.setQuality('low');
     expect(back.width).toBe(Math.ceil(LAYOUT.width / SURFACE_PX.low));
     expect(front.height).toBe(Math.ceil(LAYOUT.height / SURFACE_PX.low));
   });
 
-  it('draws a blue sky and blue water on a clear day, with no rain and no lightning', () => {
+  it('fills the whole screen with blue water on a clear day, no sky, with no rain and no lightning', () => {
     const scene = sceneOf('clear');
     run(scene, 20);
     scene.draw();
-    const sky = pixel(back, 5, 3);
-    const water = pixel(back, 20, scene.size.height - 5);
-    expect(sky[2]).toBeGreaterThan(sky[0]);
-    expect(water[2]).toBeGreaterThan(water[0]);
+    for (const [x, y] of [
+      [5, 3],
+      [back.width - 5, 3],
+      [20, scene.size.height - 5],
+    ]) {
+      const water = pixel(back, x, y);
+      expect(water[2]).toBeGreaterThan(water[0]);
+      expect(water[3]).toBe(255);
+    }
     expect(scene.dropCount).toBe(0);
     expect(scene.striking).toBeFalse();
   });
 
-  it('rains lightly in light rain and hard in a storm, under a darker sky', () => {
+  it('rains lightly in light rain and hard in a storm, over a darker sea', () => {
     const clear = sceneOf('clear');
     clear.step(0.05);
     clear.draw();
-    const clearSky = light(pixel(back, 5, 3));
+    const clearSea = meanLight(back);
     const rain = sceneOf('rain');
     rain.step(0.05);
     rain.draw();
-    const rainSky = light(pixel(back, 5, 3));
+    const rainSea = meanLight(back);
     const rainDrops = rain.dropCount;
     const storm = sceneOf('storm');
     storm.step(0.05);
     storm.draw();
     expect(rainDrops).toBeGreaterThan(0);
     expect(storm.dropCount).toBeGreaterThan(rainDrops * 2);
-    expect(clearSky).toBeGreaterThan(rainSky);
-    expect(rainSky).toBeGreaterThan(light(pixel(back, 5, 3)));
+    expect(clearSea).toBeGreaterThan(rainSea);
+    expect(rainSea).toBeGreaterThan(meanLight(back));
+  });
+
+  it('moves the sea with the camera: panning shifts the picture, the same waves under it', () => {
+    const scene = sceneOf('clear');
+    scene.step(0.05);
+    scene.draw();
+    const before = back.getContext('2d')!.getImageData(0, 0, back.width, back.height).data;
+    const shift = 10;
+    scene.setCamera({ x: shift * SURFACE_PX.high, y: 0, zoom: 1 });
+    scene.draw();
+    const after = back.getContext('2d')!.getImageData(0, 0, back.width, back.height).data;
+    let same = 0;
+    let total = 0;
+    for (let y = 0; y < back.height; y += 3) {
+      for (let x = 0; x < back.width - shift; x += 3) {
+        const a = (y * back.width + x) * 4;
+        const b = (y * back.width + x + shift) * 4;
+        total++;
+        if (Math.abs(before[a] - after[b]) + Math.abs(before[a + 2] - after[b + 2]) < 12) same++;
+      }
+    }
+    expect(same / total).toBeGreaterThan(0.85);
+  });
+
+  it('maps screen points to the world through the camera', () => {
+    const scene = sceneOf('clear');
+    scene.setCamera({ x: 40, y: -20, zoom: 2 });
+    expect(scene.toWorld(140, 80)).toEqual({ x: 50, y: 50 });
+  });
+
+  it('draws the beach in sand, the water off it shallow, and nothing but sea without one', () => {
+    const scene = sceneOf('clear');
+    // Tile x is world x / 100: the sand reaches to about x = 300 css px.
+    scene.setShore({ toTile: (wx, wy) => ({ x: wx / 100, y: wy / 100 }), beachTiles: 3 });
+    scene.step(0.05);
+    scene.draw();
+    expect(scene.landAt(50, 50)).toBeLessThan(0);
+    expect(scene.landAt(550, 50)).toBeGreaterThan(0);
+    const sand = pixel(back, Math.round(50 / SURFACE_PX.high), 20);
+    const sea = pixel(back, Math.round(560 / SURFACE_PX.high), 20);
+    expect(sand[0]).toBeGreaterThan(sand[2]);
+    expect(sea[2]).toBeGreaterThan(sea[0]);
+    scene.setShore(null);
+    expect(scene.landAt(50, 50)).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('strikes lightning in a storm', () => {

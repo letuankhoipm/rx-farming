@@ -114,20 +114,28 @@ export class WaveGrid {
   private _width = 0;
   private _px = 1;
   private _count = 0;
+  private _offset = 0;
+  private _zoom = 1;
 
-  /** Columns of `width` pixels, each `px` css px wide; `count` trains. */
-  public resize(width: number, px: number, count: number): void {
-    if (width === this._width && px === this._px && count === this._count) return;
+  /**
+   * Columns of `width` pixels, each `px` css px wide on screen; `count` trains. With a camera, column `x` lies on the sea
+   * at `((x + 0.5) * px - offset) / zoom`: the camera's x and zoom.
+   */
+  public resize(width: number, px: number, count: number, offset = 0, zoom = 1): void {
+    if (width === this._width && px === this._px && count === this._count && offset === this._offset && zoom === this._zoom) return;
     this._width = width;
     this._px = px;
     this._count = count;
+    this._offset = offset;
+    this._zoom = zoom;
     const column = (layer: WaveLayer) => {
       const sin = new Float32Array(width);
       const cos = new Float32Array(width);
       const k = ((2 * Math.PI) / layer.length) * Math.cos(layer.angle);
       for (let x = 0; x < width; x++) {
-        sin[x] = Math.sin(k * (x + 0.5) * px);
-        cos[x] = Math.cos(k * (x + 0.5) * px);
+        const at = ((x + 0.5) * px - offset) / zoom;
+        sin[x] = Math.sin(k * at);
+        cos[x] = Math.cos(k * at);
       }
       return { sin, cos };
     };

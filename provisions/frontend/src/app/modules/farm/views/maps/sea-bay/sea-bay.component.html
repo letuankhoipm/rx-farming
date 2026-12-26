@@ -2,22 +2,26 @@
   <app-sea-surface
     class="rxf--region-scene"
     [mix]="weatherMix"
+    [world]="seaWorld"
     [weather]="sea.weather().now"
     [quality]="effectsQuality()"
     [paused]="ui.underwater() !== null"
+    [panEnabled]="shortcutsEnabled()"
   >
-    <div class="rxf--sea-farm">
-      <app-sea-grid
-        [tiles]="sea.tiles()"
-        [cols]="sea.config.grid.cols"
-        [rows]="sea.config.grid.rows"
-        [tool]="ui.tool()"
-        [careTool]="ui.careTool()"
-        [selected]="ui.selected()"
-        [buildCost]="sea.buildCost()"
-        (picked)="onPick($event)"
-      ></app-sea-grid>
-    </div>
+    <app-sea-grid
+      class="rxf--sea-farm"
+      [style.left.px]="seaWorld.grid.left"
+      [style.top.px]="seaWorld.grid.top"
+      [style.width.px]="seaWorld.grid.width"
+      [tiles]="sea.tiles()"
+      [cols]="sea.config.grid.cols"
+      [rows]="sea.config.grid.rows"
+      [tool]="ui.tool()"
+      [careTool]="ui.careTool()"
+      [selected]="ui.selected()"
+      [buildCost]="sea.buildCost()"
+      (picked)="onPick($event)"
+    ></app-sea-grid>
   </app-sea-surface>
   <app-aqua-header [title]="name(region.config.name)" (back)="back()"></app-aqua-header>
   <app-sea-weather-hud [weather]="sea.weather()" [now]="sea.now()"></app-sea-weather-hud>
